@@ -28,6 +28,7 @@ import { isPosted } from "../posting-status.js";
 import { isReadFromWorkbook } from "../year-lines.js";
 import { longTermDebtorsClosing } from "../diya-gl-roll-forward.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, ltdBankPlacement } from "../ltd-layout.js";
+import { vansPastTheirRowsAdvice } from "./bought-assets.js";
 import { LTD_FILING_WARNINGS } from "./ltd-filings.js";
 import { LTD_DIRECTORS_LOAN_WARNINGS } from "./ltd-directors-loan.js";
 import { trialBalance } from "../book-queries.js";
@@ -356,13 +357,14 @@ export const LTD_CHECK_SPECS = [
       }
       return offenders;
     },
-    consequence: function () {
+    consequence: function (ctx, offenders) {
       return (
         "The Schedule has a fixed block of rows per class, and one for cars, for assets brought forward and again for assets bought in the year. " +
         "An asset bought in the year takes the New Plant & Machinery rows unless it is a car, a van or land or states a depreciation rate of its own, and a lease " +
         "starting in the year takes the next row of its class. Each asset row takes one disposal, and HPfinance has " +
         HP_AGREEMENT_ROWS.length +
-        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all."
+        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all." +
+        vansPastTheirRowsAdvice(ctx.book, offenders, SCHEDULE_ASSET_CLASSES.motor.newRows.length)
       );
     },
     buildHelper: null,

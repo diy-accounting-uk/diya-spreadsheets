@@ -37,6 +37,25 @@ function showDownloadAvailable(fileUrl, productId) {
   }
 }
 
+// The provider that has just sent a donor back to this page, or null on any other visit.
+function donationProvider() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("stripe") === "success") return "stripe";
+  if (params.get("st") === "Completed") return "paypal";
+  return null;
+}
+
+// The package a returning donor chose before the donation. A donation for a generated package is for no file of the
+// site, whatever file an earlier visit to the donate page left behind.
+function donorsPackage() {
+  if (!donationProvider() || readPendingGenerate(sessionStorage.getItem(GENERATE_PENDING_KEY))) return null;
+  return sessionStorage.getItem("donateFilename");
+}
+
+function zipAddress(filename) {
+  return "/zips/" + encodeURIComponent(filename);
+}
+
 function loadCatalogue() {
   const xhr = new XMLHttpRequest();
   const showWhatWaited = function () {
@@ -44,8 +63,17 @@ function loadCatalogue() {
   };
   const couldNotLoad = function () {
     showWhatWaited();
-    document.getElementById("product-description").textContent = "Could not load product catalogue. Please try again later.";
-    document.getElementById("download-form").classList.replace("awaiting-catalogue", "hidden");
+    document.getElementById("download-form").classList.replace("awaiting-catalogue", "no-catalogue");
+    const description = document.getElementById("product-description");
+    const filename = donorsPackage();
+    if (!filename) {
+      description.textContent = "Could not load product catalogue. Please try again later.";
+      return;
+    }
+    description.textContent = "Could not load product catalogue. You can still download the package you chose.";
+    document.getElementById("chosen-package-name").textContent = filename;
+    document.getElementById("chosen-package-link").href = zipAddress(filename);
+    document.getElementById("chosen-package").classList.remove("hidden");
   };
   xhr.open("GET", "catalogue.toml", true);
   xhr.onload = function () {
@@ -76,9 +104,8 @@ function initForm() {
 
   // Set product from URL query parameter if present, or to the one the returning donor downloads
   const params = new URLSearchParams(window.location.search);
-  const isPayPalReturn = params.get("st") === "Completed";
-  const isStripeReturn = params.get("stripe") === "success";
-  const urlProduct = params.get("product") || (isPayPalReturn || isStripeReturn ? sessionStorage.getItem("donateProduct") : null);
+  const provider = donationProvider();
+  const urlProduct = params.get("product") || (provider ? sessionStorage.getItem("donateProduct") : null);
   if (urlProduct) {
     for (let j = 0; j < products.length; j++) {
       if (products[j].id === urlProduct) {
@@ -97,10 +124,10 @@ function initForm() {
   const pendingGenerate = readPendingGenerate(sessionStorage.getItem(GENERATE_PENDING_KEY));
   if (pendingGenerate) {
     sessionStorage.removeItem(GENERATE_PENDING_KEY);
-    resumeGeneratedPackage(pendingGenerate, isPayPalReturn || isStripeReturn, isStripeReturn ? "stripe" : "paypal");
+    resumeGeneratedPackage(pendingGenerate, provider !== null, provider);
     return;
   }
-  if (isPayPalReturn || isStripeReturn) {
+  if (provider) {
     const savedFilename = sessionStorage.getItem("donateFilename");
     const savedProduct = sessionStorage.getItem("donateProduct");
     const savedAmount = sessionStorage.getItem("donateAmount");
@@ -110,11 +137,10 @@ function initForm() {
     sessionStorage.removeItem("donateAmount");
     sessionStorage.removeItem("donateCurrency");
     if (savedFilename) {
-      const provider = isStripeReturn ? "stripe" : "paypal";
       const amount = savedAmount !== null ? parseFloat(savedAmount) : null;
       trackEvent("donate", buildPurchaseEvent(provider, savedProduct, amount, savedCurrency));
       choosePackage(savedFilename);
-      const fileUrl = "/zips/" + encodeURIComponent(savedFilename);
+      const fileUrl = zipAddress(savedFilename);
       showDownloadAvailable(fileUrl, savedProduct);
       window.location = fileUrl;
       return;

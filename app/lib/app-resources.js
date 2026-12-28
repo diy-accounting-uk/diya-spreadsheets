@@ -47,7 +47,7 @@ const SCHEMA_ROOT_FROM_APP = ["..", "web", "spreadsheets.diyaccounting.co.uk", "
 //
 // The source is the canonical host, https://diya-gl.co.uk/assets/4/. The
 // number moves when a template changes so that a published engine refuses it,
-// or stores figures that its formulas do not give. An address that a published engine asks keeps serving the
+// or can report figures that its formulas do not give. An address that a published engine asks keeps serving the
 // templates that engine reads. With no cached copy, a network failure is retried once, because a fresh runner has
 // an empty cache and a single dropped connection would otherwise fail the
 // whole run.

@@ -53,11 +53,16 @@ const blockOtherSites = (page) =>
 
 const catalogueHasArrived = (page) => expect(page.locator("#period-select")).toContainText("31 March 2027");
 
-async function openOnSlowPhone(page, address, stored = {}) {
+const SERVED = { status: 200, contentType: "text/plain", body: CATALOGUE };
+const REFUSED = { status: 503 };
+const DONATION = { donateFilename: "GB Accounts Company 2027-03-31 (Mar27) Excel 2007.zip", donateProduct: "Company" };
+const NO_CATALOGUE = "Could not load product catalogue. Please try again later.";
+
+async function openOnSlowPhone(page, address, stored = {}, answer = SERVED) {
   await blockOtherSites(page);
   await page.route("**/catalogue.toml", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.fulfill({ status: 200, contentType: "text/plain", body: CATALOGUE });
+    await route.fulfill(answer);
   });
   await page.route("**/zips/**", (route) => route.fulfill({ status: 204 }));
   await page.addInitScript((items) => {
@@ -83,11 +88,11 @@ async function openOnSlowPhone(page, address, stored = {}) {
   await page.goto(`${site.baseUrl}/${address}`, { waitUntil: "load" });
 }
 
-async function expectStill(page, { afterInput = true } = {}) {
+async function expectStill(page, { afterInput = true, limit = SHIFT_LIMIT } = {}) {
   await page.waitForTimeout(1000);
   const shifts = (await page.evaluate(() => window.shifts)).filter((shift) => afterInput || !shift.afterInput);
   const total = shifts.reduce((sum, { value }) => sum + value, 0);
-  expect(total, JSON.stringify(shifts, null, 1)).toBeLessThan(SHIFT_LIMIT);
+  expect(total, JSON.stringify(shifts, null, 1)).toBeLessThan(limit);
 }
 
 test.describe("on a phone with a slow connection", () => {
@@ -103,8 +108,7 @@ test.describe("on a phone with a slow connection", () => {
   }
 
   test("download.html stays still for a donor who comes back to a package", async ({ page }) => {
-    const donation = { donateFilename: "GB Accounts Company 2027-03-31 (Mar27) Excel 2007.zip", donateProduct: "Company" };
-    await openOnSlowPhone(page, "download.html?stripe=success", donation);
+    await openOnSlowPhone(page, "download.html?stripe=success", DONATION);
     await expect(page.locator("#download-available-btn")).toBeVisible();
     await expect(page.locator("#period-select")).toBeVisible();
     await expectStill(page);
@@ -131,6 +135,30 @@ test.describe("on a phone with a slow connection", () => {
     await openOnSlowPhone(page, "products/taxi-driver.html");
     await expectStill(page);
   });
+});
+
+test.describe("on a wide phone, when the catalogue is refused", () => {
+  test.use({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true });
+
+  const topOf = (page, selector) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+
+  for (const { visit, address, stored, words } of [
+    { visit: "a visitor", address: "download.html", stored: {}, words: NO_CATALOGUE },
+    {
+      visit: "a donor who comes back to a package",
+      address: "download.html?stripe=success",
+      stored: DONATION,
+      words: "Could not load product catalogue. You can still download the package you chose.",
+    },
+  ]) {
+    test(`download.html stays still for ${visit}`, async ({ page }) => {
+      await openOnSlowPhone(page, address, stored, REFUSED);
+      const before = await topOf(page, "#docs-download-form");
+      await expect(page.locator("#product-description")).toHaveText(words);
+      expect(await topOf(page, "#docs-download-form")).toBe(before);
+      await expectStill(page, { limit: 0.01 });
+    });
+  }
 });
 
 test.describe("while the catalogue is on its way", () => {
@@ -170,12 +198,12 @@ test.describe("while the catalogue is on its way", () => {
 });
 
 test("download.html shows no form, and the rest of the page, when the catalogue does not come", async ({ page }) => {
-  await page.route("**/catalogue.toml", (route) => route.fulfill({ status: 503 }));
-  await page.addInitScript(() => sessionStorage.setItem("donateFilename", "company.zip"));
+  await page.route("**/catalogue.toml", (route) => route.fulfill(REFUSED));
   await page.goto(`${site.baseUrl}/download.html?stripe=success`);
-  await expect(page.locator("#product-description")).toHaveText("Could not load product catalogue. Please try again later.");
+  await expect(page.locator("#product-description")).toHaveText(NO_CATALOGUE);
   await expect(page.locator("#product-description")).toBeVisible();
   await expect(page.locator("#download-form")).toBeHidden();
+  await expect(page.locator("#chosen-package")).toBeHidden();
   await expect(page.locator(".license-notice")).toBeVisible();
   await expect(page.locator("#donation-thanks > h3")).toBeVisible();
 });

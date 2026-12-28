@@ -40,7 +40,7 @@ import { basename, dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { loadScenario, MONTH_SHEETS } from "../lib/scenario-loader.js";
-import { getLibreOffice } from "../lib/spreadsheet-runner.js";
+import { getLibreOffice, readCellValue } from "../lib/spreadsheet-runner.js";
 import { PROVENANCE_DATA } from "../lib/provenance-data.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
 import { SPEC_URL } from "../lib/library-site.js";
@@ -57,6 +57,11 @@ const RELEASES_FILE = resolve(ROOT, "app", "data", "releases.json");
 const SITE_RENDERS_DIR = resolve(ROOT, "web", "spreadsheets.diyaccounting.co.uk", "public", "images", "spreadsheets", "rendered");
 
 // ── Product configuration ───────────────────────────────────────────────────
+
+// The balance sheet's "Date Signed" is TODAY(), which is before the year end of
+// an example for a year to come. Its picture is signed this many days after the
+// year end that the sheet states.
+const BALANCE_SHEET_SIGNED = { cell: "C57", yearEndCell: "D2", daysAfter: 90 };
 
 const PRODUCTS = {
   taxi: {
@@ -117,7 +122,7 @@ const PRODUCTS = {
       { file: "Financialaccounts.xlsx", sheet: "TrialBalance", caption: "Trial balance" },
       { file: "Financialaccounts.xlsx", sheet: "MnthP&L", caption: "Monthly profit and loss", lightbox: true },
       { file: "Financialaccounts.xlsx", sheet: "PubP&L", caption: "Published profit and loss" },
-      { file: "Financialaccounts.xlsx", sheet: "PubBalSht", caption: "Published balance sheet" },
+      { file: "Financialaccounts.xlsx", sheet: "PubBalSht", caption: "Published balance sheet", signed: BALANCE_SHEET_SIGNED },
       { file: "Financialaccounts.xlsx", sheet: "CorporationTax", caption: "Corporation tax computation" },
       { file: "Vatreturns.xlsx", sheet: "VATQtr1", caption: "VAT return, quarter 1" },
       { file: "Fixedassets.xlsx", sheet: "Schedule", caption: "Fixed asset schedule", lightbox: true },
@@ -673,8 +678,22 @@ function fixedScalePage(sheetXml) {
   return xml;
 }
 
+/**
+ * The sheet with its signing date set from its own year end, in place of TODAY().
+ * @param {string} sheetXml
+ * @param {{cell: string, yearEndCell: string, daysAfter: number}} signed
+ * @returns {string}
+ */
+export function signedAfterYearEnd(sheetXml, { cell, yearEndCell, daysAfter }) {
+  const yearEnd = readCellValue(sheetXml, yearEndCell);
+  if (typeof yearEnd !== "number") throw new Error(`${yearEndCell} holds no year end to sign the sheet after`);
+  const today = new RegExp(`(<c r="${cell}"[^>]*>)<f[^>]*>TODAY\\(\\)</f><v>[^<]*</v>`);
+  if (!today.test(sheetXml)) throw new Error(`${cell} is not the date of the day the sheet is opened`);
+  return sheetXml.replace(today, `$1<v>${yearEnd + daysAfter}</v>`);
+}
+
 // Hide every sheet but one, so LibreOffice's PDF export contains that sheet alone.
-async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null } = {}) {
+async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null, signed = null } = {}) {
   const zip = await JSZip.loadAsync(readFileSync(xlsxPath));
   const workbookFile = zip.file("xl/workbook.xml");
   if (!workbookFile) throw new Error(`No xl/workbook.xml in ${xlsxPath}`);
@@ -733,6 +752,7 @@ async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null
         zip.file(relsPath, rels.replace(/<Relationship\b[^>]*Type="[^"]*\/(?:comments|vmlDrawing)"[^>]*\/>/g, ""));
       }
       let sheetXml = blankHeaderAndFooter(await sheetFile.async("string")).replace(/<legacyDrawing\b[^>]*\/>/g, "");
+      if (signed) sheetXml = signedAfterYearEnd(sheetXml, signed);
       // A sheet laid out across several pages by manual column breaks (the
       // trial balance, a month to a page) prints its first page as laid out;
       // only a sheet that prints one page across is widened and fitted.
@@ -777,12 +797,12 @@ const SITE_LIGHTBOX_WIDTH = 1200;
 
 // One sheet of a workbook, isolated, through LibreOffice to the PNG of its
 // first printed page; null for a ledger block with no entries.
-async function renderFirstPage(xlsxPath, sheetName, workDir, tag, { ledger = null, columns = null, dpi = 100 } = {}) {
+async function renderFirstPage(xlsxPath, sheetName, workDir, tag, { ledger = null, columns = null, signed = null, dpi = 100 } = {}) {
   const runDir = join(workDir, tag);
   const profileUser = join(runDir, "lo_profile", "user");
   mkdirSync(profileUser, { recursive: true });
   writeFileSync(join(profileUser, "registrymodifications.xcu"), EN_GB_PROFILE);
-  const isolated = await isolateSheet(xlsxPath, sheetName, { ledger, columns });
+  const isolated = await isolateSheet(xlsxPath, sheetName, { ledger, columns, signed });
   if (isolated === null) return null;
   // The workbook name reaches the PDF page footer, so keep the real one.
   const workbookName = basename(xlsxPath);
@@ -826,6 +846,7 @@ async function renderFirstPage(xlsxPath, sheetName, workDir, tag, { ledger = nul
  *   block and the payments block, each to the columns the month uses, one
  *   above the other
  * @param {string} [options.columns] - a column range ("A:O") to show alone
+ * @param {Object} [options.signed] - the cell to date from the sheet's year end (signedAfterYearEnd)
  * @param {number[]} [options.widths] - the first is written to outPath, any
  *   further one beside it as <name>-<width>.png
  */
@@ -833,13 +854,13 @@ export async function renderSheetScreenshot(
   xlsxPath,
   sheetName,
   outPath,
-  { crop = false, ledger = false, columns = null, widths = [SITE_RENDER_WIDTH] } = {},
+  { crop = false, ledger = false, columns = null, signed = null, widths = [SITE_RENDER_WIDTH] } = {},
 ) {
   const workDir = mkdtempSync(join(tmpdir(), "recon-shot-"));
   try {
     mkdirSync(dirname(outPath), { recursive: true });
     if (!crop) {
-      writeFileSync(outPath, readFileSync(await renderFirstPage(xlsxPath, sheetName, workDir, "page")));
+      writeFileSync(outPath, readFileSync(await renderFirstPage(xlsxPath, sheetName, workDir, "page", { signed })));
       return;
     }
     const pages = ledger
@@ -847,7 +868,7 @@ export async function renderSheetScreenshot(
           await renderFirstPage(xlsxPath, sheetName, workDir, "receipts", { ledger: "receipts", dpi: 250 }),
           await renderFirstPage(xlsxPath, sheetName, workDir, "payments", { ledger: "payments", dpi: 250 }),
         ]
-      : [await renderFirstPage(xlsxPath, sheetName, workDir, "page", { columns, dpi: 250 })];
+      : [await renderFirstPage(xlsxPath, sheetName, workDir, "page", { columns, signed, dpi: 250 })];
     // A block with no entries this month (a cash book with no receipts) is
     // left out of the image.
     const trimmed = pages.filter(Boolean).map((page, index) => {
@@ -889,7 +910,9 @@ function screenshotsOf(product, examplesDir) {
 async function buildScreenshots(product, outDir) {
   const shots = screenshotsOf(product, EXAMPLES_DIR);
   for (const shot of shots) {
-    await renderSheetScreenshot(join(EXAMPLES_DIR, PRODUCTS[product].examples, shot.file), shot.sheet, join(outDir, shot.image));
+    await renderSheetScreenshot(join(EXAMPLES_DIR, PRODUCTS[product].examples, shot.file), shot.sheet, join(outDir, shot.image), {
+      signed: shot.signed,
+    });
     console.log(`  screenshot ${shot.file} ${shot.sheet} -> ${shot.image}`);
   }
   return shots;
@@ -927,6 +950,7 @@ async function buildSiteRenders(products, outDir) {
         crop: true,
         ledger: shot.ledger,
         columns: shot.columns,
+        signed: shot.signed,
         widths,
       });
       console.log(`  site render ${config.examples}/${shot.file} ${shot.sheet} -> ${name}`);

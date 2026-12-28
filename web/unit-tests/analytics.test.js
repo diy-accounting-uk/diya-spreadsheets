@@ -161,6 +161,63 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
     expect(dataLayerPushes.some((args) => args[0] === "set" && args[1] === "user_properties" && args[2].visitor_kind === "bot")).toBe(true);
   });
 
+  describe("the live Google Analytics property", () => {
+    const LIVE_HOST_NAMES = [
+      "diyaccounting.co.uk",
+      "www.diyaccounting.co.uk",
+      "spreadsheets.diyaccounting.co.uk",
+      "submit.diyaccounting.co.uk",
+      "diya-gl.co.uk",
+      "www.diya-gl.co.uk",
+    ];
+    const OTHER_HOST_NAMES = [
+      "ci-spreadsheets.diyaccounting.co.uk",
+      "ci.diya-gl.co.uk",
+      "ci-submit.diyaccounting.co.uk",
+      "d1234567890.cloudfront.net",
+      "diya-gl.co.uk.example.com",
+      "localhost",
+      "127.0.0.1",
+      "",
+    ];
+
+    // A plain script cannot export, so its function is read from the scope that the script ran in.
+    const readIsLiveVisit = () => new Function(`${scriptContent}\nreturn isLiveVisit;`)();
+    const tagScripts = () => headScripts.filter((el) => el.src.startsWith("https://www.googletagmanager.com/"));
+
+    it.each(LIVE_HOST_NAMES)("is measured for a person or a bot on %s, and not for a test session", (hostName) => {
+      const isLiveVisit = readIsLiveVisit();
+      expect(isLiveVisit(hostName, "human")).toBe(true);
+      expect(isLiveVisit(hostName, "bot")).toBe(true);
+      expect(isLiveVisit(hostName, "synthetic")).toBe(false);
+    });
+
+    it.each(OTHER_HOST_NAMES)("is not measured for any session on the host '%s'", (hostName) => {
+      const isLiveVisit = readIsLiveVisit();
+      for (const kind of ["human", "bot", "synthetic"]) expect(isLiveVisit(hostName, kind)).toBe(false);
+    });
+
+    it("loads the tag for a person on a live site", () => {
+      eval(scriptContent);
+      expect(tagScripts().map((el) => el.src)).toEqual(["https://www.googletagmanager.com/gtag/js?id=G-X4ZPD99X2K"]);
+    });
+
+    it.each([
+      ["a test session on a live site", "spreadsheets.diyaccounting.co.uk", "test_"],
+      ["a person on a ci site", "ci-spreadsheets.diyaccounting.co.uk", null],
+      ["a person on a local server", "localhost", null],
+    ])("loads no tag for %s, and still queues the page's calls and loads the RUM configuration", (_, hostName, requestIdPrefix) => {
+      global.window.location.hostname = hostName;
+      global.sessionStorage.getItem = vi.fn((key) => (key === "requestIdPrefix" ? requestIdPrefix : null));
+
+      eval(scriptContent);
+
+      expect(tagScripts()).toEqual([]);
+      expect(headScripts.map((el) => el.src)).toEqual(["/lib/rum-config.js"]);
+      expect(global.dataLayer.map((args) => args[0])).toEqual(["consent", "js", "set", "config", "set"]);
+    });
+  });
+
   function fakeAnchor(href) {
     let currentHref = href;
     return {

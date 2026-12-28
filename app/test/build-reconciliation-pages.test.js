@@ -6,6 +6,7 @@ import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, writeFil
 import { tmpdir } from "os";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
+import JSZip from "jszip";
 import {
   outOfStep,
   parseReport,
@@ -13,8 +14,10 @@ import {
   renderKeyValueTable,
   loadReleases,
   recordRelease,
+  signedAfterYearEnd,
 } from "../bin/build-reconciliation-pages.js";
 import { reportFileName } from "../lib/pinned.js";
+import { buildSheetMap, readCellValue } from "../lib/spreadsheet-runner.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -109,6 +112,30 @@ describe("renderKeyValueTable", () => {
     expect(html).toContain('<td>Fixed asset cost: Motor vehicles</td><td class="num">30,000.00</td>');
     expect(html).toContain('<td>Fixed asset cost: Land buildings</td><td class="num">200,000.00</td>');
     expect(html).toContain('<td>Share capital</td><td class="num">100.00</td>');
+  });
+});
+
+describe("signedAfterYearEnd", () => {
+  const signed = { cell: "C57", yearEndCell: "D2", daysAfter: 90 };
+  const balanceSheet = async () => {
+    const zip = await JSZip.loadAsync(readFileSync(join(ROOT, "examples", "ltd-latest", "Financialaccounts.xlsx")));
+    return zip.file((await buildSheetMap(zip)).get("PubBalSht")).async("string");
+  };
+
+  it("dates the Company's example balance sheet after its year end, and changes no other cell", async () => {
+    const sheet = await balanceSheet();
+    const dated = signedAfterYearEnd(sheet, signed);
+    expect(readCellValue(dated, "A57")).toEqual(readCellValue(sheet, "A57"));
+    expect(readCellValue(dated, "C57")).toBe(readCellValue(sheet, "D2") + 90);
+    const withoutSigningDate = (xml) => xml.replace(/(<c r="C57"[^>]*>).*?<\/c>/s, "$1</c>");
+    expect(dated).not.toBe(sheet);
+    expect(withoutSigningDate(dated)).toBe(withoutSigningDate(sheet));
+  });
+
+  it("refuses a sheet whose cell is not the day it is opened, or that states no year end", async () => {
+    const sheet = await balanceSheet();
+    expect(() => signedAfterYearEnd(sheet, { ...signed, cell: "C56" })).toThrow("C56 is not the date");
+    expect(() => signedAfterYearEnd(sheet, { ...signed, yearEndCell: "D1" })).toThrow("D1 holds no year end");
   });
 });
 

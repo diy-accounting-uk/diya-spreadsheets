@@ -10,10 +10,11 @@
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { diyaGlToScenario, loadDiyaGlData, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { runBookChecks, bookChecksJson, previewHelper, applyHelper, previewBookHelper, applyBookHelper } from "../lib/book-checks.js";
 import { bankBalancesByMonth } from "../lib/book-checks/se.js";
 import { changeLineBankAccount } from "../lib/diya-gl-edits.js";
+import { composeWrites } from "../products/se/writes.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "..", "..");
@@ -416,6 +417,42 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
     expect(resultFor(runBookChecks(withMotorAssets(6)).results, "book-fixed-asset-rows-fit").offenders.map((o) => o.entryNumber)).toEqual([
       "FA-MOTOR-6",
     ]);
+  });
+
+  it("book-fixed-asset-rows-fit: vans brought forward take their own five rows beside the cars, as the writer puts them", () => {
+    const vehicles = (prefix, count, more) =>
+      Array.from({ length: count }, (_, index) => ({
+        assetID: `${prefix}-${index + 1}`,
+        class: "motorVehicles",
+        description: `${prefix} ${index + 1}`,
+        cost: 9000,
+        ...more,
+      }));
+    const withHeld = (...held) => {
+      const fixture = brickworkNonVat();
+      fixture.book = { ...fixture.book, fixedAssets: fixture.book.fixedAssets.concat(...held) };
+      return fixture;
+    };
+    const refused = (fixture) =>
+      resultFor(runBookChecks(fixture).results, "book-fixed-asset-rows-fit").offenders.map((offender) => offender.entryNumber);
+    const leftOut = ({ book, lines }) =>
+      composeWrites(diyaGlToScenario(book, lines, "se"), 2025).skips.filter((skip) => skip.kind === "openingFixedAsset").length;
+
+    const cars = vehicles("CAR", 5, { car: true });
+    const vans = (count) => vehicles("VAN", count, { van: true });
+    const privateVan = vehicles("PRIVATE", 1, { van: true, singleAssetPool: true, privateUseProportion: 0.2 });
+
+    const full = withHeld(cars, vans(5));
+    assertOnlyTheseRulesFlip(brickworkNonVat(), full, [], "pass");
+    expect(leftOut(full)).toBe(0);
+
+    const sixVans = withHeld(cars, vans(6));
+    expect(refused(sixVans)).toEqual(["VAN-6"]);
+    expect(leftOut(sixVans)).toBe(1);
+
+    const privateVanPastTheCars = withHeld(cars, privateVan);
+    expect(refused(privateVanPastTheCars)).toEqual(["PRIVATE-1"]);
+    expect(leftOut(privateVanPastTheCars)).toBe(1);
   });
 
   it("book-vat-threshold: a sale that lifts turnover past the registration threshold", () => {
