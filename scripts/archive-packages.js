@@ -31,7 +31,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { dirname, join, relative, resolve } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseToml } from "smol-toml";
-import { COPYRIGHT_LINE, PRODUCTS, SPDX_LICENSE_ID, parsePackageDir } from "../app/lib/package-builder.js";
+import { PRODUCTS, parsePackageDir } from "../app/lib/package-builder.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -200,8 +200,8 @@ function readManifest() {
 function writeManifest(entries) {
   const rows = [...entries.values()].sort((a, b) => a.dir.localeCompare(b.dir));
   const lines = [
-    `# SPDX-License-Identifier: ${SPDX_LICENSE_ID}`,
-    `# ${COPYRIGHT_LINE}`,
+    "# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0",
+    "# Copyright (C) 2006-2026 DIY Accounting Limited",
     "#",
     "# Provenance for the packages under this directory.",
     "# Written by scripts/archive-packages.js in the spreadsheets repository. Do not edit by hand.",
