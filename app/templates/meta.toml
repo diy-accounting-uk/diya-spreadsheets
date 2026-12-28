@@ -6,7 +6,7 @@
 [publisher]
 name = "DIY Accounting Limited"
 website = "https://spreadsheets.diyaccounting.co.uk"
-discussion = "https://github.com/diy-accounting-uk/diya-spreadsheets/discussions"
+discussion = "https://github.com/diy-accounting-uk/diya-spreadsheets/issues"
 donate = "https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW"
 
 [package]

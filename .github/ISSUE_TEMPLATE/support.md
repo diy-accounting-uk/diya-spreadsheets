@@ -1,6 +1,6 @@
 ---
 name: Support Request
-about: Get help with DIY Accounting Submit
+about: Get help with the DIY Accounting spreadsheets
 title: '[Support] '
 labels: support
 assignees: ''
@@ -9,8 +9,10 @@ assignees: ''
 <!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
 <!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
 
+<!-- Anyone can read an issue. Put no personal or business figures in it. Email support@diyaccounting.co.uk instead. -->
+
 **Category**
-<!-- connection / submission / bundles / receipts / other -->
+<!-- Basic Sole Trader / Self Employed / Company / Taxi Driver / Payslip / DIYA-GL books / website / other -->
 
 **Description**
 <!-- Describe your issue clearly -->
@@ -29,8 +31,8 @@ assignees: ''
 **Screenshots (if applicable)**
 
 
-**Browser/Device**
-<!-- e.g. Chrome 120 on Windows 11 -->
+**Spreadsheet program or browser**
+<!-- e.g. Excel 2021 on Windows 11, or Chrome 120 on Windows 11 -->
 
 **Additional context**
 <!-- Any other information that might help -->

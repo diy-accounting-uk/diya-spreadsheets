@@ -355,6 +355,6 @@ Our website is the first place to look for any information: http://www.diyaccoun
 
 These spreadsheets are free to use, and the source is available to read. Use them for your own accounts, or for your clients' accounts if you are an accountant or bookkeeper. Please do not redistribute them. Point people at the download page instead. Copyright (C) 2006-2026 DIY Accounting Limited. Licensed under the PolyForm Internal Use License 1.0.0 with an additional grant for accountants. Downloads: https://spreadsheets.diyaccounting.co.uk/. Source: https://github.com/diy-accounting-uk/diya-spreadsheets.
 
-Please raise a question in our discussion forum here: https://github.com/diy-accounting-uk/diya-spreadsheets/discussions
+Questions and faults: email support@diyaccounting.co.uk, or raise an issue at https://github.com/diy-accounting-uk/diya-spreadsheets/issues. Anyone can read an issue, so put no personal or business figures in it. Email them to us instead.
 
 Or donate to help keep the packages updated here: https://www.paypal.com/donate/?hosted_button_id=XTEQ73HM52QQW
