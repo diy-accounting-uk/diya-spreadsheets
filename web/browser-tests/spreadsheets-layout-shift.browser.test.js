@@ -11,7 +11,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { startStaticServer } from "./serve.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC_DIR = path.join(__dirname, "../diya-spreadsheets/public");
+const PUBLIC_DIR = path.join(__dirname, "../spreadsheets.diyaccounting.co.uk/public");
 
 const SHIFT_LIMIT = 0.1;
 const PHONE = { width: 390, height: 844 };
