@@ -20,8 +20,8 @@ describe("community page", () => {
   });
 
   it("says that an issue is public, and that figures go by email", () => {
-    const text = html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
-    expect(text).toContain("Anyone can read an issue. Put no personal or business figures in it");
+    const text = html.replace(/\s+/g, " ");
+    expect(text).toContain("<strong>Anyone can read an issue.</strong> Put no personal or business figures in it");
     expect(text).toContain("Email us instead.");
   });
 
