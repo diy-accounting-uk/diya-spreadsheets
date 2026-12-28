@@ -138,7 +138,10 @@ function classifyVisitorKindForGa4() {
 const visitorKind = classifyVisitorKindForGa4();
 gtag("set", "user_properties", { visitor_kind: visitorKind });
 
-const LIVE_SITE_HOST_NAMES = [
+// The measurement ID is the live property's on every host that serves this file, so a test run or
+// a copy of the site on another host would count as a visitor if it loaded the tag. Each site that
+// sends to the live property carries the same block.
+const LIVE_SITE_HOSTS = [
   "diyaccounting.co.uk",
   "www.diyaccounting.co.uk",
   "spreadsheets.diyaccounting.co.uk",
@@ -147,14 +150,12 @@ const LIVE_SITE_HOST_NAMES = [
   "www.diya-gl.co.uk",
 ];
 
-// The measurement ID is the live property's on every host that serves this file, so a test run or
-// a copy of the site on another host would count as a visitor if it loaded the tag.
-function loadsLiveMeasurement(hostName, kind) {
-  return LIVE_SITE_HOST_NAMES.includes(hostName) && kind !== "synthetic";
+function isLiveVisit(hostName, visitorKind) {
+  return LIVE_SITE_HOSTS.includes(hostName) && visitorKind !== "synthetic";
 }
 
 // Dynamically load gtag.js (CSP: no inline scripts allowed)
-if (loadsLiveMeasurement(window.location.hostname, visitorKind)) {
+if (isLiveVisit(window.location.hostname, visitorKind)) {
   const script = document.createElement("script");
   script.async = true;
   script.src = "https://www.googletagmanager.com/gtag/js?id=G-X4ZPD99X2K";

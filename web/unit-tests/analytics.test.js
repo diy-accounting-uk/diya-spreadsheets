@@ -182,19 +182,19 @@ describe("web/spreadsheets.diyaccounting.co.uk/public/lib/analytics.js", () => {
     ];
 
     // A plain script cannot export, so its function is read from the scope that the script ran in.
-    const readLoadsLiveMeasurement = () => new Function(`${scriptContent}\nreturn loadsLiveMeasurement;`)();
+    const readIsLiveVisit = () => new Function(`${scriptContent}\nreturn isLiveVisit;`)();
     const tagScripts = () => headScripts.filter((el) => el.src.startsWith("https://www.googletagmanager.com/"));
 
     it.each(LIVE_HOST_NAMES)("is measured for a person or a bot on %s, and not for a test session", (hostName) => {
-      const loadsLiveMeasurement = readLoadsLiveMeasurement();
-      expect(loadsLiveMeasurement(hostName, "human")).toBe(true);
-      expect(loadsLiveMeasurement(hostName, "bot")).toBe(true);
-      expect(loadsLiveMeasurement(hostName, "synthetic")).toBe(false);
+      const isLiveVisit = readIsLiveVisit();
+      expect(isLiveVisit(hostName, "human")).toBe(true);
+      expect(isLiveVisit(hostName, "bot")).toBe(true);
+      expect(isLiveVisit(hostName, "synthetic")).toBe(false);
     });
 
     it.each(OTHER_HOST_NAMES)("is not measured for any session on the host '%s'", (hostName) => {
-      const loadsLiveMeasurement = readLoadsLiveMeasurement();
-      for (const kind of ["human", "bot", "synthetic"]) expect(loadsLiveMeasurement(hostName, kind)).toBe(false);
+      const isLiveVisit = readIsLiveVisit();
+      for (const kind of ["human", "bot", "synthetic"]) expect(isLiveVisit(hostName, kind)).toBe(false);
     });
 
     it("loads the tag for a person on a live site", () => {
