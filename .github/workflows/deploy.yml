@@ -48,6 +48,11 @@ on:
       # record files under web/ by these two scripts.
       - 'app/bin/build-knowledge-base.js'
       - 'app/bin/build-references.js'
+      # The sitemaps and the donate page take their dates from these: git log, and the record of the
+      # history before this repository's first commit.
+      - 'scripts/last-change.mjs'
+      - 'scripts/package-facts.mjs'
+      - 'scripts/history-before-move.json'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
     inputs:
