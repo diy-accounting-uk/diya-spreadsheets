@@ -67,7 +67,7 @@ function trackedFiles(root) {
 
 // Kinds of file that hold no comment, or are served or tested as issued.
 const COMMENTLESS_EXTENSIONS = new Set(
-  ".webp .png .ico .json .jsonl .xlsx .docx .pdf .zip .xhtml .txt .woff2 .sha256 .webmanifest .csv".split(" "),
+  ".webp .png .ico .json .jsonl .xlsx .docx .pdf .zip .xhtml .txt .woff2 .sha256 .webmanifest .csv .pub".split(" "),
 );
 const COMMENTLESS_NAMES = new Set([".prettierrc", "oauth-protected-resource", "inbox-handle"]);
 
