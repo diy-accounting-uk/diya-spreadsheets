@@ -1,0 +1,185 @@
+{
+  "bst": [
+    {
+      "key": "bst-scenario-basic",
+      "name": "Precision Code Trading",
+      "note": "a full year's records; turnover over the VAT threshold",
+      "dir": "precision-code-ltd",
+      "product": "bst",
+      "attention": ["book-vat-threshold"]
+    },
+    {
+      "key": "bst-brickwork-pro-nonvat",
+      "name": "BrickWork Pro Trading",
+      "note": "bricklaying trade",
+      "dir": "brickwork-pro",
+      "product": "bst-nonvat"
+    },
+    {
+      "key": "bst-sp-sixty",
+      "name": "SP Sixty Driving",
+      "note": "a driver on the mileage claim; the sales have no invoice numbers",
+      "dir": "sp-sixty-driving",
+      "product": "bst",
+      "attention": ["book-missing-document-reference"]
+    },
+    {
+      "key": "cheese-shop-l1",
+      "name": "Curdwell Cheese Shop",
+      "note": "a shop: sales and costs",
+      "dir": "cheese-shop",
+      "product": "l1"
+    }
+  ],
+  "se": [
+    {
+      "key": "se-scenario-advanced",
+      "name": "Precision Code Trading",
+      "note": "VAT, payroll, hire purchase; 4 checks show where the workbook's tax return sheets differ, and a warning asks what 5 bought assets are",
+      "dir": "precision-code-ltd",
+      "product": "advanced",
+      "attention": [
+        "book-bought-asset-register",
+        "VitalTax annual sales (G5) excludes the Other Income sales that SA103F box 15 (D55) includes",
+        "VitalTax other income (rows 8, 11 and 38 folded together) treats Investment Grants as ordinary other income, while SA103F reports them apart at box 75 (O204) rather than box 16 (O55)",
+        "SA103S box 28 net business profit for tax purposes (D99) leaves out the allowances and box 62 adjustment the trader states on SE Full alone",
+        "SA103S box 25 other capital allowances (O80) leaves out the allowances the trader states or claims on SE Full alone (boxes 52, 52.1, 53, 53.1 and 54)"
+      ]
+    },
+    {
+      "key": "se-brickwork-pro-nonvat",
+      "name": "BrickWork Pro Trading",
+      "note": "not VAT registered, CIS withheld",
+      "dir": "brickwork-pro",
+      "product": "se-nonvat"
+    },
+    {
+      "key": "se-brickwork-pro-vat",
+      "name": "BrickWork Pro Trading",
+      "note": "VAT registered",
+      "dir": "brickwork-pro",
+      "product": "se-vat"
+    },
+    {
+      "key": "cheese-shop-l2",
+      "name": "Curdwell Cheese Shop",
+      "note": "a shop with a bank account",
+      "dir": "cheese-shop",
+      "product": "l2"
+    },
+    {
+      "key": "cheese-shop-l3",
+      "name": "Curdwell Cheese Shop",
+      "note": "a shop, VAT registered",
+      "dir": "cheese-shop",
+      "product": "l3"
+    },
+    {
+      "key": "cheese-shop-l4",
+      "name": "Curdwell Cheese Shop",
+      "note": "a shop, VAT registered, with an employee",
+      "dir": "cheese-shop",
+      "product": "l4"
+    }
+  ],
+  "taxi": [
+    {
+      "key": "taxi-scenario-basic",
+      "name": "Basic Taxi Driver",
+      "note": "claims the vehicle's actual costs",
+      "dir": "basic-taxi-driver",
+      "product": "taxi"
+    },
+    {
+      "key": "taxi-scenario-sp-sixty",
+      "name": "SP Sixty Driving",
+      "note": "claims mileage; the miles pass the higher-rate band",
+      "dir": "sp-sixty-driving",
+      "product": "taxi",
+      "attention": ["book-taxi-miles-band"]
+    },
+    {
+      "key": "taxi-scenario-kestrel",
+      "name": "Kestrel Executive Cars",
+      "note": "executive fares",
+      "dir": "kestrel-executive-cars",
+      "product": "taxi"
+    },
+    {
+      "key": "cheese-shop-l8",
+      "name": "Okafor Courier",
+      "note": "a delivery driver",
+      "dir": "cheese-shop",
+      "product": "l8"
+    }
+  ],
+  "ltd": [
+    {
+      "key": "ltd-scenario-full",
+      "name": "Precision Code Ltd",
+      "note": "VAT, payroll, dividends; 6 warnings: a stock journal, 23 purchases with no VAT code applied, goodwill written off, a directors' loan, loan interest in admin costs, 5 bought assets that the records do not describe",
+      "dir": "precision-code-ltd",
+      "product": "full",
+      "attention": [
+        "book-bought-asset-register",
+        "book-journal-account-takes-journals",
+        "book-ltd-vat-code-not-applied",
+        "book-ltd-goodwill-expensed",
+        "book-ltd-directors-loan-always-long-term",
+        "book-ltd-loan-interest-in-administrative-expenses"
+      ]
+    },
+    {
+      "key": "ltd-brickwork-pro-vat",
+      "name": "BrickWork Pro Ltd",
+      "note": "CIS sub-contractors, VAT",
+      "dir": "brickwork-pro",
+      "product": "ltd-vat"
+    },
+    {
+      "key": "ltd-brickwork-pro-nonvat",
+      "name": "BrickWork Pro Ltd",
+      "note": "not VAT registered; a transfer entered on one account only",
+      "dir": "brickwork-pro",
+      "product": "ltd-nonvat",
+      "attention": ["book-ltd-transfer-has-counter-leg"]
+    },
+    {
+      "key": "ltd-brickwork-pro-accruals",
+      "name": "BrickWork Pro Ltd",
+      "note": "a year-end accrual and a prepayment",
+      "dir": "brickwork-pro-accruals",
+      "product": "ltd"
+    },
+    {
+      "key": "ltd-brickwork-pro-payroll",
+      "name": "BrickWork Pro Ltd",
+      "note": "student loan, pension, sick pay; a transfer entered on one account only",
+      "dir": "brickwork-pro-payroll",
+      "product": "ltd",
+      "attention": ["book-ltd-transfer-has-counter-leg"]
+    },
+    {
+      "key": "cheese-shop-l5",
+      "name": "Curdwell Cheese Ltd",
+      "note": "a shop",
+      "dir": "cheese-shop",
+      "product": "l5"
+    },
+    {
+      "key": "cheese-shop-l6",
+      "name": "Curdwell Cheese Ltd",
+      "note": "a shop, VAT registered",
+      "dir": "cheese-shop",
+      "product": "l6"
+    },
+    {
+      "key": "cheese-shop-l7",
+      "name": "Curdwell Cheese Ltd",
+      "note": "a shop with VAT, employees, directors, plant, machinery and vehicles; 2 warnings: an overdrawn director's loan, and the s455 tax on it",
+      "dir": "cheese-shop",
+      "product": "l7",
+      "attention": ["book-ltd-directors-loan-always-long-term", "book-ltd-directors-loan-s455"]
+    }
+  ]
+}

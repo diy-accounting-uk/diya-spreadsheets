@@ -1,0 +1,25 @@
+{
+  "product": "taxi",
+  "verdict": "pass",
+  "summary": "The indicators align with the headline apart from a turnover difference of £500.00 between the headline and indicators, which is not a blocker under the rubric. All other checks (profit bridge residue zero, correct tax charging, no VAT where unregistered) hold.",
+  "concerns": [
+    {
+      "severity": "note",
+      "figure": "Turnover 36,045.00",
+      "where": "indicators",
+      "why": "Differs from headline's 36,545.00 by 500.00; not a factor-of-ten mismatch but warrants note as it may reflect workbook adjustments"
+    }
+  ],
+  "model": "us.amazon.nova-2-lite-v1:0",
+  "region": "us-east-1",
+  "digestHash": "05c94eed693926ea69a26fcbcd1d1b3ede0567a328b9c9f46999123c24b54225",
+  "runs": [
+    {
+      "file": "GB_Accounts_Taxi_Driver_2027_04_05__Apr27__Excel_2007_taxi-scenario-basic.md",
+      "scenario": "taxi-scenario-basic",
+      "yearEnd": "2027-04-05",
+      "status": "RECONCILES"
+    }
+  ],
+  "timestamp": "2026-09-09T18:46:16.024Z"
+}

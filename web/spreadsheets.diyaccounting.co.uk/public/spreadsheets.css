@@ -1,0 +1,2518 @@
+/* SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 */
+/* Copyright (C) 2006-2026 DIY Accounting Limited */
+
+/* spreadsheets.css — Based on gateway.css for the spreadsheets product site */
+
+/* ============================================================
+   Design Tokens (CSS Custom Properties)
+   ============================================================ */
+
+:root {
+  /* Brand — teal palette from diyaccounting.co.uk (WCAG 2 AA compliant) */
+  --color-brand-primary: #158484;
+  --color-brand-primary-dark: #106868;
+  --color-brand-primary-light: #29c0c0;
+
+  /* Text */
+  --color-text-primary: #292a2a;
+  --color-text-secondary: #555;
+  --color-text-muted: #737373;
+  --color-text-inverse: #fff;
+
+  /* UI */
+  --color-background: #f7fafa;
+  --color-surface: #fff;
+  --color-border: #d5dede;
+
+  /* Focus (WCAG 2.1 AA) */
+  --color-focus: #158484;
+  --color-focus-ring: rgba(21, 132, 132, 0.3);
+
+  /* Accent (product feature ticks) */
+  --color-accent-green: #2e7d32;
+
+  /* Typography */
+  --font-family-base: Arial, sans-serif;
+  --font-size-base: 1em;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-normal: 1.5;
+
+  /* Spacing */
+  --spacing-sm: 0.5em;
+  --spacing-md: 1em;
+  --spacing-lg: 1.5em;
+  --spacing-xl: 2em;
+
+  /* Border Radius */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.1);
+
+  /* Layout */
+  --max-width-content: 800px;
+}
+
+/* ============================================================
+   Utility
+   ============================================================ */
+
+.hidden {
+  display: none;
+}
+
+/* ============================================================
+   Reset
+   ============================================================ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ============================================================
+   Skip Link (WCAG 2.1 AA: 2.4.1 Bypass Blocks)
+   ============================================================ */
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: #000;
+  color: #fff;
+  padding: 8px;
+  z-index: 100;
+  text-decoration: underline;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+/* ============================================================
+   Top Navigation
+   ============================================================ */
+
+.top-nav {
+  display: flex;
+  justify-content: center;
+  gap: 0.25em;
+  margin-bottom: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.top-nav a {
+  color: var(--color-text-primary);
+  text-decoration: none;
+  padding: 0.5em 1em;
+  border-radius: var(--radius-md);
+  font-size: 0.95em;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.top-nav a:hover {
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+  text-decoration: none;
+}
+
+.top-nav a.nav-current {
+  border-bottom: 2px solid var(--color-brand-primary);
+  color: var(--color-brand-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ============================================================
+   Links (WCAG 2.1 AA: distinguishable by more than colour)
+   ============================================================ */
+
+p a,
+li a,
+address a,
+.footer-content a {
+  text-decoration: underline;
+}
+
+/* ============================================================
+   Focus Styles (WCAG 2.1 AA: 2.4.7 Focus Visible)
+   ============================================================ */
+
+a:focus,
+button:focus,
+select:focus,
+[tabindex]:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.btn-download:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family-base);
+  background-color: var(--color-background);
+  background-image: linear-gradient(to right, #e8eded 1px, transparent 1px), linear-gradient(to bottom, #e8eded 1px, transparent 1px);
+  background-size: 11px 11px;
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-md);
+  max-width: var(--max-width-content);
+  margin: 0 auto;
+}
+
+/* Every link in the brand colour, visited or not; a rule of its own (the
+   menu, a button, the footer) still sets its own. */
+a,
+a:visited {
+  color: var(--color-brand-primary-dark);
+}
+
+h1 {
+  font-size: 2.2em;
+  color: var(--color-brand-primary);
+  margin-bottom: 0.2em;
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+
+h2 {
+  font-size: 1.3em;
+  color: var(--color-brand-primary);
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+p {
+  line-height: var(--line-height-normal);
+  margin-bottom: var(--spacing-md);
+}
+
+main {
+  flex: 1;
+}
+
+/* ============================================================
+   Subtitle
+   ============================================================ */
+
+.subtitle {
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: 0.95em;
+  margin-bottom: var(--spacing-lg);
+}
+
+/* ============================================================
+   Intro Section
+   ============================================================ */
+
+.intro-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  margin-bottom: var(--spacing-xl);
+}
+
+.intro-section p:last-child {
+  margin-bottom: 0;
+}
+
+/* ============================================================
+   Product Grid Image (feature comparison)
+   ============================================================ */
+
+.product-grid-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+  text-align: center;
+}
+
+.product-grid-section img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.product-grid-section img:hover {
+  opacity: 0.9;
+}
+
+.product-grid-section .caption {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  margin: 0.75rem 0 0 0;
+}
+
+/* ============================================================
+   Reviews Section
+   ============================================================ */
+
+.reviews-section {
+  max-width: 740px;
+  margin: 0 auto var(--spacing-xl);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: var(--spacing-lg);
+}
+
+.reviews-header {
+  text-align: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.reviews-stars {
+  color: #977000;
+  font-size: 1.4rem;
+  letter-spacing: 0.05em;
+}
+
+.reviews-rating {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0.25em 0;
+}
+
+.reviews-link {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+  font-size: 0.85rem;
+}
+
+.reviews-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.reviews-quotes blockquote {
+  margin: 0;
+  padding: 0;
+}
+
+.reviews-quotes blockquote p {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  margin: 0 0 0.25em 0;
+  font-style: italic;
+}
+
+.reviews-quotes cite {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  font-style: normal;
+}
+
+/* ============================================================
+   Product Cards
+   ============================================================ */
+
+.product-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+
+.product-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.product-card h2 {
+  margin-bottom: 0.5em;
+  font-size: 1.1em;
+}
+
+.product-card h2 a {
+  text-decoration: none;
+}
+
+.product-card h2 a:hover {
+  text-decoration: underline;
+}
+
+.product-card .product-description {
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-md);
+  font-size: 0.95em;
+  line-height: 1.6;
+}
+
+.product-card .feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--spacing-md) 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+}
+
+.product-card .feature-list li {
+  padding: 0.2em 0;
+  line-height: 1.6;
+  font-size: 0.9em;
+  color: var(--color-text-secondary);
+}
+
+.product-card .feature-list li::before {
+  content: "\2713";
+  color: var(--color-accent-green);
+  font-weight: var(--font-weight-bold);
+  margin-right: 0.5em;
+}
+
+/* ============================================================
+   Product Screenshots (within cards)
+   ============================================================ */
+
+.product-screenshot {
+  margin-top: 0.75rem;
+  min-width: 0;
+}
+
+.product-screenshot img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid #eee;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.product-screenshot img:hover {
+  opacity: 0.9;
+}
+
+/* ============================================================
+   Partner Section
+   ============================================================ */
+
+.partner-section {
+  max-width: 740px;
+  margin: var(--spacing-xl) auto;
+}
+
+/* The bookkeeping courses on the home page */
+.courses-section {
+  max-width: 740px;
+  margin: var(--spacing-xl) auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg);
+}
+.course-list li {
+  margin-bottom: 0.3rem;
+}
+
+/* A product card's guide, beside its Download button */
+.product-action .product-guide {
+  display: inline-block;
+  margin-left: var(--spacing-md);
+  min-height: 24px;
+  line-height: 24px;
+}
+
+.partner-card {
+  border-left: 4px solid var(--color-brand-primary-light);
+}
+
+.partner-label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+  margin: 0 0 0.25em 0;
+}
+
+.partner-trust {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin: 0.75em 0 0 0;
+}
+
+/* ============================================================
+   Product Action (download button in card)
+   ============================================================ */
+
+.product-action {
+  margin-top: var(--spacing-md);
+  margin-bottom: 0;
+}
+
+/* ============================================================
+   Download / Donate Buttons
+   ============================================================ */
+
+.btn-download {
+  display: inline-block;
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  border: 2px solid var(--color-brand-primary);
+  color: var(--color-brand-primary);
+  background: var(--color-surface);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+  cursor: pointer;
+}
+
+.btn-download:hover {
+  background: #e6f5f5;
+}
+
+.btn-primary {
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+}
+
+.btn-primary:hover {
+  background: var(--color-brand-primary-dark);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-brand-primary);
+}
+
+/* ============================================================
+   Gallery Section (screenshot gallery)
+   ============================================================ */
+
+.gallery-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  margin-bottom: var(--spacing-xl);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+  gap: 1.25rem;
+}
+
+.gallery-item {
+  margin: 0;
+  min-width: 0;
+}
+
+/* A sheet stays readable on a phone: below its minimum width it scrolls
+   sideways inside its frame, and the page itself does not. */
+.gallery-scroll {
+  overflow-x: auto;
+}
+
+.gallery-scroll img {
+  min-width: 560px;
+}
+
+.gallery-item figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.gallery-grid img {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid #eee;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.gallery-grid img:hover {
+  opacity: 0.9;
+}
+
+/* ============================================================
+   Download Page
+   ============================================================ */
+
+.download-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg) var(--spacing-xl);
+}
+
+.download-form {
+  margin: var(--spacing-lg) 0;
+}
+
+/* The form shows its two lists while the catalogue is on its way, and keeps the place of what a product fills in below
+   them. The licence notice comes with that, because what a product adds to the form moves the notice down. */
+.download-form.awaiting-catalogue .download-actions,
+.download-form.awaiting-catalogue ~ .license-notice {
+  visibility: hidden;
+}
+
+/* Every product fills these two lines, so their room is there before the catalogue is. */
+.download-form.awaiting-catalogue .download-package-name,
+.download-form.awaiting-catalogue .guide-line {
+  display: block;
+  min-height: 1lh;
+}
+
+/* A donor's download goes between the thank-you and the rest of the page, so the rest shows with it. */
+.donation-thanks.awaiting-package > :not(#donation-thanks-text, .package-wait),
+.donation-thanks.awaiting-package ~ .download-section {
+  visibility: hidden;
+}
+
+.package-wait {
+  display: none;
+}
+
+/* The line stands over the room of what is hidden and takes none of its own, so nothing moves when it goes. */
+.donation-thanks.awaiting-package > .package-wait {
+  display: block;
+  height: 1lh;
+  margin: 0 0 -1lh 0;
+}
+
+/* The room of the longest product description, which takes the place of a shorter line. */
+.product-description {
+  min-height: 2lh;
+}
+
+@media (max-width: 600px) {
+  .product-description {
+    min-height: 4lh;
+  }
+}
+
+.form-group {
+  margin-bottom: var(--spacing-lg);
+}
+
+.form-group label {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: 0.4em;
+  font-size: 0.95em;
+}
+
+.form-group select {
+  width: 100%;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 1em;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  appearance: auto;
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  align-items: flex-start;
+}
+
+.download-available {
+  margin-top: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  background: #d4edda;
+  border: 2px solid #28a745;
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.download-available h3 {
+  color: #155724;
+  margin: 0 0 var(--spacing-sm) 0;
+  font-size: 1.3rem;
+}
+
+.download-available p {
+  color: #155724;
+  margin: 0 0 var(--spacing-md) 0;
+}
+
+.linked-note {
+  display: flow-root;
+  margin: var(--spacing-md) 0;
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+
+.linked-note.hidden {
+  display: none;
+}
+
+.linked-note img {
+  display: block;
+  margin: 0 auto var(--spacing-sm);
+  border-radius: var(--radius-md);
+}
+
+@media (min-width: 601px) {
+  .linked-note img {
+    float: right;
+    width: 100px;
+    height: auto;
+    margin: 0 0 var(--spacing-sm) var(--spacing-md);
+  }
+}
+
+.linked-note a,
+.license-notice a,
+.page-download .footer-center a,
+.donate-upsell a {
+  color: var(--color-brand-primary-dark);
+}
+
+.linked-note p {
+  margin: 0 0 var(--spacing-sm) 0;
+}
+
+.donation-thanks {
+  margin: var(--spacing-md) 0 var(--spacing-lg) 0;
+  padding: var(--spacing-lg);
+  background: #d4edda;
+  border: 2px solid #28a745;
+  border-radius: var(--radius-md);
+}
+
+.donation-thanks p,
+.donation-thanks h3 {
+  color: #155724;
+  margin: 0 0 var(--spacing-sm) 0;
+}
+
+.donation-thanks .submit-step p,
+.donation-thanks .submit-step h3 {
+  color: var(--color-text-primary);
+}
+
+.donation-thanks .download-available {
+  margin: 0 0 var(--spacing-md) 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
+.donation-thanks .download-available-actions {
+  align-items: flex-start;
+}
+
+/* What to do with the zip after a download, and the line that links the guide and its video */
+.after-download {
+  margin: var(--spacing-md) 0;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: left;
+}
+
+.after-download.hidden {
+  display: none;
+}
+
+.after-download h3,
+.after-download p,
+.after-download ol {
+  margin: 0 0 var(--spacing-sm) 0;
+  color: var(--color-text-primary);
+}
+
+.after-download ol {
+  padding-left: 1.4em;
+}
+
+.after-download li {
+  margin-bottom: 0.3em;
+  line-height: var(--line-height-normal);
+}
+
+.after-download a:not(.btn-download),
+.guide-line a {
+  color: var(--color-brand-primary-dark);
+}
+
+.guide-line {
+  margin: 0;
+}
+
+.after-download-status {
+  margin: var(--spacing-md) 0 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.after-download-status:empty {
+  display: none;
+}
+
+.share-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.share-links.hidden {
+  display: none;
+}
+
+.share-links a,
+.share-links button {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #155724;
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #155724;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.download-available-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.download-available-actions .btn-download {
+  font-size: 1.1rem;
+  padding: 0.75rem 2rem;
+}
+
+.download-available-url {
+  color: #155724;
+  word-break: break-all;
+  font-size: 0.85rem;
+}
+
+.license-notice {
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid #eee;
+}
+
+.license-notice p {
+  color: var(--color-text-muted);
+  font-size: 0.85em;
+  margin-bottom: 0;
+}
+
+/* ============================================================
+   Donate Page
+   ============================================================ */
+
+.donate-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  text-align: center;
+}
+
+.donate-section p {
+  text-align: left;
+}
+
+.donate-amounts {
+  margin: var(--spacing-xl) 0 var(--spacing-md);
+  text-align: center;
+}
+
+.donate-suggested {
+  font-size: 0.95em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--spacing-sm);
+}
+
+.amount-options {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.amount-badge {
+  display: inline-block;
+  padding: 0.35rem 0.9rem;
+  border: 2px solid var(--color-brand-primary);
+  border-radius: 1.5rem;
+  font-size: 0.95em;
+  font-weight: 600;
+  color: var(--color-brand-primary);
+}
+
+.btn-stripe-amount {
+  display: inline-block;
+  padding: 0.6rem 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #fff;
+  background: #635bff;
+  border: none;
+  border-radius: 1.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.btn-stripe-amount:hover {
+  background: #5046e5;
+}
+
+.btn-stripe-amount:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.stripe-container {
+  margin: var(--spacing-lg) 0;
+  text-align: center;
+}
+
+.btn-stripe-donate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 2.5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  background: #635bff;
+  border: none;
+  border-radius: 1.5rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.btn-stripe-donate:hover {
+  background: #5046e5;
+}
+
+.btn-stripe-donate:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.donate-hint {
+  margin-top: 0.4em;
+  font-size: 0.85em;
+  color: var(--color-text-muted);
+}
+
+.donate-wallets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Both marks draw 26px tall. Apple's keeps a quarter of its height clear on
+   every side. Google's artwork carries its own clear space inside the file:
+   the mark fills 400 of the 742 units of its height, so the file is 48px. */
+.wallet-marks {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wallet-mark {
+  width: auto;
+}
+
+.wallet-mark-apple {
+  height: 26px;
+  margin: 7px;
+}
+
+.wallet-mark-google {
+  height: 48px;
+}
+
+.donate-divider {
+  display: flex;
+  align-items: center;
+  margin: var(--spacing-md) 0;
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+}
+
+.donate-divider::before,
+.donate-divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid #ddd;
+}
+
+.donate-divider span {
+  padding: 0 0.75rem;
+}
+
+.paypal-container {
+  margin: var(--spacing-md) 0;
+  display: flex;
+  justify-content: center;
+}
+
+.paypal-donate-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.btn-paypal-donate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 2rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: #253b80;
+  background: #ffc439;
+  border: none;
+  border-radius: 1.5rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-paypal-donate:hover {
+  background: #f0b72f;
+}
+
+.btn-paypal-donate:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.donate-skip {
+  margin-top: var(--spacing-lg);
+  text-align: center;
+}
+
+.donate-skip a {
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+}
+
+/* ============================================================
+   Lightbox Body State
+   ============================================================ */
+
+body.lightbox-open {
+  overflow: hidden;
+}
+
+/* ============================================================
+   Lightbox Modal
+   ============================================================ */
+
+.lightbox-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9);
+  z-index: 9999;
+  cursor: pointer;
+  justify-content: center;
+  align-items: center;
+}
+
+.lightbox-overlay.active {
+  display: flex;
+}
+
+.lightbox-overlay img {
+  max-width: 95%;
+  max-height: 95%;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  color: white;
+  font-size: 40px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 10000;
+  line-height: 1;
+}
+
+.lightbox-close:hover {
+  color: #ccc;
+}
+
+.lightbox-hint {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+}
+
+/* ============================================================
+   Navigation (back links, breadcrumbs)
+   ============================================================ */
+
+.nav-back {
+  margin-bottom: var(--spacing-lg);
+}
+
+.nav-back a {
+  font-size: 0.9em;
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+
+footer {
+  margin-top: var(--spacing-xl);
+  font-size: 0.9em;
+  color: var(--color-text-muted);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid #eee;
+}
+
+.footer-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-left {
+  flex: 1;
+  text-align: left;
+}
+
+.footer-center {
+  flex: 2;
+  text-align: center;
+}
+
+.footer-left a {
+  color: var(--color-brand-primary-dark);
+  text-decoration: none;
+  font-size: 0.85em;
+  transition: color 0.3s;
+  display: inline-block;
+  min-height: 24px;
+  padding: 4px 0;
+  line-height: 1.2;
+  margin-right: 0.75em;
+}
+
+.footer-left a:hover {
+  color: var(--color-brand-primary-dark);
+  text-decoration: underline;
+}
+
+/* ============================================================
+   Knowledge Base Search
+   ============================================================ */
+
+.kb-search-container {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  margin-bottom: var(--spacing-lg);
+}
+
+.kb-search-container input {
+  width: 100%;
+  padding: 0.75em 1em;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 1em;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  transition: border-color 0.2s;
+}
+
+.kb-search-container input:focus {
+  border-color: var(--color-focus);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.kb-search-row {
+  display: flex;
+  gap: 0.75em;
+  align-items: stretch;
+}
+
+.kb-search-row input {
+  flex: 1;
+}
+
+.kb-search-row select {
+  min-width: 180px;
+  padding: 0.75em 0.8em;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 0.95em;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  appearance: auto;
+}
+
+.search-hint {
+  display: block;
+  margin-top: 0.4em;
+  font-size: 0.85em;
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   Knowledge Base Article List (Accordion)
+   ============================================================ */
+
+.kb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin-bottom: var(--spacing-xl);
+}
+
+.kb-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.kb-question {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0.85em 1em;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-family-base);
+  font-size: 0.95em;
+  color: var(--color-text-primary);
+  text-align: left;
+  gap: 0.6em;
+  transition: background-color 0.15s;
+}
+
+.kb-question:hover {
+  background: #f5f7fa;
+}
+
+.kb-question:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.kb-category-badge {
+  display: inline-block;
+  padding: 0.15em 0.5em;
+  border-radius: 3px;
+  font-size: 0.75em;
+  font-weight: var(--font-weight-semibold);
+  background: #e6f5f5;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.kb-question-text {
+  flex: 1;
+  font-weight: var(--font-weight-semibold);
+}
+
+.kb-chevron {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s;
+}
+
+.kb-question[aria-expanded="true"] .kb-chevron {
+  transform: rotate(180deg);
+}
+
+a.kb-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding: 0.85em 1em;
+  font-size: 0.95em;
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+a.kb-result:hover {
+  background: #f5f7fa;
+}
+
+a.kb-result:hover .kb-result-title {
+  text-decoration: underline;
+}
+
+a.kb-result:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.kb-result-source,
+.kb-result-description {
+  display: block;
+  margin-top: 0.2em;
+  font-size: 0.9em;
+  font-weight: normal;
+  color: var(--color-text-secondary);
+}
+
+.kb-search-container label {
+  display: block;
+  margin-bottom: 0.4em;
+}
+
+.kb-search-container .search-suggestions {
+  margin: 0.6em 0 0;
+  line-height: 2;
+}
+
+.kb-browse-all {
+  display: inline-block;
+  min-height: 24px;
+  margin: 0.4em 1em 0 0;
+}
+
+.guide-links {
+  margin: 1.5em 0;
+  padding: 0.75em 1em;
+  border-left: 4px solid var(--color-brand-primary);
+  background: #e6f5f5;
+}
+
+.guide-links h3 {
+  margin-top: 0;
+}
+
+.guide-links ul {
+  margin-bottom: 0;
+}
+
+.kb-answer {
+  padding: 0 1.25em 1em;
+  font-size: 0.92em;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+  border-top: 1px solid #eee;
+}
+
+.kb-answer img {
+  max-width: 100%;
+  height: auto;
+}
+
+.kb-answer p {
+  margin-bottom: 0.6em;
+}
+
+.kb-answer ol,
+.kb-answer ul {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+
+.kb-answer li {
+  margin-bottom: 0.3em;
+}
+
+.no-results {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--color-text-muted);
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: var(--color-brand-primary);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: inherit;
+  font-family: inherit;
+}
+
+/* ============================================================
+   Knowledge Base Page Header
+   ============================================================ */
+
+.kb-page-title {
+  text-align: center;
+  color: var(--color-brand-primary);
+  margin-bottom: 0.75em;
+}
+
+.kb-page-description {
+  text-align: center;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-lg);
+}
+
+/* ============================================================
+   Responsive (600px breakpoint)
+   ============================================================ */
+
+@media (max-width: 600px) {
+  body {
+    padding: 0.5em;
+  }
+
+  h1 {
+    font-size: 1.8em;
+  }
+
+  .product-card {
+    padding: var(--spacing-md) var(--spacing-lg);
+  }
+
+  .product-card .feature-list {
+    flex-direction: column;
+    gap: 0.15em;
+  }
+
+  .top-nav {
+    gap: 0.15em;
+  }
+
+  .top-nav a {
+    padding: 0.4em 0.75em;
+    font-size: 0.85em;
+  }
+
+  .gallery-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .download-actions {
+    align-items: stretch;
+  }
+
+  .download-actions .btn-download {
+    text-align: center;
+  }
+
+  .footer-content {
+    flex-direction: column;
+    gap: 0.5em;
+  }
+
+  .footer-left,
+  .footer-center {
+    text-align: center;
+  }
+
+  .kb-search-row {
+    flex-direction: column;
+  }
+
+  .kb-search-row select {
+    min-width: auto;
+  }
+
+  .kb-category-badge {
+    font-size: 0.65em;
+  }
+}
+
+/* ============================================================
+   Editor Notes (updated information callouts)
+   ============================================================ */
+
+.editor-note {
+  background: #f0f7f7;
+  border-left: 4px solid var(--color-brand-primary);
+  padding: 1rem 1.2rem;
+  margin: 1.5rem 0;
+  border-radius: 0 4px 4px 0;
+}
+.editor-note p {
+  margin: 0.3rem 0;
+}
+
+/* Lists inside a knowledge base article */
+.kb-article ul,
+.kb-article ol {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.5rem;
+}
+
+.kb-article li {
+  margin-bottom: 0.3rem;
+}
+
+/* A product manual's web page (guides/<product>.html) */
+.manual {
+  overflow-wrap: break-word;
+}
+/* A line of text runs to 75 characters at most; a table and a picture take
+   the page's width. */
+.manual p,
+.manual ul,
+.manual ol,
+.manual blockquote,
+.manual dl {
+  max-width: 75ch;
+}
+.manual h2,
+.manual h3,
+.manual h4,
+.manual h5 {
+  margin-top: 1.75em;
+  margin-bottom: 0.5em;
+}
+.manual h3 {
+  font-size: 1.15em;
+}
+.manual h4,
+.manual h5 {
+  font-size: 1.05em;
+}
+.manual code {
+  font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 1em;
+}
+.manual ul,
+.manual ol {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.5rem;
+}
+/* The gap keeps one-line links 24px apart, the least WCAG 2.5.8 allows. */
+.manual li {
+  margin-bottom: 0.5rem;
+}
+.manual img {
+  max-width: 100%;
+  height: auto;
+}
+.manual figure {
+  margin: 1rem 0 1.5rem;
+}
+.manual figcaption {
+  font-size: 0.9rem;
+  margin-top: 0.35rem;
+}
+.manual .full-size,
+.manual .full-size img {
+  display: block;
+}
+/* On a phone the words under the picture say that it opens. On a wider page a screen reader still hears them. */
+.manual .full-size-cue {
+  display: inline-block;
+  font-size: 0.9rem;
+  padding: 0.35rem 0;
+}
+@media (min-width: 701px) {
+  .manual .full-size-cue {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
+.manual .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+.manual table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.manual th,
+.manual td {
+  border: 1px solid #ccd6d6;
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+/* A figure column is right aligned by the markdown, and a number stays on
+   one line. */
+.manual th[style*="text-align: right"],
+.manual td[style*="text-align: right"] {
+  text-align: right;
+  white-space: nowrap;
+}
+.manual .nobr {
+  white-space: nowrap;
+}
+.manual caption {
+  caption-side: bottom;
+  font-size: 0.9em;
+  padding-top: 0.3rem;
+  text-align: left;
+}
+.manual .footnotes a {
+  overflow-wrap: anywhere;
+}
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.breadcrumb li + li::before {
+  content: "\203A" / "";
+  margin-right: 0.5rem;
+}
+
+/* The contents tree: on the help page, and beside each manual */
+.manual .contents-tree,
+.contents-tree,
+.contents-tree ul {
+  list-style: none;
+  margin: 0;
+  max-width: none;
+  padding: 0;
+}
+.contents-tree ul {
+  border-left: 1px solid var(--color-border);
+  margin: 0 0 0.5rem 0.35rem;
+  padding-left: 0.9rem;
+}
+.manual .contents-tree li,
+.contents-tree li {
+  margin: 0;
+}
+.contents-tree a,
+.contents-tree summary {
+  display: block;
+  line-height: 1.35;
+  padding: 0.25rem 0.35rem;
+}
+.contents-tree summary {
+  cursor: pointer;
+  display: list-item;
+  list-style-position: inside;
+}
+.help-tree > li > details > .contents-tree {
+  border-left: 1px solid var(--color-border);
+  margin: 0 0 0.5rem 0.35rem;
+  padding-left: 0.9rem;
+}
+.help-tree > li > details > ul:first-of-type {
+  margin-bottom: 0;
+}
+.help-tree > li > details > summary {
+  font-weight: var(--font-weight-semibold);
+}
+.contents-tree a[aria-current] {
+  background: var(--color-surface);
+  box-shadow: inset 3px 0 0 var(--color-brand-primary);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Below 1024 wide the contents are one closed line that stays at the top of
+   the screen, so a heading a link opens stops below it. */
+.manual-contents {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin-bottom: 1.25rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.manual-contents > summary {
+  cursor: pointer;
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  padding: 0.6rem 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contents-now {
+  font-weight: var(--font-weight-normal);
+}
+/* The open list lies over the text, so opening it does not move the page. */
+.manual-contents > nav {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  left: -1px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0.5rem;
+  position: absolute;
+  right: -1px;
+  top: 100%;
+}
+.manual > h2:first-of-type {
+  margin-top: 0;
+}
+html:has(.manual-page) {
+  scroll-padding-top: 4rem;
+}
+.chapter-links {
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+}
+
+/* Where to type: the file, the tab and the cell, the cell's address in a box
+   of its own as Excel shows it beside the formula bar. */
+.cell-strip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  line-height: 1.7;
+  padding: 0.35rem 0.75rem;
+}
+.strip-file {
+  font-weight: var(--font-weight-semibold);
+}
+.strip-tab {
+  border-bottom: 2px solid var(--color-brand-primary);
+}
+.strip-cell {
+  white-space: nowrap;
+}
+.strip-mark {
+  clip-path: inset(50%);
+  display: inline-block;
+  height: 1px;
+  overflow: hidden;
+  width: 1px;
+}
+.strip-name {
+  border: 1px solid var(--color-text-muted);
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .manual-page {
+    max-width: 1200px;
+  }
+  .manual-page main {
+    align-items: start;
+    column-gap: 2rem;
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+  .manual-page .breadcrumb {
+    grid-column: 1 / -1;
+  }
+  .manual-contents {
+    margin-bottom: 0;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    top: 1rem;
+  }
+  .manual-contents > nav {
+    border-width: 1px 0 0;
+    max-height: none;
+    position: static;
+  }
+  .contents-now {
+    display: none;
+  }
+  html:has(.manual-page) {
+    scroll-padding-top: 1rem;
+  }
+}
+
+/* A bookkeeping course unit page (courses/<unit code>.html) */
+.course-unit-code,
+.course-source {
+  color: var(--color-text-secondary);
+}
+.course-mapping {
+  border-left: 4px solid var(--color-brand-primary);
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface);
+}
+.course-units ul {
+  margin-top: 0;
+}
+.course-units [aria-current="page"] {
+  font-weight: var(--font-weight-semibold);
+}
+.course-lesson {
+  border-top: 1px solid var(--color-border);
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+}
+/* A lesson's video: a panel of the player's size, and the player in its place after a press. */
+.course-video {
+  max-width: 560px;
+  margin: 1rem 0 0.4rem 0;
+}
+.course-video > a,
+.course-video-play,
+.course-video-player {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  /* YouTube needs a player of at least 200 by 200 pixels. */
+  min-height: 200px;
+  border: 0;
+  border-radius: var(--radius-md);
+}
+.course-video > a,
+.course-video-play {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--color-brand-primary-dark);
+  color: var(--color-text-inverse);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.course-video > a::before,
+.course-video-play::before {
+  content: "";
+  border-style: solid;
+  border-width: 1.4rem 0 1.4rem 2.3rem;
+  border-color: transparent transparent transparent currentColor;
+}
+.course-video > a:hover,
+.course-video-play:hover {
+  background: #0b4f4f;
+}
+.course-video > a:focus-visible,
+.course-video-play:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.course-video-full {
+  margin-top: 0.4rem;
+}
+.course-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0;
+}
+.course-facts dt {
+  font-weight: var(--font-weight-semibold);
+}
+.course-facts dd {
+  margin: 0;
+  min-width: 0;
+}
+.course-facts dd ul {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .course-facts {
+    grid-template-columns: 1fr;
+  }
+  .course-facts dd {
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* A worked example's walkthrough (guides/ladder/<step>.html) */
+.ladder-walkthrough section {
+  border-top: 1px solid var(--color-border);
+  margin-top: 1.5rem;
+}
+.ladder-sheet {
+  border-bottom: 1px solid var(--color-border);
+}
+.ladder-sheet > summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.manual .ladder-sheet > summary h3 {
+  display: inline;
+  margin: 0;
+}
+/* A link to a sheet stops with the sheet's heading in view. */
+.ladder-entries {
+  scroll-margin-top: 4.5rem;
+}
+.manual .ladder-steps {
+  max-width: none;
+}
+.manual .ladder-steps > li {
+  margin-bottom: 1.75rem;
+}
+.manual .ladder-typed {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin: 0.5rem 0;
+  padding: 0.35rem 0.75rem;
+}
+.ladder-typed > div {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  padding: 0.15rem 0;
+}
+.ladder-typed dd {
+  margin: 0;
+}
+.ladder-picture {
+  display: inline-block;
+  max-width: 100%;
+}
+.ladder-picture img {
+  border: 1px solid var(--color-border);
+  display: block;
+}
+.ladder-months th[scope="row"] {
+  white-space: nowrap;
+}
+/* The headings wrap, so the table of a step with every sheet fits the column. */
+.manual .ladder-months thead th[style] {
+  white-space: normal;
+}
+/* On a narrow screen a wide picture keeps its size and scrolls sideways. */
+@media (max-width: 600px) {
+  .ladder-picture {
+    overflow-x: auto;
+  }
+  .manual .ladder-picture img {
+    max-width: none;
+  }
+}
+.ladder-contents > ul > li > ul {
+  columns: 2 16rem;
+}
+
+/* The help page (guides/index.html) */
+.help section {
+  border-top: 1px solid #ccd6d6;
+  margin-top: 1.5rem;
+}
+.help-business {
+  color: var(--color-text-secondary);
+  font-size: 0.9em;
+}
+.manual .help-ladder th,
+.manual .help-ladder td {
+  overflow-wrap: normal;
+}
+.help-ladder th[scope="row"] {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .manual .help-ladder {
+    font-size: 0.9em;
+  }
+  .manual .help-ladder th,
+  .manual .help-ladder td {
+    padding: 0.3rem 0.25rem;
+  }
+}
+.manual .help-jobs {
+  list-style: none;
+  max-width: none;
+  padding: 0;
+}
+.manual .help-jobs > li {
+  border-top: 1px solid var(--color-border);
+  margin: 0;
+  padding: 0.6rem 0;
+}
+.help-job {
+  display: inline-block;
+  min-height: 1.5rem;
+}
+.manual .help-jobs a {
+  line-height: 1.5rem;
+}
+.help-job,
+.help-tasks dt {
+  font-weight: var(--font-weight-semibold);
+}
+.manual .help-jobs ul,
+.manual .help-job-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  max-width: none;
+  padding: 0;
+}
+.manual .help-jobs ul li,
+.manual .help-job-products li {
+  margin: 0;
+  min-height: 1.5rem;
+}
+.manual .help-tasks {
+  margin: 1rem 0;
+  max-width: none;
+}
+.help-tasks > div {
+  border-top: 1px solid var(--color-border);
+  padding: 0.6rem 0;
+}
+.help-tasks dd {
+  margin: 0;
+}
+.manual .help-cards {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  list-style: none;
+  max-width: none;
+  padding: 0;
+}
+.manual .help-cards li {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+.manual .help-cards h3 {
+  margin-top: 0;
+}
+.manual .help-cards p {
+  margin: 0.35rem 0;
+}
+@media (min-width: 700px) {
+  .help-tasks > div {
+    display: grid;
+    gap: 0 1rem;
+    grid-template-columns: 18rem minmax(0, 1fr);
+  }
+  .manual .help-tasks .help-job-products {
+    margin-top: 0;
+  }
+}
+.product-help {
+  margin-top: 0.5rem;
+}
+
+/* Article attribution for AI-generated content */
+.article-attribution {
+  font-size: 0.85em;
+  color: #666;
+  font-style: italic;
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e0e0e0;
+}
+
+/* ============================================================
+   Citation References
+   ============================================================ */
+
+/* Inline reference markers in articles */
+.ref sup a {
+  color: var(--color-brand-primary-dark);
+  text-decoration: none;
+  font-size: 0.75em;
+  vertical-align: super;
+}
+.ref sup a:hover,
+.ref sup a:focus {
+  text-decoration: underline;
+}
+
+/* Reference list entries on references.html */
+.ref-entry {
+  margin: 1.5rem 0;
+  padding: 1rem 1.2rem;
+  border-left: 3px solid var(--color-brand-primary);
+  background: #fafafa;
+}
+.ref-entry h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: var(--font-size-base);
+}
+.ref-claim {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.ref-articles {
+  font-size: 0.85em;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.75rem;
+}
+.ref-source {
+  margin: 0.75rem 0 0.75rem 1rem;
+  font-size: 0.9em;
+}
+.ref-source-title {
+  font-weight: 600;
+}
+.ref-extract {
+  background: #f0f0f0;
+  padding: 0.5rem 1rem;
+  border-left: 2px solid #ccc;
+  font-style: italic;
+  margin: 0.4rem 0;
+  font-size: 0.95em;
+}
+.ref-accessed {
+  font-size: 0.8em;
+  color: var(--color-text-muted);
+}
+
+/* Citation check date on articles */
+.citation-check-date {
+  font-size: 0.8em;
+  color: var(--color-text-muted);
+  margin-top: 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Community discussions page */
+.community-item {
+  border-left: 3px solid var(--color-brand-primary);
+}
+.community-item .kb-item-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85em 1em;
+  text-decoration: none;
+  color: var(--color-text-primary);
+}
+.community-item .kb-item-link:hover {
+  background: #f5f7fa;
+}
+.community-meta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8em;
+  color: var(--color-text-muted);
+  align-items: center;
+}
+.community-category {
+  font-size: 0.8em;
+  font-weight: var(--font-weight-semibold);
+}
+.community-snippet {
+  font-size: 0.85em;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+.community-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.community-actions {
+  margin-bottom: var(--spacing-lg);
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.community-actions select {
+  padding: 0.6em 0.8em;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 0.95em;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  appearance: auto;
+}
+.community-browse-all {
+  text-align: center;
+}
+
+/* Recently updated page */
+.recently-updated-item .kb-item-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.recently-updated-date {
+  font-size: 0.8em;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* Source catalogue on sources.html */
+.source-entry {
+  margin: 1.5rem 0;
+  padding: 1rem 1.2rem;
+  border-left: 3px solid var(--color-brand-primary-light);
+  background: #fafafa;
+}
+.source-entry h3 {
+  margin: 0 0 0.3rem 0;
+  font-size: var(--font-size-base);
+}
+.source-publisher {
+  font-size: 0.85em;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.5rem;
+}
+.source-refs {
+  list-style: none;
+  padding-left: 0;
+  margin: 0.5rem 0;
+}
+.source-refs li {
+  padding: 0.2rem 0;
+  font-size: 0.9em;
+}
+.source-refs li::before {
+  content: "\2192 ";
+  color: var(--color-brand-primary);
+}
+
+/* Category sections on references/sources pages */
+.ref-category-section {
+  margin: 2rem 0;
+}
+.ref-category-section h2 {
+  border-bottom: 2px solid var(--color-brand-primary);
+  padding-bottom: 0.3rem;
+  margin-bottom: 1rem;
+}
+
+/* ============================================================
+   Cookie Consent Banner
+   ============================================================ */
+
+#consent-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+  padding: var(--spacing-md) var(--spacing-lg);
+  z-index: 9999;
+  display: flex;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9em;
+}
+
+#consent-banner a {
+  color: var(--color-brand-primary-light);
+}
+
+.consent-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.consent-actions button {
+  padding: 0.5em 1em;
+  min-height: 44px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 0.9em;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+#consent-accept {
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+}
+
+#consent-accept:hover {
+  background: var(--color-brand-primary-dark);
+}
+
+#consent-decline {
+  background: #555;
+  color: var(--color-text-inverse);
+}
+
+#consent-decline:hover {
+  background: #444;
+}
+
+/* The step that points a reader at DIY Accounting Submit */
+.submit-step {
+  background: #f0f7f7;
+  border-left: 4px solid var(--color-brand-primary);
+  padding: 1rem 1.2rem;
+  margin: 1.5rem 0;
+  border-radius: 0 4px 4px 0;
+  text-align: left;
+}
+.submit-step h3 {
+  margin: 0 0 0.4rem 0;
+}
+.submit-step p {
+  margin: 0.4rem 0;
+}
+.submit-step .btn-download {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+.submit-step-video {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  margin: 0.8rem 0 0 0;
+  border: 0;
+  border-radius: 4px;
+}
+/* YouTube needs a player of at least 200 by 200 pixels: on a phone the frame takes the step's padding and grows to that height. */
+@media (max-width: 600px) {
+  .submit-step-video {
+    width: calc(100% + 2.4rem);
+    max-width: none;
+    min-height: 200px;
+    margin: 0.8rem -1.2rem 0 -1.2rem;
+    border-radius: 0;
+  }
+}
+.community-submit {
+  margin: 0 0 1rem 0;
+  text-align: center;
+}
+
+.company-search-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: stretch;
+}
+
+.btn-download.hidden {
+  display: none;
+}
+
+.company-search-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 1em;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+
+@media (max-width: 600px) {
+  .company-search-row {
+    flex-wrap: wrap;
+  }
+
+  .company-search-row input {
+    flex: 1 1 100%;
+  }
+}
+
+.company-hint,
+#company-status,
+#company-generate-status {
+  margin: 0.5em 0 0;
+  font-size: 0.9em;
+  color: var(--color-text-secondary);
+}
+
+.company-list {
+  list-style: none;
+  margin: var(--spacing-md) 0 0;
+  padding: 0;
+}
+
+.company-list li {
+  margin-bottom: var(--spacing-sm);
+}
+
+.company-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 0.8em;
+  align-items: baseline;
+  width: 100%;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-base);
+  font-size: 1em;
+  text-align: left;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.company-choice:hover,
+.company-choice:focus {
+  border-color: var(--color-brand-primary);
+  outline: 2px solid var(--color-focus-ring);
+}
+
+.company-mark {
+  font-size: 0.85em;
+  color: var(--color-text-secondary);
+}
+
+.company-mark-overdue {
+  font-weight: var(--font-weight-bold);
+  color: #b3261e;
+}
+
+.company-mark-ready {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-accent-green);
+}
+
+.company-mark-none {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.company-generate {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.company-generate p {
+  margin: 0 0 0.6em;
+}
+
+#company-generate-result h4 {
+  margin: var(--spacing-md) 0 0.3em;
+}
+
+#company-generate-result .btn-download {
+  display: inline-block;
+  margin-top: var(--spacing-sm);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#company-generate-filename {
+  margin: var(--spacing-sm) 0 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+#company-generate-btn,
+#download-donate-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.download-package-name {
+  margin: 0 0 calc(-1 * var(--spacing-sm));
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.download-package-name:empty {
+  display: none;
+}
+
+.generate-donate {
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.generate-donate .donate-skip {
+  margin: var(--spacing-md) 0 0;
+}
+
+.generate-list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.generate-list li {
+  margin-bottom: 0.3em;
+}

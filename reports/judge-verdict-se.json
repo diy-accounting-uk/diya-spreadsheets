@@ -1,0 +1,37 @@
+{
+  "product": "se",
+  "verdict": "pass",
+  "summary": "Indicators align with headline: VAT registration reflected in non-zero quarterly boxes, profit bridge balances, tax charged correctly on taxable profit. Turnover discrepancy explained by product-specific adjustments, not a factor-of-ten mismatch.",
+  "concerns": [
+    {
+      "severity": "note",
+      "figure": "Turnover 339,200.00",
+      "where": "indicators",
+      "why": "Differs from headline's implied turnover (424,900 - 15,000 = 409,900) but not by a factor of ten; likely reflects other deductions/allowances per product behavior"
+    },
+    {
+      "severity": "note",
+      "figure": "VAT due for the year 48,362.00",
+      "where": "indicators",
+      "why": "Matches VAT-registered status in headline; fifth return period outside year end is expected"
+    },
+    {
+      "severity": "note",
+      "figure": "Profit bridge residue 0.00",
+      "where": "indicators",
+      "why": "Aligns with headline; no contradiction"
+    }
+  ],
+  "model": "us.amazon.nova-2-lite-v1:0",
+  "region": "us-east-1",
+  "digestHash": "ad29792c6b816582579522e8c9f83f868c9924084626afd6ca49be37ffb73226",
+  "runs": [
+    {
+      "file": "GB_Accounts_Self_Employed_2027_04_05__Apr27__Excel_2007_se-scenario-advanced.md",
+      "scenario": "se-scenario-advanced",
+      "yearEnd": "2027-04-05",
+      "status": "RECONCILES (with warnings)"
+    }
+  ],
+  "timestamp": "2026-09-12T08:52:38.512Z"
+}

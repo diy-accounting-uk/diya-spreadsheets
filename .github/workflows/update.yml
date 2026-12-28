@@ -1,0 +1,298 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+name: update
+run-name: "update from ${{ github.ref_name }}"
+concurrency:
+  group: update-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches:
+      - '**'
+      - '!gh_pages'
+    paths:
+      - '.github/workflows/update.yml'
+  workflow_dispatch:
+    inputs:
+      skip-formatting:
+        description: 'Skip formatting'
+        type: boolean
+        default: false
+      skip-node-update:
+        description: 'Skip node dependency update'
+        type: boolean
+        default: false
+      skip-java-update:
+        description: 'Skip java dependency update'
+        type: boolean
+        default: false
+      skip-commit:
+        description: 'Skip commit'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+
+  params:
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: "github.event_name=[${{ github.event_name }}]"
+        run: ":"
+      - name: "github.ref=[${{ github.ref }}]"
+        run: ":"
+      - name: "inputs.skip-formatting=[${{ inputs.skip-formatting }}]"
+        run: ":"
+      - name: "inputs.skip-node-update=[${{ inputs.skip-node-update }}]"
+        run: ":"
+      - name: "inputs.skip-java-update=[${{ inputs.skip-java-update }}]"
+        run: ":"
+      - name: "inputs.skip-commit=[${{ inputs.skip-commit }}]"
+        run: ":"
+      - name: Normalise Params
+        id: normalise
+        shell: bash
+        run: |
+          SKIP_FORMATTING='${{ inputs.skip-formatting }}'; [[ -z "$SKIP_FORMATTING" ]] && SKIP_FORMATTING="false"
+          echo "skip-formatting=${SKIP_FORMATTING}" | tee -a "$GITHUB_OUTPUT"
+          SKIP_NODE_UPDATE='${{ inputs.skip-node-update }}'; [[ -z "$SKIP_NODE_UPDATE" ]] && SKIP_NODE_UPDATE="false"
+          echo "skip-node-update=${SKIP_NODE_UPDATE}" | tee -a "$GITHUB_OUTPUT"
+          SKIP_JAVA_UPDATE='${{ inputs.skip-java-update }}'; [[ -z "$SKIP_JAVA_UPDATE" ]] && SKIP_JAVA_UPDATE="false"
+          echo "skip-java-update=${SKIP_JAVA_UPDATE}" | tee -a "$GITHUB_OUTPUT"
+          SKIP_COMMIT='${{ inputs.skip-commit }}'; [[ -z "$SKIP_COMMIT" ]] && SKIP_COMMIT="false"
+          echo "skip-commit=${SKIP_COMMIT}" | tee -a "$GITHUB_OUTPUT"
+    outputs:
+      skip-formatting: ${{ steps.normalise.outputs.skip-formatting }}
+      skip-node-update: ${{ steps.normalise.outputs.skip-node-update }}
+      skip-java-update: ${{ steps.normalise.outputs.skip-java-update }}
+      skip-commit: ${{ steps.normalise.outputs.skip-commit }}
+
+  formatting:
+    runs-on: ubuntu-24.04
+    needs: [params]
+    if: ${{ needs.params.outputs.skip-formatting != 'true' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'corretto'
+          java-version: '25'
+          cache: 'maven'
+      - run: timeout 120 npm ci --prefer-offline || { sleep 30; timeout 180 npm ci; }
+        timeout-minutes: 6
+        env:
+          NPM_CONFIG_FETCH_RETRIES: "3"
+      - run: npm run formatting-fix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: formatting-changes
+          retention-days: 1
+          path: |
+            **/*.js
+            **/*.cjs
+            **/*.mjs
+            **/*.ts
+            **/*.json
+            **/*.yml
+            **/*.yaml
+            **/*.toml
+            **/*.html
+            **/*.css
+            **/*.md
+            **/*.java
+            !node_modules/**
+            !.mvn/**
+
+  node-update:
+    runs-on: ubuntu-24.04
+    needs: [params]
+    if: ${{ needs.params.outputs.skip-node-update != 'true' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - run: timeout 120 npm ci --prefer-offline || { sleep 30; timeout 180 npm ci; }
+        timeout-minutes: 6
+        env:
+          NPM_CONFIG_FETCH_RETRIES: "3"
+      - run: npm run update-to-latest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: node-update-changes
+          retention-days: 1
+          path: |
+            package.json
+            package-lock.json
+
+  java-update:
+    runs-on: ubuntu-24.04
+    needs: [params]
+    if: ${{ needs.params.outputs.skip-java-update != 'true' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'corretto'
+          java-version: '25'
+          cache: 'maven'
+      - run: npm run update:java
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: java-update-changes
+          retention-days: 1
+          path: pom.xml
+
+  validate-unit:
+    runs-on: ubuntu-24.04
+    needs: [params, formatting, node-update, java-update]
+    if: ${{ !cancelled() && (needs.formatting.result == 'success' || needs.formatting.result == 'skipped') && (needs.node-update.result == 'success' || needs.node-update.result == 'skipped') && (needs.java-update.result == 'success' || needs.java-update.result == 'skipped') }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: 'corretto'
+          java-version: '25'
+          cache: 'maven'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: formatting-changes
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: node-update-changes
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: java-update-changes
+          path: .
+      - run: timeout 120 npm ci --prefer-offline || { sleep 30; timeout 180 npm ci; }
+        timeout-minutes: 6
+        env:
+          NPM_CONFIG_FETCH_RETRIES: "3"
+      - run: npm run build:provenance-data
+      - run: npm test
+        env:
+          # The calc tier runs in validate-calc, beside this job, as test.yml splits them.
+          TEST_SCOPE_TIERS: unit
+      - run: ./mvnw clean verify
+
+  validate-calc:
+    runs-on: ubuntu-24.04
+    needs: [params, formatting, node-update, java-update]
+    if: ${{ !cancelled() && (needs.formatting.result == 'success' || needs.formatting.result == 'skipped') && (needs.node-update.result == 'success' || needs.node-update.result == 'skipped') && (needs.java-update.result == 'success' || needs.java-update.result == 'skipped') }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/apt-install
+        timeout-minutes: 10
+        with:
+          packages: libreoffice-calc
+          no-install-recommends: "false"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: formatting-changes
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: node-update-changes
+          path: .
+      - run: timeout 120 npm ci --prefer-offline || { sleep 30; timeout 180 npm ci; }
+        timeout-minutes: 6
+        env:
+          NPM_CONFIG_FETCH_RETRIES: "3"
+      - run: npm run build:provenance-data
+      - run: npm test
+        env:
+          # Without LibreOffice the recalculation files skip, so this job installs it.
+          TEST_SCOPE_TIERS: calc
+
+  commit:
+    runs-on: ubuntu-24.04
+    needs: [params, formatting, node-update, java-update, validate-unit, validate-calc]
+    if: ${{ !cancelled() && needs.validate-unit.result == 'success' && needs.validate-calc.result == 'success' && needs.params.outputs.skip-commit != 'true' }}
+    steps:
+      # The artifacts were produced from the run's own commit, so they are applied to
+      # that commit and rebased onto the branch tip; applied to the tip directly, a
+      # file changed on the branch since the run began is silently reverted.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: formatting-changes
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: node-update-changes
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        continue-on-error: true
+        with:
+          name: java-update-changes
+          path: .
+      - name: Commit and push
+        id: push
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -u
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git diff --staged --name-only | head -50
+            git commit -m "Update formatting and dependencies
+
+          Triggered by: ${{ github.sha }}"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            # --no-verify: npm ci's postinstall points core.hooksPath at .githooks, so
+            # otherwise this push runs the pre-push router a second time, over the same
+            # tree the validate jobs have already routed.
+            git push --no-verify origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Retry push after delay
+        if: ${{ steps.push.outcome == 'failure' }}
+        run: |
+          for i in 5 10 15 20 25 30; do
+            echo "Waiting... ${i}s"
+            sleep 5
+          done
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
+          git push --no-verify origin "HEAD:${GITHUB_REF_NAME}"

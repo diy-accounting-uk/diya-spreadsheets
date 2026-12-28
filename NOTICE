@@ -1,0 +1,96 @@
+DIY Accounting Spreadsheets
+Copyright (C) 2006-2026 DIY Accounting Limited
+
+This repository is licensed under the PolyForm Internal Use License 1.0.0 with an
+additional grant, except for the parts LICENSING.md places in another layer. See
+LICENSE and LICENSING.md.
+
+Source: https://github.com/diy-accounting-uk/diya-spreadsheets
+
+Third-party material
+--------------------
+
+XBRL Global Ledger Taxonomy Framework 2015, (c) XBRL International Inc., licensed
+for derivative works with attribution (Section 1.0 of the GL Framework). The
+diya-gl field names use its semantics in a JSON and TOML surface syntax; no
+taxonomy XSD file is reproduced. Reference:
+http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html
+
+FRC taxonomies. The names of the concepts, dimensions and members that the engine writes
+in accounts come from the FRC's taxonomies, https://xbrl.frc.org.uk/. Copyright the
+Financial Reporting Council Limited.
+
+JSZip. Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger and
+Antonio Afonso. Taken under the MIT licence of its dual MIT or GPLv3 offer. Compiled into
+the DIYA-GL bundle and the single-file runner, and a runtime dependency of the diya-gl
+package.
+
+JSZip's browser build, which the DIYA-GL bundle takes, holds four more packages. pako: Copyright (C)
+2014-2017 by Vitaly Puzrin and Andrei Tuputcyn, MIT, and (C) 1995-2013 Jean-loup Gailly and Mark
+Adler, Zlib. lie: Copyright (c) 2014-2018 Calvin Metcalf, Jordan Harband, MIT. immediate: Copyright
+(c) 2012 Barnesandnoble.com, llc, Donavon West, Domenic Denicola, Brian Cavalier, MIT.
+setimmediate: Copyright (c) 2012 Barnesandnoble.com, llc, Donavon West, and Domenic Denicola, MIT.
+
+smol-toml. Copyright (c) Squirrel Chat et al. BSD-3-Clause. Compiled into the DIYA-GL bundle
+and the single-file runner, and a runtime dependency of the diya-gl package.
+
+@xmldom/xmldom. Copyright 2019 - present Christopher J. Brody and other contributors, and 2012 - 2017
+@jindw and other contributors. MIT. Compiled into the DIYA-GL bundle and the single-file runner,
+and a runtime dependency of the diya-gl package.
+
+Ajv, Copyright (c) 2015-2021 Evgeny Poberezkin, and ajv-formats, Copyright (c) 2020 Evgeny
+Poberezkin. MIT. The schema validator compiled into the DIYA-GL bundle is Ajv-generated code and
+carries the same licence.
+
+The Atkinson Hyperlegible and Arimo fonts. SIL Open Font License 1.1. Served from
+web/diya-gl.co.uk/public/fonts/, where OFL.txt and OFL-Arimo.txt hold their copyright lines
+and licences, and embedded in the single-file runner.
+
+Apache Maven Wrapper (mvnw, mvnw.cmd, .mvn/wrapper/maven-wrapper.properties).
+Copyright the Apache Software Foundation. Apache License 2.0.
+
+Public sector information. The tax rates, thresholds, form layouts and box mappings under
+app/data/ (including app/data/filing/), and the knowledge-base references in
+web/spreadsheets.diyaccounting.co.uk/public/data/references-core.toml and
+web/spreadsheets.diyaccounting.co.uk/public/data/ref-additions/, are derived from
+publications of HM Revenue & Customs, Companies House and legislation.gov.uk. Crown
+copyright, used under the Open Government Licence v3.0:
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+app/data/hmrc/sa103f_mapping_v3.csv, copied from
+https://github.com/hmrc/income-tax-mtd-changelog, copyright HM Revenue & Customs,
+Apache License 2.0.
+
+Filed accounts. The iXBRL documents under app/test/fixtures/ixbrl/ that come from the
+Companies House register and its Accounts Data Product. app/test/fixtures/ixbrl/SOURCES.md and
+app/test/fixtures/ixbrl/register/SOURCES.md give the source of each.
+
+PolicyBee logo (web/spreadsheets.diyaccounting.co.uk/public/images/policybee-logo.png),
+used under PolicyBee's affiliate terms. Not licensed onward.
+
+Apple Pay mark (web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg).
+Apple's artwork, unchanged, used under Apple's Apple Pay Marketing Guidelines. Apple Pay is a
+trademark of Apple Inc. Not licensed onward.
+
+Google Pay mark (web/spreadsheets.diyaccounting.co.uk/public/images/google-pay-mark.svg).
+Google's artwork, unchanged, used under the Google Pay brand guidelines. Google Pay is a
+trademark of Google LLC. Not licensed onward.
+
+Runtime dependencies
+---------------------
+
+From this repository's package.json:
+
+  @aws-sdk/client-bedrock-runtime  ^3.1197.0   Apache-2.0
+  @xmldom/xmldom                   ^0.9.12     MIT
+  ajv                              ^8.21.0     MIT
+  ajv-formats                      ^3.0.1      MIT
+  stripe                           ^23.4.0     MIT
+
+From diya-gl/package.json:
+
+  @xmldom/xmldom  ^0.9.12    MIT
+  ajv             ^8.20.0    MIT
+  ajv-formats     ^3.0.1     MIT
+  jszip           ^3.10.1    MIT (dual MIT or GPL-3.0-or-later; taken under MIT)
+  smol-toml       ^1.9.0     BSD-3-Clause

@@ -1,0 +1,50 @@
+{
+  "name": "@diy-accounting-uk/diya-gl",
+  "version": "1.2.129",
+  "type": "module",
+  "description": "Bookkeeping from the command line: recalculate, read and write DIYA-GL books",
+  "license": "Apache-2.0",
+  "homepage": "https://diy-accounting-uk.github.io/diya-spreadsheets/spec.html",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/diy-accounting-uk/diya-spreadsheets.git",
+    "directory": "diya-gl"
+  },
+  "keywords": ["accounting", "bookkeeping", "uk-tax", "mtd", "diya-gl", "self-assessment"],
+  "bin": {
+    "diya-gl": "bin/diya-gl.js",
+    "diya-gl-recalc": "bin/diya-gl-recalc.js",
+    "diya-gl-read-workbook": "bin/diya-gl-read-workbook.js",
+    "diya-gl-write-workbook": "bin/diya-gl-write-workbook.js",
+    "diya-gl-link": "bin/diya-gl-link.js",
+    "diya-gl-new-book": "bin/diya-gl-new-book.js",
+    "diya-gl-roll-forward": "bin/diya-gl-roll-forward.js",
+    "diya-gl-edit": "bin/diya-gl-edit.js",
+    "diya-gl-attach": "bin/diya-gl-attach.js",
+    "diya-gl-history": "bin/diya-gl-history.js",
+    "diya-gl-view": "bin/diya-gl-view.js",
+    "diya-gl-mcp": "bin/diya-gl-mcp.js"
+  },
+  "exports": {
+    ".": "./dist/app/lib/derivations/index.js",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["bin/", "dist/", "README.md", "NOTICE"],
+  "scripts": {
+    "prepack": "node scripts/prepack.mjs"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "jszip": "^3.10.1",
+    "smol-toml": "^1.9.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

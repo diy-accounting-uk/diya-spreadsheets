@@ -1,0 +1,747 @@
+{
+  "product": "ltd",
+  "hub": "Financialaccounts.xlsx",
+  "filingData": {
+    "ct600": "app/data/filing/ct600-v3.toml",
+    "computation": "app/data/filing/ct-computation-v1.1.toml",
+    "accounts": "app/data/filing/frs105-formats.toml"
+  },
+  "refShapes": {
+    "box": "ct600-v3.toml [[box]] number",
+    "line": "ct-computation-v1.1.toml <section>.<part>/<label>, split at the first slash",
+    "heading": "frs105-formats.toml <statement>/<format or ->/<letter>"
+  },
+  "formats": {
+    "whole": "whole",
+    "money-composite": "whole",
+    "pounds-and-pence": "pence",
+    "rate": "percent",
+    "year": "year",
+    "date": "date",
+    "text": "text",
+    "integer": "count",
+    "tick": "tick",
+    "unresolved": "text"
+  },
+  "forms": {
+    "accounts": {
+      "title": "Accounts",
+      "microcopy": "Check these against the accounts you file. Headings follow the micro-entity formats; nothing here is a Companies House document.",
+      "source": "accounts",
+      "defaultFormat": "pence",
+      "sections": [
+        {
+          "heading": "Balance sheet",
+          "twoYear": true,
+          "priorYearNote": "The prior-year column stays blank until the comparatives are entered on the opening balance sheet.",
+          "rows": [
+            {
+              "heading": "balance-sheet/1/A",
+              "empty": true,
+              "note": "The template carries no figure for this heading."
+            },
+            {
+              "heading": "balance-sheet/1/B"
+            },
+            {
+              "heading": "balance-sheet/1/C"
+            },
+            {
+              "heading": "balance-sheet/1/D",
+              "empty": true,
+              "note": "The template carries no figure for this heading."
+            },
+            {
+              "heading": "balance-sheet/1/E"
+            },
+            {
+              "heading": "balance-sheet/1/F"
+            },
+            {
+              "heading": "balance-sheet/1/G"
+            },
+            {
+              "heading": "balance-sheet/1/H"
+            },
+            {
+              "heading": "balance-sheet/1/I",
+              "empty": true,
+              "note": "The template carries no figure for this heading."
+            },
+            {
+              "heading": "balance-sheet/1/J",
+              "empty": true,
+              "note": "The template carries no figure for this heading."
+            },
+            {
+              "heading": "balance-sheet/1/K",
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Profit and loss account",
+          "twoYear": true,
+          "priorYearNote": "Only turnover carries a prior-year figure. The sheet's prior-year cost of sales holds the materials line alone and its subcontractors line is not read, so that column stays blank rather than showing a short total.",
+          "rows": [
+            {
+              "heading": "profit-and-loss/-/A",
+              "priorCell": "Financialaccounts.xlsx!PubP&L!B9"
+            },
+            {
+              "heading": "profit-and-loss/-/B",
+              "rule": {
+                "op": "sum",
+                "cells": ["Financialaccounts.xlsx!CorporationTax!K24"],
+                "why": "other income is the gross bank interest; PubP&L!F48 holds the same figure but is not a read, and the working sheet's K24 is"
+              }
+            },
+            {
+              "heading": "profit-and-loss/-/C"
+            },
+            {
+              "heading": "profit-and-loss/-/D",
+              "rule": {
+                "op": "sum",
+                "cells": ["Financialaccounts.xlsx!MnthP&L!B18", "Financialaccounts.xlsx!MnthP&L!B19", "Financialaccounts.xlsx!MnthP&L!B20"],
+                "why": "the published account folds wages, directors' wages and employers' NI into one administrative expenses total, so the three staff lines come from the management sheet"
+              }
+            },
+            {
+              "heading": "profit-and-loss/-/E",
+              "rule": {
+                "op": "sum",
+                "cells": ["Financialaccounts.xlsx!MnthP&L!B39", "Financialaccounts.xlsx!MnthP&L!B40"],
+                "why": "loss on disposal and depreciation, the two amounts written off assets the management sheet separates"
+              }
+            },
+            {
+              "heading": "profit-and-loss/-/F",
+              "rule": {
+                "op": "deduct",
+                "cells": [
+                  "Financialaccounts.xlsx!PubP&L!F44",
+                  "Financialaccounts.xlsx!MnthP&L!B18",
+                  "Financialaccounts.xlsx!MnthP&L!B19",
+                  "Financialaccounts.xlsx!MnthP&L!B20",
+                  "Financialaccounts.xlsx!MnthP&L!B39",
+                  "Financialaccounts.xlsx!MnthP&L!B40"
+                ],
+                "why": "administrative expenses less the staff costs and the amounts written off assets already printed above; goodwill written off stays here"
+              }
+            },
+            {
+              "heading": "profit-and-loss/-/G"
+            },
+            {
+              "heading": "profit-and-loss/-/H",
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Statements above the signature",
+          "statements": [
+            "These accounts have been prepared in accordance with the provisions applicable to companies subject to the micro-entities regime.",
+            "For the year ending {periodEnd} the company was entitled to exemption from audit under section 477 of the Companies Act 2006 relating to small companies.",
+            "The members have not required the company to obtain an audit of its accounts for the year in question in accordance with section 476 of the Companies Act 2006.",
+            "The directors acknowledge their responsibilities for complying with the requirements of the Act with respect to accounting records and the preparation of accounts.",
+            "Signed on behalf of the board by {directorName}, director."
+          ]
+        }
+      ]
+    },
+    "computation": {
+      "title": "Corporation tax computation",
+      "microcopy": "Check these against the computation you file. The order follows HMRC's prescribed computation format; nothing here is an HMRC document. The bank interest shows twice on purpose: taken out of the accounting profit above, then added back as income of its own below.",
+      "source": "computation",
+      "defaultFormat": "pence",
+      "sections": [
+        {
+          "heading": "Profit before tax",
+          "rows": [
+            {
+              "line": "1.1/Profit/(loss) before tax per statutory accounts"
+            }
+          ]
+        },
+        {
+          "heading": "Income deducted that is not trading income",
+          "rows": [
+            {
+              "line": "1.2/Non-trading loan relationship credit",
+              "deduct": true
+            }
+          ]
+        },
+        {
+          "heading": "Disallowable expenditure added back",
+          "rows": [
+            {
+              "line": "1.3/Depreciation"
+            },
+            {
+              "line": "1.3/Trading debits in respect of intangible fixed assets"
+            },
+            {
+              "line": "1.3/Entertaining"
+            },
+            {
+              "line": "1.3/Donations",
+              "outsideTotal": true,
+              "note": "The working sheet does not add charitable donations back. The figure is shown for checking and is not in the total below."
+            }
+          ]
+        },
+        {
+          "heading": "Adjusted profit",
+          "rows": [
+            {
+              "line": "1.1/Adjusted Profit/(Loss)",
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Capital allowances, main pool",
+          "rows": [
+            {
+              "line": "2.2d/AIA claimed",
+              "cell": "Financialaccounts.xlsx!CorporationTax!I15"
+            },
+            {
+              "line": "2.2d/WDA claimed",
+              "rule": {
+                "op": "sum",
+                "cells": ["Financialaccounts.xlsx!CorporationTax!I16", "Financialaccounts.xlsx!CorporationTax!I17"],
+                "why": "the working sheet splits the writing-down allowance into cars bought in the year and assets held at the start; the main pool is one line"
+              }
+            },
+            {
+              "line": "2.2d/Balancing allowance",
+              "rule": {
+                "op": "sum",
+                "cells": ["positivePartOf(Financialaccounts.xlsx!CorporationTax!I18)"],
+                "why": "the working sheet's disposals line is signed: above nil it is a balancing allowance, which its allowances total adds"
+              }
+            },
+            {
+              "line": "2.2d/Balancing charge",
+              "rule": {
+                "op": "sum",
+                "cells": ["negativePartOf(Financialaccounts.xlsx!CorporationTax!I18)"],
+                "why": "below nil the same line is a balancing charge, carried as a negative allowance so the allowances total nets it off"
+              }
+            },
+            {
+              "line": "2.1/Total Capital Allowances",
+              "deduct": true,
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Trading profit and taxable total profits",
+          "note": "Version 1.1 of the prescribed format stops at the capital allowances. These lines carry the CT600 box they land in instead.",
+          "rows": [
+            {
+              "label": "Trading profit after capital allowances",
+              "cell": "Financialaccounts.xlsx!CorporationTax!K22",
+              "ct600Box": 155
+            },
+            {
+              "label": "Bank interest and other non-trading loan relationship profits",
+              "cell": "Financialaccounts.xlsx!CorporationTax!K24",
+              "ct600Box": 170,
+              "note": "The same interest taken out of the accounting profit above, added back as income of its own."
+            },
+            {
+              "label": "Trading losses brought forward",
+              "cell": "Financialaccounts.xlsx!CorporationTax!K26",
+              "ct600Box": 160,
+              "deduct": true
+            },
+            {
+              "label": "Profits chargeable to corporation tax",
+              "cell": "Financialaccounts.xlsx!CorporationTax!K28",
+              "ct600Box": 315,
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Tax",
+          "rows": [
+            {
+              "group": "financial-year",
+              "caption": "First financial year",
+              "rows": [
+                {
+                  "label": "Financial year",
+                  "format": "year",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!E33",
+                  "ct600Box": 330
+                },
+                {
+                  "label": "Profit",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!F33",
+                  "ct600Box": 335
+                },
+                {
+                  "label": "Rate of tax",
+                  "format": "percent",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!G33",
+                  "ct600Box": 340
+                },
+                {
+                  "label": "Tax",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!J33",
+                  "ct600Box": 345
+                },
+                {
+                  "label": "Marginal relief",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!L33"
+                },
+                {
+                  "label": "Tax after marginal relief",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!I33"
+                }
+              ]
+            },
+            {
+              "group": "financial-year",
+              "caption": "Second financial year",
+              "blankWhen": "Financialaccounts.xlsx!CorporationTax!A34",
+              "blankNote": "The period sits inside one financial year, so this group stays blank.",
+              "rows": [
+                {
+                  "label": "Financial year",
+                  "format": "year",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!E34",
+                  "ct600Box": 380
+                },
+                {
+                  "label": "Profit",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!F34",
+                  "ct600Box": 385
+                },
+                {
+                  "label": "Rate of tax",
+                  "format": "percent",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!G34",
+                  "ct600Box": 390
+                },
+                {
+                  "label": "Tax",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!J34",
+                  "ct600Box": 395
+                },
+                {
+                  "label": "Marginal relief",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!L34"
+                },
+                {
+                  "label": "Tax after marginal relief",
+                  "cell": "Financialaccounts.xlsx!CorporationTax!I34"
+                }
+              ]
+            },
+            {
+              "label": "Corporation tax chargeable",
+              "cell": "Financialaccounts.xlsx!CorporationTax!K35",
+              "ct600Box": 440,
+              "total": true
+            }
+          ]
+        }
+      ]
+    },
+    "ct600": {
+      "title": "CT600",
+      "microcopy": "Check these against your return. Box numbers are the 2026 Version 3 form's; nothing here is an HMRC document.",
+      "source": "ct600",
+      "sections": [
+        {
+          "heading": "Company information",
+          "rows": [
+            {
+              "box": 1,
+              "from": "book",
+              "path": "entityInformation.organizationIdentifier"
+            },
+            {
+              "box": 2,
+              "from": "book",
+              "path": "entityInformation.diya-gl:companyNumber"
+            },
+            {
+              "box": 3,
+              "from": "book",
+              "path": "entityInformation.taxRegistrationNumber"
+            }
+          ]
+        },
+        {
+          "heading": "About this return",
+          "rows": [
+            {
+              "box": 30
+            },
+            {
+              "box": 35
+            },
+            {
+              "box": 80,
+              "rule": {
+                "op": "fixed",
+                "value": "X",
+                "why": "the page always shows accounts and a computation beside the return"
+              }
+            }
+          ]
+        },
+        {
+          "heading": "Turnover",
+          "rows": [
+            {
+              "box": 145
+            }
+          ]
+        },
+        {
+          "heading": "Income",
+          "rows": [
+            {
+              "box": 155
+            },
+            {
+              "box": 160
+            },
+            {
+              "box": 165,
+              "total": true
+            },
+            {
+              "box": 170
+            }
+          ]
+        },
+        {
+          "heading": "Profits before deductions and reliefs",
+          "rows": [
+            {
+              "box": 235,
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Deductions and reliefs",
+          "rows": [
+            {
+              "box": 295,
+              "empty": true,
+              "note": "The sheet carries no deductions or reliefs."
+            },
+            {
+              "box": 300,
+              "empty": true,
+              "note": "The sheet carries no deductions or reliefs."
+            },
+            {
+              "box": 305,
+              "empty": true,
+              "note": "The sheet carries no qualifying donations."
+            },
+            {
+              "box": 315,
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Rates, associated companies and marginal relief",
+          "rows": [
+            {
+              "box": 326,
+              "rule": {
+                "op": "fixed",
+                "value": 0,
+                "why": "the sheet reports associated companies by financial year in boxes 327 and 328, not as a whole-period count"
+              }
+            },
+            {
+              "box": 327
+            },
+            {
+              "box": 328
+            },
+            {
+              "box": 329,
+              "rule": {
+                "op": "tickIfAny",
+                "tests": [
+                  {
+                    "cell": "Financialaccounts.xlsx!CT600!Y133",
+                    "test": "gt0"
+                  },
+                  {
+                    "cell": "Financialaccounts.xlsx!CT600!AA126",
+                    "test": "lt",
+                    "against": "Financialaccounts.xlsx!Admin!R6"
+                  }
+                ],
+                "why": "the form ticks 329 for marginal relief or the small profits rate; the sheet prints neither tick"
+              }
+            },
+            {
+              "group": "financial-year",
+              "caption": "First financial year",
+              "rows": [
+                {
+                  "box": 330
+                },
+                {
+                  "box": 335
+                },
+                {
+                  "box": 340
+                },
+                {
+                  "box": 345
+                }
+              ]
+            },
+            {
+              "group": "financial-year",
+              "caption": "Second financial year",
+              "blankWhen": "Financialaccounts.xlsx!CorporationTax!A34",
+              "blankNote": "The period sits inside one financial year, so this group stays blank.",
+              "rows": [
+                {
+                  "box": 380
+                },
+                {
+                  "box": 385
+                },
+                {
+                  "box": 390
+                },
+                {
+                  "box": 395
+                }
+              ]
+            },
+            {
+              "box": 430
+            },
+            {
+              "box": 435
+            },
+            {
+              "box": 440,
+              "total": true
+            }
+          ]
+        },
+        {
+          "heading": "Tax outstanding or overpaid",
+          "rows": [
+            {
+              "box": 475
+            },
+            {
+              "box": 510
+            },
+            {
+              "box": 515
+            },
+            {
+              "box": 525
+            },
+            {
+              "box": 528
+            }
+          ]
+        },
+        {
+          "heading": "Tax reconciliation",
+          "rows": [
+            {
+              "box": 595,
+              "note": "The sheet leaves this an input. Enter what you have already paid."
+            },
+            {
+              "box": 600
+            },
+            {
+              "box": 605,
+              "rule": {
+                "op": "positiveDifference",
+                "cells": ["Financialaccounts.xlsx!CT600!AJ163", "Financialaccounts.xlsx!CT600!AJ159"],
+                "why": "the sheet's own overpaid cell AJ169 is not a read; box 605 is tax already paid less the self-assessment, floored at nil"
+              }
+            }
+          ]
+        },
+        {
+          "heading": "Indicators and information",
+          "rows": [
+            {
+              "box": 620
+            }
+          ]
+        },
+        {
+          "heading": "Capital allowances and balancing charges",
+          "rows": [
+            {
+              "box": 690,
+              "cell": "Financialaccounts.xlsx!CorporationTax!I15"
+            },
+            {
+              "box": 695,
+              "empty": true,
+              "note": "The working sheet has no special rate pool."
+            },
+            {
+              "box": 700,
+              "empty": true,
+              "note": "The working sheet has no special rate pool."
+            },
+            {
+              "box": 705,
+              "rule": {
+                "op": "sum",
+                "cells": [
+                  "Financialaccounts.xlsx!CorporationTax!I16",
+                  "Financialaccounts.xlsx!CorporationTax!I17",
+                  "positivePartOf(Financialaccounts.xlsx!CorporationTax!I18)"
+                ],
+                "why": "Version 3 has one main pool box, so the cars line, the assets-held line and any balancing allowance join it; the CT600 sheet's own AA177 and AA179 read column H of the working sheet, which is empty on rows 15 to 18, so they print blank on every package"
+              },
+              "note": "The CT600 sheet leaves this box blank. The figure comes from the corporation tax working sheet."
+            },
+            {
+              "box": 710,
+              "rule": {
+                "op": "sum",
+                "cells": ["negativePartOf(Financialaccounts.xlsx!CorporationTax!I18)"],
+                "why": "the working sheet carries a balancing charge as a negative allowance, so only the part of that line below nil is a charge; the sheet's own AL177 reads column H, which is empty"
+              },
+              "note": "The CT600 sheet leaves this box blank. The figure comes from the corporation tax working sheet."
+            },
+            {
+              "box": 760,
+              "empty": true,
+              "note": "The working sheet claims the annual investment allowance, not a first year allowance."
+            }
+          ]
+        },
+        {
+          "heading": "Declaration",
+          "rows": [
+            {
+              "box": 975,
+              "cell": "Financialaccounts.xlsx!OpenAccounts!E5"
+            },
+            {
+              "box": 980,
+              "empty": true,
+              "note": "Enter the date you sign the return."
+            },
+            {
+              "box": 985,
+              "rule": {
+                "op": "fixed",
+                "value": "Director",
+                "why": "the CT600 sheet prints DIRECTOR as the signing status"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "vat": {
+      "title": "VAT return",
+      "microcopy": "Check these against your return. Box numbers are the nine boxes of the VAT return; nothing here is an HMRC document.",
+      "file": "Vatreturns.xlsx",
+      "sheetPrefix": "VATQtr",
+      "quarters": [1, 2, 3, 4, 5],
+      "lastQuarterNote": "the quarter after the year end",
+      "period": {
+        "endCell": "G5",
+        "dueCell": "G7"
+      },
+      "flatRate": {
+        "sheet": "Vatreturns.xlsx!Vatinterface",
+        "column": "M"
+      },
+      "coverage": {
+        "sheet": "Vatreturns.xlsx!Vatinterface",
+        "endColumn": "B",
+        "outputVatColumn": "F",
+        "inputVatColumn": "J",
+        "firstRow": 4,
+        "lastRow": 20,
+        "firstAccountingRow": 6
+      },
+      "boxes": [
+        {
+          "box": 1,
+          "cell": "G9"
+        },
+        {
+          "box": 2,
+          "rule": {
+            "op": "fixed",
+            "value": 0,
+            "why": "the sheet fixes G11 at nil and never reads it, so there is no cell behind box 2"
+          },
+          "note": "The sheet sets box 2 to zero. Work out any amount due and enter it yourself."
+        },
+        {
+          "box": 3,
+          "cell": "G13",
+          "total": true
+        },
+        {
+          "box": 4,
+          "cell": "G15"
+        },
+        {
+          "box": 5,
+          "cell": "G17",
+          "total": true
+        },
+        {
+          "box": 6,
+          "noteWhenFlatRate": "On the Flat Rate Scheme, box 6 is your turnover including VAT.",
+          "cell": "G21"
+        },
+        {
+          "box": 7,
+          "cell": "G23"
+        },
+        {
+          "box": 8,
+          "rule": {
+            "op": "fixed",
+            "value": 0,
+            "why": "the sheet leaves the box blank, so there is no cell behind it"
+          },
+          "note": "The sheet leaves this box blank. It counts goods moved between Northern Ireland and the EU."
+        },
+        {
+          "box": 9,
+          "rule": {
+            "op": "fixed",
+            "value": 0,
+            "why": "the sheet leaves the box blank, so there is no cell behind it"
+          },
+          "note": "The sheet leaves this box blank. It counts goods moved between Northern Ireland and the EU."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+#
+# donate-links.toml — per-environment Stripe Payment Links for donate.html
+#
+# Read by scripts/build-donate-page.mjs, which picks the section named by
+# ENVIRONMENT_NAME (ci or prod, the same name deploy.yml resolves for the
+# CDK deploy step) and writes
+# web/spreadsheets.diyaccounting.co.uk/public/donate.html from
+# donate.template.html.
+#
+# [prod] carries the real, live Payment Links (moved here from donate.html
+# unchanged). [ci] is written by scripts/stripe-spreadsheets-setup.js when
+# run with a test-mode Stripe key -- see its own PLACEHOLDER comment below.
+
+[prod]
+amount12 = "https://buy.stripe.com/dRm00i0XLdryaOB2jV4F205"
+amount24 = "https://buy.stripe.com/bJecN4dKx73a4qd2jV4F206"
+amount45 = "https://buy.stripe.com/cNibJ0gWJdry5uh0bN4F207"
+custom = "https://buy.stripe.com/9B66oG0XL4V21e1aQr4F208"
+
+[ci]
+amount12 = "https://buy.stripe.com/test_14AcN53C39anbqO90s3VC01"
+amount24 = "https://buy.stripe.com/test_3cI8wP5Kb9an8eCekM3VC02"
+amount45 = "https://buy.stripe.com/test_28EcN54G75Yb52qa4w3VC03"
+custom = "https://buy.stripe.com/test_fZu00j4G75Yb1QedgI3VC04"

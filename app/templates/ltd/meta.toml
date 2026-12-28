@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[product]
+id = "ltd"
+name = "Company"
+description = "Limited company accounts package (all year-end months). Corporation tax at the small profits rate, the main rate, or the main rate less marginal relief."
+tax_regime = "ltd"
+
+[template]
+files = [
+  "Financialaccounts.xlsx",
+  "Sales.xlsx",
+  "Purchases.xlsx",
+  "Currentaccount.xlsx",
+  "Savingaccount.xlsx",
+  "Cashaccount.xlsx",
+  "Creditcardaccount.xlsx",
+  "Vatreturns.xlsx",
+  "Payslips.xlsx",
+  "Fixedassets.xlsx",
+  "Companysecretary.xlsx",
+  "Salesinvoice.xlsx",
+  "expensesform.xlsx",
+  "Dividend Voucher.docx",
+]
+guide = "ltd-guide.md"
+payslip_guide = "../payslip/payslip-guide.md"
+
+[output]
+dir_pattern = "{prefix} {name} {year_end_date} ({short_label}) {format}"
+guide_filename = "Company Accounts User Guide.pdf"
+payslip_guide_filename = "Payslip User Guide.pdf"
+
+[sheets.financialaccounts]
+admin = "xl/worksheets/sheet12.xml"
+cellEditFn = "ltd"
+
+[sheets.expensesform]
+# The first sheet holds the rate; each later month reads the one before it.
+mileageMonths = [
+  "xl/worksheets/sheet1.xml",
+  "xl/worksheets/sheet2.xml",
+  "xl/worksheets/sheet3.xml",
+  "xl/worksheets/sheet4.xml",
+  "xl/worksheets/sheet5.xml",
+  "xl/worksheets/sheet6.xml",
+  "xl/worksheets/sheet7.xml",
+  "xl/worksheets/sheet8.xml",
+  "xl/worksheets/sheet9.xml",
+  "xl/worksheets/sheet10.xml",
+  "xl/worksheets/sheet11.xml",
+  "xl/worksheets/sheet12.xml",
+]
+
+[sheets.fixedassets]
+adminExternalLink = "xl/externalLinks/externalLink1.xml"
+
+[sheets.payslips]
+payslipsAdmin = "xl/worksheets/sheet16.xml"
+
+[sheets.salesinvoice]
+productDetails = "xl/worksheets/sheet4.xml"
+
+[sheets.vatreturns]
+vatinterface = "xl/worksheets/sheet6.xml"
+vatQtr1 = "xl/worksheets/sheet1.xml"
+vatQtr2 = "xl/worksheets/sheet2.xml"
+vatQtr3 = "xl/worksheets/sheet3.xml"
+vatQtr4 = "xl/worksheets/sheet4.xml"
+vatQtr5 = "xl/worksheets/sheet5.xml"

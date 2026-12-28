@@ -1,0 +1,35 @@
+{
+  "product": "bst",
+  "name": "Basic Sole Trader",
+  "page": "bst.html",
+  "catalogue": "GB Accounts Basic Sole Trader",
+  "featuredScenario": "bst-scenario-basic",
+  "yearEnd": "2027-04-05",
+  "status": "RECONCILES",
+  "runs": 9,
+  "updated": "2026-12-27",
+  "version": "1.2.128",
+  "features": {
+    "checks": true,
+    "sales": true,
+    "purchases": true,
+    "bank": false,
+    "payroll": false,
+    "openingBalances": true,
+    "fixedAssets": false,
+    "profitAndLoss": true,
+    "balanceSheet": false,
+    "stock": true,
+    "debtorsCreditors": true,
+    "vat": false,
+    "trialBalance": false,
+    "corporationTax": false,
+    "incomeTax": true,
+    "selfAssessment": true,
+    "screenshots": true
+  },
+  "pictures": {
+    "GB_Accounts_Basic_Sole_Trader.xlsx": "9f36562ad3cd4b2a4782b0fbbb20bc422b2a58bcc4e891bdcc8b37d79d649e69"
+  },
+  "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
+}

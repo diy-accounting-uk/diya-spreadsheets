@@ -1,0 +1,64 @@
+DIYA-GL
+Copyright (C) 2006-2026 DIY Accounting Limited
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Source: https://github.com/diy-accounting-uk/diya-spreadsheets
+
+The text of the format, dist/web/spreadsheets.diyaccounting.co.uk/public/schema/diya-gl-docs.md,
+is licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Third-party material
+--------------------
+
+XBRL Global Ledger Taxonomy Framework 2015, (c) XBRL International Inc., licensed
+for derivative works with attribution (Section 1.0 of the GL Framework). The
+diya-gl field names use its semantics in a JSON and TOML surface syntax; no
+taxonomy XSD file is reproduced. Reference:
+http://www.xbrl.org/int/gl/2015-03-25/gl-framework-REC-2015-03-25.html
+
+FRC taxonomies. The names of the concepts, dimensions and members that the engine writes
+in accounts come from the FRC's taxonomies, https://xbrl.frc.org.uk/. Copyright the
+Financial Reporting Council Limited.
+
+JSZip. Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger and
+Antonio Afonso. Taken under the MIT licence of its dual MIT or GPLv3 offer.
+
+JSZip's browser build, which the engine in dist/browser/ takes, holds four more packages. pako: Copyright (C)
+2014-2017 by Vitaly Puzrin and Andrei Tuputcyn, MIT, and (C) 1995-2013 Jean-loup Gailly and Mark
+Adler, Zlib. lie: Copyright (c) 2014-2018 Calvin Metcalf, Jordan Harband, MIT. immediate: Copyright
+(c) 2012 Barnesandnoble.com, llc, Donavon West, Domenic Denicola, Brian Cavalier, MIT.
+setimmediate: Copyright (c) 2012 Barnesandnoble.com, llc, Donavon West, and Domenic Denicola, MIT.
+
+smol-toml. Copyright (c) Squirrel Chat et al. BSD-3-Clause.
+
+@xmldom/xmldom. Copyright 2019 - present Christopher J. Brody and other contributors, and 2012 - 2017
+@jindw and other contributors. MIT.
+
+Ajv, Copyright (c) 2015-2021 Evgeny Poberezkin, and ajv-formats, Copyright (c) 2020 Evgeny
+Poberezkin. MIT.
+
+HMRC-derived data. The tax rates, thresholds, form layouts and box mappings under
+dist/app/data/ are derived from HM Revenue & Customs publications. Crown copyright,
+used under the Open Government Licence v3.0:
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+dist/app/data/hmrc/sa103f_mapping_v3.csv, copied from
+https://github.com/hmrc/income-tax-mtd-changelog, copyright HM Revenue & Customs,
+Apache License 2.0, is not part of that data.
+
+Workbook templates are not part of this package. The package fetches them from
+https://diya-gl.co.uk when it first needs one, under the
+PolyForm Internal Use License 1.0.0 with an additional grant:
+https://github.com/diy-accounting-uk/diya-spreadsheets/blob/main/LICENSE
+
+Runtime dependencies
+---------------------
+
+From this package's package.json:
+
+  @xmldom/xmldom  ^0.9.12    MIT
+  ajv             ^8.20.0    MIT
+  ajv-formats     ^3.0.1     MIT
+  jszip           ^3.10.1    MIT (dual MIT or GPL-3.0-or-later; taken under MIT)
+  smol-toml       ^1.9.0     BSD-3-Clause

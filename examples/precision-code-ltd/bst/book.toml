@@ -1,0 +1,310 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[documentInfo]
+entriesType = "journal"
+language = "en"
+creationDate = 2026-04-01
+periodCoveredStart = 2025-04-01
+periodCoveredEnd = 2026-03-31
+defaultCurrency = "GBP"
+entriesComment = "Subset: bst — extracted from Precision Code Ltd master data"
+"diya-gl:formatVersion" = "diya-gl/5"
+
+[entityInformation]
+organizationIdentifier = "Precision Code Trading"
+organizationDescription = "IT consultancy and software development"
+organizationAddressLine = "123 High Street"
+organizationTown = "Manchester"
+organizationPostcode = "M1 1AA"
+organizationTelephone = "0161 555 0100"
+taxRegistrationNumber = "1234567890"
+taxAuthorityIdentifier = "HMRC"
+"diya-gl:product" = "BasicSoleTrader"
+"diya-gl:vatRegistered" = false
+"diya-gl:basisOfAccounting" = "cash"
+
+[accounts.sales."sales-product-a"]
+accountMainDescription = "Product A - Consultancy"
+"diya-gl:column" = "O"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."sales-product-b"]
+accountMainDescription = "Product B - Software licences"
+"diya-gl:column" = "P"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."sales-product-c"]
+accountMainDescription = "Product C - Training"
+"diya-gl:column" = "Q"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."other-income"]
+accountMainDescription = "Other Direct Income"
+"diya-gl:column" = "R"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."investment-grants-received"]
+accountMainDescription = "Grants received"
+"diya-gl:column" = "S"
+"diya-gl:accountClass" = "income"
+
+[accounts.sales."bad-debts-written-off"]
+accountMainDescription = "Bad debts written off"
+"diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."stock-and-materials"]
+accountMainDescription = "Direct materials for resale"
+"diya-gl:column" = "O"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."direct-costs"]
+accountMainDescription = "Sub-contractor services"
+"diya-gl:column" = "P"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."other-expenses"]
+accountMainDescription = "Other direct costs"
+"diya-gl:column" = "Q"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."directors-wages"]
+accountMainDescription = "Directors wages (non-PAYE)"
+"diya-gl:column" = "R"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."employee-costs"]
+accountMainDescription = "Employee wages (non-PAYE)"
+"diya-gl:column" = "S"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."premises-costs"]
+accountMainDescription = "Premises - rent and rates"
+"diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."light-and-heat"]
+accountMainDescription = "Light, heating, power"
+"diya-gl:column" = "U"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."distribution-and-transport"]
+accountMainDescription = "Distribution and transport"
+"diya-gl:column" = "V"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."equipment-hire"]
+accountMainDescription = "Equipment, tools, plant hire"
+"diya-gl:column" = "W"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."repairs-and-maintenance"]
+accountMainDescription = "Repairs and maintenance"
+"diya-gl:column" = "X"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."consumable-materials"]
+accountMainDescription = "Consumable materials"
+"diya-gl:column" = "Y"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."advertising"]
+accountMainDescription = "Advertising and promotion"
+"diya-gl:column" = "Z"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."general-admin"]
+accountMainDescription = "General admin (telephone, postage, stationery)"
+"diya-gl:column" = "AA"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."travel-and-hotels"]
+accountMainDescription = "Travel and hotel expenses"
+"diya-gl:column" = "AB"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."motor-expenses"]
+accountMainDescription = "Motor vehicle expenses"
+"diya-gl:column" = "AC"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."insurance"]
+accountMainDescription = "Insurance"
+"diya-gl:column" = "AD"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."leasing-charges"]
+accountMainDescription = "Leasing charges"
+"diya-gl:column" = "AE"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."legal-and-professional"]
+accountMainDescription = "Legal and professional fees"
+"diya-gl:column" = "AF"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."bad-debts-expense"]
+accountMainDescription = "Charitable donations"
+"diya-gl:column" = "AG"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."goodwill-written-off"]
+accountMainDescription = "Goodwill amortisation"
+"diya-gl:column" = "AH"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."interest-payable"]
+accountMainDescription = "Loan interest payable"
+"diya-gl:column" = "AF"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."fixed-asset-purchases"]
+accountMainDescription = "Fixed asset purchases"
+"diya-gl:column" = "AI"
+"diya-gl:accountClass" = "asset"
+
+[openingBalances]
+tradeDebtors = 11160.00
+tradeCreditors = 2220.00
+
+[stock]
+openingValue = 10000.00
+closingValue = 6000.00
+
+[[debtors]]
+counterparty = "Acme Corp"
+invoice = "INV-0901"
+amount = 7200.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "Beta Systems"
+invoice = "INV-0902"
+amount = 1200.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "Gamma Ltd"
+invoice = "INV-0903"
+amount = 2400.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "Zeta Corp"
+invoice = "INV-0904"
+amount = 360.00
+timing = "opening"
+
+[[debtors]]
+counterparty = "Acme Corp"
+invoice = "INV-1012"
+amount = 6100.00
+timing = "closing"
+
+[[debtors]]
+counterparty = "WidgetWorks"
+invoice = "INV-2104"
+amount = 1440.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "WorkSpace Ltd"
+invoice = "WS-2403"
+amount = 1200.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Smith & Co"
+invoice = "SC-2403"
+amount = 300.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "TechParts Ltd"
+invoice = "TP-2403"
+amount = 600.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "Shell"
+invoice = "SH-2403"
+amount = 120.00
+timing = "opening"
+
+[[creditors]]
+counterparty = "WorkSpace Ltd"
+invoice = "WS-2603"
+amount = 1200.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Smith & Co"
+invoice = "SC-2603"
+amount = 300.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "BT Business"
+invoice = "BT-2603"
+amount = 60.00
+timing = "closing"
+
+[[creditors]]
+counterparty = "Shell"
+invoice = "SH-2603"
+amount = 150.00
+timing = "closing"
+
+[[fixedAssets]]
+assetID = "BST-FA-1"
+description = "New laptop for development"
+cost = 1800.00
+acquiredDate = 2025-05-15
+
+[[fixedAssets]]
+assetID = "BST-FA-2"
+description = "Office furniture"
+cost = 1200.00
+acquiredDate = 2025-07-15
+
+[[fixedAssets]]
+assetID = "LTD-FA-4"
+class = "motorVehicles"
+van = true
+description = "Ford Transit Custom van"
+cost = 36000.00
+acquiredDate = 2025-10-25
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.50
+class2SmallProfitsThreshold = 6845.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+class1EmployeeMainRate = 0.0800
+class1EmployeeUpperRate = 0.0200
+class1EmployeePrimaryThreshold = 12570.00
+class1EmployeeUpperEarningsLimit = 50270.00
+class1EmployerRate = 0.1380
+class1EmployerSecondaryThreshold = 9100.00
+employmentAllowance = 5000.00
+
+[tax.capitalAllowances]
+annualInvestmentAllowance = 1000000.00
+mainRateWDA = 0.1800
+specialRateWDA = 0.0600
+
+[tax.mileage]
+carFirst10000 = 0.45
+carOver10000 = 0.25

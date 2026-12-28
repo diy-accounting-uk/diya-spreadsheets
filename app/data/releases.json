@@ -1,0 +1,3592 @@
+{
+  "releases": [
+    {
+      "tag": "diya-gl-v1.0.0",
+      "date": "2026-09-08",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.0.0+5b29e39cdf35",
+      "taxDataHash": "942a6388a226",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "06fdcd072930",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6c36b3785a83",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "aaf63ff852c5",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "c3da60838497",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.0.1",
+      "date": "2026-09-08",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.0.1+c67fe3ed4b0d",
+      "taxDataHash": "942a6388a226",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "06fdcd072930",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6c36b3785a83",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "aaf63ff852c5",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "c3da60838497",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.0.2",
+      "date": "2026-09-08",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.0.2+91245f5c1c5e",
+      "taxDataHash": "942a6388a226",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "06fdcd072930",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6c36b3785a83",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "aaf63ff852c5",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "c3da60838497",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.0.3",
+      "date": "2026-09-08",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.0.3+cb8c82a9b70e",
+      "taxDataHash": "942a6388a226",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "06fdcd072930",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6c36b3785a83",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "aaf63ff852c5",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "c3da60838497",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.0.4",
+      "date": "2026-09-09",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.0.4+84b060175f5b",
+      "taxDataHash": "942a6388a226",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "06fdcd072930",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6c36b3785a83",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "aaf63ff852c5",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "c3da60838497",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.0.5",
+      "date": "2026-09-09",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.0.5+29e09e8602d2",
+      "taxDataHash": "942a6388a226",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "06fdcd072930",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6c36b3785a83",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "aaf63ff852c5",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "c3da60838497",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.1.0",
+      "date": "2026-09-09",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.1.0+73b6953e725e",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "0c18ceeaced4",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.1.1",
+      "date": "2026-09-09",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.1.1+49d53885673a",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "0c18ceeaced4",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.1.2",
+      "date": "2026-09-09",
+      "formatVersion": "diya-gl-books/1",
+      "engineVersion": "1.1.2+25fe6af937aa",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "0c18ceeaced4",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.0",
+      "date": "2026-09-10",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.0+a39469f30c42",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "320b4b8a1585e16fa170c2d312c14df38d0bcf5b",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "0c18ceeaced4",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.1",
+      "date": "2026-09-10",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.1+411866032aec",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "320b4b8a1585e16fa170c2d312c14df38d0bcf5b",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "0c18ceeaced4",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.2",
+      "date": "2026-09-10",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.2+f31df0f7451c",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "320b4b8a1585e16fa170c2d312c14df38d0bcf5b",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "0c18ceeaced4",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.3",
+      "date": "2026-09-11",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.3+894e8ba15123",
+      "taxDataHash": "6a9c036b5f9c",
+      "reconciledCommit": "320b4b8a1585e16fa170c2d312c14df38d0bcf5b",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "c6a50059cc90",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "d95b3df1e439",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.4",
+      "date": "2026-09-11",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.4+f5483192",
+      "taxDataHash": "9b8294b452fb",
+      "reconciledCommit": "320b4b8a1585e16fa170c2d312c14df38d0bcf5b",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "e78c4aab0660",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "4dc8932fa566",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.5",
+      "date": "2026-09-11",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.5+adcbb86f",
+      "taxDataHash": "84585062cad8",
+      "reconciledCommit": "320b4b8a1585e16fa170c2d312c14df38d0bcf5b",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "810 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "e78c4aab0660",
+          "scorecard": "7679 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "81ffdc956e5a",
+          "scorecard": "101279 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.6",
+      "date": "2026-09-12",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.6+8f36b1c6",
+      "taxDataHash": "84585062cad8",
+      "reconciledCommit": "1839cf9537c130410e2a180626e7729aca82ffc9",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "185e5ad6b61d",
+          "scorecard": "7692 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "81ffdc956e5a",
+          "scorecard": "101537 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.7",
+      "date": "2026-09-12",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.7+2c047a2a",
+      "taxDataHash": "84585062cad8",
+      "reconciledCommit": "1839cf9537c130410e2a180626e7729aca82ffc9",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "185e5ad6b61d",
+          "scorecard": "7692 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "81ffdc956e5a",
+          "scorecard": "101565 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.8",
+      "date": "2026-09-12",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.8+2c047a2a",
+      "taxDataHash": "84585062cad8",
+      "reconciledCommit": "1839cf9537c130410e2a180626e7729aca82ffc9",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "185e5ad6b61d",
+          "scorecard": "7692 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "81ffdc956e5a",
+          "scorecard": "101565 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.9",
+      "date": "2026-09-13",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.9+2c047a2a",
+      "taxDataHash": "84585062cad8",
+      "reconciledCommit": "1839cf9537c130410e2a180626e7729aca82ffc9",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "185e5ad6b61d",
+          "scorecard": "7692 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "81ffdc956e5a",
+          "scorecard": "101565 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.10",
+      "date": "2026-09-13",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.10+2c047a2a",
+      "taxDataHash": "84585062cad8",
+      "reconciledCommit": "1839cf9537c130410e2a180626e7729aca82ffc9",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "185e5ad6b61d",
+          "scorecard": "7692 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "81ffdc956e5a",
+          "scorecard": "101565 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.11",
+      "date": "2026-09-13",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.11+32b8b8c8",
+      "taxDataHash": "4ecdbe985d22",
+      "reconciledCommit": "c910fdeefbe4f2f71ae9ec5f5d4a713783a1c0c7",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "2d5629384e82",
+          "scorecard": "7952 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.12",
+      "date": "2026-09-14",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.12+8ad4ddf1",
+      "taxDataHash": "4ecdbe985d22",
+      "reconciledCommit": "c910fdeefbe4f2f71ae9ec5f5d4a713783a1c0c7",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "4decdcb12664",
+          "scorecard": "7952 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.13",
+      "date": "2026-09-14",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.13+f5b44cdf",
+      "taxDataHash": "4ecdbe985d22",
+      "reconciledCommit": "c910fdeefbe4f2f71ae9ec5f5d4a713783a1c0c7",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "15d3b753f7a4",
+          "scorecard": "7956 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.14",
+      "date": "2026-09-14",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.14+959e4a1d",
+      "taxDataHash": "4ecdbe985d22",
+      "reconciledCommit": "c910fdeefbe4f2f71ae9ec5f5d4a713783a1c0c7",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "94754ec2c44b",
+          "scorecard": "7962 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.15",
+      "date": "2026-09-15",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.15+27b706de",
+      "taxDataHash": "4ecdbe985d22",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "3c88a8ba129b",
+          "scorecard": "7966 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.16",
+      "date": "2026-09-15",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.16+25abe637",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "107ff1b5c94a",
+          "scorecard": "7969 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.17",
+      "date": "2026-09-15",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.17+67e3da11",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "107ff1b5c94a",
+          "scorecard": "7969 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.18",
+      "date": "2026-09-15",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.18+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.19",
+      "date": "2026-09-18",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.19+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.20",
+      "date": "2026-09-20",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.20+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.21",
+      "date": "2026-09-20",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.21+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.22",
+      "date": "2026-09-21",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.22+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.23",
+      "date": "2026-09-21",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.23+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.24",
+      "date": "2026-09-21",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.24+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.25",
+      "date": "2026-09-21",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.25+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.26",
+      "date": "2026-09-21",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.26+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.27",
+      "date": "2026-09-21",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.27+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.28",
+      "date": "2026-09-22",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.28+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.29",
+      "date": "2026-09-22",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.29+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.30",
+      "date": "2026-09-22",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.30+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.31",
+      "date": "2026-09-23",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.31+80457d57",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.32",
+      "date": "2026-09-24",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.32+92a3639b",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.33",
+      "date": "2026-09-24",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.33+92a3639b",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.34",
+      "date": "2026-09-24",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.26+80457d57d",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.35",
+      "date": "2026-09-25",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.26+80457d57d",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.36",
+      "date": "2026-09-29",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.26+80457d57d",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "caa14632083b",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.37",
+      "date": "2026-09-29",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.37+907683df0",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.38",
+      "date": "2026-09-29",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.37+907683df0",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.39",
+      "date": "2026-09-30",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.37+907683df0",
+      "taxDataHash": "3221a7c2f39c",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "686 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "7982 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.40",
+      "date": "2026-09-30",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.40+57de8f55b",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8014 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.41",
+      "date": "2026-10-01",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.41+5b1fc93c5",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8014 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.42",
+      "date": "2026-10-03",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.42+ed6c7809b",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8014 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.43",
+      "date": "2026-10-03",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.43+971ca45ad",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8014 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.44",
+      "date": "2026-10-03",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.44+4b8f90020",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8014 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.45",
+      "date": "2026-10-04",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.45+3801b0c2",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8014 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "5bb7be9b6d97",
+          "scorecard": "101605 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.46",
+      "date": "2026-10-05",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.46+f38ebcb4",
+      "taxDataHash": "89424bd36c0d",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "ab3dc062e15f",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.47",
+      "date": "2026-10-05",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.47+26b9e6ec",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.48",
+      "date": "2026-10-05",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.48+bf25fb49",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.49",
+      "date": "2026-10-05",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.49+f18282c3",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.50",
+      "date": "2026-10-10",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.50+f18282c3",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.51",
+      "date": "2026-10-10",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.51+f18282c3",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.52",
+      "date": "2026-10-10",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.52+f18282c3",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.53",
+      "date": "2026-10-20",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.53+f18282c3",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.54",
+      "date": "2026-10-23",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.54+21f315a0",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.55",
+      "date": "2026-10-24",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.55+bb0dbecd",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.56",
+      "date": "2026-10-25",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.56+4d61d48a",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.57",
+      "date": "2026-10-25",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.57+6768c2fe",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.58",
+      "date": "2026-10-25",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.58+ad393516",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.59",
+      "date": "2026-10-27",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.59+9d3b814a",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.60",
+      "date": "2026-10-27",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.60+602620de",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.61",
+      "date": "2026-10-28",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.61+f657819b",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "a65ab09cf35c",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.62",
+      "date": "2026-10-28",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.62+2c4a0a8c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.63",
+      "date": "2026-10-28",
+      "formatVersion": "diya-gl/1",
+      "engineVersion": "1.2.63+2c4a0a8c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.64",
+      "date": "2026-10-29",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.64+abe8b184",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.65",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.65+abe8b1846",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.66",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.66+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.67",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.67+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.68",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.68+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.69",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.69+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.70",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.70+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.71",
+      "date": "2026-10-31",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.71+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.72",
+      "date": "2026-11-01",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.72+5c4b070ce",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.73",
+      "date": "2026-11-01",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.73+279af012c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.74",
+      "date": "2026-11-01",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.74+279af012c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.75",
+      "date": "2026-11-02",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.75+279af012c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.76",
+      "date": "2026-11-03",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.76+279af012c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.77",
+      "date": "2026-11-06",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.77+279af012c",
+      "taxDataHash": "51bdff60e993",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.78",
+      "date": "2026-11-11",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.78+279af012c",
+      "taxDataHash": "76cb698e3ca8",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.79",
+      "date": "2026-11-12",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.79+279af012c",
+      "taxDataHash": "76cb698e3ca8",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.80",
+      "date": "2026-11-12",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.80+279af012c",
+      "taxDataHash": "76cb698e3ca8",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.81",
+      "date": "2026-11-13",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.81+279af012c",
+      "taxDataHash": "76cb698e3ca8",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.82",
+      "date": "2026-11-13",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.82+f64a4eb29",
+      "taxDataHash": "76cb698e3ca8",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.83",
+      "date": "2026-11-13",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.83+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "54e8731a91279975e61b1a232fbb67fda89515f0",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "812 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "700 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8015 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.84",
+      "date": "2026-11-14",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.84+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.85",
+      "date": "2026-11-14",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.85+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.86",
+      "date": "2026-11-15",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.86+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.87",
+      "date": "2026-11-15",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.87+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.88",
+      "date": "2026-11-15",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.88+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.89",
+      "date": "2026-11-15",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.89+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.90",
+      "date": "2026-11-15",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.90+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.91",
+      "date": "2026-11-15",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.91+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.92",
+      "date": "2026-11-18",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.92+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.93",
+      "date": "2026-11-19",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.93+d9809fcfd",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "064605ae76ed",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "b90d8b0f54a0",
+          "scorecard": "101608 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.94",
+      "date": "2026-11-19",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.94+2461ee750",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "d4d189979a49",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "af744f3cdc8f",
+          "scorecard": "101612 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.95",
+      "date": "2026-11-19",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.95+2461ee750",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "d4d189979a49",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "af744f3cdc8f",
+          "scorecard": "101612 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.96",
+      "date": "2026-11-20",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.96+2461ee750",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "d4d189979a49",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "af744f3cdc8f",
+          "scorecard": "101612 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.97",
+      "date": "2026-11-20",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.97+2461ee750",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "d4d189979a49",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "af744f3cdc8f",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.98",
+      "date": "2026-11-22",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.98+aca7a1ba3",
+      "taxDataHash": "b27e8cc50497",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "d4d189979a49",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "af744f3cdc8f",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.99",
+      "date": "2026-11-23",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.99+d8028916b",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "1ff69654d64d",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "d4d189979a49",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "af744f3cdc8f",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.100",
+      "date": "2026-11-26",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.100+53e2253df",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "484828f78ae5",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "f3e3e403acec",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "4c6dd0825caf",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.101",
+      "date": "2026-11-26",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.101+53e2253df",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "484828f78ae5",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "f3e3e403acec",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "4c6dd0825caf",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.102",
+      "date": "2026-11-28",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.102+c78eeedba",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "484828f78ae5",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "f3e3e403acec",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "4c6dd0825caf",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.103",
+      "date": "2026-11-28",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.103+c78eeedba",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "484828f78ae5",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "f3e3e403acec",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "4c6dd0825caf",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.104",
+      "date": "2026-11-29",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.104+c78eeedba",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "0d003e10e00c",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "484828f78ae5",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "f3e3e403acec",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "4c6dd0825caf",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.105",
+      "date": "2026-11-29",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.105+da443bca6",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.106",
+      "date": "2026-11-29",
+      "formatVersion": "diya-gl/2",
+      "engineVersion": "1.2.106+da443bca6",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.107",
+      "date": "2026-11-30",
+      "formatVersion": "diya-gl/3",
+      "engineVersion": "1.2.107+4bf2619ad",
+      "taxDataHash": "0e5b6dd83eb2",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.108",
+      "date": "2026-12-06",
+      "formatVersion": "diya-gl/3",
+      "engineVersion": "1.2.108+4bf2619ad",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.109",
+      "date": "2026-12-06",
+      "formatVersion": "diya-gl/3",
+      "engineVersion": "1.2.109+4bf2619ad",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.110",
+      "date": "2026-12-06",
+      "formatVersion": "diya-gl/3",
+      "engineVersion": "1.2.110+4bf2619ad",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.111",
+      "date": "2026-12-06",
+      "formatVersion": "diya-gl/3",
+      "engineVersion": "1.2.111+4aca93e74",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "90de85247c9c",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "f342683e8a8e",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.112",
+      "date": "2026-12-06",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.112+3d590ef04",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "908dcdb3675e",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "6b9ab550fe85",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "4ab63d18c61b",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "d98551275bb9",
+          "scorecard": "102730 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.113",
+      "date": "2026-12-08",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.113+e27bdf47c",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "be7f5ad48325",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d7683186f411",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "da2aa1f8b08a",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "48d381fd00f0",
+          "scorecard": "102738 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.114",
+      "date": "2026-12-10",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.114+66d2fc9b0",
+      "taxDataHash": "0f32f91a3d18",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "be7f5ad48325",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d7683186f411",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "da2aa1f8b08a",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "7cb688ae009b",
+          "scorecard": "102741 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.115",
+      "date": "2026-12-13",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.115+e0454473f",
+      "taxDataHash": "e190eee9be84",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "be7f5ad48325",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d7683186f411",
+          "scorecard": "706 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "da2aa1f8b08a",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "2e4a62ce64af",
+          "scorecard": "102741 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.116",
+      "date": "2026-12-14",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.116+b820a3450",
+      "taxDataHash": "333224944811",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "a3f75feeb4c1",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d1d98d99a444",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "5aefd14b9322",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "58c295ca6124",
+          "scorecard": "105683 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.117",
+      "date": "2026-12-15",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.117+47f4bcdc1",
+      "taxDataHash": "0177a5a0eebc",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "a3f75feeb4c1",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d1d98d99a444",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "5aefd14b9322",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "58c295ca6124",
+          "scorecard": "105683 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.118",
+      "date": "2026-12-15",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.118+3f906f759",
+      "taxDataHash": "0177a5a0eebc",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "a3f75feeb4c1",
+          "scorecard": "818 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d1d98d99a444",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "5aefd14b9322",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "58c295ca6124",
+          "scorecard": "105683 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.119",
+      "date": "2026-12-15",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.119+4426fe073",
+      "taxDataHash": "0177a5a0eebc",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "a3f75feeb4c1",
+          "scorecard": "819 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d1d98d99a444",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "5aefd14b9322",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "58c295ca6124",
+          "scorecard": "105683 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.120",
+      "date": "2026-12-21",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.120+6d9ebecf9",
+      "taxDataHash": "fb3a73120dfc",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "a3f75feeb4c1",
+          "scorecard": "819 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d1d98d99a444",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "54440afc3f98",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "55438b80d885",
+          "scorecard": "106798 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.121",
+      "date": "2026-12-22",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.121+0f916a0a9",
+      "taxDataHash": "bfa84443050b",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "a3f75feeb4c1",
+          "scorecard": "819 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "d1d98d99a444",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "54440afc3f98",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "55438b80d885",
+          "scorecard": "106798 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.122",
+      "date": "2026-12-23",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.122+bb8d666f2",
+      "taxDataHash": "eb89200ea8a4",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "49714e164dfe",
+          "scorecard": "819 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "3debbc14b527",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "6a1543ba7aab",
+          "scorecard": "8189 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "8c3a997c31e7",
+          "scorecard": "106798 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.123",
+      "date": "2026-12-25",
+      "formatVersion": "diya-gl/4",
+      "engineVersion": "1.2.123+552c75cf7",
+      "taxDataHash": "979e9d75bb52",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "49714e164dfe",
+          "scorecard": "819 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "3debbc14b527",
+          "scorecard": "708 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "6a1543ba7aab",
+          "scorecard": "8213 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "8c3a997c31e7",
+          "scorecard": "106813 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.124",
+      "date": "2026-12-25",
+      "formatVersion": "diya-gl/5",
+      "engineVersion": "1.2.124+3142ab214",
+      "taxDataHash": "979e9d75bb52",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "49714e164dfe",
+          "scorecard": "825 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "3debbc14b527",
+          "scorecard": "714 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "6a1543ba7aab",
+          "scorecard": "8261 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "3029f67611b6",
+          "scorecard": "108624 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.125",
+      "date": "2026-12-26",
+      "formatVersion": "diya-gl/5",
+      "engineVersion": "1.2.125+4e5665f7e",
+      "taxDataHash": "979e9d75bb52",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "49714e164dfe",
+          "scorecard": "825 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "3debbc14b527",
+          "scorecard": "714 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "6a1543ba7aab",
+          "scorecard": "8261 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "3029f67611b6",
+          "scorecard": "108624 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.126",
+      "date": "2026-12-26",
+      "formatVersion": "diya-gl/5",
+      "engineVersion": "1.2.126+678705a1d",
+      "taxDataHash": "979e9d75bb52",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "49714e164dfe",
+          "scorecard": "825 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "3debbc14b527",
+          "scorecard": "714 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "6a1543ba7aab",
+          "scorecard": "8261 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "3029f67611b6",
+          "scorecard": "108624 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.127",
+      "date": "2026-12-27",
+      "formatVersion": "diya-gl/5",
+      "engineVersion": "1.2.127+dc44994d2",
+      "taxDataHash": "979e9d75bb52",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "d8fe988fb9ac",
+          "scorecard": "825 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "118c8f289f0e",
+          "scorecard": "714 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "6ff3b61db3e2",
+          "scorecard": "8263 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "3f9b5a841e51",
+          "scorecard": "108624 passed, 0 warnings, 0 failed"
+        }
+      }
+    },
+    {
+      "tag": "diya-gl-v1.2.128",
+      "date": "2026-12-27",
+      "formatVersion": "diya-gl/5",
+      "engineVersion": "1.2.128+8d1b55b24",
+      "taxDataHash": "979e9d75bb52",
+      "reconciledCommit": "5be3f83c0e69ed4cb25bf57d63cf5a384492765f",
+      "templates": {
+        "bst": {
+          "hash": "5179d2f5bb57",
+          "scorecard": "825 passed, 0 warnings, 0 failed"
+        },
+        "taxi": {
+          "hash": "118c8f289f0e",
+          "scorecard": "714 passed, 0 warnings, 0 failed"
+        },
+        "se": {
+          "hash": "b8c33a62a32d",
+          "scorecard": "8264 passed, 0 warnings, 0 failed"
+        },
+        "ltd": {
+          "hash": "3f9b5a841e51",
+          "scorecard": "108624 passed, 0 warnings, 0 failed"
+        }
+      }
+    }
+  ]
+}

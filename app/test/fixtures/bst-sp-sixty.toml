@@ -1,0 +1,861 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[metadata]
+name = "SP Sixty Driving BST"
+description = "Private hire driver adapted for BST package. Motoring as actual costs, bar the March month claimed on mileage."
+product = "bst"
+tax_regime = "se"
+vat_registered = false
+
+[business]
+name = "SP Sixty Driving"
+description = "Private hire and taxi driving services"
+address = "42 Oak Lane"
+town = "Leeds"
+postcode = "LS1 5PQ"
+phone = "0113 555 0200"
+utr = "9876543210"
+
+[[sales.apr]]
+date = 2025-04-25
+customer = "Daily fares"
+payment = "Bank"
+amount = 3162
+
+[[sales.may]]
+date = 2025-05-21
+customer = "Daily fares"
+payment = "Bank"
+amount = 3143
+
+[[sales.jun]]
+date = 2025-06-20
+customer = "Daily fares"
+payment = "Bank"
+amount = 3186
+
+[[sales.jul]]
+date = 2025-07-21
+customer = "Daily fares"
+payment = "Bank"
+amount = 3167
+
+[[sales.aug]]
+date = 2025-08-21
+customer = "Daily fares"
+payment = "Bank"
+amount = 3179
+
+[[sales.sep]]
+date = 2025-09-19
+customer = "Daily fares"
+payment = "Bank"
+amount = 3160
+
+[[sales.oct]]
+date = 2025-10-21
+customer = "Daily fares"
+payment = "Bank"
+amount = 3172
+
+[[sales.nov]]
+date = 2025-11-21
+customer = "Daily fares"
+payment = "Bank"
+amount = 3153
+
+[[sales.dec]]
+date = 2025-12-19
+customer = "Daily fares"
+payment = "Bank"
+amount = 3165
+
+[[sales.jan]]
+date = 2026-01-21
+customer = "Daily fares"
+payment = "Bank"
+amount = 3177
+
+[[sales.feb]]
+date = 2026-02-20
+customer = "Daily fares"
+payment = "Bank"
+amount = 3158
+
+[[sales.mar]]
+date = 2026-03-20
+customer = "Daily fares"
+payment = "Bank"
+amount = 3178
+
+[[purchases.apr]]
+date = 2025-04-06
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.apr]]
+date = 2025-04-06
+supplier = "DVLA"
+description = "Annual road tax"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "road-tax-and-insurance"
+
+[[purchases.apr]]
+date = 2025-04-08
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 52
+account = "fuel"
+
+[[purchases.apr]]
+date = 2025-04-08
+supplier = "Council Licensing"
+description = "Private hire driver licence renewal"
+payment = "Bank"
+code = "l"
+amount = 400
+account = "legal-and-professional"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "Admiral Insurance"
+description = "Annual car insurance"
+payment = "Bank"
+code = "m"
+amount = 1400
+account = "road-tax-and-insurance"
+
+[[purchases.apr]]
+date = 2025-04-15
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 55
+account = "fuel"
+
+[[purchases.apr]]
+date = 2025-04-22
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 58
+account = "fuel"
+
+[[purchases.apr]]
+date = 2025-04-25
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.apr]]
+date = 2025-04-29
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 60
+account = "fuel"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-06
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 53
+account = "fuel"
+
+[[purchases.may]]
+date = 2025-05-10
+supplier = "Amazon"
+reference = "AMZ-0510"
+description = "Nextbase dashcam"
+payment = "Bank"
+code = "f"
+amount = 200
+account = "fixed-asset-purchases"
+
+[[purchases.may]]
+date = 2025-05-13
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 56
+account = "fuel"
+
+[[purchases.may]]
+date = 2025-05-18
+supplier = "NCP Parking"
+description = "Airport pickup parking"
+payment = "Bank"
+code = "g"
+amount = 10
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 59
+account = "fuel"
+
+[[purchases.may]]
+date = 2025-05-25
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.may]]
+date = 2025-05-27
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 62
+account = "fuel"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-03
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 51
+account = "fuel"
+
+[[purchases.jun]]
+date = 2025-06-10
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 54
+account = "fuel"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "SignWorks"
+description = "Vehicle door signage"
+payment = "Bank"
+code = "a"
+amount = 150
+account = "advertising"
+
+[[purchases.jun]]
+date = 2025-06-17
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 57
+account = "fuel"
+
+[[purchases.jun]]
+date = 2025-06-24
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 61
+account = "fuel"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 55
+account = "fuel"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-08
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 58
+account = "fuel"
+
+[[purchases.jul]]
+date = 2025-07-12
+supplier = "Toyota Service"
+description = "Interim service"
+payment = "Bank"
+code = "m"
+amount = 170
+account = "repairs-and-maintenance"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 52
+account = "fuel"
+
+[[purchases.jul]]
+date = 2025-07-18
+supplier = "NCP Parking"
+description = "Airport pickup parking"
+payment = "Bank"
+code = "g"
+amount = 10
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-22
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 60
+account = "fuel"
+
+[[purchases.jul]]
+date = 2025-07-25
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 54
+account = "fuel"
+
+[[purchases.aug]]
+date = 2025-08-12
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 57
+account = "fuel"
+
+[[purchases.aug]]
+date = 2025-08-19
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 61
+account = "fuel"
+
+[[purchases.aug]]
+date = 2025-08-25
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.aug]]
+date = 2025-08-26
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 53
+account = "fuel"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-02
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 56
+account = "fuel"
+
+[[purchases.sep]]
+date = 2025-09-09
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 59
+account = "fuel"
+
+[[purchases.sep]]
+date = 2025-09-16
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 62
+account = "fuel"
+
+[[purchases.sep]]
+date = 2025-09-18
+supplier = "NCP Parking"
+description = "Airport pickup parking"
+payment = "Bank"
+code = "g"
+amount = 10
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-23
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 51
+account = "fuel"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.oct]]
+date = 2025-10-07
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 53
+account = "fuel"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 56
+account = "fuel"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "Kwik Fit"
+description = "MOT test"
+payment = "Bank"
+code = "m"
+amount = 55
+account = "repairs-and-maintenance"
+
+[[purchases.oct]]
+date = 2025-10-20
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.oct]]
+date = 2025-10-21
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 59
+account = "fuel"
+
+[[purchases.oct]]
+date = 2025-10-28
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 55
+account = "fuel"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-04
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 52
+account = "fuel"
+
+[[purchases.nov]]
+date = 2025-11-11
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 58
+account = "fuel"
+
+[[purchases.nov]]
+date = 2025-11-18
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 61
+account = "fuel"
+
+[[purchases.nov]]
+date = 2025-11-18
+supplier = "NCP Parking"
+description = "Airport pickup parking"
+payment = "Bank"
+code = "g"
+amount = 10
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.nov]]
+date = 2025-11-25
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 54
+account = "fuel"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-02
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 57
+account = "fuel"
+
+[[purchases.dec]]
+date = 2025-12-09
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 60
+account = "fuel"
+
+[[purchases.dec]]
+date = 2025-12-16
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 53
+account = "fuel"
+
+[[purchases.dec]]
+date = 2025-12-20
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.dec]]
+date = 2025-12-23
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 56
+account = "fuel"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-06
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 55
+account = "fuel"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "Toyota Service"
+description = "Full service"
+payment = "Bank"
+code = "m"
+amount = 175
+account = "repairs-and-maintenance"
+
+[[purchases.jan]]
+date = 2026-01-13
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 58
+account = "fuel"
+
+[[purchases.jan]]
+date = 2026-01-18
+supplier = "NCP Parking"
+description = "Airport pickup parking"
+payment = "Bank"
+code = "g"
+amount = 10
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 52
+account = "fuel"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.jan]]
+date = 2026-01-25
+supplier = "TaxAssist Accountants"
+description = "Annual accounts preparation"
+payment = "Bank"
+code = "l"
+amount = 350
+account = "legal-and-professional"
+
+[[purchases.jan]]
+date = 2026-01-27
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 60
+account = "fuel"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.feb]]
+date = 2026-02-03
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 54
+account = "fuel"
+
+[[purchases.feb]]
+date = 2026-02-10
+supplier = "Texaco"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 57
+account = "fuel"
+
+[[purchases.feb]]
+date = 2026-02-17
+supplier = "Shell"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 61
+account = "fuel"
+
+[[purchases.feb]]
+date = 2026-02-20
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.feb]]
+date = 2026-02-24
+supplier = "BP"
+description = "Diesel fuel"
+payment = "Bank"
+code = "m"
+amount = 53
+account = "fuel"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Vodafone"
+description = "Mobile phone and data plan"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-18
+supplier = "NCP Parking"
+description = "Airport pickup parking"
+payment = "Bank"
+code = "g"
+amount = 10
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-20
+supplier = "Hand Car Wash"
+description = "Monthly car wash"
+payment = "Bank"
+code = "m"
+amount = 15
+account = "repairs-and-maintenance"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Mileage claim"
+description = "March business miles claimed at the approved rate in place of fuel receipts, banded past the 10,000 miles already claimed on the fare days"
+code = "m"
+amount = 418.5
+mileage = 1674
+account = "fuel"
+
+[[fixed_asset_additions]]
+date = 2025-05-10
+description = "Nextbase dashcam"
+reference = "AMZ-0510"
+cost = 200
+
+[expected]
+total_sales = 38000
+gross_profit = 38000
+net_profit = 31287
+total_gen_admin = 420
+total_legal = 750
+total_mileage = 1674
+fixed_asset_cost = 200

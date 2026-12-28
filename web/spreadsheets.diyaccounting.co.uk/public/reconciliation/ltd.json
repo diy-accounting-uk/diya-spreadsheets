@@ -1,0 +1,39 @@
+{
+  "product": "ltd",
+  "name": "Limited Company",
+  "page": "ltd.html",
+  "catalogue": "GB Accounts Company",
+  "featuredScenario": "ltd-scenario-full",
+  "yearEnd": "2028-02-29",
+  "status": "RECONCILES",
+  "runs": 97,
+  "updated": "2026-12-27",
+  "version": "1.2.128",
+  "features": {
+    "checks": true,
+    "sales": true,
+    "purchases": true,
+    "bank": true,
+    "payroll": true,
+    "openingBalances": true,
+    "fixedAssets": true,
+    "profitAndLoss": true,
+    "balanceSheet": true,
+    "stock": true,
+    "debtorsCreditors": true,
+    "vat": true,
+    "trialBalance": true,
+    "corporationTax": true,
+    "incomeTax": false,
+    "selfAssessment": false,
+    "screenshots": true
+  },
+  "pictures": {
+    "Cashaccount.xlsx": "c34f43d3dacda590808a8544e4eb3b1c9df944b48584587905be0212ac999bc8",
+    "Currentaccount.xlsx": "179c7ccbcdcf2b5594377d2ea92c02be4554b5e17135c47dbbb7f5209baca3f3",
+    "Financialaccounts.xlsx": "be2ab9f4d5dc613f2d12ff68c00ef1ede861cf7fc1e7f518e91a553790300747",
+    "Fixedassets.xlsx": "1e6c6f53d325a4d05e8934e56d55a84570b33414d21c2452a349a2cab1b686bb",
+    "Vatreturns.xlsx": "b5a2dc7758c8d15f4507a14a2099e495b002949d61dfd039b976c6c2f974caa5"
+  },
+  "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
+}

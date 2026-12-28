@@ -1,0 +1,18 @@
+{
+  "product": "bst",
+  "verdict": "pass",
+  "summary": "All indicators align with the headline: turnover, gross profit and net profit scale correctly with the scenario journals; tax is charged on the appropriate profit with a zero residue in the profit bridge; no VAT appears as the business is unregistered; and deterministic checks pass.",
+  "concerns": [],
+  "model": "us.amazon.nova-2-lite-v1:0",
+  "region": "us-east-1",
+  "digestHash": "647afc0e194dab5f0304d4797659e519940b2c7b4b2f231d65d8564b1e31a5a2",
+  "runs": [
+    {
+      "file": "GB_Accounts_Basic_Sole_Trader_2027_04_05__Apr27__Excel_2007_bst-scenario-basic.md",
+      "scenario": "bst-scenario-basic",
+      "yearEnd": "2027-04-05",
+      "status": "RECONCILES"
+    }
+  ],
+  "timestamp": "2026-09-12T02:06:14.932Z"
+}

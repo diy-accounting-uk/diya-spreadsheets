@@ -1,0 +1,300 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0 -->
+<!-- Copyright (C) 2006-2026 DIY Accounting Limited -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Download - DIY Accounting Spreadsheets</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Download DIY Accounting Excel spreadsheets. Select your product, accounting period, and Excel format."
+    />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta property="og:title" content="Download - DIY Accounting Spreadsheets" />
+    <meta
+      property="og:description"
+      content="Download DIY Accounting Excel spreadsheets. Select your product, accounting period, and Excel format."
+    />
+    <link rel="canonical" href="https://spreadsheets.diyaccounting.co.uk/download.html" />
+    <meta property="og:url" content="https://spreadsheets.diyaccounting.co.uk/download.html" />
+    <meta property="og:site_name" content="DIY Accounting" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      property="og:image"
+      content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
+    />
+    <meta
+      property="og:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
+    <meta name="twitter:title" content="Download - DIY Accounting Spreadsheets" />
+    <meta
+      name="twitter:description"
+      content="Download DIY Accounting Excel spreadsheets. Select your product, accounting period, and Excel format."
+    />
+    <meta
+      name="twitter:image"
+      content="https://spreadsheets.diyaccounting.co.uk/images/spreadsheets/diyaccounting-spreadsheets-product-grid.png"
+    />
+    <meta
+      name="twitter:image:alt"
+      content="Feature comparison table showing which features are included in each DIY Accounting product: Basic Sole Trader, Self Employed, Company Accounts, Taxi Driver, and Payslip"
+    />
+    <link rel="stylesheet" href="spreadsheets.css" />
+    <noscript>
+      <style>
+        #download-form {
+          display: none;
+        }
+        #product-description {
+          min-height: 0;
+        }
+        #download-form ~ .license-notice {
+          visibility: visible;
+        }
+      </style>
+    </noscript>
+    <script src="lib/analytics.js"></script>
+    <script src="lib/consent-banner.js"></script>
+  </head>
+  <body class="page-download">
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
+
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="index.html">Products</a>
+      <a href="https://diya-gl.co.uk/">DIYA-GL</a>
+      <a href="download.html" class="nav-current">Download</a>
+      <a href="knowledge-base.html">Knowledge Base</a>
+      <a href="community.html">Community</a>
+      <a href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=nav">Submit VAT MTD</a>
+      <a href="donate.html">Donate</a>
+      <a href="guides/index.html">Help</a>
+    </nav>
+
+    <header>
+      <h1>DIY Accounting Spreadsheets</h1>
+      <p class="subtitle">Excel bookkeeping and accounting software for UK small businesses</p>
+    </header>
+
+    <main id="mainContent">
+      <nav class="nav-back" aria-label="Breadcrumb">
+        <a href="index.html">&larr; Back to products</a>
+      </nav>
+
+      <section class="donation-thanks hidden" id="donation-thanks" aria-labelledby="donation-thanks-text">
+        <p id="donation-thanks-text">Thank you for your donation: it keeps these spreadsheets free for everyone.</p>
+        <p class="package-wait" role="status">Your download starts in a moment.</p>
+        <div class="download-available hidden" id="download-available" role="alert">
+          <h3>&#11015; Your download is available</h3>
+          <p>Your spreadsheet is ready to download.</p>
+          <div class="hidden" id="download-available-linked-note"></div>
+          <div class="download-available-actions">
+            <a href="#" id="download-available-btn" class="btn-download btn-primary" download>Download Now</a>
+            <a href="#" id="download-available-link" class="download-available-url">Download link</a>
+          </div>
+        </div>
+
+        <div class="after-download hidden" id="after-download"></div>
+
+        <section class="submit-step hidden" id="submit-step-thanks" aria-label="File this return with HMRC">
+          <h3>File this return with HMRC</h3>
+          <p></p>
+          <p>
+            <a
+              href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=donate-thanks&amp;utm_campaign=download"
+              class="btn-download"
+              >File with DIY Accounting Submit</a
+            >
+          </p>
+        </section>
+
+        <h3>Tell someone who keeps their own records</h3>
+        <button type="button" id="share-native" class="btn-download btn-secondary hidden">Share</button>
+        <ul class="share-links" id="share-links">
+          <li><a data-network="x" target="_blank" rel="noopener noreferrer">X</a></li>
+          <li><a data-network="facebook" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+          <li><a data-network="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a data-network="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+          <li><a data-network="email">Email</a></li>
+          <li><button type="button" data-network="copy" class="share-copy">Copy link</button></li>
+        </ul>
+        <p id="share-status" role="status" aria-live="polite"></p>
+      </section>
+      <script src="lib/donation-thanks.js"></script>
+
+      <div class="download-section">
+        <h2 id="product-title">Download</h2>
+        <p id="product-description" class="product-description">Select your product and accounting period below.</p>
+
+        <noscript>
+          <p>
+            JavaScript is required to load the product catalogue. Alternatively, download packages directly from
+            <a href="https://github.com/diy-accounting-uk/diya-spreadsheets/releases">GitHub releases</a>.
+          </p>
+        </noscript>
+
+        <div class="download-form awaiting-catalogue" id="download-form">
+          <div class="form-group">
+            <label for="product-select">Product</label>
+            <select id="product-select">
+              <option value="">Loading catalogue...</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="period-select">Accounting period (year-end)</label>
+            <select id="period-select">
+              <option value="">Select a product first</option>
+            </select>
+          </div>
+
+          <div class="hidden" id="download-linked-note"></div>
+
+          <p class="hidden" id="download-vat-payment-note">
+            HMRC's bank details for VAT changed. An older Self Employed package prints out-of-date details on its VAT return tabs:
+            <a href="articles/pay-hmrc-vat-bank-details.html">pay HMRC VAT with today's details</a>.
+          </p>
+
+          <div class="form-group hidden" id="company-lookup" role="search">
+            <label for="company-query">Find your company to see its year ends</label>
+            <div class="company-search-row">
+              <input type="search" id="company-query" autocomplete="off" aria-describedby="company-status" />
+              <button type="button" id="company-search-btn" class="btn-download btn-secondary">Find company</button>
+            </div>
+            <p class="company-hint">Type the company name or number. The dates come from Companies House.</p>
+            <div id="company-matches"></div>
+            <div id="company-periods"></div>
+            <p id="company-status" role="status" aria-live="polite"></p>
+            <div class="company-generate hidden" id="company-generate">
+              <p id="company-generate-prompt"></p>
+              <button type="button" id="company-generate-btn" class="btn-download btn-secondary">Generate</button>
+              <p id="company-generate-status" role="status" aria-live="polite"></p>
+              <div id="company-generate-result"></div>
+            </div>
+          </div>
+
+          <div class="download-actions">
+            <p id="download-site-package" class="download-package-name"></p>
+            <a href="donate.html" id="download-donate-btn" class="btn-download btn-primary"> Download with optional donation </a>
+            <p class="guide-line hidden" id="download-guide-line"></p>
+          </div>
+        </div>
+
+        <section class="submit-step hidden" id="submit-step-download" aria-label="File this return with HMRC">
+          <h3>File this return with HMRC</h3>
+          <p></p>
+          <p>
+            <a
+              href="https://submit.diyaccounting.co.uk/?utm_source=spreadsheets&amp;utm_medium=download&amp;utm_campaign=download"
+              class="btn-download"
+              >File with DIY Accounting Submit</a
+            >
+          </p>
+        </section>
+
+        <div class="license-notice">
+          <p>
+            DIY Accounting Spreadsheets&trade; are free to download and use for your own accounts, or your clients' accounts if you are an
+            accountant, under the
+            <a href="https://github.com/diy-accounting-uk/diya-spreadsheets/blob/main/LICENSE" target="_blank" rel="noopener"
+              >PolyForm Internal Use License</a
+            >. Source files are available on
+            <a href="https://github.com/diy-accounting-uk/diya-spreadsheets" target="_blank" rel="noopener">GitHub</a>. Don't redistribute
+            the spreadsheets, and don't host them, modified or not, under another name. Running them on localhost is fine.
+          </p>
+        </div>
+      </div>
+
+      <div class="download-section" style="margin-top: 2em">
+        <h2>Documentation &amp; User Guides</h2>
+        <p>Read each user guide as a web page, or download it as a file.</p>
+
+        <div class="download-form" id="docs-download-form">
+          <div class="form-group">
+            <label for="doc-title-select">Document</label>
+            <select id="doc-title-select">
+              <option value="">Select a document&hellip;</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="doc-format-select">Format</label>
+            <select id="doc-format-select">
+              <option value="">Select a document first</option>
+            </select>
+          </div>
+
+          <div class="download-actions">
+            <a id="doc-download-btn" class="btn-download btn-primary" download>Download Document</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="download-section" style="margin-top: 2em">
+        <h2>View your records in DIYA-GL <span class="kb-category-badge">Free</span></h2>
+        <p>
+          View and edit your records in DIYA-GL, free in your browser, which keeps one book. Sign in to DIY Accounting Submit to download
+          your records or file from them. A Resident Pro subscription also keeps them in your account.
+        </p>
+
+        <div class="download-actions">
+          <a href="https://diya-gl.co.uk/" id="diya-gl-link" class="btn-download">Open DIYA-GL</a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="footer-content">
+        <div class="footer-left">
+          <a href="https://diyaccounting.co.uk">diyaccounting.co.uk</a>
+          <a href="knowledge-base.html">knowledge base</a>
+          <a href="https://submit.diyaccounting.co.uk/privacy.html">privacy</a>
+          <a href="https://submit.diyaccounting.co.uk/terms.html">terms</a>
+          <a href="https://submit.diyaccounting.co.uk/accessibility.html">accessibility</a>
+        </div>
+        <div class="footer-center">
+          <p>
+            DIY Accounting Spreadsheets&trade; is free to use, source available under the
+            <a href="https://github.com/diy-accounting-uk/diya-spreadsheets/blob/main/LICENSE">PolyForm Internal Use License</a>.
+            <a href="https://github.com/diy-accounting-uk/diya-spreadsheets">Source on GitHub</a>.
+          </p>
+          <p>&copy; 2006-2026 DIY Accounting Limited</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="lib/toml-parser.js"></script>
+    <script src="lib/ecommerce-events.js"></script>
+    <script src="lib/download-submit-step.js"></script>
+    <script src="lib/company-register.js"></script>
+    <script src="lib/company-lookup.js"></script>
+    <script src="lib/donate-links.js"></script>
+    <script src="lib/linked-package-note.js"></script>
+    <script src="lib/generate-package.js"></script>
+    <script src="lib/download-page.js"></script>
+    <script src="lib/docs-download.js"></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "DIY Accounting Spreadsheets",
+            "item": "https://spreadsheets.diyaccounting.co.uk/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Download",
+            "item": "https://spreadsheets.diyaccounting.co.uk/download.html"
+          }
+        ]
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "product": "taxi",
+  "name": "Taxi Driver",
+  "page": "taxi.html",
+  "catalogue": "GB Accounts Taxi Driver",
+  "featuredScenario": "taxi-scenario-basic",
+  "yearEnd": "2027-04-05",
+  "status": "RECONCILES",
+  "runs": 8,
+  "updated": "2026-12-27",
+  "version": "1.2.128",
+  "features": {
+    "checks": true,
+    "sales": true,
+    "purchases": true,
+    "bank": false,
+    "payroll": false,
+    "openingBalances": false,
+    "fixedAssets": false,
+    "profitAndLoss": true,
+    "balanceSheet": false,
+    "stock": false,
+    "debtorsCreditors": false,
+    "vat": false,
+    "trialBalance": false,
+    "corporationTax": false,
+    "incomeTax": true,
+    "selfAssessment": true,
+    "screenshots": true
+  },
+  "pictures": {
+    "GB_Accounts_Taxi_Driver.xlsx": "780f1432906f667717872c6b5011958515f84b7c475963bbbada4a897d30b7df"
+  },
+  "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
+}

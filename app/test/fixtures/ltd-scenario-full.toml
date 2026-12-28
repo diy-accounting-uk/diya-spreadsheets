@@ -1,0 +1,6563 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[metadata]
+name = "Precision Code Ltd - full"
+description = "Full Ltd-scoped extract from Precision Code Ltd master data. All journals, all accounts."
+product = "ltd"
+tax_regime = "ltd"
+vat_registered = true
+
+[business]
+name = "Precision Code Ltd"
+description = "IT consultancy and software development"
+company_number = "12345678"
+address = "123 High Street"
+town = "Manchester"
+postcode = "M1 1AA"
+phone = "0161 555 0100"
+utr = "1234567890"
+vat_number = "123456789"
+franked_investment_income = 20000
+
+[[employees]]
+employeeID = "EMP001"
+name = "Alice Johnson"
+role = "Senior Developer"
+grossPay = 3500
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2024-01-15
+isDirector = false
+
+[[employees]]
+employeeID = "EMP002"
+name = "Bob Williams"
+role = "Support Technician"
+grossPay = 2200
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2024-06-01
+isDirector = false
+
+[[employees]]
+employeeID = "EMP003"
+name = "Carol Smith"
+role = "Director"
+grossPay = 1048
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2020-01-01
+isDirector = true
+
+[[members]]
+name = "Carol Smith"
+shares = 60
+nominal_value = 1
+acquired = 2020-01-01
+
+[[members]]
+name = "David Brown"
+shares = 25
+nominal_value = 1
+acquired = 2021-06-15
+
+[[members]]
+name = "Emma Wilson"
+shares = 15
+nominal_value = 1
+acquired = 2022-03-01
+
+[[sales.apr]]
+date = 2025-04-01
+customer = "Beta Systems"
+reference = "INV-1301"
+description = "Software licence renewal"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.apr]]
+date = 2025-04-03
+customer = "FreshField Ltd"
+reference = "INV-2601"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.apr]]
+date = 2025-04-05
+customer = "CloudNine Ltd"
+reference = "INV-1401"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.apr]]
+date = 2025-04-08
+customer = "Cedar Systems"
+reference = "INV-2401"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-10
+customer = "Pinnacle Group"
+reference = "INV-2201"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-15
+customer = "Acme Corp"
+reference = "INV-1001"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-18
+customer = "TechStart Ltd"
+reference = "INV-1101"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-20
+customer = "DataFlow Inc"
+reference = "INV-1201"
+description = "Ad-hoc consultancy project"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-28
+customer = "Horizon Analytics"
+reference = "INV-2701"
+description = "Data analytics commission"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.may]]
+date = 2025-05-03
+customer = "FreshField Ltd"
+reference = "INV-2602"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.may]]
+date = 2025-05-05
+customer = "CloudNine Ltd"
+reference = "INV-1402"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.may]]
+date = 2025-05-08
+customer = "Cedar Systems"
+reference = "INV-2402"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-10
+customer = "Pinnacle Group"
+reference = "INV-2202"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-12
+customer = "QuickFix IT"
+reference = "INV-2001"
+description = "IT support consultancy"
+code = "a"
+amount = 960
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-15
+customer = "Acme Corp"
+reference = "INV-1002"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-16
+customer = "Summit Training"
+reference = "INV-2801"
+description = "Technical training delivery"
+code = "c"
+amount = 1200
+account = "sales-product-c"
+
+[[sales.may]]
+date = 2025-05-18
+customer = "TechStart Ltd"
+reference = "INV-1102"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-25
+customer = "Oakridge Partners"
+reference = "INV-2501"
+description = "Quarterly consulting engagement"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-03
+customer = "FreshField Ltd"
+reference = "INV-2603"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.jun]]
+date = 2025-06-05
+customer = "CloudNine Ltd"
+reference = "INV-1403"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.jun]]
+date = 2025-06-08
+customer = "Cedar Systems"
+reference = "INV-2403"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-10
+customer = "Pinnacle Group"
+reference = "INV-2203"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-15
+customer = "Acme Corp"
+reference = "INV-1003"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-18
+customer = "TechStart Ltd"
+reference = "INV-1103"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-20
+customer = "DataFlow Inc"
+reference = "INV-1202"
+description = "Ad-hoc consultancy project"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-20
+customer = "Gamma Ltd"
+reference = "INV-1501"
+description = "Advanced DevOps training course"
+code = "c"
+amount = 2400
+account = "sales-product-c"
+
+[[sales.jun]]
+date = 2025-06-22
+customer = "WidgetWorks"
+reference = "INV-2101"
+description = "Project consultancy"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-01
+customer = "Beta Systems"
+reference = "INV-1302"
+description = "Software licence renewal"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.jul]]
+date = 2025-07-03
+customer = "FreshField Ltd"
+reference = "INV-2604"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.jul]]
+date = 2025-07-05
+customer = "CloudNine Ltd"
+reference = "INV-1404"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.jul]]
+date = 2025-07-08
+customer = "Cedar Systems"
+reference = "INV-2404"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-10
+customer = "Pinnacle Group"
+reference = "INV-2204"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-14
+customer = "NorthStar Digital"
+reference = "INV-2301"
+description = "Project delivery"
+code = "a"
+amount = 2160
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-15
+customer = "Acme Corp"
+reference = "INV-1004"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-18
+customer = "TechStart Ltd"
+reference = "INV-1104"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-28
+customer = "Horizon Analytics"
+reference = "INV-2702"
+description = "Data analytics commission"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.aug]]
+date = 2025-08-01
+customer = "Innovate UK"
+reference = "INV-1701"
+description = "Small business innovation grant"
+code = "g"
+amount = 2500
+vat_exempt = true
+account = "investment-grants-received"
+
+[[sales.aug]]
+date = 2025-08-03
+customer = "FreshField Ltd"
+reference = "INV-2605"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.aug]]
+date = 2025-08-05
+customer = "CloudNine Ltd"
+reference = "INV-1405"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.aug]]
+date = 2025-08-08
+customer = "Cedar Systems"
+reference = "INV-2405"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-10
+customer = "Pinnacle Group"
+reference = "INV-2205"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-12
+customer = "QuickFix IT"
+reference = "INV-2002"
+description = "IT support consultancy"
+code = "a"
+amount = 960
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-15
+customer = "Acme Corp"
+reference = "INV-1005"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-18
+customer = "TechStart Ltd"
+reference = "INV-1105"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-20
+customer = "DataFlow Inc"
+reference = "INV-1203"
+description = "Ad-hoc consultancy project"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-25
+customer = "Oakridge Partners"
+reference = "INV-2502"
+description = "Quarterly consulting engagement"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-03
+customer = "FreshField Ltd"
+reference = "INV-2606"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.sep]]
+date = 2025-09-05
+customer = "CloudNine Ltd"
+reference = "INV-1406"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.sep]]
+date = 2025-09-08
+customer = "Cedar Systems"
+reference = "INV-2406"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-10
+customer = "Pinnacle Group"
+reference = "INV-2206"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-15
+customer = "Acme Corp"
+reference = "INV-1006"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-16
+customer = "Summit Training"
+reference = "INV-2802"
+description = "Technical training delivery"
+code = "c"
+amount = 1200
+account = "sales-product-c"
+
+[[sales.sep]]
+date = 2025-09-18
+customer = "TechStart Ltd"
+reference = "INV-1106"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-20
+customer = "StartupHub"
+reference = "INV-1504"
+description = "Agile methodology workshop"
+code = "c"
+amount = 960
+account = "sales-product-c"
+
+[[sales.sep]]
+date = 2025-09-22
+customer = "WidgetWorks"
+reference = "INV-2102"
+description = "Project consultancy"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-25
+customer = "Epsilon Partners"
+reference = "INV-1601"
+description = "Client referral commission"
+code = "d"
+amount = 600
+account = "other-income"
+
+[[sales.oct]]
+date = 2025-10-01
+customer = "Beta Systems"
+reference = "INV-1303"
+description = "Software licence renewal"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.oct]]
+date = 2025-10-03
+customer = "FreshField Ltd"
+reference = "INV-2607"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.oct]]
+date = 2025-10-05
+customer = "CloudNine Ltd"
+reference = "INV-1407"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.oct]]
+date = 2025-10-08
+customer = "Cedar Systems"
+reference = "INV-2407"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-10
+customer = "Private buyer"
+reference = "INV-1901"
+description = "Disposal of company van"
+code = "fs"
+amount = 15000
+account = "fixed-asset-sales"
+
+[[sales.oct]]
+date = 2025-10-10
+customer = "Pinnacle Group"
+reference = "INV-2207"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-14
+customer = "NorthStar Digital"
+reference = "INV-2302"
+description = "Project delivery"
+code = "a"
+amount = 2160
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-15
+customer = "Acme Corp"
+reference = "INV-1007"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-18
+customer = "TechStart Ltd"
+reference = "INV-1107"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-20
+customer = "DataFlow Inc"
+reference = "INV-1204"
+description = "Ad-hoc consultancy project"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-28
+customer = "Horizon Analytics"
+reference = "INV-2703"
+description = "Data analytics commission"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.nov]]
+date = 2025-11-03
+customer = "FreshField Ltd"
+reference = "INV-2608"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.nov]]
+date = 2025-11-05
+customer = "CloudNine Ltd"
+reference = "INV-1408"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.nov]]
+date = 2025-11-08
+customer = "Cedar Systems"
+reference = "INV-2408"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-10
+customer = "Pinnacle Group"
+reference = "INV-2208"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-12
+customer = "QuickFix IT"
+reference = "INV-2003"
+description = "IT support consultancy"
+code = "a"
+amount = 960
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-15
+customer = "Acme Corp"
+reference = "INV-1008"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-18
+customer = "TechStart Ltd"
+reference = "INV-1108"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-20
+customer = "Delta PLC"
+reference = "INV-1502"
+description = "Cloud architecture workshop"
+code = "c"
+amount = 3600
+account = "sales-product-c"
+
+[[sales.nov]]
+date = 2025-11-25
+customer = "Oakridge Partners"
+reference = "INV-2503"
+description = "Quarterly consulting engagement"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-03
+customer = "FreshField Ltd"
+reference = "INV-2609"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.dec]]
+date = 2025-12-05
+customer = "CloudNine Ltd"
+reference = "INV-1409"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.dec]]
+date = 2025-12-08
+customer = "Cedar Systems"
+reference = "INV-2409"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-10
+customer = "Pinnacle Group"
+reference = "INV-2209"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-15
+customer = "Acme Corp"
+reference = "INV-1009"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-18
+customer = "TechStart Ltd"
+reference = "INV-1109"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-20
+customer = "DataFlow Inc"
+reference = "INV-1205"
+description = "Ad-hoc consultancy project"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-22
+customer = "WidgetWorks"
+reference = "INV-2103"
+description = "Project consultancy"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-01
+customer = "Beta Systems"
+reference = "INV-1304"
+description = "Software licence renewal"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.jan]]
+date = 2026-01-03
+customer = "FreshField Ltd"
+reference = "INV-2610"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.jan]]
+date = 2026-01-05
+customer = "CloudNine Ltd"
+reference = "INV-1410"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.jan]]
+date = 2026-01-08
+customer = "Cedar Systems"
+reference = "INV-2410"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-10
+customer = "Pinnacle Group"
+reference = "INV-2210"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-14
+customer = "NorthStar Digital"
+reference = "INV-2303"
+description = "Project delivery"
+code = "a"
+amount = 2160
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-15
+customer = "Acme Corp"
+reference = "INV-1010"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-16
+customer = "Summit Training"
+reference = "INV-2803"
+description = "Technical training delivery"
+code = "c"
+amount = 1200
+account = "sales-product-c"
+
+[[sales.jan]]
+date = 2026-01-18
+customer = "TechStart Ltd"
+reference = "INV-1110"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-25
+customer = "Lambda Corp"
+reference = "INV-1602"
+description = "Client referral commission"
+code = "d"
+amount = 480
+account = "other-income"
+
+[[sales.jan]]
+date = 2026-01-28
+customer = "Horizon Analytics"
+reference = "INV-2704"
+description = "Data analytics commission"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.feb]]
+date = 2026-02-03
+customer = "FreshField Ltd"
+reference = "INV-2611"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.feb]]
+date = 2026-02-05
+customer = "CloudNine Ltd"
+reference = "INV-1411"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.feb]]
+date = 2026-02-08
+customer = "Cedar Systems"
+reference = "INV-2411"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-10
+customer = "Pinnacle Group"
+reference = "INV-2211"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-15
+customer = "Acme Corp"
+reference = "INV-1011"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-18
+customer = "TechStart Ltd"
+reference = "INV-1111"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-20
+customer = "DataFlow Inc"
+reference = "INV-1206"
+description = "Ad-hoc consultancy project"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-20
+customer = "MegaCorp"
+reference = "INV-1503"
+description = "Security awareness training"
+code = "c"
+amount = 1800
+account = "sales-product-c"
+
+[[sales.feb]]
+date = 2026-02-25
+customer = "Oakridge Partners"
+reference = "INV-2504"
+description = "Quarterly consulting engagement"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-03
+customer = "FreshField Ltd"
+reference = "INV-2612"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.mar]]
+date = 2026-03-05
+customer = "CloudNine Ltd"
+reference = "INV-1412"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.mar]]
+date = 2026-03-08
+customer = "Cedar Systems"
+reference = "INV-2412"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-10
+customer = "Pinnacle Group"
+reference = "INV-2212"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-15
+customer = "Acme Corp"
+reference = "INV-1012"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-18
+customer = "TechStart Ltd"
+reference = "INV-1112"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-22
+customer = "WidgetWorks"
+reference = "INV-2104"
+description = "Project consultancy"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-31
+customer = "Zeta Corp"
+reference = "CN-1801"
+description = "Bad debt written off (INV-0904)"
+code = "o"
+amount = -360
+account = "bad-debts-written-off"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Hiscox"
+description = "Professional indemnity insurance"
+code = "n"
+amount = 1440
+vat_exempt = true
+account = "insurance"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.apr]]
+date = 2025-04-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.apr]]
+date = 2025-04-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+code = "o"
+amount = 36
+account = "other-direct-costs"
+
+[[purchases.apr]]
+date = 2025-04-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "Xerox"
+description = "Printer lease payment"
+code = "f"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+code = "s"
+amount = 600
+account = "stock-and-materials"
+
+[[purchases.apr]]
+date = 2025-04-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+code = "u"
+amount = 42
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.apr]]
+date = 2025-04-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.apr]]
+date = 2025-04-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+code = "m"
+amount = 120
+account = "repairs-and-maintenance"
+
+[[purchases.apr]]
+date = 2025-04-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-25
+supplier = "Mileage claim"
+description = "Business mileage to Manchester"
+code = "v"
+amount = 38.25
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.may]]
+date = 2025-05-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.may]]
+date = 2025-05-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-06
+supplier = "Trainline"
+description = "Advance train ticket"
+code = "h"
+amount = 60
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-08
+supplier = "Hilti"
+description = "Power tool hire"
+code = "q"
+amount = 240
+account = "equipment-hire"
+
+[[purchases.may]]
+date = 2025-05-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-10
+supplier = "Google Ads"
+description = "PPC advertising campaign"
+code = "a"
+amount = 600
+account = "advertising"
+
+[[purchases.may]]
+date = 2025-05-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+code = "s"
+amount = 480
+account = "stock-and-materials"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "Dell"
+reference = "PUR-FA-001"
+description = "New laptop for development"
+code = "fa"
+amount = 1800
+account = "fixed-asset-purchases"
+
+[[purchases.may]]
+date = 2025-05-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.may]]
+date = 2025-05-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "ParcelForce"
+description = "Equipment delivery"
+code = "t"
+amount = 180
+account = "distribution-and-transport"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+code = "s"
+amount = 240
+account = "stock-and-materials"
+
+[[purchases.may]]
+date = 2025-05-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+code = "v"
+amount = 48
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-25
+supplier = "Mileage claim"
+description = "Business mileage to Birmingham"
+code = "v"
+amount = 54
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.jun]]
+date = 2025-06-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.jun]]
+date = 2025-06-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+code = "o"
+amount = 36
+account = "other-direct-costs"
+
+[[purchases.jun]]
+date = 2025-06-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-10
+supplier = "Vistaprint"
+description = "Business cards and flyers"
+code = "g"
+amount = 96
+account = "telephone-postage-and-stationery"
+
+[[purchases.jun]]
+date = 2025-06-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+code = "u"
+amount = 30
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "BuildTech Solutions"
+reference = "PUR-CIS-001"
+description = "Sub-contractor network installation"
+code = "c"
+amount = 5000
+cis_deduction = 1000
+account = "subcontractors"
+
+[[purchases.jun]]
+date = 2025-06-18
+supplier = "Premier Inn"
+description = "Hotel for London client meeting"
+code = "h"
+amount = 180
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+code = "s"
+amount = 360
+account = "stock-and-materials"
+
+[[purchases.jun]]
+date = 2025-06-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.jun]]
+date = 2025-06-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+code = "p"
+amount = 360
+account = "light-and-heat"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "Mileage claim"
+description = "Business mileage to London"
+code = "v"
+amount = 90
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.jun]]
+date = 2025-06-30
+supplier = "Directors loan"
+reference = "PUR-INT-001"
+description = "Directors loan interest"
+code = "l"
+amount = 250
+vat_exempt = true
+account = "interest-payable"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Precision Tooling Supplies"
+reference = "PUR-FA-004"
+description = "Test rig bought under HP-2025-01"
+code = "fa"
+amount = 15600
+account = "fixed-asset-purchases"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "J. Smith Consulting"
+description = "Goodwill amortisation"
+code = "z"
+amount = 3000
+vat_exempt = true
+account = "goodwill-written-off"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.jul]]
+date = 2025-07-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.jul]]
+date = 2025-07-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-05
+supplier = "LinkedIn"
+description = "Sponsored content campaign"
+code = "a"
+amount = 480
+account = "advertising"
+
+[[purchases.jul]]
+date = 2025-07-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-10
+supplier = "Xerox"
+description = "Printer lease payment"
+code = "f"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.jul]]
+date = 2025-07-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+code = "s"
+amount = 720
+account = "stock-and-materials"
+
+[[purchases.jul]]
+date = 2025-07-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-12
+supplier = "ToolHire"
+description = "Equipment hire for installation"
+code = "q"
+amount = 480
+account = "equipment-hire"
+
+[[purchases.jul]]
+date = 2025-07-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "IKEA"
+reference = "PUR-FA-003"
+description = "Office furniture"
+code = "fa"
+amount = 1200
+account = "fixed-asset-purchases"
+
+[[purchases.jul]]
+date = 2025-07-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 24
+account = "telephone-postage-and-stationery"
+
+[[purchases.jul]]
+date = 2025-07-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.jul]]
+date = 2025-07-20
+supplier = "DHL"
+description = "International courier"
+code = "t"
+amount = 120
+account = "distribution-and-transport"
+
+[[purchases.jul]]
+date = 2025-07-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+code = "m"
+amount = 180
+account = "repairs-and-maintenance"
+
+[[purchases.jul]]
+date = 2025-07-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-25
+supplier = "Mileage claim"
+description = "Business mileage to Leeds"
+code = "v"
+amount = 20.25
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.aug]]
+date = 2025-08-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.aug]]
+date = 2025-08-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+code = "o"
+amount = 36
+account = "other-direct-costs"
+
+[[purchases.aug]]
+date = 2025-08-06
+supplier = "Trainline"
+description = "Advance train ticket"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+code = "u"
+amount = 48
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.aug]]
+date = 2025-08-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+code = "s"
+amount = 360
+account = "stock-and-materials"
+
+[[purchases.aug]]
+date = 2025-08-18
+supplier = "PC Repair Shop"
+description = "Laptop screen repair"
+code = "m"
+amount = 240
+account = "repairs-and-maintenance"
+
+[[purchases.aug]]
+date = 2025-08-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.aug]]
+date = 2025-08-20
+supplier = "Casual worker"
+description = "Temporary labour"
+code = "w"
+amount = 800
+vat_exempt = true
+account = "casual-wages"
+
+[[purchases.aug]]
+date = 2025-08-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+code = "s"
+amount = 180
+account = "stock-and-materials"
+
+[[purchases.aug]]
+date = 2025-08-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-25
+supplier = "Mileage claim"
+description = "Business mileage to Manchester"
+code = "v"
+amount = 38.25
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.aug]]
+date = 2025-08-12
+supplier = "The Ivy"
+description = "Client dinner, project kickoff"
+code = "e"
+amount = 350
+account = "business-entertainment"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.sep]]
+date = 2025-09-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.sep]]
+date = 2025-09-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-08
+supplier = "Hilti"
+description = "Power tool hire"
+code = "q"
+amount = 360
+account = "equipment-hire"
+
+[[purchases.sep]]
+date = 2025-09-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-10
+supplier = "Royal Mail"
+description = "Special delivery courier"
+code = "t"
+amount = 96
+account = "distribution-and-transport"
+
+[[purchases.sep]]
+date = 2025-09-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.sep]]
+date = 2025-09-15
+supplier = "Jones Solicitors"
+description = "Contract review and legal advice"
+code = "l"
+amount = 960
+account = "legal-and-professional"
+
+[[purchases.sep]]
+date = 2025-09-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.sep]]
+date = 2025-09-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+code = "s"
+amount = 240
+account = "stock-and-materials"
+
+[[purchases.sep]]
+date = 2025-09-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.sep]]
+date = 2025-09-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+code = "v"
+amount = 72
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+code = "p"
+amount = 300
+account = "light-and-heat"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "Mileage claim"
+description = "Business mileage to Bristol"
+code = "v"
+amount = 72
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.sep]]
+date = 2025-09-30
+supplier = "Directors loan"
+reference = "PUR-INT-002"
+description = "Directors loan interest"
+code = "l"
+amount = 208
+vat_exempt = true
+account = "interest-payable"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Precision Tooling Supplies"
+reference = "PUR-FA-005"
+description = "Bench calibration kit bought under HP-2025-02"
+code = "fa"
+amount = 8400
+account = "fixed-asset-purchases"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Simply Business"
+description = "Contents insurance renewal"
+code = "n"
+amount = 360
+vat_exempt = true
+account = "insurance"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.oct]]
+date = 2025-10-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.oct]]
+date = 2025-10-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+code = "o"
+amount = 36
+account = "other-direct-costs"
+
+[[purchases.oct]]
+date = 2025-10-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "Xerox"
+description = "Printer lease payment"
+code = "f"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+code = "s"
+amount = 480
+account = "stock-and-materials"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "Google Ads"
+description = "PPC advertising campaign Q3"
+code = "a"
+amount = 1800
+account = "advertising"
+
+[[purchases.oct]]
+date = 2025-10-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "TechExpo"
+description = "Exhibition stand and materials"
+code = "a"
+amount = 1200
+account = "advertising"
+
+[[purchases.oct]]
+date = 2025-10-18
+supplier = "Premier Inn"
+description = "Hotel for Birmingham meeting"
+code = "h"
+amount = 120
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.oct]]
+date = 2025-10-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+code = "m"
+amount = 96
+account = "repairs-and-maintenance"
+
+[[purchases.oct]]
+date = 2025-10-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-25
+supplier = "Mileage claim"
+description = "Business mileage to Sheffield"
+code = "v"
+amount = 42.75
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-25
+supplier = "Ford"
+reference = "PUR-FA-002"
+description = "Ford Transit Custom van"
+code = "fa"
+amount = 36000
+account = "fixed-asset-purchases"
+
+[[purchases.oct]]
+date = 2025-10-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.nov]]
+date = 2025-11-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.nov]]
+date = 2025-11-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-06
+supplier = "Trainline"
+description = "Advance train ticket"
+code = "h"
+amount = 72
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+code = "s"
+amount = 540
+account = "stock-and-materials"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "BuildTech Solutions"
+reference = "PUR-CIS-002"
+description = "Sub-contractor cabling works"
+code = "c"
+amount = 3000
+cis_deduction = 600
+account = "subcontractors"
+
+[[purchases.nov]]
+date = 2025-11-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.nov]]
+date = 2025-11-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "ParcelForce"
+description = "Equipment delivery"
+code = "t"
+amount = 240
+account = "distribution-and-transport"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+code = "s"
+amount = 300
+account = "stock-and-materials"
+
+[[purchases.nov]]
+date = 2025-11-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-25
+supplier = "Mileage claim"
+description = "Business mileage to London"
+code = "v"
+amount = 81
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.dec]]
+date = 2025-12-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.dec]]
+date = 2025-12-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+code = "o"
+amount = 36
+account = "other-direct-costs"
+
+[[purchases.dec]]
+date = 2025-12-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-10
+supplier = "Vistaprint"
+description = "Business cards and flyers"
+code = "g"
+amount = 120
+account = "telephone-postage-and-stationery"
+
+[[purchases.dec]]
+date = 2025-12-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.dec]]
+date = 2025-12-15
+supplier = "Code Club UK"
+description = "Charitable donation"
+code = "y"
+amount = 500
+vat_exempt = true
+account = "charitable-donations"
+
+[[purchases.dec]]
+date = 2025-12-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+code = "s"
+amount = 480
+account = "stock-and-materials"
+
+[[purchases.dec]]
+date = 2025-12-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.dec]]
+date = 2025-12-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+code = "p"
+amount = 420
+account = "light-and-heat"
+
+[[purchases.dec]]
+date = 2025-12-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-25
+supplier = "Mileage claim"
+description = "Business mileage to Various"
+code = "v"
+amount = 49.5
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Director"
+description = "Director fees (non-PAYE)"
+code = "d"
+amount = 5000
+vat_exempt = true
+account = "directors-wages"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Directors loan"
+reference = "PUR-INT-003"
+description = "Directors loan interest"
+code = "l"
+amount = 167
+vat_exempt = true
+account = "interest-payable"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.jan]]
+date = 2026-01-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.jan]]
+date = 2026-01-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-05
+supplier = "LinkedIn"
+description = "Sponsored content campaign"
+code = "a"
+amount = 480
+account = "advertising"
+
+[[purchases.jan]]
+date = 2026-01-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-08
+supplier = "Hilti"
+description = "Power tool hire"
+code = "q"
+amount = 180
+account = "equipment-hire"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "Xerox"
+description = "Printer lease payment"
+code = "f"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+code = "s"
+amount = 600
+account = "stock-and-materials"
+
+[[purchases.jan]]
+date = 2026-01-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.jan]]
+date = 2026-01-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.jan]]
+date = 2026-01-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "DHL"
+description = "International courier"
+code = "t"
+amount = 180
+account = "distribution-and-transport"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+code = "m"
+amount = 144
+account = "repairs-and-maintenance"
+
+[[purchases.jan]]
+date = 2026-01-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+code = "v"
+amount = 36
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-25
+supplier = "Mileage claim"
+description = "Business mileage to Manchester"
+code = "v"
+amount = 38.25
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.feb]]
+date = 2026-02-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.feb]]
+date = 2026-02-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+code = "o"
+amount = 36
+account = "other-direct-costs"
+
+[[purchases.feb]]
+date = 2026-02-06
+supplier = "Trainline"
+description = "Advance train ticket"
+code = "h"
+amount = 36
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-12
+supplier = "ToolHire"
+description = "Equipment hire for installation"
+code = "q"
+amount = 360
+account = "equipment-hire"
+
+[[purchases.feb]]
+date = 2026-02-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.feb]]
+date = 2026-02-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+code = "s"
+amount = 420
+account = "stock-and-materials"
+
+[[purchases.feb]]
+date = 2026-02-18
+supplier = "PC Repair Shop"
+description = "Desktop motherboard replacement"
+code = "m"
+amount = 360
+account = "repairs-and-maintenance"
+
+[[purchases.feb]]
+date = 2026-02-18
+supplier = "Premier Inn"
+description = "Hotel for two-day workshop"
+code = "h"
+amount = 240
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.feb]]
+date = 2026-02-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+code = "s"
+amount = 240
+account = "stock-and-materials"
+
+[[purchases.feb]]
+date = 2026-02-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-25
+supplier = "Mileage claim"
+description = "Business mileage to Nottingham"
+code = "v"
+amount = 31.5
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-28
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.feb]]
+date = 2026-02-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "r"
+amount = 1200
+account = "rent-and-rates"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "telephone-postage-and-stationery"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "telephone-postage-and-stationery"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-direct-costs"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-direct-costs"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "telephone-postage-and-stationery"
+
+[[purchases.mar]]
+date = 2026-03-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-direct-costs"
+
+[[purchases.mar]]
+date = 2026-03-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "u"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "u"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "h"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "u"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-10
+supplier = "Royal Mail"
+description = "Special delivery courier"
+code = "t"
+amount = 144
+account = "distribution-and-transport"
+
+[[purchases.mar]]
+date = 2026-03-12
+supplier = "NCP"
+description = "Parking charges"
+code = "v"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "h"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "h"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "telephone-postage-and-stationery"
+
+[[purchases.mar]]
+date = 2026-03-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 24
+account = "telephone-postage-and-stationery"
+
+[[purchases.mar]]
+date = 2026-03-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+code = "s"
+amount = 300
+account = "stock-and-materials"
+
+[[purchases.mar]]
+date = 2026-03-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "v"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "telephone-postage-and-stationery"
+
+[[purchases.mar]]
+date = 2026-03-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "h"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "u"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+code = "v"
+amount = 60
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+code = "p"
+amount = 360
+account = "light-and-heat"
+
+[[purchases.mar]]
+date = 2026-03-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "u"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-25
+supplier = "Mileage claim"
+description = "Business mileage to Various"
+code = "v"
+amount = 58.5
+vat_exempt = true
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "v"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Directors loan"
+reference = "PUR-INT-004"
+description = "Directors loan interest"
+code = "l"
+amount = 125
+vat_exempt = true
+account = "interest-payable"
+
+[[bank.apr]]
+date = 2025-04-01
+account = "current-account"
+source = "Opening balance"
+code = "BC"
+direction = "in"
+amount = 25000
+description = "Current account opening balance"
+reference = "BNK-0001"
+
+[[bank.apr]]
+date = 2025-04-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-001"
+
+[[bank.apr]]
+date = 2025-04-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-001"
+
+[[bank.apr]]
+date = 2025-04-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2200
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-001"
+
+[[bank.apr]]
+date = 2025-04-10
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 7200
+description = "Opening debtor receipt"
+reference = "BNK-DR-037"
+
+[[bank.apr]]
+date = 2025-04-15
+account = "current-account"
+source = "Beta Systems"
+code = "DR"
+direction = "in"
+amount = 1200
+description = "Opening debtor receipt"
+reference = "BNK-DR-038"
+
+[[bank.apr]]
+date = 2025-04-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-001"
+
+[[bank.apr]]
+date = 2025-04-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-001"
+
+[[bank.apr]]
+date = 2025-04-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-013"
+
+[[bank.apr]]
+date = 2025-04-25
+account = "current-account"
+source = "Gamma Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Opening debtor receipt"
+reference = "BNK-DR-039"
+
+[[bank.apr]]
+date = 2025-04-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 23000
+description = "Aggregate customer receipts"
+reference = "BNK-DR-025"
+
+[[bank.apr]]
+date = 2025-04-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-001"
+
+[[bank.apr]]
+date = 2025-04-30
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-013"
+
+[[bank.apr]]
+date = 2025-04-30
+account = "current-account"
+source = "Credit card payment"
+code = "X"
+direction = "out"
+amount = 500
+description = "Pay credit card balance"
+reference = "BNK-X-CC-001"
+
+[[bank.may]]
+date = 2025-05-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-002"
+
+[[bank.may]]
+date = 2025-05-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-002"
+
+[[bank.may]]
+date = 2025-05-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2800
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-002"
+
+[[bank.may]]
+date = 2025-05-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-002"
+
+[[bank.may]]
+date = 2025-05-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-002"
+
+[[bank.may]]
+date = 2025-05-25
+account = "current-account"
+source = "HSBC"
+code = "B"
+direction = "out"
+amount = 25
+description = "Bank charges"
+reference = "BNK-B-001"
+
+[[bank.may]]
+date = 2025-05-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-014"
+
+[[bank.may]]
+date = 2025-05-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 22520
+description = "Aggregate customer receipts"
+reference = "BNK-DR-026"
+
+[[bank.may]]
+date = 2025-05-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-002"
+
+[[bank.may]]
+date = 2025-05-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-014"
+
+[[bank.may]]
+date = 2025-05-07
+account = "current-account"
+source = "HMRC"
+code = "RV"
+direction = "out"
+amount = 1500
+description = "VAT payment, prior year fourth quarter"
+reference = "BNK-RV-VAT-000"
+
+[[bank.jun]]
+date = 2025-06-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-003"
+
+[[bank.jun]]
+date = 2025-06-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-003"
+
+[[bank.jun]]
+date = 2025-06-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2500
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-003"
+
+[[bank.jun]]
+date = 2025-06-10
+account = "current-account"
+source = "Cash top-up"
+code = "BC"
+direction = "out"
+amount = 100
+description = "Transfer to cash float"
+reference = "BNK-BC-001"
+
+[[bank.jun]]
+date = 2025-06-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-003"
+
+[[bank.jun]]
+date = 2025-06-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-003"
+
+[[bank.jun]]
+date = 2025-06-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-015"
+
+[[bank.jun]]
+date = 2025-06-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 24800
+description = "Aggregate customer receipts"
+reference = "BNK-DR-027"
+
+[[bank.jun]]
+date = 2025-06-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-003"
+
+[[bank.jun]]
+date = 2025-06-30
+account = "current-account"
+source = "Directors loan interest"
+code = "B"
+direction = "out"
+amount = 250
+description = "Quarterly loan interest payment"
+reference = "BNK-B-INT-001"
+
+[[bank.jun]]
+date = 2025-06-30
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-015"
+
+[[bank.jun]]
+date = 2025-06-01
+account = "current-account"
+source = "Close Brothers Asset Finance"
+code = "B"
+direction = "out"
+amount = 2000
+description = "HP-2025-01 admin charges and interest"
+reference = "BNK-HP-INT-001"
+
+[[bank.jun]]
+date = 2025-06-01
+account = "current-account"
+source = "Close Brothers Asset Finance"
+code = "CR"
+direction = "out"
+amount = 13000
+description = "HP-2025-01 capital repayment"
+reference = "BNK-HP-CAP-001"
+
+[[bank.jul]]
+date = 2025-07-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-004"
+
+[[bank.jul]]
+date = 2025-07-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-004"
+
+[[bank.jul]]
+date = 2025-07-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2300
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-004"
+
+[[bank.jul]]
+date = 2025-07-15
+account = "current-account"
+source = "Dividend"
+code = "DV"
+direction = "out"
+amount = 3000
+description = "Quarterly dividend payment"
+reference = "BNK-DV-001"
+
+[[bank.jul]]
+date = 2025-07-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-004"
+
+[[bank.jul]]
+date = 2025-07-19
+account = "current-account"
+source = "HMRC"
+code = "RC"
+direction = "out"
+amount = 1000
+description = "CIS deduction remittance"
+reference = "BNK-RC-CIS-001"
+
+[[bank.jul]]
+date = 2025-07-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-004"
+
+[[bank.jul]]
+date = 2025-07-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-016"
+
+[[bank.jul]]
+date = 2025-07-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 23360
+description = "Aggregate customer receipts"
+reference = "BNK-DR-028"
+
+[[bank.jul]]
+date = 2025-07-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-004"
+
+[[bank.jul]]
+date = 2025-07-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-016"
+
+[[bank.jul]]
+date = 2025-07-31
+account = "current-account"
+source = "Credit card payment"
+code = "X"
+direction = "out"
+amount = 300
+description = "Pay credit card balance"
+reference = "BNK-X-CC-002"
+
+[[bank.aug]]
+date = 2025-08-07
+account = "current-account"
+source = "HMRC"
+code = "RV"
+direction = "out"
+amount = 13808.17
+description = "VAT payment Q1 Apr-Jun"
+reference = "BNK-RV-VAT-001"
+
+[[bank.aug]]
+date = 2025-08-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-005"
+
+[[bank.aug]]
+date = 2025-08-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-005"
+
+[[bank.aug]]
+date = 2025-08-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2600
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-005"
+
+[[bank.aug]]
+date = 2025-08-05
+account = "current-account"
+source = "Innovate UK"
+code = "DR"
+direction = "in"
+amount = 2500
+description = "Grant received"
+reference = "BNK-RV-001"
+
+[[bank.aug]]
+date = 2025-08-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-005"
+
+[[bank.aug]]
+date = 2025-08-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-005"
+
+[[bank.aug]]
+date = 2025-08-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-017"
+
+[[bank.aug]]
+date = 2025-08-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 25620
+description = "Aggregate customer receipts"
+reference = "BNK-DR-029"
+
+[[bank.aug]]
+date = 2025-08-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-005"
+
+[[bank.aug]]
+date = 2025-08-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-017"
+
+[[bank.sep]]
+date = 2025-09-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-006"
+
+[[bank.sep]]
+date = 2025-09-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-006"
+
+[[bank.sep]]
+date = 2025-09-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2100
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-006"
+
+[[bank.sep]]
+date = 2025-09-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-006"
+
+[[bank.sep]]
+date = 2025-09-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-006"
+
+[[bank.sep]]
+date = 2025-09-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-018"
+
+[[bank.sep]]
+date = 2025-09-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 23360
+description = "Aggregate customer receipts"
+reference = "BNK-DR-030"
+
+[[bank.sep]]
+date = 2025-09-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-006"
+
+[[bank.sep]]
+date = 2025-09-30
+account = "current-account"
+source = "Directors loan interest"
+code = "B"
+direction = "out"
+amount = 208
+description = "Quarterly loan interest payment"
+reference = "BNK-B-INT-002"
+
+[[bank.sep]]
+date = 2025-09-30
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-018"
+
+[[bank.sep]]
+date = 2025-09-01
+account = "current-account"
+source = "Close Brothers Asset Finance"
+code = "B"
+direction = "out"
+amount = 1100
+description = "HP-2025-02 admin charges and interest"
+reference = "BNK-HP-INT-002"
+
+[[bank.sep]]
+date = 2025-09-01
+account = "current-account"
+source = "Close Brothers Asset Finance"
+code = "CR"
+direction = "out"
+amount = 7000
+description = "HP-2025-02 capital repayment"
+reference = "BNK-HP-CAP-002"
+
+[[bank.oct]]
+date = 2025-10-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-007"
+
+[[bank.oct]]
+date = 2025-10-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-007"
+
+[[bank.oct]]
+date = 2025-10-01
+account = "current-account"
+source = "HMRC"
+code = "RT"
+direction = "out"
+amount = 4500
+description = "Corporation Tax prior year"
+reference = "BNK-RT-CT-001"
+
+[[bank.oct]]
+date = 2025-10-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 3000
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-007"
+
+[[bank.oct]]
+date = 2025-10-15
+account = "current-account"
+source = "Private buyer"
+code = "DR"
+direction = "in"
+amount = 15000
+description = "Van sale proceeds"
+reference = "BNK-DR-040"
+
+[[bank.oct]]
+date = 2025-10-15
+account = "current-account"
+source = "Dividend"
+code = "DV"
+direction = "out"
+amount = 3000
+description = "Quarterly dividend payment"
+reference = "BNK-DV-002"
+
+[[bank.oct]]
+date = 2025-10-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-007"
+
+[[bank.oct]]
+date = 2025-10-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-007"
+
+[[bank.oct]]
+date = 2025-10-25
+account = "current-account"
+source = "Ford"
+code = "CR"
+direction = "out"
+amount = 36000
+description = "Ford Transit Custom purchase"
+reference = "BNK-CR-FA-001"
+
+[[bank.oct]]
+date = 2025-10-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-019"
+
+[[bank.oct]]
+date = 2025-10-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 25160
+description = "Aggregate customer receipts"
+reference = "BNK-DR-031"
+
+[[bank.oct]]
+date = 2025-10-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-007"
+
+[[bank.oct]]
+date = 2025-10-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-019"
+
+[[bank.oct]]
+date = 2025-10-31
+account = "current-account"
+source = "Credit card payment"
+code = "X"
+direction = "out"
+amount = 500
+description = "Pay credit card balance"
+reference = "BNK-X-CC-003"
+
+[[bank.nov]]
+date = 2025-11-07
+account = "current-account"
+source = "HMRC"
+code = "RV"
+direction = "out"
+amount = 14456.5
+description = "VAT payment Q2 Jul-Sep"
+reference = "BNK-RV-VAT-002"
+
+[[bank.nov]]
+date = 2025-11-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-008"
+
+[[bank.nov]]
+date = 2025-11-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-008"
+
+[[bank.nov]]
+date = 2025-11-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2400
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-008"
+
+[[bank.nov]]
+date = 2025-11-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-008"
+
+[[bank.nov]]
+date = 2025-11-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-008"
+
+[[bank.nov]]
+date = 2025-11-25
+account = "current-account"
+source = "HSBC"
+code = "B"
+direction = "out"
+amount = 25
+description = "Bank charges"
+reference = "BNK-B-002"
+
+[[bank.nov]]
+date = 2025-11-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-020"
+
+[[bank.nov]]
+date = 2025-11-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 24920
+description = "Aggregate customer receipts"
+reference = "BNK-DR-032"
+
+[[bank.nov]]
+date = 2025-11-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-008"
+
+[[bank.nov]]
+date = 2025-11-30
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-020"
+
+[[bank.dec]]
+date = 2025-12-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-009"
+
+[[bank.dec]]
+date = 2025-12-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-009"
+
+[[bank.dec]]
+date = 2025-12-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2700
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-009"
+
+[[bank.dec]]
+date = 2025-12-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-009"
+
+[[bank.dec]]
+date = 2025-12-19
+account = "current-account"
+source = "HMRC"
+code = "RC"
+direction = "out"
+amount = 600
+description = "CIS deduction remittance"
+reference = "BNK-RC-CIS-002"
+
+[[bank.dec]]
+date = 2025-12-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-009"
+
+[[bank.dec]]
+date = 2025-12-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-021"
+
+[[bank.dec]]
+date = 2025-12-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 22400
+description = "Aggregate customer receipts"
+reference = "BNK-DR-033"
+
+[[bank.dec]]
+date = 2025-12-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-009"
+
+[[bank.dec]]
+date = 2025-12-31
+account = "current-account"
+source = "Directors loan interest"
+code = "B"
+direction = "out"
+amount = 167
+description = "Quarterly loan interest payment"
+reference = "BNK-B-INT-003"
+
+[[bank.dec]]
+date = 2025-12-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-021"
+
+[[bank.jan]]
+date = 2026-01-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-010"
+
+[[bank.jan]]
+date = 2026-01-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-010"
+
+[[bank.jan]]
+date = 2026-01-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2500
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-010"
+
+[[bank.jan]]
+date = 2026-01-15
+account = "current-account"
+source = "Director loan"
+code = "DL"
+direction = "in"
+amount = 5000
+description = "Directors loan advance"
+reference = "BNK-DL-IN-001"
+
+[[bank.jan]]
+date = 2026-01-15
+account = "current-account"
+source = "Dividend"
+code = "DV"
+direction = "out"
+amount = 3000
+description = "Quarterly dividend payment"
+reference = "BNK-DV-003"
+
+[[bank.jan]]
+date = 2026-01-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-010"
+
+[[bank.jan]]
+date = 2026-01-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-010"
+
+[[bank.jan]]
+date = 2026-01-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-022"
+
+[[bank.jan]]
+date = 2026-01-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 25040
+description = "Aggregate customer receipts"
+reference = "BNK-DR-034"
+
+[[bank.jan]]
+date = 2026-01-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-010"
+
+[[bank.jan]]
+date = 2026-01-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-022"
+
+[[bank.jan]]
+date = 2026-01-31
+account = "current-account"
+source = "Credit card payment"
+code = "X"
+direction = "out"
+amount = 300
+description = "Pay credit card balance"
+reference = "BNK-X-CC-004"
+
+[[bank.feb]]
+date = 2026-02-07
+account = "current-account"
+source = "HMRC"
+code = "RV"
+direction = "out"
+amount = 10917.5
+description = "VAT payment Q3 Oct-Dec"
+reference = "BNK-RV-VAT-003"
+
+[[bank.feb]]
+date = 2026-02-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-011"
+
+[[bank.feb]]
+date = 2026-02-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-011"
+
+[[bank.feb]]
+date = 2026-02-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2900
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-011"
+
+[[bank.feb]]
+date = 2026-02-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-011"
+
+[[bank.feb]]
+date = 2026-02-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-011"
+
+[[bank.feb]]
+date = 2026-02-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-023"
+
+[[bank.feb]]
+date = 2026-02-28
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-023"
+
+[[bank.feb]]
+date = 2026-02-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 23960
+description = "Aggregate customer receipts"
+reference = "BNK-DR-035"
+
+[[bank.feb]]
+date = 2026-02-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-011"
+
+[[bank.mar]]
+date = 2026-03-01
+account = "current-account"
+source = "WorkSpace Ltd"
+code = "CR"
+direction = "out"
+amount = 1200
+description = "Office rent payment"
+reference = "BNK-CR-012"
+
+[[bank.mar]]
+date = 2026-03-01
+account = "current-account"
+source = "Director"
+code = "DL"
+direction = "out"
+amount = 1000
+description = "Directors loan repayment"
+reference = "BNK-DL-012"
+
+[[bank.mar]]
+date = 2026-03-05
+account = "current-account"
+source = "Various suppliers"
+code = "CR"
+direction = "out"
+amount = 2300
+description = "Aggregate supplier payments"
+reference = "BNK-CR-MISC-012"
+
+[[bank.mar]]
+date = 2026-03-15
+account = "current-account"
+source = "Internal transfer"
+code = "X"
+direction = "out"
+amount = 5000
+description = "Transfer to savings account"
+reference = "BNK-X-001"
+
+[[bank.mar]]
+date = 2026-03-19
+account = "current-account"
+source = "HMRC"
+code = "RP"
+direction = "out"
+amount = 1673.2
+description = "Monthly PAYE/NI payment"
+reference = "BNK-RP-012"
+
+[[bank.mar]]
+date = 2026-03-20
+account = "current-account"
+source = "Acme Corp"
+code = "DR"
+direction = "in"
+amount = 8000
+description = "Customer receipt"
+reference = "BNK-DR-012"
+
+[[bank.mar]]
+date = 2026-03-25
+account = "current-account"
+source = "TechStart Ltd"
+code = "DR"
+direction = "in"
+amount = 2400
+description = "Customer receipt"
+reference = "BNK-DR-024"
+
+[[bank.mar]]
+date = 2026-03-28
+account = "current-account"
+source = "Various customers"
+code = "DR"
+direction = "in"
+amount = 10560
+description = "Aggregate customer receipts"
+reference = "BNK-DR-036"
+
+[[bank.mar]]
+date = 2026-03-28
+account = "current-account"
+source = "Payroll"
+code = "W"
+direction = "out"
+amount = 5652
+description = "Monthly net wages (all staff)"
+reference = "BNK-W-012"
+
+[[bank.mar]]
+date = 2026-03-31
+account = "current-account"
+source = "Directors loan interest"
+code = "B"
+direction = "out"
+amount = 125
+description = "Quarterly loan interest payment"
+reference = "BNK-B-INT-004"
+
+[[bank.mar]]
+date = 2026-03-31
+account = "current-account"
+source = "Smith & Co"
+code = "CR"
+direction = "out"
+amount = 300
+description = "Accountancy fee payment"
+reference = "BNK-CR-024"
+
+[[bank.mar]]
+date = 2026-03-31
+account = "current-account"
+source = "Dividend"
+code = "DV"
+direction = "out"
+amount = 6000
+description = "Final dividend payment"
+reference = "BNK-DV-004"
+
+[[bank.apr]]
+date = 2025-04-01
+account = "savings-account"
+source = "Opening balance"
+code = "BC"
+direction = "in"
+amount = 5000
+description = "Savings account opening balance"
+reference = "BNK-SAV-001"
+
+[[bank.sep]]
+date = 2025-09-30
+account = "savings-account"
+source = "HSBC Savings"
+code = "K"
+direction = "in"
+amount = 125
+description = "Savings interest"
+reference = "BNK-SAV-003"
+
+[[bank.mar]]
+date = 2026-03-15
+account = "savings-account"
+source = "Internal transfer"
+code = "X"
+direction = "in"
+amount = 5000
+description = "Transfer from current account"
+reference = "BNK-SAV-002"
+
+[[bank.mar]]
+date = 2026-03-31
+account = "savings-account"
+source = "HSBC Savings"
+code = "K"
+direction = "in"
+amount = 150
+description = "Savings interest"
+reference = "BNK-SAV-004"
+
+[[bank.apr]]
+date = 2025-04-01
+account = "cash-account"
+source = "Opening balance"
+code = "BC"
+direction = "in"
+amount = 500
+description = "Cash float opening balance"
+reference = "BNK-CASH-001"
+
+[[bank.apr]]
+date = 2025-04-10
+account = "cash-account"
+source = "Corner shop"
+code = "CR"
+direction = "out"
+amount = 15
+description = "Milk and tea"
+reference = "BNK-CASH-003"
+
+[[bank.jun]]
+date = 2025-06-10
+account = "cash-account"
+source = "Cash top-up"
+code = "BB"
+direction = "in"
+amount = 100
+description = "Cash float replenishment"
+reference = "BNK-CASH-002"
+
+[[bank.jun]]
+date = 2025-06-10
+account = "cash-account"
+source = "WH Smith"
+code = "CR"
+direction = "out"
+amount = 25
+description = "Envelopes and stamps"
+reference = "BNK-CASH-004"
+
+[[bank.sep]]
+date = 2025-09-05
+account = "cash-account"
+source = "Corner shop"
+code = "CR"
+direction = "out"
+amount = 18
+description = "Kitchen supplies"
+reference = "BNK-CASH-005"
+
+[[bank.dec]]
+date = 2025-12-10
+account = "cash-account"
+source = "Various"
+code = "CR"
+direction = "out"
+amount = 50
+description = "Christmas team refreshments"
+reference = "BNK-CASH-006"
+
+[[bank.mar]]
+date = 2026-03-20
+account = "cash-account"
+source = "Newsagent"
+code = "CR"
+direction = "out"
+amount = 12
+description = "Newspapers for reception"
+reference = "BNK-CASH-007"
+
+[[bank.apr]]
+date = 2025-04-30
+account = "credit-card-account"
+source = "Payment from current"
+code = "X"
+direction = "in"
+amount = 500
+description = "Credit card payment received"
+reference = "BNK-CC-005"
+
+[[bank.may]]
+date = 2025-05-20
+account = "credit-card-account"
+source = "HSBC"
+code = "B"
+direction = "out"
+amount = 35
+description = "Credit card annual fee"
+reference = "BNK-CC-004"
+
+[[bank.jun]]
+date = 2025-06-18
+account = "credit-card-account"
+source = "Premier Inn"
+code = "CR"
+direction = "out"
+amount = 180
+description = "Hotel on credit card"
+reference = "BNK-CC-001"
+
+[[bank.jul]]
+date = 2025-07-31
+account = "credit-card-account"
+source = "Payment from current"
+code = "X"
+direction = "in"
+amount = 300
+description = "Credit card payment received"
+reference = "BNK-CC-006"
+
+[[bank.oct]]
+date = 2025-10-18
+account = "credit-card-account"
+source = "Premier Inn"
+code = "CR"
+direction = "out"
+amount = 120
+description = "Hotel on credit card"
+reference = "BNK-CC-002"
+
+[[bank.oct]]
+date = 2025-10-31
+account = "credit-card-account"
+source = "Payment from current"
+code = "X"
+direction = "in"
+amount = 500
+description = "Credit card payment received"
+reference = "BNK-CC-007"
+
+[[bank.jan]]
+date = 2026-01-31
+account = "credit-card-account"
+source = "Payment from current"
+code = "X"
+direction = "in"
+amount = 300
+description = "Credit card payment received"
+reference = "BNK-CC-008"
+
+[[bank.feb]]
+date = 2026-02-18
+account = "credit-card-account"
+source = "Premier Inn"
+code = "CR"
+direction = "out"
+amount = 240
+description = "Hotel on credit card"
+reference = "BNK-CC-003"
+
+[[payroll.apr]]
+date = 2025-04-30
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-04"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.apr]]
+date = 2025-04-30
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-04"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.apr]]
+date = 2025-04-30
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-04"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.may]]
+date = 2025-05-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-05"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.may]]
+date = 2025-05-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-05"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.may]]
+date = 2025-05-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-05"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.jun]]
+date = 2025-06-30
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-06"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.jun]]
+date = 2025-06-30
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-06"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.jun]]
+date = 2025-06-30
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-06"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.jul]]
+date = 2025-07-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-07"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.jul]]
+date = 2025-07-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-07"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.jul]]
+date = 2025-07-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-07"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.aug]]
+date = 2025-08-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-08"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.aug]]
+date = 2025-08-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-08"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.aug]]
+date = 2025-08-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-08"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.sep]]
+date = 2025-09-30
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-09"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.sep]]
+date = 2025-09-30
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-09"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.sep]]
+date = 2025-09-30
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-09"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.oct]]
+date = 2025-10-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-10"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.oct]]
+date = 2025-10-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-10"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.oct]]
+date = 2025-10-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-10"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.nov]]
+date = 2025-11-30
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-11"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.nov]]
+date = 2025-11-30
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-11"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.nov]]
+date = 2025-11-30
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-11"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.dec]]
+date = 2025-12-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2025-12"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.dec]]
+date = 2025-12-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2025-12"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.dec]]
+date = 2025-12-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2025-12"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.jan]]
+date = 2026-01-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2026-01"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.jan]]
+date = 2026-01-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2026-01"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.jan]]
+date = 2026-01-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2026-01"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.feb]]
+date = 2026-02-28
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2026-02"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.feb]]
+date = 2026-02-28
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2026-02"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.feb]]
+date = 2026-02-28
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2026-02"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[[payroll.mar]]
+date = 2026-03-31
+name = "Alice Johnson"
+grossPay = 3500
+incomeTax = 530
+employeeNI = 200
+employerNI = 382.5
+netPay = 2770
+reference = "PAY-EMP001-2026-03"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.mar]]
+date = 2026-03-31
+name = "Bob Williams"
+grossPay = 2200
+incomeTax = 270
+employeeNI = 96
+employerNI = 187.5
+netPay = 1834
+reference = "PAY-EMP002-2026-03"
+accountMainID = "casual-wages"
+taxCode = "1257L"
+
+[[payroll.mar]]
+date = 2026-03-31
+name = "Carol Smith"
+grossPay = 1048
+incomeTax = 0
+employeeNI = 0
+employerNI = 7.2
+netPay = 1048
+reference = "PAY-EMP003-2026-03"
+accountMainID = "directors-wages"
+taxCode = "1257L"
+
+[stock]
+opening = 10000
+closing = 6000
+materials_percent = 0.03
+
+[[charges]]
+date = 2023-09-01
+asset = "Motor vehicles, being the company's delivery van"
+valuation = 30000
+holder = "NatWest Bank plc, 250 Bishopsgate, London EC2M 4AA"
+terms = "Fixed charge securing a five year business loan"
+board_meeting = 2023-08-25
+
+[[hp_agreements]]
+date = 2025-06-01
+finance_company = "Close Brothers Asset Finance"
+reference = "HP-2025-01"
+amount_financed = 13000
+admin_charges = 200
+total_interest = 1800
+months = 20
+supplier = "Precision Tooling Supplies"
+
+[[hp_agreements]]
+date = 2025-09-01
+finance_company = "Close Brothers Asset Finance"
+reference = "HP-2025-02"
+amount_financed = 7000
+admin_charges = 100
+total_interest = 1000
+months = 20
+supplier = "Precision Tooling Supplies"
+
+[dividend]
+board_meeting = 2026-03-31
+declared = 15000
+
+[[opening_debtors]]
+customer = "Acme Corp"
+invoice = "INV-0901"
+amount = 7200
+
+[[opening_debtors]]
+customer = "Beta Systems"
+invoice = "INV-0902"
+amount = 1200
+
+[[opening_debtors]]
+customer = "Gamma Ltd"
+invoice = "INV-0903"
+amount = 2400
+
+[[opening_debtors]]
+customer = "Zeta Corp"
+invoice = "INV-0904"
+amount = 360
+
+[[closing_debtors]]
+customer = "Acme Corp"
+invoice = "INV-1012"
+amount = 6100
+
+[[closing_debtors]]
+customer = "WidgetWorks"
+invoice = "INV-2104"
+amount = 1440
+
+[[opening_creditors]]
+supplier = "WorkSpace Ltd"
+invoice = "WS-2403"
+amount = 1200
+
+[[opening_creditors]]
+supplier = "Smith & Co"
+invoice = "SC-2403"
+amount = 300
+
+[[opening_creditors]]
+supplier = "TechParts Ltd"
+invoice = "TP-2403"
+amount = 600
+
+[[opening_creditors]]
+supplier = "Shell"
+invoice = "SH-2403"
+amount = 120
+
+[[closing_creditors]]
+supplier = "WorkSpace Ltd"
+invoice = "WS-2603"
+amount = 1200
+
+[[closing_creditors]]
+supplier = "Smith & Co"
+invoice = "SC-2603"
+amount = 300
+
+[[closing_creditors]]
+supplier = "BT Business"
+invoice = "BT-2603"
+amount = 60
+
+[[closing_creditors]]
+supplier = "Shell"
+invoice = "SH-2603"
+amount = 150
+
+[opening_balance]
+current_account = 25000
+savings_account = 5000
+cash = 500
+stock = 10000
+trade_debtors = 11160
+directors_loan = 20000
+trade_creditors = 2400
+vat_due = 1500
+corporation_tax = 4500
+share_capital = 100
+retained_earnings = 181062
+long_term_creditors = 25000
+
+[opening_balance.fixed_asset_cost]
+motor_vehicles = 30000
+computer_technology = 3000
+land_buildings = 200000
+
+[opening_balance.fixed_asset_depreciation]
+motor_vehicles = 9828
+computer_technology = 270
+land_buildings = 40000
+
+[[opening_fixed_assets]]
+category = "motor"
+description = "Van (2.5 years old)"
+cost = 30000
+acc_dep = 9828
+# Written down TAX value brought forward (asset schedule column O);
+# an asset sold in the year needs one for its balancing allowance.
+tax_wdv = 24000
+
+[[opening_fixed_assets]]
+category = "computer"
+description = "Laptop (0.5 years old)"
+cost = 3000
+acc_dep = 270
+
+[[opening_fixed_assets]]
+category = "land"
+description = "Office premises"
+cost = 200000
+acc_dep = 40000
+
+[[vat_straddling_sales]]
+period = "02Y1"
+date = 2025-02-14
+customer = "Acme Corp"
+invoice = "INV-0801"
+amount = 4800
+
+[[vat_straddling_sales]]
+period = "03Y1"
+date = 2025-03-18
+customer = "Beta Systems"
+invoice = "INV-0802"
+amount = 2400
+
+[[vat_straddling_sales]]
+period = "04Y2"
+date = 2026-04-10
+customer = "Acme Corp"
+invoice = "INV-1301"
+amount = 3600
+
+[[vat_straddling_sales]]
+period = "05Y2"
+date = 2026-05-12
+customer = "Gamma Ltd"
+invoice = "INV-1302"
+amount = 1800
+
+[[vat_straddling_sales]]
+period = "06Y2"
+date = 2026-06-11
+customer = "Beta Systems"
+invoice = "INV-1303"
+amount = 1200
+
+[[vat_straddling_purchases]]
+period = "02Y1"
+date = 2025-02-20
+supplier = "TechParts Ltd"
+invoice = "TP-2402"
+amount = 720
+
+[[vat_straddling_purchases]]
+period = "03Y1"
+date = 2025-03-24
+supplier = "WorkSpace Ltd"
+invoice = "WS-2402"
+amount = 1200
+
+[[vat_straddling_purchases]]
+period = "04Y2"
+date = 2026-04-15
+supplier = "Shell"
+invoice = "SH-2604"
+amount = 240
+
+[[vat_straddling_purchases]]
+period = "05Y2"
+date = 2026-05-19
+supplier = "BT Business"
+invoice = "BT-2605"
+amount = 360
+
+[[vat_straddling_purchases]]
+period = "06Y2"
+date = 2026-06-16
+supplier = "WorkSpace Ltd"
+invoice = "WS-2606"
+amount = 480
+
+[expected]
+total_sales = 341700
+total_legal_net = 4550
+total_premises_net = 12000
+total_bad_debts_net = 300

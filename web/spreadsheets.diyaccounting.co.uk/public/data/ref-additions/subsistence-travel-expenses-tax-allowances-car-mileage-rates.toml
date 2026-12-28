@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[[reference]]
+id = "REF203"
+claim = "HMRC has not set a scale rate for staying with friends or family; the travel rules apply to the actual costs of subsistence"
+category = "subsistence-allowances"
+articles = ["subsistence-travel-expenses-tax-allowances-car-mileage-rates"]
+
+[[reference.source]]
+id = "SRC-HMRC-EIM30240"
+url = "https://www.gov.uk/hmrc-internal-manuals/employment-income-manual/eim30240"
+title = "Employment Income Manual EIM30240 - benchmark scale rates"
+publisher = "GOV.UK / HM Revenue & Customs"
+extract = "A rate has not been set for a scale rate payment for staying with friends and family."
+accessed = "2026-02-06"
+authority = "primary"

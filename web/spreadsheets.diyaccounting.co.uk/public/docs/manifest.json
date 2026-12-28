@@ -1,0 +1,122 @@
+{
+  "documents": [
+    {
+      "title": "Basic Sole Trader - Getting Started",
+      "built": true,
+      "files": [
+        {
+          "format": "Web page",
+          "page": "guides/bst-getting-started.html"
+        },
+        {
+          "format": "PDF",
+          "filename": "Basic Sole Trader - Getting Started.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Basic Sole Trader - Getting Started.docx"
+        }
+      ]
+    },
+    {
+      "title": "Basic Sole Trader User Guide",
+      "built": true,
+      "files": [
+        {
+          "format": "Web page",
+          "page": "guides/bst.html"
+        },
+        {
+          "format": "PDF",
+          "filename": "Basic Sole Trader User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Basic Sole Trader User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Company Accounts User Guide",
+      "built": true,
+      "files": [
+        {
+          "format": "Web page",
+          "page": "guides/ltd.html"
+        },
+        {
+          "format": "PDF",
+          "filename": "Company Accounts User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Company Accounts User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Dividend Voucher",
+      "built": false,
+      "files": [
+        {
+          "format": "DOCX",
+          "filename": "Dividend Voucher.docx"
+        }
+      ]
+    },
+    {
+      "title": "Payslip User Guide",
+      "built": true,
+      "files": [
+        {
+          "format": "Web page",
+          "page": "guides/payslip.html"
+        },
+        {
+          "format": "PDF",
+          "filename": "Payslip User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Payslip User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Self Employed User Guide",
+      "built": true,
+      "files": [
+        {
+          "format": "Web page",
+          "page": "guides/se.html"
+        },
+        {
+          "format": "PDF",
+          "filename": "Self Employed User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Self Employed User Guide.docx"
+        }
+      ]
+    },
+    {
+      "title": "Taxi Driver User Guide",
+      "built": true,
+      "files": [
+        {
+          "format": "Web page",
+          "page": "guides/taxi.html"
+        },
+        {
+          "format": "PDF",
+          "filename": "Taxi Driver User Guide.pdf"
+        },
+        {
+          "format": "DOCX",
+          "filename": "Taxi Driver User Guide.docx"
+        }
+      ]
+    }
+  ]
+}

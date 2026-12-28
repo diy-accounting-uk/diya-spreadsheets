@@ -1,0 +1,4921 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+[metadata]
+name = "Precision Code - basic sole trader"
+description = "BST-scoped extract from Precision Code Ltd master data. Sales + purchases, 14 BST expense codes, no VAT/bank/payroll."
+product = "bst"
+tax_regime = "se"
+vat_registered = false
+
+[business]
+name = "Precision Code Trading"
+description = "IT consultancy and software development"
+address = "123 High Street"
+town = "Manchester"
+postcode = "M1 1AA"
+phone = "0161 555 0100"
+utr = "1234567890"
+
+[[sales.apr]]
+date = 2025-04-01
+customer = "Beta Systems"
+reference = "INV-1301"
+description = "Software licence renewal"
+payment = "Bank"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.apr]]
+date = 2025-04-03
+customer = "FreshField Ltd"
+reference = "INV-2601"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.apr]]
+date = 2025-04-05
+customer = "CloudNine Ltd"
+reference = "INV-1401"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.apr]]
+date = 2025-04-08
+customer = "Cedar Systems"
+reference = "INV-2401"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-10
+customer = "Pinnacle Group"
+reference = "INV-2201"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-15
+customer = "Acme Corp"
+reference = "INV-1001"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-18
+customer = "TechStart Ltd"
+reference = "INV-1101"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-20
+customer = "DataFlow Inc"
+reference = "INV-1201"
+description = "Ad-hoc consultancy project"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.apr]]
+date = 2025-04-28
+customer = "Horizon Analytics"
+reference = "INV-2701"
+description = "Data analytics commission"
+payment = "Bank"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.may]]
+date = 2025-05-03
+customer = "FreshField Ltd"
+reference = "INV-2602"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.may]]
+date = 2025-05-05
+customer = "CloudNine Ltd"
+reference = "INV-1402"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.may]]
+date = 2025-05-08
+customer = "Cedar Systems"
+reference = "INV-2402"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-10
+customer = "Pinnacle Group"
+reference = "INV-2202"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-12
+customer = "QuickFix IT"
+reference = "INV-2001"
+description = "IT support consultancy"
+payment = "Bank"
+code = "a"
+amount = 960
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-15
+customer = "Acme Corp"
+reference = "INV-1002"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-16
+customer = "Summit Training"
+reference = "INV-2801"
+description = "Technical training delivery"
+payment = "Bank"
+code = "c"
+amount = 1200
+account = "sales-product-c"
+
+[[sales.may]]
+date = 2025-05-18
+customer = "TechStart Ltd"
+reference = "INV-1102"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.may]]
+date = 2025-05-25
+customer = "Oakridge Partners"
+reference = "INV-2501"
+description = "Quarterly consulting engagement"
+payment = "Bank"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-03
+customer = "FreshField Ltd"
+reference = "INV-2603"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.jun]]
+date = 2025-06-05
+customer = "CloudNine Ltd"
+reference = "INV-1403"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.jun]]
+date = 2025-06-08
+customer = "Cedar Systems"
+reference = "INV-2403"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-10
+customer = "Pinnacle Group"
+reference = "INV-2203"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-15
+customer = "Acme Corp"
+reference = "INV-1003"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-18
+customer = "TechStart Ltd"
+reference = "INV-1103"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-20
+customer = "DataFlow Inc"
+reference = "INV-1202"
+description = "Ad-hoc consultancy project"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.jun]]
+date = 2025-06-20
+customer = "Gamma Ltd"
+reference = "INV-1501"
+description = "Advanced DevOps training course"
+payment = "Bank"
+code = "c"
+amount = 2400
+account = "sales-product-c"
+
+[[sales.jun]]
+date = 2025-06-22
+customer = "WidgetWorks"
+reference = "INV-2101"
+description = "Project consultancy"
+payment = "Bank"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-01
+customer = "Beta Systems"
+reference = "INV-1302"
+description = "Software licence renewal"
+payment = "Bank"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.jul]]
+date = 2025-07-03
+customer = "FreshField Ltd"
+reference = "INV-2604"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.jul]]
+date = 2025-07-05
+customer = "CloudNine Ltd"
+reference = "INV-1404"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.jul]]
+date = 2025-07-08
+customer = "Cedar Systems"
+reference = "INV-2404"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-10
+customer = "Pinnacle Group"
+reference = "INV-2204"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-14
+customer = "NorthStar Digital"
+reference = "INV-2301"
+description = "Project delivery"
+payment = "Bank"
+code = "a"
+amount = 2160
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-15
+customer = "Acme Corp"
+reference = "INV-1004"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-18
+customer = "TechStart Ltd"
+reference = "INV-1104"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.jul]]
+date = 2025-07-28
+customer = "Horizon Analytics"
+reference = "INV-2702"
+description = "Data analytics commission"
+payment = "Bank"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.aug]]
+date = 2025-08-01
+customer = "Innovate UK"
+reference = "INV-1701"
+description = "Small business innovation grant"
+payment = "Bank"
+code = "g"
+amount = 2500
+account = "investment-grants-received"
+
+[[sales.aug]]
+date = 2025-08-03
+customer = "FreshField Ltd"
+reference = "INV-2605"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.aug]]
+date = 2025-08-05
+customer = "CloudNine Ltd"
+reference = "INV-1405"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.aug]]
+date = 2025-08-08
+customer = "Cedar Systems"
+reference = "INV-2405"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-10
+customer = "Pinnacle Group"
+reference = "INV-2205"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-12
+customer = "QuickFix IT"
+reference = "INV-2002"
+description = "IT support consultancy"
+payment = "Bank"
+code = "a"
+amount = 960
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-15
+customer = "Acme Corp"
+reference = "INV-1005"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-18
+customer = "TechStart Ltd"
+reference = "INV-1105"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-20
+customer = "DataFlow Inc"
+reference = "INV-1203"
+description = "Ad-hoc consultancy project"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.aug]]
+date = 2025-08-25
+customer = "Oakridge Partners"
+reference = "INV-2502"
+description = "Quarterly consulting engagement"
+payment = "Bank"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-03
+customer = "FreshField Ltd"
+reference = "INV-2606"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.sep]]
+date = 2025-09-05
+customer = "CloudNine Ltd"
+reference = "INV-1406"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.sep]]
+date = 2025-09-08
+customer = "Cedar Systems"
+reference = "INV-2406"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-10
+customer = "Pinnacle Group"
+reference = "INV-2206"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-15
+customer = "Acme Corp"
+reference = "INV-1006"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-16
+customer = "Summit Training"
+reference = "INV-2802"
+description = "Technical training delivery"
+payment = "Bank"
+code = "c"
+amount = 1200
+account = "sales-product-c"
+
+[[sales.sep]]
+date = 2025-09-18
+customer = "TechStart Ltd"
+reference = "INV-1106"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-20
+customer = "StartupHub"
+reference = "INV-1504"
+description = "Agile methodology workshop"
+payment = "Bank"
+code = "c"
+amount = 960
+account = "sales-product-c"
+
+[[sales.sep]]
+date = 2025-09-22
+customer = "WidgetWorks"
+reference = "INV-2102"
+description = "Project consultancy"
+payment = "Bank"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.sep]]
+date = 2025-09-25
+customer = "Epsilon Partners"
+reference = "INV-1601"
+description = "Client referral commission"
+payment = "Bank"
+code = "d"
+amount = 600
+account = "other-income"
+
+[[sales.oct]]
+date = 2025-10-01
+customer = "Beta Systems"
+reference = "INV-1303"
+description = "Software licence renewal"
+payment = "Bank"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.oct]]
+date = 2025-10-03
+customer = "FreshField Ltd"
+reference = "INV-2607"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.oct]]
+date = 2025-10-05
+customer = "CloudNine Ltd"
+reference = "INV-1407"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.oct]]
+date = 2025-10-08
+customer = "Cedar Systems"
+reference = "INV-2407"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-10
+customer = "Pinnacle Group"
+reference = "INV-2207"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-14
+customer = "NorthStar Digital"
+reference = "INV-2302"
+description = "Project delivery"
+payment = "Bank"
+code = "a"
+amount = 2160
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-15
+customer = "Acme Corp"
+reference = "INV-1007"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-18
+customer = "TechStart Ltd"
+reference = "INV-1107"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-20
+customer = "DataFlow Inc"
+reference = "INV-1204"
+description = "Ad-hoc consultancy project"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.oct]]
+date = 2025-10-28
+customer = "Horizon Analytics"
+reference = "INV-2703"
+description = "Data analytics commission"
+payment = "Bank"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.nov]]
+date = 2025-11-03
+customer = "FreshField Ltd"
+reference = "INV-2608"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.nov]]
+date = 2025-11-05
+customer = "CloudNine Ltd"
+reference = "INV-1408"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.nov]]
+date = 2025-11-08
+customer = "Cedar Systems"
+reference = "INV-2408"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-10
+customer = "Pinnacle Group"
+reference = "INV-2208"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-12
+customer = "QuickFix IT"
+reference = "INV-2003"
+description = "IT support consultancy"
+payment = "Bank"
+code = "a"
+amount = 960
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-15
+customer = "Acme Corp"
+reference = "INV-1008"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-18
+customer = "TechStart Ltd"
+reference = "INV-1108"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.nov]]
+date = 2025-11-20
+customer = "Delta PLC"
+reference = "INV-1502"
+description = "Cloud architecture workshop"
+payment = "Bank"
+code = "c"
+amount = 3600
+account = "sales-product-c"
+
+[[sales.nov]]
+date = 2025-11-25
+customer = "Oakridge Partners"
+reference = "INV-2503"
+description = "Quarterly consulting engagement"
+payment = "Bank"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-03
+customer = "FreshField Ltd"
+reference = "INV-2609"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.dec]]
+date = 2025-12-05
+customer = "CloudNine Ltd"
+reference = "INV-1409"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.dec]]
+date = 2025-12-08
+customer = "Cedar Systems"
+reference = "INV-2409"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-10
+customer = "Pinnacle Group"
+reference = "INV-2209"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-15
+customer = "Acme Corp"
+reference = "INV-1009"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-18
+customer = "TechStart Ltd"
+reference = "INV-1109"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-20
+customer = "DataFlow Inc"
+reference = "INV-1205"
+description = "Ad-hoc consultancy project"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.dec]]
+date = 2025-12-22
+customer = "WidgetWorks"
+reference = "INV-2103"
+description = "Project consultancy"
+payment = "Bank"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-01
+customer = "Beta Systems"
+reference = "INV-1304"
+description = "Software licence renewal"
+payment = "Bank"
+code = "b"
+amount = 1200
+account = "sales-product-b"
+
+[[sales.jan]]
+date = 2026-01-03
+customer = "FreshField Ltd"
+reference = "INV-2610"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.jan]]
+date = 2026-01-05
+customer = "CloudNine Ltd"
+reference = "INV-1410"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.jan]]
+date = 2026-01-08
+customer = "Cedar Systems"
+reference = "INV-2410"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-10
+customer = "Pinnacle Group"
+reference = "INV-2210"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-14
+customer = "NorthStar Digital"
+reference = "INV-2303"
+description = "Project delivery"
+payment = "Bank"
+code = "a"
+amount = 2160
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-15
+customer = "Acme Corp"
+reference = "INV-1010"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-16
+customer = "Summit Training"
+reference = "INV-2803"
+description = "Technical training delivery"
+payment = "Bank"
+code = "c"
+amount = 1200
+account = "sales-product-c"
+
+[[sales.jan]]
+date = 2026-01-18
+customer = "TechStart Ltd"
+reference = "INV-1110"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.jan]]
+date = 2026-01-25
+customer = "Lambda Corp"
+reference = "INV-1602"
+description = "Client referral commission"
+payment = "Bank"
+code = "d"
+amount = 480
+account = "other-income"
+
+[[sales.jan]]
+date = 2026-01-28
+customer = "Horizon Analytics"
+reference = "INV-2704"
+description = "Data analytics commission"
+payment = "Bank"
+code = "d"
+amount = 840
+account = "other-income"
+
+[[sales.feb]]
+date = 2026-02-03
+customer = "FreshField Ltd"
+reference = "INV-2611"
+description = "Software monitoring licence"
+payment = "Bank"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.feb]]
+date = 2026-02-05
+customer = "CloudNine Ltd"
+reference = "INV-1411"
+description = "SaaS licence fee"
+payment = "Bank"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.feb]]
+date = 2026-02-08
+customer = "Cedar Systems"
+reference = "INV-2411"
+description = "Managed services"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-10
+customer = "Pinnacle Group"
+reference = "INV-2211"
+description = "Monthly support contract"
+payment = "Bank"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-15
+customer = "Acme Corp"
+reference = "INV-1011"
+description = "IT consultancy services"
+payment = "Bank"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-18
+customer = "TechStart Ltd"
+reference = "INV-1111"
+description = "IT consultancy retainer"
+payment = "Bank"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-20
+customer = "DataFlow Inc"
+reference = "INV-1206"
+description = "Ad-hoc consultancy project"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "sales-product-a"
+
+[[sales.feb]]
+date = 2026-02-20
+customer = "MegaCorp"
+reference = "INV-1503"
+description = "Security awareness training"
+payment = "Bank"
+code = "c"
+amount = 1800
+account = "sales-product-c"
+
+[[sales.feb]]
+date = 2026-02-25
+customer = "Oakridge Partners"
+reference = "INV-2504"
+description = "Quarterly consulting engagement"
+payment = "Bank"
+code = "a"
+amount = 1200
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-03
+customer = "FreshField Ltd"
+reference = "INV-2612"
+description = "Software monitoring licence"
+code = "b"
+amount = 360
+account = "sales-product-b"
+
+[[sales.mar]]
+date = 2026-03-05
+customer = "CloudNine Ltd"
+reference = "INV-1412"
+description = "SaaS licence fee"
+code = "b"
+amount = 600
+account = "sales-product-b"
+
+[[sales.mar]]
+date = 2026-03-08
+customer = "Cedar Systems"
+reference = "INV-2412"
+description = "Managed services"
+code = "a"
+amount = 480
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-10
+customer = "Pinnacle Group"
+reference = "INV-2212"
+description = "Monthly support contract"
+code = "a"
+amount = 720
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-15
+customer = "Acme Corp"
+reference = "INV-1012"
+description = "IT consultancy services"
+code = "a"
+amount = 25000
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-18
+customer = "TechStart Ltd"
+reference = "INV-1112"
+description = "IT consultancy retainer"
+code = "a"
+amount = 2400
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-22
+customer = "WidgetWorks"
+reference = "INV-2104"
+description = "Project consultancy"
+code = "a"
+amount = 1440
+account = "sales-product-a"
+
+[[sales.mar]]
+date = 2026-03-31
+customer = "Zeta Corp"
+reference = "CN-1801"
+description = "Bad debt written off (INV-0904)"
+code = "o"
+amount = -360
+account = "bad-debts-written-off"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Hiscox"
+description = "Professional indemnity insurance"
+payment = "Bank"
+code = "o"
+amount = 1440
+account = "insurance"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.apr]]
+date = 2025-04-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.apr]]
+date = 2025-04-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.apr]]
+date = 2025-04-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "other-expenses"
+
+[[purchases.apr]]
+date = 2025-04-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "Xerox"
+description = "Printer lease payment"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.apr]]
+date = 2025-04-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+payment = "Bank"
+code = "s"
+amount = 600
+account = "stock-and-materials"
+
+[[purchases.apr]]
+date = 2025-04-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+payment = "Bank"
+code = "o"
+amount = 42
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.apr]]
+date = 2025-04-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.apr]]
+date = 2025-04-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+payment = "Bank"
+code = "r"
+amount = 120
+account = "repairs-and-maintenance"
+
+[[purchases.apr]]
+date = 2025-04-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.apr]]
+date = 2025-04-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.apr]]
+date = 2025-04-25
+supplier = "Mileage claim"
+description = "Business mileage to Manchester"
+payment = "Bank"
+code = "m"
+amount = 38.25
+mileage = 85
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.apr]]
+date = 2025-04-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.apr]]
+date = 2025-04-30
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-04"
+description = "Salary Apr 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.apr]]
+date = 2025-04-30
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-04"
+description = "Salary Apr 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.may]]
+date = 2025-05-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.may]]
+date = 2025-05-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-06
+supplier = "Trainline"
+description = "Advance train ticket"
+payment = "Bank"
+code = "t"
+amount = 60
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-08
+supplier = "Hilti"
+description = "Power tool hire"
+payment = "Bank"
+code = "o"
+amount = 240
+account = "equipment-hire"
+
+[[purchases.may]]
+date = 2025-05-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-10
+supplier = "Google Ads"
+description = "PPC advertising campaign"
+payment = "Bank"
+code = "a"
+amount = 600
+account = "advertising"
+
+[[purchases.may]]
+date = 2025-05-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+payment = "Bank"
+code = "s"
+amount = 480
+account = "stock-and-materials"
+
+[[purchases.may]]
+date = 2025-05-15
+supplier = "Dell"
+reference = "PUR-FA-001"
+description = "New laptop for development"
+payment = "Bank"
+code = "f"
+amount = 1800
+account = "fixed-asset-purchases"
+
+[[purchases.may]]
+date = 2025-05-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "ParcelForce"
+description = "Equipment delivery"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "distribution-and-transport"
+
+[[purchases.may]]
+date = 2025-05-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+payment = "Bank"
+code = "s"
+amount = 240
+account = "stock-and-materials"
+
+[[purchases.may]]
+date = 2025-05-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.may]]
+date = 2025-05-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+payment = "Bank"
+code = "m"
+amount = 48
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.may]]
+date = 2025-05-25
+supplier = "Mileage claim"
+description = "Business mileage to Birmingham"
+payment = "Bank"
+code = "m"
+amount = 54
+mileage = 120
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.may]]
+date = 2025-05-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.may]]
+date = 2025-05-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-05"
+description = "Salary May 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.may]]
+date = 2025-05-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-05"
+description = "Salary May 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.jun]]
+date = 2025-06-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.jun]]
+date = 2025-06-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "other-expenses"
+
+[[purchases.jun]]
+date = 2025-06-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-10
+supplier = "Vistaprint"
+description = "Business cards and flyers"
+payment = "Bank"
+code = "g"
+amount = 96
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+payment = "Bank"
+code = "o"
+amount = 30
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-15
+supplier = "BuildTech Solutions"
+reference = "PUR-CIS-001"
+description = "Sub-contractor network installation"
+payment = "Bank"
+code = "d"
+amount = 5000
+account = "direct-costs"
+
+[[purchases.jun]]
+date = 2025-06-18
+supplier = "Premier Inn"
+description = "Hotel for London client meeting"
+payment = "Bank"
+code = "t"
+amount = 180
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+payment = "Bank"
+code = "s"
+amount = 360
+account = "stock-and-materials"
+
+[[purchases.jun]]
+date = 2025-06-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.jun]]
+date = 2025-06-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.jun]]
+date = 2025-06-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+payment = "Bank"
+code = "p"
+amount = 360
+account = "light-and-heat"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.jun]]
+date = 2025-06-25
+supplier = "Mileage claim"
+description = "Business mileage to London"
+payment = "Bank"
+code = "m"
+amount = 90
+mileage = 200
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.jun]]
+date = 2025-06-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.jun]]
+date = 2025-06-30
+supplier = "Directors loan"
+reference = "PUR-INT-001"
+description = "Directors loan interest"
+payment = "Bank"
+code = "i"
+amount = 250
+account = "interest-payable"
+
+[[purchases.jun]]
+date = 2025-06-30
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-06"
+description = "Salary Jun 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.jun]]
+date = 2025-06-30
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-06"
+description = "Salary Jun 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "J. Smith Consulting"
+description = "Goodwill amortisation"
+payment = "Bank"
+code = "o"
+amount = 3000
+account = "goodwill-written-off"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.jul]]
+date = 2025-07-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.jul]]
+date = 2025-07-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-05
+supplier = "LinkedIn"
+description = "Sponsored content campaign"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "advertising"
+
+[[purchases.jul]]
+date = 2025-07-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-10
+supplier = "Xerox"
+description = "Printer lease payment"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.jul]]
+date = 2025-07-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+payment = "Bank"
+code = "s"
+amount = 720
+account = "stock-and-materials"
+
+[[purchases.jul]]
+date = 2025-07-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-12
+supplier = "ToolHire"
+description = "Equipment hire for installation"
+payment = "Bank"
+code = "o"
+amount = 480
+account = "equipment-hire"
+
+[[purchases.jul]]
+date = 2025-07-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-15
+supplier = "IKEA"
+reference = "PUR-FA-003"
+description = "Office furniture"
+payment = "Bank"
+code = "f"
+amount = 1200
+account = "fixed-asset-purchases"
+
+[[purchases.jul]]
+date = 2025-07-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+payment = "Bank"
+code = "g"
+amount = 24
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.jul]]
+date = 2025-07-20
+supplier = "DHL"
+description = "International courier"
+payment = "Bank"
+code = "o"
+amount = 120
+account = "distribution-and-transport"
+
+[[purchases.jul]]
+date = 2025-07-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+payment = "Bank"
+code = "r"
+amount = 180
+account = "repairs-and-maintenance"
+
+[[purchases.jul]]
+date = 2025-07-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.jul]]
+date = 2025-07-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.jul]]
+date = 2025-07-25
+supplier = "Mileage claim"
+description = "Business mileage to Leeds"
+payment = "Bank"
+code = "m"
+amount = 20.25
+mileage = 45
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.jul]]
+date = 2025-07-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.jul]]
+date = 2025-07-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-07"
+description = "Salary Jul 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.jul]]
+date = 2025-07-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-07"
+description = "Salary Jul 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.aug]]
+date = 2025-08-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.aug]]
+date = 2025-08-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.aug]]
+date = 2025-08-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "other-expenses"
+
+[[purchases.aug]]
+date = 2025-08-06
+supplier = "Trainline"
+description = "Advance train ticket"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+payment = "Bank"
+code = "o"
+amount = 48
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.aug]]
+date = 2025-08-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+payment = "Bank"
+code = "s"
+amount = 360
+account = "stock-and-materials"
+
+[[purchases.aug]]
+date = 2025-08-18
+supplier = "PC Repair Shop"
+description = "Laptop screen repair"
+payment = "Bank"
+code = "r"
+amount = 240
+account = "repairs-and-maintenance"
+
+[[purchases.aug]]
+date = 2025-08-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.aug]]
+date = 2025-08-20
+supplier = "Casual worker"
+description = "Temporary labour"
+payment = "Bank"
+code = "e"
+amount = 800
+account = "employee-costs"
+
+[[purchases.aug]]
+date = 2025-08-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+payment = "Bank"
+code = "s"
+amount = 180
+account = "stock-and-materials"
+
+[[purchases.aug]]
+date = 2025-08-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.aug]]
+date = 2025-08-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.aug]]
+date = 2025-08-25
+supplier = "Mileage claim"
+description = "Business mileage to Manchester"
+payment = "Bank"
+code = "m"
+amount = 38.25
+mileage = 85
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.aug]]
+date = 2025-08-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.aug]]
+date = 2025-08-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-08"
+description = "Salary Aug 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.aug]]
+date = 2025-08-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-08"
+description = "Salary Aug 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.sep]]
+date = 2025-09-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.sep]]
+date = 2025-09-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-08
+supplier = "Hilti"
+description = "Power tool hire"
+payment = "Bank"
+code = "o"
+amount = 360
+account = "equipment-hire"
+
+[[purchases.sep]]
+date = 2025-09-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-10
+supplier = "Royal Mail"
+description = "Special delivery courier"
+payment = "Bank"
+code = "o"
+amount = 96
+account = "distribution-and-transport"
+
+[[purchases.sep]]
+date = 2025-09-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-15
+supplier = "Jones Solicitors"
+description = "Contract review and legal advice"
+payment = "Bank"
+code = "l"
+amount = 960
+account = "legal-and-professional"
+
+[[purchases.sep]]
+date = 2025-09-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+payment = "Bank"
+code = "s"
+amount = 240
+account = "stock-and-materials"
+
+[[purchases.sep]]
+date = 2025-09-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.sep]]
+date = 2025-09-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.sep]]
+date = 2025-09-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+payment = "Bank"
+code = "m"
+amount = 72
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+payment = "Bank"
+code = "p"
+amount = 300
+account = "light-and-heat"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.sep]]
+date = 2025-09-25
+supplier = "Mileage claim"
+description = "Business mileage to Bristol"
+payment = "Bank"
+code = "m"
+amount = 72
+mileage = 160
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.sep]]
+date = 2025-09-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.sep]]
+date = 2025-09-30
+supplier = "Directors loan"
+reference = "PUR-INT-002"
+description = "Directors loan interest"
+payment = "Bank"
+code = "i"
+amount = 208
+account = "interest-payable"
+
+[[purchases.sep]]
+date = 2025-09-30
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-09"
+description = "Salary Sep 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.sep]]
+date = 2025-09-30
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-09"
+description = "Salary Sep 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Simply Business"
+description = "Contents insurance renewal"
+payment = "Bank"
+code = "o"
+amount = 360
+account = "insurance"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.oct]]
+date = 2025-10-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.oct]]
+date = 2025-10-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.oct]]
+date = 2025-10-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "other-expenses"
+
+[[purchases.oct]]
+date = 2025-10-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "Xerox"
+description = "Printer lease payment"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+payment = "Bank"
+code = "s"
+amount = 480
+account = "stock-and-materials"
+
+[[purchases.oct]]
+date = 2025-10-10
+supplier = "Google Ads"
+description = "PPC advertising campaign Q3"
+payment = "Bank"
+code = "a"
+amount = 1800
+account = "advertising"
+
+[[purchases.oct]]
+date = 2025-10-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.oct]]
+date = 2025-10-15
+supplier = "TechExpo"
+description = "Exhibition stand and materials"
+payment = "Bank"
+code = "a"
+amount = 1200
+account = "advertising"
+
+[[purchases.oct]]
+date = 2025-10-18
+supplier = "Premier Inn"
+description = "Hotel for Birmingham meeting"
+payment = "Bank"
+code = "t"
+amount = 120
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.oct]]
+date = 2025-10-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+payment = "Bank"
+code = "r"
+amount = 96
+account = "repairs-and-maintenance"
+
+[[purchases.oct]]
+date = 2025-10-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.oct]]
+date = 2025-10-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.oct]]
+date = 2025-10-25
+supplier = "Mileage claim"
+description = "Business mileage to Sheffield"
+payment = "Bank"
+code = "m"
+amount = 42.75
+mileage = 95
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-25
+supplier = "Ford"
+reference = "PUR-FA-002"
+description = "Ford Transit Custom van"
+payment = "Bank"
+code = "f"
+amount = 36000
+account = "fixed-asset-purchases"
+
+[[purchases.oct]]
+date = 2025-10-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.oct]]
+date = 2025-10-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.oct]]
+date = 2025-10-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-10"
+description = "Salary Oct 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.oct]]
+date = 2025-10-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-10"
+description = "Salary Oct 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.nov]]
+date = 2025-11-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.nov]]
+date = 2025-11-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-06
+supplier = "Trainline"
+description = "Advance train ticket"
+payment = "Bank"
+code = "t"
+amount = 72
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+payment = "Bank"
+code = "s"
+amount = 540
+account = "stock-and-materials"
+
+[[purchases.nov]]
+date = 2025-11-15
+supplier = "BuildTech Solutions"
+reference = "PUR-CIS-002"
+description = "Sub-contractor cabling works"
+payment = "Bank"
+code = "d"
+amount = 3000
+account = "direct-costs"
+
+[[purchases.nov]]
+date = 2025-11-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "ParcelForce"
+description = "Equipment delivery"
+payment = "Bank"
+code = "o"
+amount = 240
+account = "distribution-and-transport"
+
+[[purchases.nov]]
+date = 2025-11-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+payment = "Bank"
+code = "s"
+amount = 300
+account = "stock-and-materials"
+
+[[purchases.nov]]
+date = 2025-11-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.nov]]
+date = 2025-11-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.nov]]
+date = 2025-11-25
+supplier = "Mileage claim"
+description = "Business mileage to London"
+payment = "Bank"
+code = "m"
+amount = 81
+mileage = 180
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.nov]]
+date = 2025-11-30
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.nov]]
+date = 2025-11-30
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-11"
+description = "Salary Nov 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.nov]]
+date = 2025-11-30
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-11"
+description = "Salary Nov 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.dec]]
+date = 2025-12-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.dec]]
+date = 2025-12-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "other-expenses"
+
+[[purchases.dec]]
+date = 2025-12-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-10
+supplier = "Vistaprint"
+description = "Business cards and flyers"
+payment = "Bank"
+code = "g"
+amount = 120
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-15
+supplier = "Code Club UK"
+description = "Charitable donation"
+payment = "Bank"
+code = "b"
+amount = 500
+account = "bad-debts-expense"
+
+[[purchases.dec]]
+date = 2025-12-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+payment = "Bank"
+code = "s"
+amount = 480
+account = "stock-and-materials"
+
+[[purchases.dec]]
+date = 2025-12-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.dec]]
+date = 2025-12-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.dec]]
+date = 2025-12-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+payment = "Bank"
+code = "p"
+amount = 420
+account = "light-and-heat"
+
+[[purchases.dec]]
+date = 2025-12-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.dec]]
+date = 2025-12-25
+supplier = "Mileage claim"
+description = "Business mileage to Various"
+payment = "Bank"
+code = "m"
+amount = 49.5
+mileage = 110
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Director"
+description = "Director fees (non-PAYE)"
+payment = "Bank"
+code = "o"
+amount = 5000
+account = "directors-wages"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Directors loan"
+reference = "PUR-INT-003"
+description = "Directors loan interest"
+payment = "Bank"
+code = "i"
+amount = 167
+account = "interest-payable"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2025-12"
+description = "Salary Dec 2025"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.dec]]
+date = 2025-12-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2025-12"
+description = "Salary Dec 2025"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.jan]]
+date = 2026-01-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.jan]]
+date = 2026-01-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-05
+supplier = "LinkedIn"
+description = "Sponsored content campaign"
+payment = "Bank"
+code = "a"
+amount = 480
+account = "advertising"
+
+[[purchases.jan]]
+date = 2026-01-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-08
+supplier = "Hilti"
+description = "Power tool hire"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "equipment-hire"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "Xerox"
+description = "Printer lease payment"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "leasing-charges"
+
+[[purchases.jan]]
+date = 2026-01-10
+supplier = "TechParts"
+description = "Hardware components for resale"
+payment = "Bank"
+code = "s"
+amount = 600
+account = "stock-and-materials"
+
+[[purchases.jan]]
+date = 2026-01-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "DHL"
+description = "International courier"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "distribution-and-transport"
+
+[[purchases.jan]]
+date = 2026-01-20
+supplier = "Office Maintenance Ltd"
+description = "Premises maintenance and repairs"
+payment = "Bank"
+code = "r"
+amount = 144
+account = "repairs-and-maintenance"
+
+[[purchases.jan]]
+date = 2026-01-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.jan]]
+date = 2026-01-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+payment = "Bank"
+code = "m"
+amount = 36
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.jan]]
+date = 2026-01-25
+supplier = "Mileage claim"
+description = "Business mileage to Manchester"
+payment = "Bank"
+code = "m"
+amount = 38.25
+mileage = 85
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.jan]]
+date = 2026-01-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.jan]]
+date = 2026-01-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2026-01"
+description = "Salary Jan 2026"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.jan]]
+date = 2026-01-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2026-01"
+description = "Salary Jan 2026"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+payment = "Bank"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+payment = "Bank"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Slack"
+description = "Slack team subscription"
+payment = "Bank"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+payment = "Bank"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.feb]]
+date = 2026-02-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+payment = "Bank"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.feb]]
+date = 2026-02-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+payment = "Bank"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.feb]]
+date = 2026-02-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+payment = "Bank"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-05
+supplier = "Ryman"
+description = "Stationery supplies"
+payment = "Bank"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-05
+supplier = "DigitalOcean"
+description = "Cloud VPS hosting"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "other-expenses"
+
+[[purchases.feb]]
+date = 2026-02-06
+supplier = "Trainline"
+description = "Advance train ticket"
+payment = "Bank"
+code = "t"
+amount = 36
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+payment = "Bank"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-10
+supplier = "Amazon"
+description = "Office supplies"
+payment = "Bank"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-12
+supplier = "NCP"
+description = "Parking charges"
+payment = "Bank"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-12
+supplier = "ToolHire"
+description = "Equipment hire for installation"
+payment = "Bank"
+code = "o"
+amount = 360
+account = "equipment-hire"
+
+[[purchases.feb]]
+date = 2026-02-14
+supplier = "Toolstation"
+description = "Assorted fixings and parts"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-14
+supplier = "Uber"
+description = "Taxi to client site"
+payment = "Bank"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+payment = "Bank"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-15
+supplier = "Royal Mail"
+description = "Postage"
+payment = "Bank"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.feb]]
+date = 2026-02-15
+supplier = "ComponentsDirect"
+description = "Electronic components"
+payment = "Bank"
+code = "s"
+amount = 420
+account = "stock-and-materials"
+
+[[purchases.feb]]
+date = 2026-02-18
+supplier = "PC Repair Shop"
+description = "Desktop motherboard replacement"
+payment = "Bank"
+code = "r"
+amount = 360
+account = "repairs-and-maintenance"
+
+[[purchases.feb]]
+date = 2026-02-18
+supplier = "Premier Inn"
+description = "Hotel for two-day workshop"
+payment = "Bank"
+code = "t"
+amount = 240
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+payment = "Bank"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-20
+supplier = "BT Business"
+description = "Telephone line rental"
+payment = "Bank"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.feb]]
+date = 2026-02-20
+supplier = "CableCo"
+description = "Cabling and connectors"
+payment = "Bank"
+code = "s"
+amount = 240
+account = "stock-and-materials"
+
+[[purchases.feb]]
+date = 2026-02-21
+supplier = "Greggs"
+description = "Working lunch"
+payment = "Bank"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.feb]]
+date = 2026-02-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+payment = "Bank"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+payment = "Bank"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.feb]]
+date = 2026-02-25
+supplier = "Mileage claim"
+description = "Business mileage to Nottingham"
+payment = "Bank"
+code = "m"
+amount = 31.5
+mileage = 70
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-28
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+payment = "Bank"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.feb]]
+date = 2026-02-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+payment = "Bank"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.feb]]
+date = 2026-02-28
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2026-02"
+description = "Salary Feb 2026"
+payment = "Bank"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.feb]]
+date = 2026-02-28
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2026-02"
+description = "Salary Feb 2026"
+payment = "Bank"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "WorkSpace Ltd"
+description = "Monthly office rent"
+code = "p"
+amount = 1200
+account = "premises-costs"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Microsoft"
+description = "Microsoft 365 subscription"
+code = "g"
+amount = 30
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Slack"
+description = "Slack team subscription"
+code = "g"
+amount = 15
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "GitHub"
+description = "GitHub Team subscription"
+code = "o"
+amount = 45
+account = "other-expenses"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Cloudflare"
+description = "CDN and DNS services"
+code = "o"
+amount = 24
+account = "other-expenses"
+
+[[purchases.mar]]
+date = 2026-03-01
+supplier = "Zoom"
+description = "Video conferencing subscription"
+code = "g"
+amount = 18
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-03
+supplier = "AWS"
+description = "Cloud hosting charges"
+code = "o"
+amount = 180
+account = "other-expenses"
+
+[[purchases.mar]]
+date = 2026-03-03
+supplier = "Argos"
+description = "Miscellaneous office items"
+code = "o"
+amount = 22
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-05
+supplier = "Ryman"
+description = "Stationery supplies"
+code = "o"
+amount = 24
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-05
+supplier = "BP"
+description = "Fuel for company vehicle"
+code = "m"
+amount = 180
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-08
+supplier = "National Rail"
+description = "Train ticket client meeting"
+code = "t"
+amount = 48
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-10
+supplier = "Amazon"
+description = "Office supplies"
+code = "o"
+amount = 36
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-10
+supplier = "Royal Mail"
+description = "Special delivery courier"
+code = "o"
+amount = 144
+account = "distribution-and-transport"
+
+[[purchases.mar]]
+date = 2026-03-12
+supplier = "NCP"
+description = "Parking charges"
+code = "m"
+amount = 18
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-14
+supplier = "Uber"
+description = "Taxi to client site"
+code = "t"
+amount = 24
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-14
+supplier = "Costa Coffee"
+description = "Client meeting refreshments"
+code = "t"
+amount = 12
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-15
+supplier = "Shell"
+description = "Fuel for company vehicle"
+code = "m"
+amount = 150
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-15
+supplier = "Royal Mail"
+description = "Postage"
+code = "g"
+amount = 12
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-16
+supplier = "WHSmith"
+description = "Magazines and stationery"
+code = "g"
+amount = 24
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-18
+supplier = "ElectroParts"
+description = "Specialist electronic components"
+code = "s"
+amount = 300
+account = "stock-and-materials"
+
+[[purchases.mar]]
+date = 2026-03-18
+supplier = "Jet"
+description = "Fuel for company vehicle"
+code = "m"
+amount = 96
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-20
+supplier = "BT Business"
+description = "Telephone line rental"
+code = "g"
+amount = 60
+account = "general-admin"
+
+[[purchases.mar]]
+date = 2026-03-21
+supplier = "Greggs"
+description = "Working lunch"
+code = "t"
+amount = 8
+account = "travel-and-hotels"
+
+[[purchases.mar]]
+date = 2026-03-22
+supplier = "Screwfix"
+description = "Miscellaneous supplies"
+code = "o"
+amount = 18
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-22
+supplier = "Halfords"
+description = "Vehicle maintenance supplies"
+code = "m"
+amount = 60
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-25
+supplier = "EnergySupply"
+description = "Quarterly utility bill"
+code = "p"
+amount = 360
+account = "light-and-heat"
+
+[[purchases.mar]]
+date = 2026-03-25
+supplier = "Wilko"
+description = "Cleaning and kitchen supplies"
+code = "o"
+amount = 15
+account = "consumable-materials"
+
+[[purchases.mar]]
+date = 2026-03-25
+supplier = "Mileage claim"
+description = "Business mileage to Various"
+code = "m"
+amount = 58.5
+mileage = 130
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-28
+supplier = "Shell"
+description = "Additional fuel purchase"
+code = "m"
+amount = 120
+account = "motor-expenses"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Smith & Co"
+description = "Monthly accountancy retainer"
+code = "l"
+amount = 300
+account = "legal-and-professional"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Directors loan"
+reference = "PUR-INT-004"
+description = "Directors loan interest"
+code = "i"
+amount = 125
+account = "interest-payable"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Alice Johnson"
+reference = "PAY-EMP001-2026-03"
+description = "Salary Mar 2026"
+code = "e"
+amount = 3500
+account = "employee-costs"
+
+[[purchases.mar]]
+date = 2026-03-31
+supplier = "Bob Williams"
+reference = "PAY-EMP002-2026-03"
+description = "Salary Mar 2026"
+code = "e"
+amount = 2200
+account = "employee-costs"
+
+[stock]
+opening = 10000
+closing = 6000
+
+[opening_balance]
+trade_debtors = 11160
+trade_creditors = 2220
+
+[[fixed_asset_additions]]
+date = 2025-05-15
+description = "New laptop for development"
+reference = "PUR-FA-001"
+cost = 1800
+
+[[fixed_asset_additions]]
+date = 2025-07-15
+description = "Office furniture"
+reference = "PUR-FA-003"
+cost = 1200
+
+[[fixed_asset_additions]]
+date = 2025-10-25
+description = "Ford Transit Custom van"
+reference = "PUR-FA-002"
+cost = 36000
+van = true
+
+[expected]
+total_sales = 409180
+gross_profit = 390640
+net_profit = 264788
+total_premises = 15840
+total_gen_admin = 1962
+total_legal = 4560
+total_mileage = 1365
+fixed_asset_cost = 39000

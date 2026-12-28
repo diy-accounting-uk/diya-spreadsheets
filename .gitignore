@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+
+# Build output
+/target/
+/cdk-spreadsheets.out/
+/dependency-reduced-pom.xml
+
+# Node
+/node_modules
+
+# Environments
+/.env
+
+# IntelliJ
+/.idea/
+
+# macOS
+**/.DS_Store
+**/._*
+
+# Claude Code local files
+.claude/settings.local.json
+CLAUDE.local.md
+
+# machine-local convenience symlinks to the skill docs, which really live at
+# .claude/skills/<name>/SKILL.md — recreate with `ln -s`, never commit
+
+# CDK output
+/cdk.out/
+
+# Generated diagrams
+*.drawio
+*.svg
+# The donate page's acceptance marks are the owners' artwork, not generated.
+!web/spreadsheets.diyaccounting.co.uk/public/favicon.svg
+!web/spreadsheets.diyaccounting.co.uk/public/images/apple-pay-mark.svg
+!web/spreadsheets.diyaccounting.co.uk/public/images/google-pay-mark.svg
+
+# Generated spreadsheets redirect function (built from redirects.toml by scripts/build-spreadsheets-redirects.cjs)
+web/spreadsheets.diyaccounting.co.uk/redirect-function.js
+
+# Generated data files (built by scripts)
+web/spreadsheets.diyaccounting.co.uk/public/catalogue.toml
+web/spreadsheets.diyaccounting.co.uk/public/sitemap.xml
+# llms.txt, llms-full.txt and the Atom feed built by app/bin/build-llms-txt.js and app/bin/build-feed.js
+web/spreadsheets.diyaccounting.co.uk/public/llms.txt
+web/spreadsheets.diyaccounting.co.uk/public/llms-full.txt
+web/spreadsheets.diyaccounting.co.uk/public/feed.xml
+web/diya-gl.co.uk/public/llms.txt
+web/diya-gl.co.uk/public/llms-full.txt
+# Product pages built from catalogue.toml by app/bin/build-product-pages.js
+web/spreadsheets.diyaccounting.co.uk/public/products/
+web/spreadsheets.diyaccounting.co.uk/public/knowledge-base.toml
+web/spreadsheets.diyaccounting.co.uk/public/search-index.json
+# Merged citation records built by app/bin/build-references.js
+web/spreadsheets.diyaccounting.co.uk/public/references.toml
+
+# Generated donate page (built per environment from donate.template.html
+# and donate-links.toml by scripts/build-donate-page.mjs)
+web/spreadsheets.diyaccounting.co.uk/public/donate.html
+web/spreadsheets.diyaccounting.co.uk/public/lib/donate-links.js
+
+# The engine and the Company package templates scripts/build-diya-gl-bundle.mjs
+# copies into the spreadsheets site for the download page's generate option
+web/spreadsheets.diyaccounting.co.uk/public/generate/
+
+# Files scripts/build-diya-gl-bundle.mjs and scripts/build-donate-page.mjs
+# copy or generate into the diya-gl.co.uk site root: the DIYA-GL donation
+# config, the books engine bundle and its assets, the two published JSON
+# Schemas, the copied spreadsheets-site files its CSP forbids fetching
+# cross-origin, and the redirect function and sitemap the site's own
+# builders write
+web/diya-gl.co.uk/public/donate-config.js
+web/diya-gl.co.uk/public/engine/
+web/diya-gl.co.uk/public/assets/
+web/diya-gl.co.uk/public/examples.js
+web/diya-gl.co.uk/public/build-stamp.js
+web/diya-gl.co.uk/public/schema/
+web/diya-gl.co.uk/public/lib/
+web/diya-gl.co.uk/public/spreadsheets.css
+web/diya-gl.co.uk/public/favicon.*
+web/diya-gl.co.uk/public/sitemap.xml
+web/diya-gl.co.uk/redirect-function.js
+
+# Generated zip packages
+target/zips/
+
+# Symlink for local dev (points to target/zips/)
+web/spreadsheets.diyaccounting.co.uk/public/zips
+# The same for target/examples/, the ladder's filled workbooks
+web/spreadsheets.diyaccounting.co.uk/public/examples
+
+# Test output and reports
+web/spreadsheets.diyaccounting.co.uk/public/tests/
+reports/populated/
+reports/screenshots/
+*.log
+.scratch/
+
+# Judge verdicts are written per run; CI attaches them as artefacts.
+reports/judge-verdict-*.json
+
+.claude/worktrees/
+
+# diya-gl package: files copied into place by diya-gl/scripts/prepack.mjs, its
+# own node_modules, and any tarball a local npm pack leaves behind
+diya-gl/dist/
+diya-gl/node_modules/
+diya-gl/*.tgz
+
+# Written into each package directory by app/bin/build-packages.js at zip time
+packages/*/LICENCE.txt
+packages/*/README.txt
+packages/*/Basic Sole Trader - Getting Started.pdf
+
+# Hand-made worktrees (named, with a node_modules symlink)
+.worktrees/

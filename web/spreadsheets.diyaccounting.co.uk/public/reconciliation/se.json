@@ -1,0 +1,40 @@
+{
+  "product": "se",
+  "name": "Self Employed",
+  "page": "se.html",
+  "catalogue": "GB Accounts Self Employed",
+  "featuredScenario": "se-scenario-advanced",
+  "yearEnd": "2027-04-05",
+  "status": "RECONCILES (with warnings)",
+  "runs": 9,
+  "updated": "2026-12-27",
+  "version": "1.2.128",
+  "features": {
+    "checks": true,
+    "sales": true,
+    "purchases": true,
+    "bank": true,
+    "payroll": true,
+    "openingBalances": true,
+    "fixedAssets": true,
+    "profitAndLoss": true,
+    "balanceSheet": false,
+    "stock": true,
+    "debtorsCreditors": true,
+    "vat": true,
+    "trialBalance": false,
+    "corporationTax": false,
+    "incomeTax": true,
+    "selfAssessment": true,
+    "screenshots": true
+  },
+  "pictures": {
+    "Bank.xlsx": "36057bc564dbe9be32641f05604d3fa9be6d051455e232021080a694f7e38995",
+    "Cash.xlsx": "67dd2b5ba25346541bb867041198cc342b6f72808c44dae7e1108094ac81bbb2",
+    "Financialaccounts.xlsx": "3b9f9cc3d8e65a8a031692442e756fa982f2e11a5d4e9307d5259bca61b071f6",
+    "Fixedassets.xlsx": "67a98f7904c9c2feadeacf0cd4ce1730b220c105e095169ce542ba725267182f",
+    "Payslips.xlsx": "7852eecf07bde77c9fbb74d266dd2d5078146cc0c8f73674c21a927436ed2608",
+    "Vat.xlsx": "7682aa792f1f27e03da9b78d650cd5cd7ab1993c6a29842a48c67af76f0f6199"
+  },
+  "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
+}

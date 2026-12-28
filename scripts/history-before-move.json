@@ -1,0 +1,1047 @@
+{
+  "about": "The dates of this repository's history before its first commit, read at commit af9916e3bd57706628ae7439a8479a6fb1f54dec of the repository that it replaces. scripts/last-change.mjs reads them.",
+  "packagesChangeDays": [
+    "2026-02-22",
+    "2026-03-30",
+    "2026-03-31",
+    "2026-04-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-04",
+    "2026-04-05",
+    "2026-04-06",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-10",
+    "2026-08-23",
+    "2026-08-24",
+    "2026-08-25",
+    "2026-08-27",
+    "2026-08-28",
+    "2026-08-29",
+    "2026-08-30",
+    "2026-08-31",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-03",
+    "2026-09-05",
+    "2026-09-06",
+    "2026-09-09",
+    "2026-09-11",
+    "2026-09-12",
+    "2026-09-13",
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-30",
+    "2026-11-13",
+    "2026-11-14",
+    "2026-11-15",
+    "2026-11-16",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-26",
+    "2026-11-29",
+    "2026-12-01",
+    "2026-12-06",
+    "2026-12-08",
+    "2026-12-09",
+    "2026-12-10",
+    "2026-12-13",
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-19",
+    "2026-12-20",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25",
+    "2026-12-27"
+  ],
+  "lastChange": {
+    "app/templates/bst": {
+      "authorEpoch": 1798379777,
+      "commitEpoch": 1798379777,
+      "day": "2026-12-27"
+    },
+    "app/templates/ltd": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "app/templates/se": {
+      "authorEpoch": 1798381538,
+      "commitEpoch": 1798381538,
+      "day": "2026-12-27"
+    },
+    "app/templates/taxi": {
+      "authorEpoch": 1798345031,
+      "commitEpoch": 1798345031,
+      "day": "2026-12-27"
+    },
+    "app/templates/payslip": {
+      "authorEpoch": 1798008411,
+      "commitEpoch": 1798008411,
+      "day": "2026-12-23"
+    },
+    "app/data/hmrc/SOURCE.md": {
+      "authorEpoch": 1788923007,
+      "commitEpoch": 1788923007,
+      "day": "2026-09-09"
+    },
+    "app/data/judge-rubric.md": {
+      "authorEpoch": 1788923007,
+      "commitEpoch": 1788923007,
+      "day": "2026-09-09"
+    },
+    "app/templates/bst/bst-getting-started.md": {
+      "authorEpoch": 1798343731,
+      "commitEpoch": 1798343731,
+      "day": "2026-12-27"
+    },
+    "app/templates/bst/bst-guide.md": {
+      "authorEpoch": 1798379777,
+      "commitEpoch": 1798379777,
+      "day": "2026-12-27"
+    },
+    "app/templates/ltd/ltd-guide.md": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "app/templates/payslip/payslip-guide.md": {
+      "authorEpoch": 1798008411,
+      "commitEpoch": 1798008411,
+      "day": "2026-12-23"
+    },
+    "app/templates/se/se-guide.md": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "app/templates/taxi/taxi-guide.md": {
+      "authorEpoch": 1798040330,
+      "commitEpoch": 1798040330,
+      "day": "2026-12-23"
+    },
+    "app/test/fixtures/ixbrl/SOURCES.md": {
+      "authorEpoch": 1797960186,
+      "commitEpoch": 1797960186,
+      "day": "2026-12-22"
+    },
+    "app/test/fixtures/ixbrl/register/SOURCES.md": {
+      "authorEpoch": 1797960186,
+      "commitEpoch": 1797960186,
+      "day": "2026-12-22"
+    },
+    "web/diya-gl.co.uk/public/bst.html": {
+      "authorEpoch": 1798259698,
+      "commitEpoch": 1798259698,
+      "day": "2026-12-26"
+    },
+    "web/diya-gl.co.uk/public/headlines-probe.html": {
+      "authorEpoch": 1798078295,
+      "commitEpoch": 1798078295,
+      "day": "2026-12-24"
+    },
+    "web/diya-gl.co.uk/public/index.html": {
+      "authorEpoch": 1798259698,
+      "commitEpoch": 1798259698,
+      "day": "2026-12-26"
+    },
+    "web/diya-gl.co.uk/public/ltd.html": {
+      "authorEpoch": 1798259698,
+      "commitEpoch": 1798259698,
+      "day": "2026-12-26"
+    },
+    "web/diya-gl.co.uk/public/probe.html": {
+      "authorEpoch": 1789948562,
+      "commitEpoch": 1789948562,
+      "day": "2026-09-21"
+    },
+    "web/diya-gl.co.uk/public/save-probe.html": {
+      "authorEpoch": 1795831858,
+      "commitEpoch": 1795831858,
+      "day": "2026-11-28"
+    },
+    "web/diya-gl.co.uk/public/se.html": {
+      "authorEpoch": 1798259698,
+      "commitEpoch": 1798259698,
+      "day": "2026-12-26"
+    },
+    "web/diya-gl.co.uk/public/taxi.html": {
+      "authorEpoch": 1798259698,
+      "commitEpoch": 1798259698,
+      "day": "2026-12-26"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/all-articles.html": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/accounting-and-basis-periods-self-employed-business.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/accounting-for-profit-with-marginal-costing.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/accounting-for-v-a-t-with-making-tax-digital.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/accounting-period-over12-months.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/accounting-periods-and-basis-periods-for-self-employed-business.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/accounts-audit.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/advertising-home-bookkeeping-services-in-the-u-k.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/annual-investment-allowance.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/annual-return-dormant-company.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/articlesof-association-company-formation.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/audit-exemptions-for-small-companies.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/balance-sheet-financial-statement-of-assets-and-liabilities.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/basic-accounts-bookkeeping-save-assessment-tax.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/basic-accounts-bookkeeping-saves-assessment-tax.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/basic-bookkeeping-for-small-business-can-save-money.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/basic-sole-trader-income-tax-calculation.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/basic-sole-trader-last-year-figures-brought-forward.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/bookkeepers-networkingfor-business.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/bookkeeping-records-on-cash-or-accrual-accounting-basis.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/bookkeeping-software-and-services.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/business-accounting-software-to-improve-financial-performance.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/business-expenses-reduce-tax-bills.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/c-i-s-deductions.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/c-i-svs-corporation-tax.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/c-t600-corporation-tax-return-software.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/capital-allowances.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/capital-tax-allowance-tax-rules-for-taxi-accounts.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/cash-accounting-scheme.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/cash-flow-managementof-debtorsand-creditors.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/cash-flow-managing-stock-levels.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/cash-flow-warning-signs.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/changes-to-the-packages-december-2026.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/changing-spreadsheets.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/claiming-mileage-allowance-expenses.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/common-accounting-questions-for-a-new-business-owner.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/company-accounts-v-a-t-inspection.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/company-name-search-register.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/company-tax-accounting-software-tax-return.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/corporation-tax-non-allowable-expenses.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/corporation-tax-refunds.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/cost-accounting-for-profit.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/credit-crunch-cash-flow-management-issues.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/credit-crunch-debt-recovery.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/credit-crunch-fuel-prices-supply-and-demand.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/credit-squeeze-flexible-business-finance.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/cumulative-quarterly-updates-making-tax-digital-income-tax.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/d-i-y-accounting-cabsmart-taxi-driver-accounts.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/d-i-y-accounting-small-business-accounting-software-u-k.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/directors-loansand-dividends.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/directors-wages.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/disallowed-business-expenses.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/dividend-tax-credit-tax-rate-income-tax.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/double-entry-accounts.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/double-entry-bookkeeping-for-accuracy.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/double-entry-bookkeeping.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/easy-taxi-driver-accounting.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/example-making-tax-digital.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/filing-self-assessent-tax-return-online.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/financial-section-business-planfor-new-business.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/free-mtd-vat-bridging-software.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/getting-started-with-company-limited-package.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/how-do-i-download-my-spreadsheet-again.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/how-do-i-record-depreciation-and-fixed-assets.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/how-to-correct-company-accounts-after-you-have-filed-them.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/income-tax-p-a-y-e-employers-payroll.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/income-tax-rates-calculator-in-accounts-ledger.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/inland-revenue-p-a-y-e-returns-national-insurance-scheme.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/introducing-cash.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/introducing-share-capital.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/introduction-v-a-t-registration.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/limited-company-directors-report.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/limited-liability-company-formation-benefits.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/limited-liability-company-formation-next-steps.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/limited-liability-company-formation.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/linked-workbooks-show-blank-or-wrong-figures.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/lower-tax-bills-small-business-bookkeeping.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/memorandum-of-association.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/month-end-year-end.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/mtd-income-tax-self-assessment.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/mtd-vat-penalties-and-deadlines.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/mtd-vat-submission-guide.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/new-business-successful-business-plan.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/new-employers-payroll-essentials.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/outsourcing-benefits-against-payroll-software.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/p-a-y-e-p45-reviewfor-new-employees.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/p-a-y-e-questions-and-answers.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/pay-as-you-earn-wages-salaries-tax-scheme.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/pay-hmrc-vat-bank-details.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/paying-without-a-pay-pal-account.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/product-or-service-sales-price.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/reference-dates-private-limited-companies.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/revenue-budget.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/review-small-business-p-a-y-epayrollsoftware.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/sales-accounting-for-profit.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-assessment-tax-return-profit-loss-account.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-and-small-business-tax-question-and-answers.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-registration-tax-return-form.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-self-assessment-tax-return-accounting.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-single-entry-bookkeeping-system.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-status-rules.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-tax-return-form-capital-tax-allowances.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-tax-returns.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/self-employed-tax-tips.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/showing-loan-paymentsin-current-account.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/small-business-accounting-softwarefor-financial-control.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/small-business-payroll-software-package.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/small-business-review-and-planning-profits.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/small-business-simple-bookkeeping-spreadsheets.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/small-business-tax-investigations.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/software-spreadsheets-essential-small-business-accounting-tools.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/sole-trader-accounts-income-and-expenditure-basic-tax.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/sole-trader-business-start-up.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/sole-trader-self-employed-tax-return.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/solve-business-problems-before-they-become-critical.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/sophisticated-or-simple-bookkeeping-software.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/start-own-business-entrepreneur-personal-qualities.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/start-your-company-books-from-the-accounts-on-file-at-companies-house.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/subsistence-travel-expenses-tax-allowances-car-mileage-rates.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/taxi-drivers-miss-outon-capital-tax-allowances.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/taxrelief-work-vehicle.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/time-to-pay.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/two-tier-affiliate-program.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/use-accounting-software-to-make-business-more-profitable.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/using-our-packages-on-a-mac.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/v-a-t-registration-schemes-thresholds.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/v-a-tregisteredcompaniesclaiming-v-a-tregistration.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/vat-flat-rate-scheme-guide.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/what-can-diy-accounting-submit-file-for-me.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/where-does-a-car-go-in-the-fixed-assets-workbook.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/which-diy-accounting-package-should-i-choose.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/workingout-costof-salefor-net-profit.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/written-down-book-value-and-tax-value.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/articles/year-end-accuracy-check-does-not-show-zero.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/community.html": {
+      "authorEpoch": 1798002890,
+      "commitEpoch": 1798002890,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/courses/h-618-3583.html": {
+      "authorEpoch": 1798222848,
+      "commitEpoch": 1798222848,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/courses/index.html": {
+      "authorEpoch": 1798199455,
+      "commitEpoch": 1798199455,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/courses/k-618-3584.html": {
+      "authorEpoch": 1798222848,
+      "commitEpoch": 1798222848,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/courses/r-618-3580.html": {
+      "authorEpoch": 1798296212,
+      "commitEpoch": 1798296212,
+      "day": "2026-12-26"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/courses/y-618-3581.html": {
+      "authorEpoch": 1798343731,
+      "commitEpoch": 1798343731,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/download.html": {
+      "authorEpoch": 1798351893,
+      "commitEpoch": 1798351893,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/bst-getting-started.html": {
+      "authorEpoch": 1798343731,
+      "commitEpoch": 1798343731,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/bst.html": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/bst/index.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/index.html": {
+      "authorEpoch": 1798199455,
+      "commitEpoch": 1798199455,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l1.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l2.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l3.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l4.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l5.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l6.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l7.html": {
+      "authorEpoch": 1798215903,
+      "commitEpoch": 1798215903,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ladder/l8.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ltd.html": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/ltd/index.html": {
+      "authorEpoch": 1798215903,
+      "commitEpoch": 1798215903,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/payslip.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/payslip/index.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/se.html": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/se/index.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/tasks.html": {
+      "authorEpoch": 1798215903,
+      "commitEpoch": 1798215903,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/taxi.html": {
+      "authorEpoch": 1798380883,
+      "commitEpoch": 1798380883,
+      "day": "2026-12-27"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/guides/taxi/index.html": {
+      "authorEpoch": 1798065437,
+      "commitEpoch": 1798065437,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/index.html": {
+      "authorEpoch": 1798222849,
+      "commitEpoch": 1798222849,
+      "day": "2026-12-25"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/knowledge-base.html": {
+      "authorEpoch": 1798002890,
+      "commitEpoch": 1798002890,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/policybee.html": {
+      "authorEpoch": 1798002890,
+      "commitEpoch": 1798002890,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/recently-updated.html": {
+      "authorEpoch": 1798002890,
+      "commitEpoch": 1798002890,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/reconciliation/bst.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/reconciliation/index.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/reconciliation/ltd.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/reconciliation/releases.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/reconciliation/se.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/reconciliation/taxi.html": {
+      "authorEpoch": 1798420374,
+      "commitEpoch": 1798420374,
+      "day": "2026-12-28"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/references.html": {
+      "authorEpoch": 1798002890,
+      "commitEpoch": 1798002890,
+      "day": "2026-12-23"
+    },
+    "web/spreadsheets.diyaccounting.co.uk/public/sources.html": {
+      "authorEpoch": 1798002890,
+      "commitEpoch": 1798002890,
+      "day": "2026-12-23"
+    }
+  }
+}
