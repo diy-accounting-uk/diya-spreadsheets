@@ -17,7 +17,7 @@
     </licenses>
 
     <properties>
-        <cdk.version>2.278.0</cdk.version>
+        <cdk.version>2.279.0</cdk.version>
         <immutables.version>2.12.3</immutables.version>
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
