@@ -147,6 +147,25 @@ function carVatWarning(ctx) {
   };
 }
 
+/**
+ * What the person does when the vans bought in the year outnumber the
+ * Schedule's van rows. A plant row cannot take the van instead: the Self
+ * Employed row depreciates at the plant rate, and the Company row counts the
+ * van as plant in the notes to the accounts.
+ * @param {Object} book
+ * @param {Array} offenders - the records with no row on the Schedule
+ * @param {number} rowCount - the rows the Schedule has for vans bought in the year
+ * @returns {string} the sentences to add, or "" when no offender is the purchase of a van
+ */
+export function vansPastTheirRowsAdvice(book, offenders, rowCount) {
+  const vans = new Set((book?.fixedAssets || []).filter((asset) => asset.van).map((asset) => asset.assetID));
+  if (!offenders.some((offender) => vans.has(offender["diya-gl:assetID"]))) return "";
+  return (
+    ` There are ${rowCount} rows for vans bought in the year. To fit more, put vans that you bought together on one purchase line, at their total cost. ` +
+    "Then replace their entries on the fixed asset register with one entry at the same total. The depreciation and the capital allowances stay the same."
+  );
+}
+
 export const BOUGHT_ASSET_WARNINGS = [boughtAssetWarning];
 export const CAR_VAT_WARNINGS = [carVatWarning];
 export const REGISTER_WARNINGS = [assetWithoutPurchaseWarning];

@@ -335,11 +335,11 @@ const OPENING_ASSET_CATEGORIES = { motorVehicles: "motor", computerTechnology: "
 // An asset a purchase line names by diya-gl:assetID is bought in the year, so
 // it reaches the Schedule through that line and is not held at the opening date.
 const purchasedAssetIDs = new Set(precisionLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
-// A van the master book states is a Basic Sole Trader fact: its Fixed Assets
-// sheet has the Vans & Lorries rows. The Self Employed and Company Schedules
-// take an in-year addition from its purchase line alone and keep no cell that
-// says what the vehicle is, so those subsets hold neither the van nor the
-// purchase line's reference to it.
+// The van the master book states goes into the Basic Sole Trader subset alone.
+// The Self Employed and Company Schedules have Vans & Lorries rows too, and a
+// purchase that names no asset goes on their New Plant & Machinery rows. Their
+// subsets hold neither the van nor the purchase line's reference to it, so
+// their examples keep that purchase on the plant rows.
 const statedVanIDs = new Set(book.fixedAssets.filter((asset) => asset.van).map((asset) => asset.assetID));
 const withoutStatedVans = (assets) => assets.filter((asset) => !statedVanIDs.has(asset.assetID));
 const withoutStatedVanReferences = (lines) =>

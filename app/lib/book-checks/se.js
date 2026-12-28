@@ -18,6 +18,7 @@
 
 import { accountOfLongCode } from "../account-codes.js";
 import { accountNameOf } from "./account-names.js";
+import { vansPastTheirRowsAdvice } from "./bought-assets.js";
 import { changeLineBankAccount } from "../diya-gl-edits.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import {
@@ -29,6 +30,15 @@ import {
   sa800TaxYears,
 } from "../calculators/partnership.js";
 import { isLtdBookOpeningBankLine } from "../ltd-layout.js";
+import {
+  EXISTING_ASSET_ROWS,
+  HP_AGREEMENT_ROWS,
+  NEW_CAR_ROWS,
+  NEW_LAND_ROWS,
+  NEW_PLANT_ROWS,
+  NEW_VAN_ROWS,
+  existingAssetBlock,
+} from "../../products/se/layout.js";
 
 const CURRENT_ACCOUNT = accountOfLongCode("se", "current-account");
 const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
@@ -72,25 +82,9 @@ function paymentCodeFor(code) {
 // analysed nor a receipt.
 const OPENING_BALANCE_CODE = "BC";
 
-// The Fixed Assets Schedule's rows for assets already owned, keyed by the
-// category the loader's own class-to-category map turns a book's declared
-// class into: one block per class, as app/products/se/layout.js
-// EXISTING_ASSET_ROWS. An asset bought in the year goes on the New Plant &
-// Machinery block unless the book says it is land, a car or a van.
-const SCHEDULE_EXISTING_ASSET_ROWS = {
-  land: [8, 9, 10],
-  plant: [14, 15, 16, 17, 18],
-  fixtures: [22, 23, 24, 25, 26],
-  computer: [30, 31, 32, 33, 34],
-  motor: [38, 39, 40, 41, 42],
-};
-const SCHEDULE_NEW_ASSET_ROWS = {
-  land: [61, 62, 63],
-  plant: [67, 68, 69, 70, 71],
-  car: [97, 98, 99, 100, 101],
-  van: [103, 104, 105, 106, 107],
-};
-const HP_AGREEMENT_ROWS = [8, 10];
+// An asset bought in the year goes on the New Plant & Machinery block unless
+// the book says it is land, a car or a van.
+const SCHEDULE_NEW_ASSET_ROWS = { land: NEW_LAND_ROWS, plant: NEW_PLANT_ROWS, car: NEW_CAR_ROWS, van: NEW_VAN_ROWS };
 
 const ASSET_CLASS_TO_CATEGORY = {
   landBuildings: "land",
@@ -322,23 +316,26 @@ function assetsBroughtForward(book, lines) {
   });
 }
 
-// The Schedule rows the assets brought forward take up, class block by
-// class block, and the assets that find no row in their own block.
+// The Schedule rows the assets brought forward take up, block by block, and
+// the assets that find no row in their own block.
 function existingAssetRows(assets) {
-  const seatedByCategory = {};
+  const seatedByBlock = {};
   const unseated = [];
   for (const asset of assets) {
-    const category = ASSET_CLASS_TO_CATEGORY[asset.class];
-    const rows = SCHEDULE_EXISTING_ASSET_ROWS[category] || [];
-    const taken = seatedByCategory[category] || 0;
+    const block = existingAssetBlock({
+      category: ASSET_CLASS_TO_CATEGORY[asset.class],
+      van: asset.van,
+      private_use: asset.privateUseProportion,
+    });
+    const rows = EXISTING_ASSET_ROWS[block] || [];
+    const taken = seatedByBlock[block] || 0;
     if (taken >= rows.length) {
       unseated.push(asset);
       continue;
     }
-    seatedByCategory[category] = taken + 1;
+    seatedByBlock[block] = taken + 1;
   }
-  let seated = 0;
-  for (const category of Object.keys(seatedByCategory)) seated += seatedByCategory[category];
+  const seated = Object.values(seatedByBlock).reduce((total, count) => total + count, 0);
   return { seated: seated, unseated: unseated };
 }
 
@@ -472,19 +469,20 @@ export const SE_CHECK_SPECS = [
       }
       return offenders;
     },
-    consequence: function () {
+    consequence: function (ctx, offenders) {
       return (
         "The Schedule has rows for assets bought in the year (" +
         Object.entries(SCHEDULE_NEW_ASSET_ROWS)
           .map(([block, rows]) => rows.length + " " + block)
           .join(", ") +
-        "), a block for each class of asset brought forward (" +
-        Object.entries(SCHEDULE_EXISTING_ASSET_ROWS)
-          .map(([category, rows]) => rows.length + " " + category)
+        "), for assets brought forward (" +
+        Object.entries(EXISTING_ASSET_ROWS)
+          .map(([block, rows]) => rows.length + " " + block)
           .join(", ") +
         "), one disposal per asset row, and " +
         HP_AGREEMENT_ROWS.length +
-        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all."
+        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all." +
+        vansPastTheirRowsAdvice(ctx.book, offenders, NEW_VAN_ROWS.length)
       );
     },
     buildHelper: null,

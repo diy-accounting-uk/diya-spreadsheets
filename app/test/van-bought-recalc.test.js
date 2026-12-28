@@ -42,6 +42,9 @@ const LATHE = { assetID: "A-2", class: "plantMachinery", description: "Lathe", c
 // An entry that does not say it is a van has the plant rows.
 const { van: _van, ...VAN_ON_A_PLANT_ROW } = VAN;
 
+const vansBought = (count) => Array.from({ length: count }, (_, index) => ({ ...VAN, assetID: `V-${index + 1}` }));
+const TWO_VANS_ON_ONE_LINE = { ...VAN, assetID: "V-5", description: "Two vans", cost: 20000 };
+
 const line = (sourceJournalID, postingDate, accountMainID, amount, more) => ({
   sourceJournalID,
   postingDate,
@@ -106,6 +109,12 @@ describe.each(["se", "ltd"])("an asset bought in the year, in a %s book", (produ
     ["one plant item", [LATHE], undefined, { E103: 0, E67: 4000, I67: 400, Q67: 4000, I1: 400, Q1: 4000 }],
     ["one of each", [VAN, LATHE], undefined, { E103: 10000, I103: 2500, E67: 4000, I67: 400, I1: 2900, Q1: 14000 }],
     ["one of each, the van sold", [VAN, LATHE], 6000, { E103: 10000, V103: 6000, W103: 10000, X103: 2500, E67: 4000, Q1: 14000 }],
+    [
+      "six vans, two of them on one line",
+      [...vansBought(4), TWO_VANS_ON_ONE_LINE],
+      undefined,
+      { E106: 10000, E107: 20000, I107: 5000, Q107: 20000, E67: 0, E1: 60000, I1: 15000, Q1: 60000 },
+    ],
   ])("%s", (_, assets, soldFor, figures) => {
     let page;
     let workbook;
@@ -176,14 +185,19 @@ describe.each(["se", "ltd"])("an asset bought in the year, in a %s book", (produ
     expect(next.book.fixedAssets.find((asset) => asset.van)).toMatchObject({ cost: 10000, accumulatedDepreciation: 2500 });
   });
 
-  it("has five rows for vans beside the plant rows, and the check names a sixth van", () => {
-    const vans = (count) => Array.from({ length: count }, (_, index) => ({ ...VAN, assetID: `V-${index + 1}` }));
-    const plant = Array.from({ length: 5 }, (_, index) => ({ ...LATHE, assetID: `P-${index + 1}` }));
-    const past = (assets) => {
-      const { results } = runBookChecks(bookOf(product, assets));
-      return results.filter((check) => check.result === "fail").flatMap((check) => check.offenders.map((one) => one.amount));
-    };
-    expect(past([...vans(5), ...plant])).toEqual([]);
-    expect(past(vans(6))).toEqual([10000]);
+  it("has five rows for vans beside the plant rows, and the check names a sixth van and says what to do", () => {
+    const plant = (count) => Array.from({ length: count }, (_, index) => ({ ...LATHE, assetID: `P-${index + 1}` }));
+    const plantRows = { se: 5, ltd: 8 }[product];
+    const failed = (assets) => runBookChecks(bookOf(product, assets)).results.filter((check) => check.result === "fail");
+    const past = (assets) => failed(assets).flatMap((check) => check.offenders.map((one) => one.amount));
+    const advice = "There are 5 rows for vans bought in the year. To fit more, put vans that you bought together on one purchase line";
+
+    expect(past([...vansBought(5), ...plant(plantRows)])).toEqual([]);
+    expect(past(vansBought(6))).toEqual([10000]);
+    expect(failed(vansBought(6))[0].consequence).toContain(advice);
+    expect(past([...vansBought(4), TWO_VANS_ON_ONE_LINE])).toEqual([]);
+
+    expect(past(plant(plantRows + 1))).toEqual([4000]);
+    expect(failed(plant(plantRows + 1))[0].consequence).not.toContain("vans bought in the year");
   });
 });
