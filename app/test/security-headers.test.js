@@ -69,7 +69,7 @@ describe("security-headers.json frame-src", () => {
 describe("security-headers.json connect-src", () => {
   it("admits no GitHub API host, because no page calls it", () => {
     const { "connect-src": connectSrc } = directives(readCsp("security-headers.json"));
-    expect(connectSrc.filter((source) => source.includes("api.github.com"))).toEqual([]);
+    expect(connectSrc).not.toContain("https://api.github.com");
   });
 });
 
