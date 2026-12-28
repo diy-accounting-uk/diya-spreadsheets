@@ -207,10 +207,16 @@ jobs:
       - run: ./mvnw clean verify
 
   validate-calc:
+    name: 'validate-calc (${{ matrix.shard }})'
     runs-on: ubuntu-24.04
     needs: [params, formatting, node-update, java-update]
     if: ${{ !cancelled() && (needs.formatting.result == 'success' || needs.formatting.result == 'skipped') && (needs.node-update.result == 'success' || needs.node-update.result == 'skipped') && (needs.java-update.result == 'success' || needs.java-update.result == 'skipped') }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The whole tier takes over an hour in one job.
+        shard: ["1/4", "2/4", "3/4", "4/4"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/apt-install
@@ -241,6 +247,7 @@ jobs:
         env:
           # Without LibreOffice the recalculation files skip, so this job installs it.
           TEST_SCOPE_TIERS: calc
+          TEST_SCOPE_SHARD: ${{ matrix.shard }}
 
   # A push starts this workflow to test a change of it. A commit on that branch would be a head that no check has run on.
   commit:
