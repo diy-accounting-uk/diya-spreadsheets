@@ -135,13 +135,31 @@ function classifyVisitorKindForGa4() {
   return "human";
 }
 
-gtag("set", "user_properties", { visitor_kind: classifyVisitorKindForGa4() });
+const visitorKind = classifyVisitorKindForGa4();
+gtag("set", "user_properties", { visitor_kind: visitorKind });
+
+const LIVE_SITE_HOST_NAMES = [
+  "diyaccounting.co.uk",
+  "www.diyaccounting.co.uk",
+  "spreadsheets.diyaccounting.co.uk",
+  "submit.diyaccounting.co.uk",
+  "diya-gl.co.uk",
+  "www.diya-gl.co.uk",
+];
+
+// The measurement ID is the live property's on every host that serves this file, so a test run or
+// a copy of the site on another host would count as a visitor if it loaded the tag.
+function loadsLiveMeasurement(hostName, kind) {
+  return LIVE_SITE_HOST_NAMES.includes(hostName) && kind !== "synthetic";
+}
 
 // Dynamically load gtag.js (CSP: no inline scripts allowed)
-const script = document.createElement("script");
-script.async = true;
-script.src = "https://www.googletagmanager.com/gtag/js?id=G-X4ZPD99X2K";
-document.head.appendChild(script);
+if (loadsLiveMeasurement(window.location.hostname, visitorKind)) {
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://www.googletagmanager.com/gtag/js?id=G-X4ZPD99X2K";
+  document.head.appendChild(script);
+}
 
 // CloudWatch RUM. SpreadsheetsStack overwrites /lib/rum-config.js at deploy time with the
 // app monitor id, identity pool and guest role; the committed copy sets no config, so

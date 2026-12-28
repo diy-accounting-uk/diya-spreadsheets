@@ -9,6 +9,8 @@
 // GTAG_STAND_IN sends what gtag.js sends: a page view for the config call, one for each history
 // step and one event for each outbound link, the last two with whole addresses it reads itself. It
 // also sends the words of a search parameter that it finds in the address.
+// The tag loads on a live site alone, so the pages open at the live addresses, and the local servers
+// answer for them: no request leaves the computer.
 
 import { test, expect } from "@playwright/test";
 import path from "node:path";
@@ -18,6 +20,9 @@ import { openView } from "./diya-gl-views.js";
 const SPREADSHEETS_DIR = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const DIYA_GL_DIR = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const DIYA_GL_HEADERS = path.join(process.cwd(), "infra/main/resources/diya-gl-security-headers.json");
+const DIYA_GL_URL = "https://diya-gl.co.uk";
+const SPREADSHEETS_URL = "https://spreadsheets.diyaccounting.co.uk";
+const SUBMIT_URL = "https://submit.diyaccounting.co.uk";
 const COLLECT_URL = "https://www.google-analytics.com/g/collect";
 const RUM_CONFIG = {
   appMonitorId: "11111111-1111-1111-1111-111111111111",
@@ -77,6 +82,9 @@ const RUM_STAND_IN = `fetch("https://dataplane.rum." + window.__RUM_CONFIG__.reg
   method: "POST", mode: "no-cors", body: JSON.stringify({ pageId: location.pathname, referrer: document.referrer }),
 });`;
 
+// A service worker makes requests of its own, which page and context routes do not see.
+test.use({ serviceWorkers: "block" });
+
 let diyaGl;
 let submit;
 let spreadsheets;
@@ -93,6 +101,12 @@ test.afterAll(async () => {
   await spreadsheets.close();
 });
 
+function localAddress(url) {
+  const servers = { [DIYA_GL_URL]: diyaGl, [SPREADSHEETS_URL]: spreadsheets, [SUBMIT_URL]: submit };
+  const server = servers[url.origin];
+  return server && `${server.baseUrl}${url.pathname}${url.search}`;
+}
+
 // Every request to another host, answered here. A Google Analytics request holds one event in its
 // query, or several in its body, one to a line.
 async function recordMeasurement(page, rumRegion = RUM_CONFIG.region) {
@@ -107,8 +121,10 @@ async function recordMeasurement(page, rumRegion = RUM_CONFIG.region) {
   );
   await page.context().route(
     (url) => url.hostname !== "127.0.0.1" && url.hostname !== "localhost",
-    (route) => {
+    async (route) => {
       const url = new URL(route.request().url());
+      const local = localAddress(url);
+      if (local) return route.fulfill({ response: await route.fetch({ url: local }) });
       if (url.hostname === "www.googletagmanager.com") return route.fulfill({ contentType: "text/javascript", body: GTAG_STAND_IN });
       if (url.hostname === "client.rum.us-east-1.amazonaws.com")
         return route.fulfill({ contentType: "text/javascript", body: RUM_STAND_IN });
@@ -134,7 +150,7 @@ function expectNoneToName(measurement, words) {
 test.describe("the addresses sent to the analytics services", () => {
   test("a person's own book is never named, on arrival, at each view, on Back and on an event", async ({ page }) => {
     const measurement = await recordMeasurement(page);
-    await page.goto(`${diyaGl.baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${DIYA_GL_URL}/bst.html`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "Start a new book" }).click();
     await page.locator("#new-book-name").fill("Acorn Trading");
     await page.locator("#new-book-year-end").fill("2026-03-31");
@@ -157,14 +173,14 @@ test.describe("the addresses sent to the analytics services", () => {
   // RUM runs on the DIYA-GL pages under Submit's /accounting/: diya-gl.co.uk's own policy has no RUM host.
   test("the next page's referrer does not name the book, for Google Analytics or for RUM", async ({ page }) => {
     const measurement = await recordMeasurement(page);
-    await page.goto(`${submit.accountingUrl}/index.html`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${SUBMIT_URL}/accounting/index.html`, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => {
       window.history.replaceState(null, "", "?open=book-one&view=year&month=2026-04");
       window.location.href = "se.html";
     });
     await page.waitForURL("**/se.html");
 
-    const referrer = `${submit.accountingUrl}/index.html?view=year`;
+    const referrer = `${SUBMIT_URL}/accounting/index.html?view=year`;
     await expect
       .poll(() => measurement.googleHits.find((hit) => new URL(hit.dl).pathname === "/accounting/se.html")?.dr, { timeout: 15_000 })
       .toBe(referrer);
@@ -174,7 +190,7 @@ test.describe("the addresses sent to the analytics services", () => {
 
   test("an outbound link's address does not name the book, and the link itself still does", async ({ page }) => {
     const measurement = await recordMeasurement(page);
-    await page.goto(`${diyaGl.baseUrl}/index.html`, { waitUntil: "load" });
+    await page.goto(`${DIYA_GL_URL}/index.html`, { waitUntil: "load" });
     await page.evaluate(() => {
       const link = document.createElement("a");
       link.id = "outbound";
@@ -187,20 +203,20 @@ test.describe("the addresses sent to the analytics services", () => {
 
     await expect
       .poll(() => measurement.googleHits.find((hit) => hit.en === "click")?.["ep.link_url"], { timeout: 15_000 })
-      .toBe("https://submit.diyaccounting.co.uk/vat.html?utm_source=spreadsheets&utm_medium=referral");
+      .toBe("https://submit.diyaccounting.co.uk/vat.html?utm_source=diya-gl&utm_medium=referral");
     expect(await page.locator("#outbound").getAttribute("href")).toContain("open=book-one");
   });
 
   test("the spreadsheets site sends the campaign and the product, and drops every other parameter and the hash", async ({ page }) => {
     const measurement = await recordMeasurement(page);
     const kept = "example=bst-scenario-basic&product=BasicSoleTrader&view=year&utm_source=news&utm_medium=email&gclid=click-1";
-    await page.goto(`${spreadsheets.baseUrl}/index.html?${kept}&open=book-one&filename=my-books.zip&amount=1234#book=figures`, {
+    await page.goto(`${SPREADSHEETS_URL}/index.html?${kept}&open=book-one&filename=my-books.zip&amount=1234#book=figures`, {
       waitUntil: "domcontentloaded",
     });
 
     await expect
       .poll(() => measurement.googleHits.map((hit) => hit.dl)[0], { timeout: 15_000 })
-      .toBe(`${spreadsheets.baseUrl}/index.html?${kept}`);
+      .toBe(`${SPREADSHEETS_URL}/index.html?${kept}`);
     expectNoneToName(measurement, ["book-one", "my-books", "1234", "figures"]);
   });
 
@@ -209,11 +225,11 @@ test.describe("the addresses sent to the analytics services", () => {
   }) => {
     const measurement = await recordMeasurement(page);
     await page.addInitScript(() => localStorage.setItem("consent.analytics", "declined"));
-    await page.goto(`${spreadsheets.baseUrl}/index.html?googsrc=ai-uk`, { waitUntil: "load" });
+    await page.goto(`${SPREADSHEETS_URL}/index.html?googsrc=ai-uk`, { waitUntil: "load" });
     await expect
       .poll(() => measurement.googleHits.map((hit) => hit.dl)[0], { timeout: 15_000 })
-      .toBe(`${spreadsheets.baseUrl}/index.html?utm_source=google&utm_medium=ai-answer`);
-    await page.goto(`${spreadsheets.baseUrl}/download.html`, { waitUntil: "load" });
+      .toBe(`${SPREADSHEETS_URL}/index.html?utm_source=google&utm_medium=ai-answer`);
+    await page.goto(`${SPREADSHEETS_URL}/download.html`, { waitUntil: "load" });
     const { origins } = await page.context().storageState();
     expect(origins.flatMap((origin) => origin.localStorage)).toEqual([{ name: "consent.analytics", value: "declined" }]);
   });
@@ -223,11 +239,11 @@ test.describe("the addresses sent to the analytics services", () => {
   }) => {
     // The region that the spreadsheets site's own policy lets RUM reach.
     const measurement = await recordMeasurement(page, "us-east-1");
-    await page.goto(`${spreadsheets.baseUrl}/guides/index.html`, { waitUntil: "load" });
+    await page.goto(`${SPREADSHEETS_URL}/guides/index.html`, { waitUntil: "load" });
     await page.getByLabel("Search the guides, the courses and the articles").fill("overdraft Marigold");
     await page.getByRole("search").getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL(/\/knowledge-base\.html\?find=overdraft\+Marigold$/);
-    const searchPage = `${spreadsheets.baseUrl}/knowledge-base.html`;
+    const searchPage = `${SPREADSHEETS_URL}/knowledge-base.html`;
     await expect.poll(() => measurement.googleHits.map((hit) => hit.dl), { timeout: 15_000 }).toContain(searchPage);
 
     const before = measurement.googleHits.length;
@@ -244,4 +260,30 @@ test.describe("the addresses sent to the analytics services", () => {
     await expect.poll(() => measurement.rumBodies.find((body) => body.pageId === guidePage)?.referrer).toBe(searchPage);
     expectNoneToName(measurement, ["Marigold", "overdraft", "director", "find="]);
   });
+});
+
+test("no page asks for the tag on a host that is not a live site, or in a test session on a live site", async ({ page }) => {
+  const tagRequests = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname === "www.googletagmanager.com") tagRequests.push(page.url());
+  });
+  const { googleHits } = await recordMeasurement(page);
+  const open = async (address) => {
+    const configRequested = page.waitForRequest("**/lib/rum-config.js");
+    await page.goto(address, { waitUntil: "load" });
+    await configRequested;
+  };
+
+  await open(`${spreadsheets.baseUrl}/index.html`);
+  await open(`${diyaGl.baseUrl}/index.html`);
+  expect(tagRequests).toEqual([]);
+
+  await open(`${SPREADSHEETS_URL}/index.html`);
+  expect(tagRequests).toHaveLength(1);
+  await expect.poll(() => googleHits.length, { timeout: 15_000 }).toBeGreaterThan(0);
+
+  await page.addInitScript(() => sessionStorage.setItem("requestIdPrefix", "test_"));
+  await open(`${SPREADSHEETS_URL}/index.html`);
+  await open(`${DIYA_GL_URL}/index.html`);
+  expect(tagRequests).toHaveLength(1);
 });
