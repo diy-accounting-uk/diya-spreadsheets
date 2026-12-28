@@ -587,11 +587,28 @@ main {
   visibility: hidden;
 }
 
-/* Every product fills these two lines, so their room is there before the catalogue is. */
-.download-form.awaiting-catalogue .download-package-name,
-.download-form.awaiting-catalogue .guide-line {
+/* Every product fills these two lines, so their room is there before the catalogue is, and stays without one. */
+.download-form:is(.awaiting-catalogue, .no-catalogue) .download-package-name,
+.download-form:is(.awaiting-catalogue, .no-catalogue) .guide-line {
   display: block;
   min-height: 1lh;
+}
+
+/* Without a catalogue the form has nothing to choose from. It keeps its room, so nothing below it moves, and a donor's
+   package stands in that room. */
+.download-form.no-catalogue {
+  position: relative;
+  visibility: hidden;
+}
+
+.chosen-package {
+  position: absolute;
+  inset: 0;
+  visibility: visible;
+}
+
+.chosen-package .download-package-name {
+  margin-bottom: var(--spacing-md);
 }
 
 /* A donor's download goes between the thank-you and the rest of the page, so the rest shows with it. */

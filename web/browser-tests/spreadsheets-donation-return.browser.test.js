@@ -124,6 +124,54 @@ for (const { provider, query } of RETURNS) {
   });
 }
 
+test.describe("download.html — returning when the catalogue is refused", () => {
+  const refuseCatalogue = (page) => page.route("**/catalogue.toml", (route) => route.fulfill({ status: 503 }));
+
+  for (const { provider, query } of RETURNS) {
+    test(`from ${provider} with a package chosen: a link that downloads it, and a reload that starts it`, async ({ page }) => {
+      const zipRequests = await stubSite(page);
+      await saveChosenPackage(page);
+      await refuseCatalogue(page);
+      await page.goto(`${baseUrl}/download.html?${query}`);
+      await expectThanksAndShareLinks(page);
+      await expect(page.locator("#chosen-package-name")).toHaveText("basic-sole-trader.zip");
+      await expect(page.locator("#product-select")).toBeHidden();
+      await expect(page.locator("#download-donate-btn")).toBeHidden();
+      expect(zipRequests).toHaveLength(0);
+
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#chosen-package-link").click()]);
+      expect(download.url()).toBe(`${baseUrl}/zips/basic-sole-trader.zip`);
+      await download.cancel();
+
+      await page.unroute("**/catalogue.toml");
+      await stubSite(page);
+      const [restarted] = await Promise.all([page.waitForEvent("download"), page.reload({ waitUntil: "commit" })]);
+      expect(restarted.suggestedFilename()).toBe("basic-sole-trader.zip");
+      await restarted.cancel();
+    });
+  }
+
+  test("with no donation, or with a donation for a generated package: no link to a file chosen before", async ({ page }) => {
+    await stubSite(page);
+    await saveChosenPackage(page);
+    await refuseCatalogue(page);
+    const words = page.locator("#product-description");
+    await page.goto(`${baseUrl}/download.html`);
+    await expect(words).toHaveText(/Please try again later/);
+    await expect(page.locator("#chosen-package")).toBeHidden();
+
+    await page.evaluate(() =>
+      window.sessionStorage.setItem(
+        "generatePending",
+        JSON.stringify({ number: "01234567", name: "EXAMPLE LIMITED", yearEnd: "2027-03-31", donation: "10" }),
+      ),
+    );
+    await page.goto(`${baseUrl}/download.html?stripe=success`);
+    await expect(words).toHaveText(/Please try again later/);
+    await expect(page.locator("#chosen-package")).toBeHidden();
+  });
+});
+
 test.describe("download.html — the share links", () => {
   test("a page reached without a donation shows no thank-you", async ({ page }) => {
     await stubSite(page);
