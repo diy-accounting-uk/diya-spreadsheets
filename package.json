@@ -113,7 +113,7 @@
     "fast-check": "5.0.1",
     "globals": "^17.15.1",
     "http-server": "^14.1.1",
-    "js-yaml": "^5.6.1",
+    "js-yaml": "^5.6.2",
     "jszip": "^3.10.2",
     "lighthouse": "^13.9.1",
     "npm-check-updates": "^23.1.1",
@@ -126,7 +126,7 @@
     "wait-on": "^9.5.1"
   },
   "dependencies": {
-    "@aws-sdk/client-bedrock-runtime": "^3.1197.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1198.0",
     "@xmldom/xmldom": "^0.9.12",
     "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1",
