@@ -38,10 +38,31 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.ref }}
+      - name: Checkout, second try
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           ref: ${{ github.ref }}
       # The gov.uk pages behind the site's tax facts, one JSON file per source.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout-submit
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          repository: diy-accounting-uk/diya-submit
+          path: target/submit
+          sparse-checkout: .claude/skills/tax-sources/sources
+          persist-credentials: false
+      - name: Checkout diya-submit, second try
+        if: ${{ steps.checkout-submit.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           repository: diy-accounting-uk/diya-submit
           path: target/submit
