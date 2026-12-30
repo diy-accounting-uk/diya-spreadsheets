@@ -29,7 +29,8 @@ import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV5 } from "./diya-gl-v5.js";
 import { asReadFromWorkbook } from "./year-lines.js";
 import { NoEntriesError } from "./no-entries-error.js";
-import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
+import { BANK_LAYOUTS as LTD_BANK_LAYOUTS, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
+import { BANK_LAYOUTS as SE_BANK_LAYOUTS } from "../products/se/layout.js";
 import {
   JOURNALS_COLUMNS,
   JOURNALS_FIRST_ROW,
@@ -96,6 +97,14 @@ function asCreditNoteWhenNegative(line) {
     line.documentType = "credit-note";
   }
   return line;
+}
+
+const OTHER_SIDE = { D: "C", C: "D" };
+
+// The schema keeps an amount at zero or more, so a figure below nil is its
+// size on the other side.
+function onItsSide(figure, side) {
+  return figure < 0 ? { amount: -figure, debitCreditCode: OTHER_SIDE[side] } : { amount: figure, debitCreditCode: side };
 }
 
 export function buildReverseCodeMap(forwardMap) {
@@ -632,7 +641,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
               line.measurableUnitOfMeasure = "miles";
               milesToDate += miles;
             }
-            lines.push(line);
+            lines.push(asCreditNoteWhenNegative(line));
             record(line, `Sales${month}`, TAXI_DAY_ROW_REGION, row);
           }
         }
@@ -648,7 +657,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
               detailComment: TAXI_RENTAL_CAPTION,
               entryNumber: nextEntryNumber("sales"),
             };
-            lines.push(line);
+            lines.push(asCreditNoteWhenNegative(line));
             record(line, `Sales${month}`, TAXI_RENTAL_ROW_REGION, row);
           }
         }
@@ -663,7 +672,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
             detailComment: isDay ? names : TAXI_OTHER_INCOME_CAPTION,
             entryNumber: nextEntryNumber("sales"),
           };
-          lines.push(line);
+          lines.push(asCreditNoteWhenNegative(line));
           record(line, `Sales${month}`, isDay ? TAXI_DAY_ROW_OTHER_INCOME_REGION : TAXI_OTHER_INCOME_ROW_REGION, row);
         }
       }
@@ -706,7 +715,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
       }
       const reference = textAt(xml, `${TAXI_PURCHASE_COLUMNS.reference}${row}`, sharedStrings);
       if (reference) line.documentReference = reference;
-      lines.push(line);
+      lines.push(asCreditNoteWhenNegative(line));
       record(line, `Purchases${month}`, TAXI_PURCHASE_ROW_REGION, row);
     }
   }
@@ -1039,6 +1048,20 @@ async function statementBalancesFrom(set, product, period) {
   return balances;
 }
 
+// The entry a bank row stands for. A row below nil is money moved the other
+// way, so it reads on the other side where the sheet has an analysis column for
+// its code there. Under a code that the sheet analyses on one side alone, such
+// as a refund of bank charges, the other side would take the money out of the
+// accounts it is analysed to, so the row keeps its side and its sign.
+function bankEntryOfRow(product, file, inReceiptBlock, code, amount) {
+  const side = inReceiptBlock ? "D" : "C";
+  const entry = product === "ltd" ? ltdBankEntryOfRow(inReceiptBlock, code, amount) : { debitCreditCode: side, amount };
+  if (entry.amount >= 0) return entry;
+  const { receiptCodes, paymentCodes } = (product === "ltd" ? LTD_BANK_LAYOUTS : SE_BANK_LAYOUTS)[file];
+  const isAnalysedOnOtherSide = new Set(inReceiptBlock ? paymentCodes : receiptCodes).has(code);
+  return isAnalysedOnOtherSide ? onItsSide(amount, side) : entry;
+}
+
 /**
  * Extract bank transactions from multi-file SE/Ltd product.
  * Receipts: rows 6+, A=date, B=source, E=code, F=amount
@@ -1100,10 +1123,9 @@ export async function extractBankTransactions(set, product, period, extractionMa
           "sourceJournalID": "bank",
           "postingDate": period.start,
           "accountMainID": accountID,
-          "amount": obVal,
+          ...onItsSide(obVal, "D"),
           "detailComment": "Opening balance",
           "diya-gl:bankCode": "BC",
-          "debitCreditCode": "D",
           "diya-gl:bankAccountID": accountID,
           "entryNumber": nextEntryNumber("bank"),
         };
@@ -1128,7 +1150,7 @@ export async function extractBankTransactions(set, product, period, extractionMa
         const code = readCellValue(xml, `E${row}`, sharedStrings) || "";
         const codeStr = typeof code === "string" ? code : String(code);
 
-        const entry = product === "ltd" ? ltdBankEntryOfRow(true, codeStr, amount) : { debitCreditCode: "D", amount };
+        const entry = bankEntryOfRow(product, file, true, codeStr, amount);
         const line = {
           "sourceJournalID": "bank",
           "postingDate": excelSerialToDate(dateVal),
@@ -1159,7 +1181,7 @@ export async function extractBankTransactions(set, product, period, extractionMa
         const code = readCellValue(xml, `${payment.code}${row}`, sharedStrings) || "";
         const codeStr = typeof code === "string" ? code : String(code);
 
-        const entry = product === "ltd" ? ltdBankEntryOfRow(false, codeStr, amount) : { debitCreditCode: "C", amount };
+        const entry = bankEntryOfRow(product, file, false, codeStr, amount);
         const line = {
           "sourceJournalID": "bank",
           "postingDate": excelSerialToDate(dateVal),
@@ -1874,9 +1896,8 @@ async function extractSeOpeningFixedAssets(set, period, extractionMap) {
       };
       const costLine = {
         ...base,
-        amount: cost,
+        ...onItsSide(cost, "D"),
         lineItemComment: typeof description === "string" && description ? description : "Opening fixed asset cost",
-        debitCreditCode: "D",
         lineNumber: lineNum++,
         entryNumber: nextEntryNumber("journal"),
       };
@@ -1885,9 +1906,8 @@ async function extractSeOpeningFixedAssets(set, period, extractionMap) {
       if (typeof accDep === "number" && accDep !== 0) {
         const depreciationLine = {
           ...base,
-          amount: accDep,
+          ...onItsSide(accDep, "C"),
           lineItemComment: "Accumulated depreciation",
-          debitCreditCode: "C",
           lineNumber: lineNum++,
           entryNumber: nextEntryNumber("journal"),
         };
@@ -1955,19 +1975,17 @@ export async function extractJournalEntries(set, product, period, extractionMap)
     const val = readCellValue(xml, mapping.cell, sharedStrings);
     if (val === null || typeof val !== "number" || val === 0) continue;
 
-    const flip = { D: "C", C: "D" };
     const line = {
       sourceJournalID: "journal",
       postingDate: period.start,
       accountMainID: mapping.accountMainID,
-      amount: Math.abs(val),
+      ...onItsSide(val, mapping.dc),
       detailComment: "Opening balances",
       lineItemComment: mapping.comment,
       documentType: "journal",
       documentReference: "OB-001",
       taxCode: "OS",
       taxRate: 0,
-      debitCreditCode: val >= 0 ? mapping.dc : flip[mapping.dc],
       lineNumber: lineNum++,
       entryNumber: nextEntryNumber("journal"),
     };
