@@ -201,7 +201,7 @@ describe("browser spec routing: a changed browser test", () => {
   });
 });
 
-describe("browser spec routing: a script or style of the spreadsheets site", () => {
+describe("browser spec routing: a script, a style or a page of a site", () => {
   const ROOT_OF_SITE = "web/spreadsheets.diyaccounting.co.uk/public/";
   const BOOKS_SITE = "web/diya-gl.co.uk/public/";
   const spec = (name) => `web/browser-tests/${name}.browser.test.js`;
@@ -224,7 +224,8 @@ describe("browser spec routing: a script or style of the spreadsheets site", () 
     [`${ROOT_OF_SITE}guides/se.html`, '<script src="../lib/side-list.js"></script>'],
     [`${BOOKS_SITE}se.html`, '<script src="lib/shared.js"></script>'],
   ]);
-  const chosenFor = (path) => chooseBrowserSpecs(select([ROOT_OF_SITE + path]), [...tests.keys()], { pages, tests });
+  const chosenForPath = (path) => chooseBrowserSpecs(select([path]), [...tests.keys()], { pages, tests });
+  const chosenFor = (path) => chosenForPath(ROOT_OF_SITE + path);
   const content = spec("spreadsheets-content");
 
   it("selects the specs that open a page which loads it, on both sites, beside the content spec", () => {
@@ -243,6 +244,39 @@ describe("browser spec routing: a script or style of the spreadsheets site", () 
   it("falls back to the content spec for a script that no page loads and no spec names", () => {
     expect(chosenFor("lib/unused.js")).toEqual([content]);
     expect(chosenFor("lib/elsewhere.js")).toEqual([content]);
+  });
+
+  it("selects the spec that opens a changed page of the spreadsheets site, beside the content spec", () => {
+    expect(chosenFor("index.html")).toEqual([spec("site-home"), content]);
+  });
+
+  it("selects both specs that open a changed page of the books site, beside that site's own specs", () => {
+    const more = new Map([
+      ...tests,
+      [spec("site-opens-books"), inBooks + "page.goto(`${baseUrl}/se.html`)"],
+      [spec("site-reads-books"), inBooks + 'readHtml("se.html")'],
+    ]);
+    expect(chooseBrowserSpecs(select([`${BOOKS_SITE}se.html`]), [...more.keys()], { pages, tests: more })).toEqual([
+      spec("diya-gl-by-variable"),
+      spec("diya-gl-embedded"),
+      spec("site-opens-books"),
+      spec("site-reads-books"),
+      content,
+    ]);
+  });
+
+  it("selects the content spec alone for a page that no spec opens", () => {
+    expect(chosenFor("articles/unopened.html")).toEqual([content]);
+  });
+
+  it("selects the specs that open a deleted page", () => {
+    const withoutHome = new Map([...pages].filter(([page]) => page !== `${ROOT_OF_SITE}index.html`));
+    const chosen = chooseBrowserSpecs(select([`${ROOT_OF_SITE}index.html`]), [...tests.keys()], { pages: withoutHome, tests });
+    expect(chosen).toEqual([spec("site-home"), content]);
+  });
+
+  it("selects the specs that open donate.html for a change of its template", () => {
+    expect(chosenForPath("web/spreadsheets.diyaccounting.co.uk/donate.template.html")).toEqual([content, spec("spreadsheets-donate")]);
   });
 });
 
@@ -266,6 +300,23 @@ describe("browser spec routing: this repository's own pages and specs", () => {
 
   it.each(["ladder-sheets.js", "rum-config.js"])("keeps the content spec for lib/%s", (name) => {
     expect(chosenFor(lib(name))).toContain("spreadsheets-content");
+  });
+
+  it("selects the content spec and the two specs that open the article on linked workbooks", () => {
+    expect(chosenFor("web/spreadsheets.diyaccounting.co.uk/public/articles/linked-workbooks-show-blank-or-wrong-figures.html")).toEqual([
+      "spreadsheets-content",
+      "spreadsheets-download-generate",
+      "spreadsheets-linked-note",
+    ]);
+  });
+
+  it("selects the content spec alone for an article that no spec opens", () => {
+    expect(chosenFor("web/spreadsheets.diyaccounting.co.uk/public/articles/accounts-audit.html")).toEqual(["spreadsheets-content"]);
+  });
+
+  it("selects a site spec that opens a page of diya-gl.co.uk, beside the books specs", () => {
+    const chosen = chosenFor("web/diya-gl.co.uk/public/bst.html");
+    for (const name of ["site-measured-address", "spreadsheets-content", "diya-gl-bst"]) expect(chosen).toContain(name);
   });
 
   it("selects both importers of button-contrast.js", () => {
