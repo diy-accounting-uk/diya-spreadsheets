@@ -20,6 +20,7 @@ import { sheetRound, sheetRoundUp, sheetRoundDown } from "../sheet-rounding.js";
 import { aggregateByCode } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf } from "../entry-attribution.js";
 import { inEntryOrder } from "./entry-order.js";
+import { isSold, saleBalance, smallPoolsWriteOff } from "./single-file-asset-pools.js";
 
 // P&L monthly columns, Apr through Mar (matches app/products/taxi.js's own
 // MONTH_COLS, verified against the template: 'Profit & Loss Acc'!C2:N2 read
@@ -73,7 +74,36 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
   const specialRate = taxData.capital_allowances.writing_down_allowance_special;
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
-  const schedule = { D36: 0, D47: 0, I1: 0, J1: 0, K1: 0, P1: 0, Q1: 0, commercial: 0, heldCommercial: 0, pooledJ: 0, pooledK: 0 };
+  const schedule = {
+    D36: 0,
+    D47: 0,
+    I1: 0,
+    J1: 0,
+    K1: 0,
+    N1: 0,
+    P1: 0,
+    Q1: 0,
+    commercial: 0,
+    heldCommercial: 0,
+    commercialSales: { allowance: 0, charge: 0 },
+    heldCommercialSales: { allowance: 0, charge: 0 },
+    pooledJ: 0,
+    pooledK: 0,
+    pooledSpecialK: 0,
+    rates: { main: wdaRate, special: specialRate },
+  };
+  // A sold asset's row settles in columns P and Q on the value its columns I
+  // and J would have left, and carries nothing in column K.
+  const settle = (asset, value, block) => {
+    const { allowance, charge } = saleBalance(asset, value);
+    schedule.N1 += asset.proceeds || 0;
+    schedule.P1 += allowance;
+    schedule.Q1 += charge;
+    if (block) {
+      block.allowance += allowance;
+      block.charge += charge;
+    }
+  };
   const carRate = (asset) => {
     if (asset.special_rate && specialRate === undefined) {
       throw new Error("A car in the special pool needs the tax year's capital_allowances.writing_down_allowance_special");
@@ -88,9 +118,15 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
       const aia = asset.cost * aiaRate;
       schedule.I1 += aia * businessShare;
       schedule.commercial += aia * businessShare;
-      schedule.K1 += asset.cost - aia;
-      if (businessShare === 1) schedule.pooledK += asset.cost - aia;
+      if (isSold(asset)) settle(asset, asset.cost - aia, schedule.commercialSales);
+      else {
+        schedule.K1 += asset.cost - aia;
+        if (businessShare === 1) schedule.pooledK += asset.cost - aia;
+      }
       if (plantCount++ === 0) schedule.D36 = asset.cost;
+    } else if (isSold(asset)) {
+      settle(asset, asset.cost);
+      if (vehicleCount++ === 0) schedule.D47 = asset.cost;
     } else {
       const wda = asset.cost * carRate(asset);
       schedule.J1 += wda * businessShare;
@@ -98,12 +134,17 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
       if (businessShare === 1) {
         schedule.pooledJ += wda;
         schedule.pooledK += asset.cost - wda;
+        if (asset.special_rate) schedule.pooledSpecialK += asset.cost - wda;
       }
       if (vehicleCount++ === 0) schedule.D47 = asset.cost;
     }
   }
   for (const asset of held.filter((one) => !isLand(one))) {
     const value = asset.tax_wdv || 0;
+    if (isSold(asset)) {
+      settle(asset, value, onCommercialBlock(asset) ? schedule.heldCommercialSales : undefined);
+      continue;
+    }
     const businessShare = 1 - (asset.private_use || 0);
     const wda = value * (onCommercialBlock(asset) ? wdaRate : carRate(asset));
     schedule.J1 += wda * businessShare;
@@ -112,6 +153,7 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
     if (businessShare === 1) {
       schedule.pooledJ += wda;
       schedule.pooledK += value - wda;
+      if (asset.special_rate && !onCommercialBlock(asset)) schedule.pooledSpecialK += value - wda;
     }
   }
   return schedule;
@@ -127,15 +169,22 @@ const HELD_COMMERCIAL_ROWS = [7, 8, 9, 10, 11, 12, 13, 14];
 // Short'!D80 = IF(I1>0,I1,0), O80 = IF((J1+P1)>0,J1+P1,0), D85 =
 // the small pools write-off, IF((K1+J1)<1000,K1,0) over the rows with no
 // private use share, each of which is a pool of its own (CAA 2001 s.56A,
-// s.206), O85 = IF(Q1>0,Q1,0)), and the Profit & Loss
+// s.206), or the same test on each rate pool alone when N1 holds a price, O85 = IF(Q1>0,Q1,0)), and the Profit & Loss
 // account's own Capital Allowances line (B10 = FixedAssets!I1+J1+P1-Q1,
 // when the mileage allowance is not the route taken).
 function seShortCapitalAllowances(fa) {
   const d80 = fa.I1 > 0 ? fa.I1 : 0;
   const o80 = fa.J1 + fa.P1 > 0 ? fa.J1 + fa.P1 : 0;
-  const d85 = fa.pooledK + fa.pooledJ < 1000 ? fa.pooledK : 0;
+  const writeOff = smallPoolsWriteOff({
+    proceeds: fa.N1,
+    writtenDown: fa.pooledK,
+    allowance: fa.pooledJ,
+    specialWrittenDown: fa.pooledSpecialK,
+    rates: fa.rates,
+  });
+  const d85 = writeOff.total;
   const o85 = fa.Q1 > 0 ? fa.Q1 : 0;
-  return { d80, o80, d85, o85 };
+  return { d80, o80, d85, o85, writeOff };
 }
 
 // Group purchase amounts by code letter and month, for the Purchases
@@ -169,7 +218,7 @@ function aggregateByCodeAndMonth(lines, codeMap, entriesByMonth) {
  * @returns {Object} { "SheetName": { "CellRef": value } }
  */
 /**
- * The writing down allowance the car blocks claim at the special rate: the part of SE Short!O80 that belongs to the special rate
+ * The allowance the car blocks claim in the special rate pool, a sold car's balance included: the part of SE Short!O80 that belongs to the special rate
  * pool, the rest being the main pool's.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
@@ -178,7 +227,8 @@ function aggregateByCodeAndMonth(lines, codeMap, entriesByMonth) {
 export function taxiSpecialRateAllowance(scenario, taxData) {
   const specialRateCars = (assets) => assets.filter((asset) => asset.special_rate && !onCommercialBlock(asset));
   const bought = specialRateCars(fixedAssetAdditions(scenario, "f"));
-  return calculateFixedAssetSchedule(bought, specialRateCars(scenario.opening_fixed_assets || []), taxData).J1;
+  const { J1, P1 } = calculateFixedAssetSchedule(bought, specialRateCars(scenario.opening_fixed_assets || []), taxData);
+  return J1 + P1;
 }
 
 /**
@@ -190,19 +240,22 @@ export function taxiSpecialRateAllowance(scenario, taxData) {
  * Land keeps the value it came with, or its cost.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, sold: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
  */
 export function taxiAssetsWrittenDown(scenario, taxData) {
   const additions = fixedAssetAdditions(scenario, "f");
   const held = scenario.opening_fixed_assets || [];
-  const claimsWhatIsLeft = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData)).d85 > 0;
+  const { d85, writeOff } = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData));
+  const inSpecialPool = (asset) => asset.special_rate && !onCommercialBlock(asset);
+  const claimsWhatIsLeft = (asset) => d85 > 0 && (inSpecialPool(asset) ? writeOff.special : writeOff.main);
   const left = (asset, bought, heldAsset) =>
-    claimsWhatIsLeft && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).K1;
+    claimsWhatIsLeft(asset) && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).K1;
   return {
     additions: additions.map((asset) => ({
       entryNumber: entryOf(asset),
       cost: asset.cost,
       land: isLand(asset),
+      sold: isSold(asset),
       writtenDownValue: isLand(asset) ? asset.cost : left(asset, [asset], []),
     })),
     held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]) })),
@@ -293,7 +346,9 @@ export function calculateTaxiResults(book, bookLines, taxData, scenario, attribu
   // that claims capital allowances, so either on the schedule keeps the
   // actual costs.
   const vehicleRunningCosts = (byCode.d || 0) + (byCode.h || 0) + (byCode.r || 0) + (byCode.t || 0);
-  const comparisonFigure = sheetRound(vehicleRunningCosts + capitalAllowances - fa.commercial - fa.heldCommercial);
+  const commercialSales =
+    fa.commercialSales.allowance + fa.heldCommercialSales.allowance - fa.commercialSales.charge - fa.heldCommercialSales.charge;
+  const comparisonFigure = sheetRound(vehicleRunningCosts + capitalAllowances - fa.commercial - fa.heldCommercial - commercialSales);
   const keepsActualCosts = [...assetAdditions, ...heldAssets].some(onCommercialBlock);
   const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparisonFigure;
 
@@ -435,12 +490,12 @@ export function calculateTaxiResults(book, bookLines, taxData, scenario, attribu
     "Fixed Assets": {
       I15: 0,
       J15: Math.round(fa.heldCommercial * 100) / 100,
-      P15: 0,
-      Q15: 0,
+      P15: Math.round(fa.heldCommercialSales.allowance * 100) / 100,
+      Q15: Math.round(fa.heldCommercialSales.charge * 100) / 100,
       I44: Math.round(fa.commercial * 100) / 100,
       J44: 0,
-      P44: 0,
-      Q44: 0,
+      P44: Math.round(fa.commercialSales.allowance * 100) / 100,
+      Q44: Math.round(fa.commercialSales.charge * 100) / 100,
     },
     "PurchasesMar": {
       // The running mileage total the comparison is made on, and the claim

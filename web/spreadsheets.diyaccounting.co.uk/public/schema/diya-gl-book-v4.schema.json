@@ -149,6 +149,11 @@
           "enum": ["soleTrader", "partnership", "llp"],
           "description": "diya-gl: extension \u2014 A Self Employed book's business: a sole trader (the default when absent), a partnership or a limited liability partnership. A partnership or LLP book keeps the partners[] register."
         },
+        "diya-gl:finalTradingDate": {
+          "type": "string",
+          "format": "date",
+          "description": "diya-gl: extension \u2014 The day a sole trader's trade ended, box 7 of the Self Assessment self-employment pages, when it ended in the book's year; it is a day of that year. The year's capital allowances settle: an asset sold gives a balancing allowance or charge of its own. Versions 1.2.129 and earlier of the diya-gl package refuse a book that holds this field"
+        },
         "diya-gl:accountsFramework": {
           "type": "string",
           "enum": ["frs105", "frs102-section-1a"],

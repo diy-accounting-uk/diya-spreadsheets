@@ -3,6 +3,7 @@
 
 import { accountOfLongCode } from "../../lib/account-codes.js";
 import { MONTH_SHEETS } from "../../lib/scenario-loader.js";
+import { FINAL_TRADING_DATE_CELLS } from "../../lib/final-trading-date.js";
 
 // ── Scenario cell writes ───────────────────────────────────────────────────
 // SE writes to separate xlsx files: Sales.xlsx and Purchases.xlsx.
@@ -188,7 +189,7 @@ export const ACCOUNTING_PERIOD_END_CELL = "N32";
 // Financialaccounts.xlsx Business Details!N24, the final date of trading (box
 // 7), an entry cell. Fixedassets.xlsx Schedule reads it across the link: a
 // capital allowance pool settles in the period the trade ends (CAA 2001 s.65).
-export const FINAL_TRADING_DATE_CELL = "N24";
+export const FINAL_TRADING_DATE_CELL = FINAL_TRADING_DATE_CELLS.se;
 
 // Fixedassets.xlsx Schedule sheet -- verified against the template:
 //   Existing assets (bought before the year start): rows 8-10 land,

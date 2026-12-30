@@ -1283,6 +1283,7 @@ fields, v3 is v2.
 | line | `diya-gl:approvedBy`, `diya-gl:approvedDate` | who approved the line's entry, and on what day (section 24) |
 | journal line | `diya-gl:workings` | the calculation behind a year-end adjustment (section 24) |
 | `entityInformation` | `diya-gl:businessStructure` | `soleTrader` (the default when absent), `partnership` or `llp`: the business a Self Employed book keeps (section 25) |
+| `entityInformation` | `diya-gl:finalTradingDate` | the day a sole trader's trade ended, in the book's year, on a Self Employed, Basic Sole Trader or Taxi Driver book: Business Details!N24 or N21, box 7. An asset sold that year settles as a balancing allowance or charge |
 | book | `partners[]` | the partners or LLP members: `partnerID`, `name`, `profitShare` and the optional fields of section 25 |
 | bank line | `diya-gl:partnerID` | on a `DL` line, the partner whose drawings (`C`) or capital introduced (`D`) it is (section 25) |
 | purchase line | `diya-gl:receiptRead` | `{ costKind, confidence, readBy, corrected }`: a purchase read from a receipt photo, proposed until the person confirms it (section 26) |

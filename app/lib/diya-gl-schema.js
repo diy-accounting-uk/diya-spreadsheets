@@ -11,7 +11,8 @@
 // name sales or purchase lines the book carries and add up to the bank line,
 // a saved match rule has to name an account the chart declares, a due date
 // falls on or after the day of the sale or purchase, a book's stated
-// keep-until day falls after the day the law asks for, and each import log
+// keep-until day falls after the day the law asks for, a final date of
+// trading falls in the book's year, and each import log
 // entry names a declared bank account and an importID of its own.
 
 import Ajv2020 from "ajv/dist/2020.js";
@@ -24,6 +25,7 @@ import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWith
 import { matchFaults, MATCH_RULES_FIELD } from "./diya-gl-match.js";
 import { longCodeFaults } from "./diya-gl-v5.js";
 import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
+import { finalTradingDateFaults } from "./final-trading-date.js";
 import { importLogFaults } from "./diya-gl-import-log.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD } from "./property-accounts.js";
 
@@ -244,6 +246,7 @@ export function validateBook(book) {
   errors.push(...propertyFaults(book));
   errors.push(...partnerFaults(book));
   errors.push(...budgetFaults(book));
+  errors.push(...finalTradingDateFaults(book));
   return { valid: errors.length === 0, errors };
 }
 

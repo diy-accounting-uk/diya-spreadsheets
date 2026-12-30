@@ -28,6 +28,7 @@ import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV5 } from "./diya-gl-v5.js";
 import { asReadFromWorkbook } from "./year-lines.js";
+import { FINAL_TRADING_DATE_CELLS } from "./final-trading-date.js";
 import { NoEntriesError } from "./no-entries-error.js";
 import { BANK_LAYOUTS as LTD_BANK_LAYOUTS, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
 import { BANK_LAYOUTS as SE_BANK_LAYOUTS } from "../products/se/layout.js";
@@ -3697,6 +3698,22 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
 //
 // Internal to the pipeline: the overtype sidecar and this module's tests are
 // the readers. Nothing here is a promise to a caller outside the repo.
+
+/**
+ * Whether a workbook states a final date of trading, by the test its own
+ * capital allowance formulas make of the cell. extractBook() leaves the date
+ * out of the book, so a caller says so beside the book's figures.
+ * @param {Object} set - the package's workbooks
+ * @param {string} product - bst, taxi, se or ltd
+ * @returns {Promise<boolean>}
+ */
+export async function statesFinalTradingDate(set, product) {
+  const cell = FINAL_TRADING_DATE_CELLS[product];
+  if (!cell) return false;
+  const hubZip = await openWorkbook(set, product === "se" ? "Financialaccounts.xlsx" : singleWorkbookName(set));
+  const sheet = hubZip ? await openSheet(hubZip, "Business Details") : null;
+  return Boolean(sheet) && numberAt(sheet.xml, cell, sheet.sharedStrings) > 0;
+}
 
 /**
  * Every cell a product's book field is read from, and the dotted path in

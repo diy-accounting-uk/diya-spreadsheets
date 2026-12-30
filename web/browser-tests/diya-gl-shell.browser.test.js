@@ -24,6 +24,7 @@ import { s2 } from "./r-sources.js";
 import { signInToSubmit } from "./submit-session.js";
 import { groupOf, openView, showTab } from "./diya-gl-views.js";
 import { CELL_MAP } from "../../app/products/bst.js";
+import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const screenshotsDir = path.join(process.cwd(), "reports/screenshots");
@@ -672,6 +673,28 @@ test.describe("DIYA-GL books shell — the header", () => {
     await openView(page, "year");
     await expect(page.locator("#workbook-note")).toHaveCount(0);
   });
+
+  for (const product of ["bst", "taxi", "se"]) {
+    test(`a ${product} workbook with a final date of trading says that the page's figures can differ`, async ({ page }) => {
+      const open = async (stated) => {
+        const { name, bytes } = await workbookToOpen(product, { stated });
+        await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+        await expect(page.locator(".empty-state")).toBeVisible();
+        await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
+        await expect(page.locator("#workbook-note")).toBeVisible({ timeout: 60_000 });
+      };
+      await open(false);
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+      await open(true);
+      await expect(page.locator("#final-date-note")).toContainText(
+        "This workbook has a final date of trading. This page works the year out as a trade that goes on, so its figures for assets sold or kept " +
+          "can differ from the workbook's. Use the workbook's figures for those.",
+      );
+      await page.locator("#final-date-note-close").click();
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+      await expect(page.locator("#workbook-note")).toBeVisible();
+    });
+  }
 
   test("a package's button shows the work and takes no second press until the download is made", async ({ page, context }) => {
     const submit = await startEmbeddedServer();

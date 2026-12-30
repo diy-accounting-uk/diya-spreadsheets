@@ -20,6 +20,7 @@ import { ltdScheduleRows, ltdIntangibleRows, calculateLtdTrialBalance, ltdProfit
 import { seScheduleRegister } from "./calculators/se.js";
 import { bstAssetsWrittenDown } from "./calculators/bst.js";
 import { taxiAssetsWrittenDown } from "./calculators/taxi.js";
+import { FINAL_TRADING_DATE_FIELD } from "./final-trading-date.js";
 import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, isLtdOpeningBankLine } from "./ltd-layout.js";
 import { averageEmployees } from "./accounts-facts.js";
 import { accountingPeriodEnds, companyTaxOfPeriods } from "./derivations/company-tax.js";
@@ -339,10 +340,10 @@ const SOLE_TRADER_ASSETS_WRITTEN_DOWN = { bst: bstAssetsWrittenDown, taxi: taxiA
 // register does not state stays unstated.
 function soleTraderFixedAssets(book, linesByEntry, { additions, held: heldInYear }) {
   const bought = new Set();
-  const assets = additions.map(({ entryNumber, cost, writtenDownValue }) => {
+  const assets = additions.flatMap(({ entryNumber, cost, sold, writtenDownValue }) => {
     const source = assetBoughtBy(entryNumber, book, linesByEntry, "plant", bought);
     bought.add(source.assetID);
-    return carriedAsset(source, { cost, taxWrittenDownValue: writtenDownValue });
+    return sold ? [] : [carriedAsset(source, { cost, taxWrittenDownValue: writtenDownValue })];
   });
   const valueLeft = new Map(heldInYear.map(({ asset, writtenDownValue }) => [bookAssetOf(asset).assetID, writtenDownValue]));
   const held = (book.fixedAssets || [])
@@ -844,6 +845,7 @@ export function rollForward(book, lines, rateData, deps = {}) {
   const rolled = structuredClone(book);
   Object.assign(rolled.entityInformation, closingFlatRate(rolled.entityInformation));
   delete rolled.entityInformation["diya-gl:vatFlatRatePeriods"];
+  delete rolled.entityInformation[FINAL_TRADING_DATE_FIELD];
   const { creationDate, ...documentInfo } = rolled.documentInfo;
   documentInfo.periodCoveredStart = period.start;
   documentInfo.periodCoveredEnd = period.end;
@@ -1120,7 +1122,10 @@ function poolPair(product, prior, priorBook, priorLines, rolledBook) {
   const { additions, held } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
   const disposed = ({ asset }) => Boolean(bookAssetOf(asset).disposedDate);
   const sum = (entries) => entries.reduce((total, entry) => total + (entry.writtenDownValue || 0), 0);
-  const landKept = sum([...additions.filter((entry) => entry.land), ...held.filter((entry) => isLand(entry.asset) && !disposed(entry))]);
+  const landKept = sum([
+    ...additions.filter((entry) => entry.land && !entry.sold),
+    ...held.filter((entry) => isLand(entry.asset) && !disposed(entry)),
+  ]);
   const disposedOf = sum(held.filter((entry) => !isLand(entry.asset) && disposed(entry)));
   return [
     "fixedAssets.taxWrittenDownValue",

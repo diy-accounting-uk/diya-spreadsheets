@@ -24,6 +24,7 @@ export {
   extractMetadata,
   bstExtractionMap,
   bookFieldCells,
+  statesFinalTradingDate,
   isBstInputCell,
   normaliseLine,
   taxTablesForPackage,

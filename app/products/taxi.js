@@ -14,6 +14,8 @@ import { calculateMileageAllowance } from "../lib/tax/mileage.js";
 import { checkForecastTaxAndNi } from "../lib/tax/income-tax.js";
 import { sheetRound, sheetRoundUp } from "../lib/sheet-rounding.js";
 import { canonicalForUnit } from "../lib/canonical-report-value.js";
+import { FINAL_TRADING_DATE_CELLS } from "../lib/final-trading-date.js";
+import { isSold } from "../lib/calculators/single-file-asset-pools.js";
 
 export const PRODUCT = {
   id: "taxi",
@@ -53,6 +55,9 @@ const FIXED_ASSET_PLANT_ROWS = [36, 37, 38, 39, 40, 41, 42, 43];
 // down value, and both claim the main rate on it.
 const EXISTING_COMMERCIAL_ROWS = [7, 8, 9, 10, 11, 12, 13, 14];
 const EXISTING_CAR_ROWS = [18, 19, 20, 21, 22, 26, 27, 28, 29, 30];
+
+// The day an asset was sold and its price, on every row of the sheet.
+const SALE_COLUMNS = { date: "M", price: "N" };
 
 // ── Date-to-row mapping for pre-filled Sales sheets ────────────────────────
 
@@ -107,6 +112,10 @@ export function cellWrites(scenario, targetStartYear = null) {
   const targetEpoch = Date.UTC(startYear, 3, 6);
   const dayOffsetMs = targetEpoch - scenarioEpoch;
   const inPackageYear = (date) => new Date(parseDate(date).getTime() + dayOffsetMs);
+  const writeSale = (sheet, row, asset) => {
+    if (asset.disposed !== undefined) sheet[`${SALE_COLUMNS.date}${row}`] = dateToSerial(inPackageYear(asset.disposed));
+    if (asset.proceeds !== undefined) sheet[`${SALE_COLUMNS.price}${row}`] = asset.proceeds;
+  };
 
   // Business Details. 'SE Short'!C13 reads C8 back as box 1, C22/F22 read
   // C17 for box 2, and O8 reads O5 for the UTR box -- C7 (the label row),
@@ -120,6 +129,7 @@ export function cellWrites(scenario, targetStartYear = null) {
     if (biz.description) bd.C8 = biz.description;
     if (biz.postcode) bd.C17 = biz.postcode;
     if (biz.utr) bd.O5 = biz.utr;
+    if (scenario.final_trading_date) bd[FINAL_TRADING_DATE_CELLS.taxi] = dateToSerial(inPackageYear(scenario.final_trading_date));
   }
 
   if (scenario.sales) {
@@ -264,6 +274,7 @@ export function cellWrites(scenario, targetStartYear = null) {
       if (asset.reference) fa[`C${row}`] = asset.reference;
       fa[`D${row}`] = asset.cost;
       if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
+      writeSale(fa, row, asset);
       if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
       else if (asset.special_rate) fa[`R${row}`] = "S";
     }
@@ -289,6 +300,7 @@ export function cellWrites(scenario, targetStartYear = null) {
       fa[`D${row}`] = asset.cost;
       if (asset.private_use > 0) fa[`F${row}`] = asset.private_use;
       if (asset.tax_wdv !== undefined) fa[`H${row}`] = asset.tax_wdv;
+      writeSale(fa, row, asset);
       if (onCommercialBlock(asset)) fa[`R${row}`] = "T";
       else if (asset.special_rate) fa[`R${row}`] = "S";
     }
@@ -853,12 +865,13 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       const cars = expectedAdditions.filter((asset) => !onCommercialBlock(asset));
       const taxis = expectedAdditions.filter(onCommercialBlock);
       const carRate = (asset) => (asset.special_rate ? results.Admin.G6 : results.Admin.G5);
-      const wda = cars.reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
+      const kept = (asset) => !isSold(asset);
+      const wda = cars.filter(kept).reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
       // A vehicle held when the year began claims on its value brought
       // forward: a commercial one at the main rate, a car at its pool's.
       const heldValue = (asset) => asset.tax_wdv || 0;
       const heldRate = (asset) => (onCommercialBlock(asset) ? results.Admin.G5 : carRate(asset));
-      const heldWda = heldAssets.reduce((sum, asset) => sum + heldValue(asset) * heldRate(asset) * businessShare(asset), 0);
+      const heldWda = heldAssets.filter(kept).reduce((sum, asset) => sum + heldValue(asset) * heldRate(asset) * businessShare(asset), 0);
       check(
         heldAssets.some((asset) => heldValue(asset) > 0)
           ? "Fixed Assets: WDA claimed = (cost + value brought forward) x Admin WDA rate"
@@ -872,10 +885,21 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       }
       // An asset's pool drops by its whole allowance, whatever its private use.
       const writtenDown =
-        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset), 0) +
-        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
-        heldAssets.reduce((sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset)), 0);
+        cars.filter(kept).reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset), 0) +
+        taxis.filter(kept).reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
+        heldAssets.filter(kept).reduce((sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset)), 0);
       check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
+      const sales = [
+        ...cars.filter(isSold).map((asset) => ({ asset, value: asset.cost })),
+        ...taxis.filter(isSold).map((asset) => ({ asset, value: asset.cost * (1 - results.Admin.G4) })),
+        ...heldAssets.filter(isSold).map((asset) => ({ asset, value: heldValue(asset) })),
+      ];
+      if (sales.length > 0) {
+        const below = sales.reduce((sum, { asset, value }) => sum + Math.max(0, value - (asset.proceeds || 0)) * businessShare(asset), 0);
+        const above = sales.reduce((sum, { asset, value }) => sum + Math.max(0, (asset.proceeds || 0) - value) * businessShare(asset), 0);
+        check("Fixed Assets: allowance on sale = value less the price, when the trade has ended", fa.P1 || 0, below, 0.01);
+        check("Fixed Assets: balancing charge = price above the value, when the trade has ended", fa.Q1 || 0, above, 0.01);
+      }
     }
 
     // The P&L charges the schedule's allowance only on the actual-cost route:

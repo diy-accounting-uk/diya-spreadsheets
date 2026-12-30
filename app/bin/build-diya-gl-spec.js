@@ -683,7 +683,8 @@ function buildPage() {
       <p>
         The schemas allow no field they do not name, so a reader refuses a book that holds a field added after it was published. The field
         <code>diya-gl:vatFlatRatePeriods</code> came after version 1.2.121 of the <code>diya-gl</code> package: that version and earlier ones
-        refuse a book that holds it. Only a business whose VAT flat rate percentage changes during the period has it.
+        refuse a book that holds it. Only a business whose VAT flat rate percentage changes during the period has it. The
+        field <code>diya-gl:finalTradingDate</code> came after version 1.2.129 in the same way, and only a sole trader whose trade ended has it.
       </p>`);
 
   for (const group of groups) {

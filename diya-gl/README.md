@@ -647,6 +647,9 @@ The published schemas allow no field they do not name, so a version of this pack
   `income.rentARoom.rentsReceived`. Versions 1.2.122 and earlier refuse a book that holds any of these.
 - `consolidatedExpenses` (in `tax.selfEmployment`): whether the business sends its self-employment expenses to HMRC as
   one total, which needs a turnover under the VAT registration threshold. Versions 1.2.122 and earlier refuse a book that holds it.
+- `diya-gl:finalTradingDate` (in `entityInformation`): the day a sole trader's trade ended, which falls in the book's year. The package
+  writes it on the workbook, and the year's capital allowances settle on the assets sold. Versions 1.2.129 and earlier refuse a book
+  that holds it.
 
 ## Format version 5: accounts by long code
 
