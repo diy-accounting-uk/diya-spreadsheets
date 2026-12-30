@@ -250,7 +250,8 @@ describe("deriveItsaAnnualSubmission", () => {
     const advanced = loadDiyaGlData(SE_ADVANCED);
     const fromBook = await deriveItsaAnnualSubmission(advanced.book, advanced.lines);
     expect(fromBook.allowances.annualInvestmentAllowance).toBe(52500);
-    expect(fromBook.allowances.capitalAllowanceMainPool).toBe(4320);
+    // The van's 24,000 less the 12,500 it sold for, at 18%.
+    expect(fromBook.allowances.capitalAllowanceMainPool).toBe(2070);
     expect(fromBook.adjustments.goodsAndServicesOwnUse).toBe(640);
     expect(fromBook.adjustments.outstandingBusinessIncome).toBe(2500);
 

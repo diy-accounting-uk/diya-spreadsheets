@@ -185,6 +185,11 @@ export const ACCOUNTING_PERIOD_START_CELL = "N27";
 
 export const ACCOUNTING_PERIOD_END_CELL = "N32";
 
+// Financialaccounts.xlsx Business Details!N24, the final date of trading (box
+// 7), an entry cell. Fixedassets.xlsx Schedule reads it across the link: a
+// capital allowance pool settles in the period the trade ends (CAA 2001 s.65).
+export const FINAL_TRADING_DATE_CELL = "N24";
+
 // Fixedassets.xlsx Schedule sheet -- verified against the template:
 //   Existing assets (bought before the year start): rows 8-10 land,
 //   14-18 plant, 22-26 fixtures, 30-34 computers, 38-54 motor. Each row:

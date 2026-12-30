@@ -24,6 +24,7 @@ import { BANK_ACCOUNT_FILES, BANK_TRANSFER_CODES, PRIOR_YEAR_PROFIT_AND_LOSS_ROW
 import { averageEmployees } from "./accounts-facts.js";
 import { accountingPeriodEnds, companyTaxOfPeriods } from "./derivations/company-tax.js";
 import { SCHEDULE_ASSET_CLASSES } from "../products/ltd/layout.js";
+import { EXISTING_ASSET_ROWS } from "../products/se/layout.js";
 import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING_BALANCE_LINES } from "./scenario-extractor.js";
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { accountClasses } from "./account-classes.js";
@@ -199,12 +200,21 @@ function ltdFixedAssets(book, linesByEntry, taxData, scenario, companyTax) {
       taxWrittenDownValue: shares.find(({ valueOf }) => valueOf.has(row))?.valueOf.get(row) ?? row.poolCarriedForward,
     }),
   );
-  for (const { pool, ofAssetsSold } of shares) {
-    if (ofAssetsSold < PENNY) continue;
-    const { figure, ...entry } = pool;
-    assets.push({ ...entry, class: classWithFreeRow(assets), cost: 0, accumulatedDepreciation: 0, taxWrittenDownValue: ofAssetsSold });
-  }
+  const rowsOf = (category) => SCHEDULE_ASSET_CLASSES[category].existingRows;
+  for (const { pool, ofAssetsSold } of shares) addPoolRemainder(assets, pool, ofAssetsSold, rowsOf);
   return assets;
+}
+
+function addPoolRemainder(assets, pool, ofAssetsSold, rowsOf) {
+  if (ofAssetsSold < PENNY) return;
+  const { figure, ...entry } = pool;
+  assets.push({
+    ...entry,
+    class: classWithFreeRow(assets, rowsOf),
+    cost: 0,
+    accumulatedDepreciation: 0,
+    taxWrittenDownValue: ofAssetsSold,
+  });
 }
 
 const isStillOwned = (row) => !row.disposed && row.cost > 0;
@@ -243,13 +253,17 @@ function poolShares(rows, pool, { accountingPeriods, poolsCarriedForward }) {
   const claimed = qualifying > 0 ? sumOf(movements, (movement) => movement.annualInvestmentAllowance) / qualifying : 0;
   const putIn = (row) => (row.acquiredInYear ? row.cost * (row.car ? 1 : 1 - claimed) : row.taxWrittenDownValue);
 
-  const owned = inPool.filter(isStillOwned);
-  const ofOwned = sumOf(owned, putIn);
   const leftIn = movements[0].broughtForward + sumOf(movements, (movement) => movement.additions - movement.disposalReceipts);
-  const carriedForward = poolsCarriedForward[pool.figure];
+  return dividePool({ owned: inPool.filter(isStillOwned), putIn, leftIn, carriedForward: poolsCarriedForward[pool.figure] });
+}
+
+// A pool's written-down value over the assets still owned, and what is left for
+// the assets sold.
+function dividePool({ owned, putIn, leftIn, carriedForward }) {
+  const ofOwned = owned.reduce((total, row) => total + putIn(row), 0);
   const divided = Math.max(leftIn, ofOwned);
   const valueOf = new Map(owned.map((row) => [row, divided > 0 ? roundPence((putIn(row) * carriedForward) / divided) : 0]));
-  const rest = roundPence(carriedForward - sumOf([...valueOf.values()], (value) => value));
+  const rest = roundPence(carriedForward - [...valueOf.values()].reduce((total, value) => total + value, 0));
   if (leftIn - ofOwned >= PENNY) return { valueOf, ofAssetsSold: rest };
   // Rounding each share can leave a penny or two of the pool, and the largest takes it.
   const largest = owned.toSorted((a, b) => putIn(b) - putIn(a))[0];
@@ -260,10 +274,10 @@ function poolShares(rows, pool, { accountingPeriods, poolsCarriedForward }) {
 const isInPool = (asset, pool) => (asset.capitalAllowancePool === "special") === (pool.capitalAllowancePool === "special");
 
 // The class whose block of the Schedule has a row left for it, plant first.
-function classWithFreeRow(assets) {
+function classWithFreeRow(assets, rowsOf) {
   const used = (assetClass) => assets.filter((asset) => asset.class === assetClass && !asset.car).length;
   const blocks = Object.entries(ASSET_CLASS_OF_SCHEDULE_CATEGORY).filter(([category]) => category !== "land");
-  const free = blocks.find(([category, assetClass]) => used(assetClass) < SCHEDULE_ASSET_CLASSES[category].existingRows.length);
+  const free = blocks.find(([category, assetClass]) => used(assetClass) < rowsOf(category).length);
   return (free ?? blocks[0])[1];
 }
 
@@ -284,21 +298,36 @@ function leasedAsset(row, book) {
 }
 
 // SE: the same from the Self Employed Schedule's own rows. A row whose
-// disposal moved its net book value off the register is left behind.
+// disposal moved its net book value off the register is left behind, and what
+// its sale left in the pool it shared is an entry of no cost, as the Company's is.
 function seFixedAssets(book, linesByEntry, taxData, scenario) {
   const number = (value) => (typeof value === "number" ? value : 0);
+  const { register, poolsCarriedForward } = seScheduleRegister(scenario, taxData);
+  const isOwned = ({ row }) => number(row.E) > 0 && typeof row.V !== "number";
+  const shares = POOLS.map((pool) => {
+    const inPool = register.filter(({ row }) => row.pool === (pool.capitalAllowancePool ?? "main"));
+    const carriedForward = poolsCarriedForward[pool.capitalAllowancePool ?? "main"];
+    const divided = dividePool({
+      owned: inPool.filter(isOwned),
+      putIn: ({ row }) => row.poolValue,
+      leftIn: inPool.reduce((total, { row }) => total + row.poolValue - number(row.V), 0),
+      carriedForward,
+    });
+    return { pool, ...divided };
+  });
   const assets = [];
-  for (const { openingAsset, entryNumber, row } of seScheduleRegister(scenario, taxData)) {
-    if (!(number(row.E) > 0) || typeof row.V === "number") continue;
+  for (const entry of register.filter(isOwned)) {
+    const { openingAsset, entryNumber, row } = entry;
     const source = openingAsset ? bookAssetOf(openingAsset) : assetBoughtBy(entryNumber, book, linesByEntry, "plant");
     assets.push(
       carriedAsset(source, {
         cost: number(row.E),
         accumulatedDepreciation: number(row.J),
-        taxWrittenDownValue: number(row.S),
+        taxWrittenDownValue: shares.find(({ valueOf }) => valueOf.has(entry))?.valueOf.get(entry) ?? number(row.S),
       }),
     );
   }
+  for (const { pool, ofAssetsSold } of shares) addPoolRemainder(assets, pool, ofAssetsSold, (category) => EXISTING_ASSET_ROWS[category]);
   return assets;
 }
 

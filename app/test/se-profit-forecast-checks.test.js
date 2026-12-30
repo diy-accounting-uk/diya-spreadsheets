@@ -135,13 +135,12 @@ const FORECAST_CHECK_NAMES = [
   "Forecast: tax and NI liability = Income Tax total before the CIS already deducted",
 ];
 
-// Everything the tax block reads off the taxable profit. The additional band
-// is nil on this fixture and stays nil when the profit is corrupted downward,
-// so it is not in the list a corrupted C39 has to break.
+// Everything the tax block reads off the taxable profit.
 const TAX_BLOCK_CHECKS = [
   "Forecast: personal allowance after taper",
   "Forecast: tax at standard rate",
   "Forecast: tax at higher rate",
+  "Forecast: tax at additional rate",
   "Forecast: National Insurance",
   "Forecast: tax and NI liability",
 ];
@@ -224,7 +223,7 @@ for (const rateYear of RATE_YEARS) {
       const { zeroEmissionsCarAllowance } = scenario.annual_allowances;
       const { goodsAndServicesOwnUse, includedNonTaxableProfits, accountingAdjustment } = scenario.annual_adjustments;
       const buildings = results["SE Full"].D156 + results["SE Full"].D160;
-      const capitalAllowances = capitalAllowancesFromSchedule(scenario, taxData, rate).total + zeroEmissionsCarAllowance + buildings;
+      const capitalAllowances = capitalAllowancesFromSchedule(scenario, taxData, rate) + zeroEmissionsCarAllowance + buildings;
       const expectedC39 =
         pl.B39 +
         totalDepreciation +

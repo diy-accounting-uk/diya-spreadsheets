@@ -31,6 +31,7 @@ import {
   existingAssetBlock,
   NO_CAPITAL_ALLOWANCE_CATEGORY,
   DISPOSAL_CATEGORY_ORDER,
+  FINAL_TRADING_DATE_CELL,
 } from "../../products/se.js";
 import { generateAdminDates, seVatPaymentDueDate, generatePayslipsCalendar } from "../generator.js";
 import { pairDisposalsWithAssets } from "../asset-disposals.js";
@@ -550,11 +551,11 @@ function payrollMonths(payroll) {
  * empty cell, and MIN skips an empty cell, so the charge is the whole year's
  * rate on the cost.
  *
- * The blanks matter downstream. A row whose tax written down value is the blank
- * the formula leaves compares as text, so a disposal against it takes the
- * balancing allowance branch and subtracting text puts the schedule in error.
- * That is what the sheet reports for a disposal with no tax value entered, so
- * it is what this reports too.
+ * A sale takes its price off the value the row brings to its pool, before the
+ * writing down allowance (CAA 2001 s.55), so S can fall below nil and the pool's
+ * other assets bear it. An asset in a pool of its own, and every asset once the
+ * trade has ended, settles its whole value on the row instead: a balancing
+ * allowance in Y or a balancing charge in Z (s.55(4), s.65).
  */
 function scheduleRow({
   cost,
@@ -570,6 +571,7 @@ function scheduleRow({
   disposal,
   newCar = false,
   newLand = false,
+  tradeEnded = false,
   capitalAllowances = true,
 }) {
   const written = cost > 0;
@@ -586,37 +588,44 @@ function scheduleRow({
   row.I = written ? (isNewAsset ? cost * depRate : Math.min(cost * depRate, sheetNumber(row.G))) : SHEET_BLANK;
   row.J = written ? accDep + sheetNumber(row.I) : SHEET_BLANK;
   row.K = written ? (disposal ? 0 : cost - sheetNumber(row.J)) : SHEET_BLANK;
+  row.V = disposal ? disposal.proceeds : SHEET_BLANK;
+  row.W = disposal ? cost : SHEET_BLANK;
+  row.X = disposal ? sheetNumber(row.J) : SHEET_BLANK;
+
+  // The Land & Property rows hold no capital allowance formula at all.
+  if (!capitalAllowances) {
+    for (const column of ["O", "Q", "R", "S", "Y", "Z", "AC", "AE", "AF", "AG", "AH", "AI"]) row[column] = SHEET_BLANK;
+    return row;
+  }
+
+  // What the row brings to its pool: the value brought forward, a car's cost,
+  // or what the annual investment allowance leaves of any other purchase.
+  const claimsInvestment = aiaRate !== undefined;
+  row.O = isNewAsset || taxWdv === undefined ? SHEET_BLANK : taxWdv;
+  if (claimsInvestment) row.P = aiaRate;
+  row.Q = claimsInvestment && written ? cost * aiaRate * businessShare : SHEET_BLANK;
+  const value = claimsInvestment ? cost - cost * aiaRate : newCar ? cost : sheetNumber(row.O);
 
   // Column AB marks a row "S" for the special rate pool: its writing down
-  // allowance then lands in AC at the special rate and R stays blank, and S
-  // nets whichever of the two the row claimed.
+  // allowance then lands in AC at the special rate and R stays blank. A
+  // purchase that claims the investment allowance has neither R nor AC.
   const specialPool = pool === "special";
-  if (!isNewAsset) {
-    row.O = taxWdv === undefined ? SHEET_BLANK : taxWdv;
-    row.Q = SHEET_BLANK;
-    const claimsWritingDown = typeof row.O === "number" && row.O > 0;
-    row.R = claimsWritingDown && !specialPool ? row.O * wdaRate * businessShare : SHEET_BLANK;
-    row.AC = claimsWritingDown && specialPool ? row.O * specialRate * businessShare : SHEET_BLANK;
-    row.S = claimsWritingDown ? row.O - row.O * (specialPool ? specialRate : wdaRate) : SHEET_BLANK;
-  } else if (newLand) {
-    // The Land & Property rows hold no capital allowance formula at all.
-    for (const column of ["O", "Q", "R", "AC", "S"]) row[column] = SHEET_BLANK;
-  } else if (newCar) {
-    // A car bought in the year claims the main writing down rate on its cost
-    // and no annual investment allowance: the Cars rows hold no formula in Q.
-    row.O = SHEET_BLANK;
-    row.Q = SHEET_BLANK;
-    row.R = written && !specialPool ? cost * wdaRate * businessShare : SHEET_BLANK;
-    row.AC = written && specialPool ? cost * specialRate * businessShare : SHEET_BLANK;
-    row.S = written ? cost - cost * (specialPool ? specialRate : wdaRate) : SHEET_BLANK;
-  } else {
-    row.O = SHEET_BLANK;
-    row.P = aiaRate;
-    row.Q = written ? cost * aiaRate * businessShare : SHEET_BLANK;
-    row.R = SHEET_BLANK;
-    row.AC = SHEET_BLANK;
-    row.S = written ? cost - cost * aiaRate : SHEET_BLANK;
-  }
+  const rate = specialPool ? specialRate : wdaRate;
+  const settles = Boolean(disposal) && (ownPool || tradeEnded);
+  const leftInPool = settles ? 0 : disposal ? value - disposal.proceeds : value;
+  const allowance = !claimsInvestment && value > 0 ? leftInPool * rate * businessShare : SHEET_BLANK;
+  // What the asset brings to the pool it shares, for the roll forward to divide
+  // what the pool carries: "main", "special" or none.
+  row.pool = ownPool || settles ? undefined : specialPool ? "special" : "main";
+  row.poolValue = value;
+  row.R = specialPool ? SHEET_BLANK : allowance;
+  row.AC = specialPool ? allowance : SHEET_BLANK;
+  if (disposal) row.S = leftInPool * (1 - rate);
+  else if (claimsInvestment) row.S = written ? value : SHEET_BLANK;
+  else row.S = value > 0 ? value - value * rate : SHEET_BLANK;
+  row.Y = settles && disposal.proceeds < value ? (value - disposal.proceeds) * businessShare : SHEET_BLANK;
+  row.Z = settles && disposal.proceeds > value ? (disposal.proceeds - value) * businessShare : SHEET_BLANK;
+
   // Column AD marks a row "P" for a single asset pool, and a private use share
   // makes it one: AE and AF repeat its
   // allowance by rate and AG its written-down value, so the small pools
@@ -628,23 +637,6 @@ function scheduleRow({
   // pool rows left out, so the small pools test can run on each pool alone.
   row.AH = !ownPool && !specialPool ? sheetNumber(row.S) : SHEET_BLANK;
   row.AI = !ownPool && specialPool ? sheetNumber(row.S) : SHEET_BLANK;
-
-  row.V = disposal ? disposal.proceeds : SHEET_BLANK;
-  row.W = disposal ? cost : SHEET_BLANK;
-  row.X = disposal ? sheetNumber(row.J) : SHEET_BLANK;
-  if (!disposal) {
-    row.Y = SHEET_BLANK;
-    row.Z = SHEET_BLANK;
-  } else if (typeof row.S !== "number") {
-    row.Y = SHEET_ERROR;
-    row.Z = SHEET_BLANK;
-  } else {
-    row.Y = disposal.proceeds < row.S ? (row.S - disposal.proceeds) * businessShare : SHEET_BLANK;
-    row.Z = disposal.proceeds > row.S ? (disposal.proceeds - row.S) * businessShare : SHEET_BLANK;
-  }
-  // The Land & Property rows hold no capital allowance formula at all.
-  if (!capitalAllowances)
-    for (const column of ["O", "Q", "R", "S", "Y", "Z", "AC", "AE", "AF", "AG", "AH", "AI"]) row[column] = SHEET_BLANK;
   return row;
 }
 
@@ -660,6 +652,9 @@ const SHEET_ERROR = "#VALUE!";
 function carry(inputs, compute) {
   return inputs.some((value) => value === SHEET_ERROR) ? SHEET_ERROR : compute();
 }
+
+// A main or special rate pool under this is written off whole (CAA 2001 s.56A).
+const SMALL_POOL_LIMIT = 1000;
 
 const SCHEDULE_TOTAL_COLUMNS = [
   "E",
@@ -693,9 +688,10 @@ function scheduleTotals(rows) {
   return totals;
 }
 
-// The columns a disposal moves: net book value carried forward and the
-// disposal columns. Every other column follows the asset alone.
-const SCHEDULE_DISPOSAL_COLUMNS = new Set(["K", "V", "W", "X", "Y", "Z"]);
+// The columns a disposal moves: net book value carried forward, the disposal
+// columns, and the allowances and written-down values the price comes off.
+// Every other column follows the asset alone.
+const SCHEDULE_DISPOSAL_COLUMNS = new Set(["K", "R", "S", "V", "W", "X", "Y", "Z", "AC", "AE", "AF", "AG", "AH", "AI"]);
 
 // scheduleTotals() over the transactions behind each row.
 function scheduleTotalEntries(rowEntries) {
@@ -705,6 +701,29 @@ function scheduleTotalEntries(rowEntries) {
       unionOf(...rowEntries.map((row) => (SCHEDULE_DISPOSAL_COLUMNS.has(column) ? unionOf(row.asset, row.disposal) : row.asset))),
     ]),
   );
+}
+
+/**
+ * The Schedule's row 1 in a year with a sale, over the column sums of its rows.
+ * A pool is one sum (CAA 2001 s.55), so its allowance and its charge are the
+ * whole pool's: what its rows carry forward (AH, AI) is the pool less its
+ * writing down allowance, so the allowance is that figure over (1 - rate) times
+ * the rate, and a figure below nil, over (1 - rate), is a balancing charge.
+ */
+function settlePools(totals, wdaRate, specialRate) {
+  if (sheetNumber(totals.V) === 0) return totals;
+  const settled = (rate, carried) => ({
+    allowance: (Math.max(0, carried) * rate) / (1 - rate),
+    charge: Math.max(0, -carried) / (1 - rate),
+  });
+  const main = settled(wdaRate, totals.AH);
+  const special = settled(specialRate, totals.AI);
+  return {
+    ...totals,
+    R: totals.AE + main.allowance,
+    AC: totals.AF + special.allowance,
+    Z: totals.Z + main.charge + special.charge,
+  };
 }
 
 function addScheduleTotals(left, right) {
@@ -722,6 +741,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const wdaRate = taxData?.capital_allowances?.writing_down_allowance ?? 0;
   const specialRate = taxData?.capital_allowances?.writing_down_allowance_special ?? 0;
   const aiaRate = taxData?.capital_allowances?.annual_investment_allowance ?? 0;
+  const tradeEnded = scenario.final_trading_date !== undefined;
 
   const capitalPurchases = [];
   for (const transactions of Object.values(scenario.purchases || {})) {
@@ -789,6 +809,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
         singleAssetPool: asset.single_asset_pool === true,
         privateUse: asset.private_use || 0,
         disposal: disposalByAsset.get(asset),
+        tradeEnded,
       });
       existingRows.push(row);
       existingAssets.push(asset);
@@ -809,8 +830,10 @@ function buildSchedule(scenario, taxData, rate, entries) {
       cost: roundedNetOfVat(tx.amount, transactionVatRate(tx, rate)),
       depRate: depRate ?? 0,
       aiaRate,
+      wdaRate,
       privateUse: tx.private_use || 0,
       disposal: disposalByAsset.get(tx),
+      tradeEnded,
     });
   const newRows = [
     ...landPurchases.map((tx) =>
@@ -834,6 +857,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
         disposal: disposalByAsset.get(tx),
         singleAssetPool: tx.single_asset_pool === true,
         privateUse: tx.private_use || 0,
+        tradeEnded,
       }),
     ),
     ...vanPurchases.map((tx) => investedRow(tx, depreciation.motor_vehicles)),
@@ -869,20 +893,33 @@ function buildSchedule(scenario, taxData, rate, entries) {
     motorRowCells[`AE${rowNumber}`] = row.AE;
     motorRowCells[`AG${rowNumber}`] = row.AG;
   });
-  return { existing, additions, totals: addScheduleTotals(existing, additions), motorRowCells, register };
+  const totals = settlePools(addScheduleTotals(existing, additions), wdaRate, specialRate);
+  return { existing, additions, totals, motorRowCells, register };
+}
+
+/**
+ * What each Schedule row's pool takes into the next year: the pooled
+ * written-down values (AH1, AI1) and nothing where the year's sales exceed the
+ * pool (Z1) or the small pools allowance writes it off (SE Full!O144).
+ */
+function poolsCarriedForward({ R, AC, AE, AF, AH, AI }) {
+  const left = (balance, writtenDown) => (balance < SMALL_POOL_LIMIT ? 0 : Math.max(0, writtenDown));
+  return { main: left(R - AE + AH, AH), special: left(AC - AF + AI, AI) };
 }
 
 /**
  * Each Schedule row's own figures, beside the asset it holds: an asset
  * brought forward (one of scenario.opening_fixed_assets) or the purchase line
  * that bought it in the year. Rolling a book forward reads its carried
- * forward cost, depreciation and tax written-down value from here.
+ * forward cost, depreciation and tax written-down value from here, and what
+ * each shared pool carries forward.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {Array<{openingAsset?: Object, entryNumber?: string, row: Object}>}
+ * @returns {{register: Array<{openingAsset?: Object, entryNumber?: string, row: Object}>, poolsCarriedForward: {main: number, special: number}}}
  */
 export function seScheduleRegister(scenario, taxData) {
-  return buildSchedule(scenarioInEntryOrder(scenario), taxData, vatRateFor(scenario)).register;
+  const { register, totals } = buildSchedule(scenarioInEntryOrder(scenario), taxData, vatRateFor(scenario));
+  return { register, poolsCarriedForward: poolsCarriedForward(totals) };
 }
 
 // ── Structures and Buildings Allowance (SA103F boxes 53 and 53.1) ──────────
@@ -1171,6 +1208,11 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
     businessDetails.N27 = SHEET_BLANK;
     businessDetails.N32 = SHEET_BLANK;
   }
+  // The final date of trading (box 7), which a business that goes on leaves
+  // blank. Schedule reads it: the pools settle in the period the trade ends.
+  businessDetails[FINAL_TRADING_DATE_CELL] = scenario.final_trading_date
+    ? excelSerial(shiftMonths(new Date(scenario.final_trading_date), monthOffset))
+    : SHEET_BLANK;
   const b17Year = dateFromExcelSerial(admin.B17).getUTCFullYear();
   businessDetails.D64 = b17Year === 2024 ? sheetNumber(businessDetails.D59) : 0;
   businessDetails.O64 = b17Year < 2024 ? 0 : sheetNumber(businessDetails.O59) / Math.max(1, 2029 - b17Year);
@@ -1489,7 +1531,7 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   // out: the main pool's is R1-AE1+AH1 and the special rate pool's
   // AC1-AF1+AI1, and each pool under £1,000 writes off its own written-down
   // value. The sheet reads
-  // IF((R1-AE1+AH1)<1000,AH1,0)+IF((AC1-AF1+AI1)<1000,AI1,0) on
+  // IF((R1-AE1+AH1)<1000,MAX(0,AH1),0)+IF((AC1-AF1+AI1)<1000,MAX(0,AI1),0) on
   // SE Full!O144 and SE Short!D85.
   const scheduleAE = schedule.totals.AE;
   const scheduleAF = schedule.totals.AF;
@@ -1497,7 +1539,9 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   const scheduleAI = schedule.totals.AI;
   const smallPoolsWriteOff = carry(
     [scheduleR, scheduleAC, scheduleAE, scheduleAF, scheduleAH, scheduleAI],
-    () => (scheduleR - scheduleAE + scheduleAH < 1000 ? scheduleAH : 0) + (scheduleAC - scheduleAF + scheduleAI < 1000 ? scheduleAI : 0),
+    () =>
+      (scheduleR - scheduleAE + scheduleAH < SMALL_POOL_LIMIT ? Math.max(0, scheduleAH) : 0) +
+      (scheduleAC - scheduleAF + scheduleAI < SMALL_POOL_LIMIT ? Math.max(0, scheduleAI) : 0),
   );
   const scheduleY = schedule.totals.Y;
   const scheduleZ = schedule.totals.Z;

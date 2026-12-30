@@ -34,6 +34,7 @@ import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
 import { WAGES_MONTH_ROWS } from "./reads.js";
 import {
   ACCOUNTING_PERIOD_END_CELL,
+  FINAL_TRADING_DATE_CELL,
   ACCOUNTING_PERIOD_START_CELL,
   ANNUAL_ADJUSTMENT_CELLS,
   ANNUAL_ALLOWANCE_CELLS,
@@ -380,6 +381,15 @@ export function composeWrites(scenario, targetStartYear) {
       periodEndShifted.getUTCFullYear(),
       periodEndShifted.getUTCMonth() + 1,
       periodEndShifted.getUTCDate(),
+    );
+  }
+  if (scenario.final_trading_date) {
+    const finalDate = shiftDate(parseDate(scenario.final_trading_date));
+    hubWrites["Business Details"] = hubWrites["Business Details"] || {};
+    hubWrites["Business Details"][FINAL_TRADING_DATE_CELL] = toExcelSerial(
+      finalDate.getUTCFullYear(),
+      finalDate.getUTCMonth() + 1,
+      finalDate.getUTCDate(),
     );
   }
 

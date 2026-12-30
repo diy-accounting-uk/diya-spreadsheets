@@ -7,7 +7,7 @@
 // shows a space for such an asset, and the sale formulas read it as nil. In
 // the main pool of the Basic Sole Trader and Taxi Driver sheets its sale value
 // comes off the pool, with the sale values of the pool's other assets.
-// Recalculated in LibreOffice on the three sole trader templates.
+// Recalculated in LibreOffice on the two single-file sole trader templates.
 //
 // Requires: LibreOffice installed (brew install --cask libreoffice).
 
@@ -40,13 +40,6 @@ const SCHEDULES = {
     columns: { cost: "D", taxValue: "H", privateUse: "F", soldOn: "M", soldFor: "N", allowance: "P", charge: "Q" },
     expected: { plainCharge: 0, withValueAllowance: 0, totalAllowance: 0, totalCharge: 400 },
     rows: { plain: 7, privateUse: 8, withValue: 9 },
-  },
-  "Self Employed": {
-    file: "se/Fixedassets.xlsx",
-    sheet: "Schedule",
-    columns: { cost: "E", taxValue: "O", privateUse: "M", soldOn: "U", soldFor: "V", allowance: "Y", charge: "Z" },
-    expected: { plainCharge: 500, withValueAllowance: 1000 - 180 - 500, totalAllowance: 1000 - 180 - 500, totalCharge: 900 },
-    rows: { plain: 26, privateUse: 39, withValue: 30 },
   },
 };
 

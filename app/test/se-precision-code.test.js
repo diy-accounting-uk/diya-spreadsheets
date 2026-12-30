@@ -111,10 +111,10 @@ describeCalc(
       expect(results["SE Short"].D106 - results["Income Tax"].E5).toBeCloseTo(2500 + 1800 + (20000 * 0.1 * 187) / 365 + 350 - 90, 6);
     });
 
-    it("Income Tax: the taper takes all but 1,418.34 of the allowance, half the excess over 100,000 being 11,151.66", () => {
-      // 122,303.32 is 22,303.32 over the 100,000 threshold. Half of that is
-      // 11,151.66, so 1,418.34 of the 12,570 allowance survives.
-      expect(results["Income Tax"].E6).toBeCloseTo(1418.3412, 4);
+    it("Income Tax: the taper takes the whole allowance, half the excess over 100,000 being 15,866.66", () => {
+      // 131,733.32 is 31,733.32 over the 100,000 threshold. Half of that is
+      // 15,866.66, more than the 12,570 allowance.
+      expect(results["Income Tax"].E6).toBe(0);
     });
 
     it("Income Tax: taxable income = profit - allowance", () => {
@@ -162,32 +162,32 @@ describeCalc(
       // 72(3)); the income tax on it is a separate top-slice component
       // over taxable income plus the spread, run through the bands again
       // and taxed less what E11 already charges on taxable income alone.
-      //   profit                  122,303.317632
-      //   allowance                 1,418.341184   (12,570 - 11,151.658816)
-      //   taxable                 120,884.976448
+      //   profit                  131,733.317632
+      //   allowance                     0.000000   (12,570 - 15,866.658816)
+      //   taxable                 131,733.317632
       //   basic      37,700.000000 x 0.20 =  7,540.000000
-      //   higher     83,184.976448 x 0.40 = 33,273.990579
-      //   income tax                      = 40,813.990579
+      //   higher     87,440.000000 x 0.40 = 34,976.000000
+      //   additional  6,593.317632 x 0.45 =  2,966.992934
+      //   income tax                      = 45,482.992934
       //   box 73.3 spread (2,000 + 1,000 election)        =  3,000.000000
-      //   taxable + spread                                = 123,884.976448
-      //   basic      37,700.000000 x 0.20 =   7,540.000000
-      //   higher     86,184.976448 x 0.40 =  34,473.990579
-      //   less income tax on taxable alone       -40,813.990579
-      //   income tax on transition profit                 =  1,200.000000
-      //   NI         37,700 x 0.06 = 2,262.00, 75,033.317632 x 0.02 = 1,500.666353
-      //   tax and NI (income tax + transition profit tax + NI) = 45,776.656932
-      expect(tax.E5).toBeCloseTo(122303.317632, 4);
-      expect(tax.E6).toBeCloseTo(1418.341184, 4);
-      expect(tax.E7).toBeCloseTo(120884.976448, 4);
+      //   taxable + spread                                = 134,733.317632
+      //   additional  9,593.317632 x 0.45 =   4,316.992934
+      //   less the 2,966.992934 on taxable alone
+      //   income tax on transition profit                 =  1,350.000000
+      //   NI         37,700 x 0.06 = 2,262.00, 84,463.317632 x 0.02 = 1,689.266353
+      //   tax and NI (income tax + transition profit tax + NI) = 50,784.259287
+      expect(tax.E5).toBeCloseTo(131733.317632, 4);
+      expect(tax.E6).toBe(0);
+      expect(tax.E7).toBeCloseTo(131733.317632, 4);
       expect(tax.E8).toBeCloseTo(7540, 2);
-      expect(tax.E9).toBeCloseTo(33273.990579, 2);
-      expect(tax.E10).toBe(0);
-      expect(tax.E11).toBeCloseTo(40813.990579, 2);
+      expect(tax.E9).toBeCloseTo(34976, 2);
+      expect(tax.E10).toBeCloseTo(2966.992934, 2);
+      expect(tax.E11).toBeCloseTo(45482.992934, 2);
       expect(results["SE Full"].D201).toBeCloseTo(3000, 2);
-      expect(tax.E14).toBeCloseTo(1200, 2);
+      expect(tax.E14).toBeCloseTo(1350, 2);
       expect(tax.E15).toBeCloseTo(2262, 2);
-      expect(tax.E16).toBeCloseTo(1500.666353, 2);
-      expect(tax.E18).toBeCloseTo(45776.656932, 2);
+      expect(tax.E16).toBeCloseTo(1689.266353, 2);
+      expect(tax.E18).toBeCloseTo(50784.259287, 2);
     });
 
     // The two hire purchase agreements charge 2,000 and 1,100 of admin fees

@@ -206,7 +206,7 @@ describe("private use in the page's calculators", () => {
   it("claims the business share on every class of a Self Employed asset, each a pool of its own", () => {
     const held = (category) => ({ category, cost: 9000, tax_wdv: 5000, private_use: 0.2 });
     const scenario = { opening_fixed_assets: ["plant", "fixtures", "computer", "motor"].map(held) };
-    for (const { row } of seScheduleRegister(scenario, taxData)) {
+    for (const { row } of seScheduleRegister(scenario, taxData).register) {
       expect(row.R).toBeCloseTo(720, 6);
       expect(row.S).toBeCloseTo(4100, 6);
       expect(row.AG).toBeCloseTo(4100, 6);
