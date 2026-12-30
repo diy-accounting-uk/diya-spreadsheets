@@ -171,22 +171,22 @@ describe("diya-gl view server", () => {
   });
 
   it("takes the templates from the site's current address unless told of another", () => {
-    expect(DEFAULT_TEMPLATE_SOURCE).toBe("https://diya-gl.co.uk/assets/4");
+    expect(DEFAULT_TEMPLATE_SOURCE).toBe("https://diya-gl.co.uk/assets/5");
   });
 
   it("fetches a workbook template from the template source", async () => {
-    const response = await get("/assets/4/templates/bst/meta.toml");
+    const response = await get("/assets/5/templates/bst/meta.toml");
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("template-bytes");
   });
 
   it("proxies only template names, so the upstream URL cannot leave the templates directory", async () => {
     const before = hits.length;
-    expect(await rawStatus("/assets/4/templates/../bst.html")).toBe(404);
-    expect(await rawStatus("/assets/4/templates/%2e%2e/bst.html")).toBe(404);
-    expect(await rawStatus("/assets/4/templates/bst/meta.toml%3F..%2F..%2Fx.xlsx")).toBe(404);
-    expect(await rawStatus("/assets/4/templates/bst/meta.js")).toBe(404);
-    expect(await rawStatus("/assets/4/templates//evil.example/x.xlsx")).toBe(404);
+    expect(await rawStatus("/assets/5/templates/../bst.html")).toBe(404);
+    expect(await rawStatus("/assets/5/templates/%2e%2e/bst.html")).toBe(404);
+    expect(await rawStatus("/assets/5/templates/bst/meta.toml%3F..%2F..%2Fx.xlsx")).toBe(404);
+    expect(await rawStatus("/assets/5/templates/bst/meta.js")).toBe(404);
+    expect(await rawStatus("/assets/5/templates//evil.example/x.xlsx")).toBe(404);
     expect(hits.length).toBe(before);
   });
 

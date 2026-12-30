@@ -94,7 +94,7 @@ The 28 `app/bin` build scripts outside the closure are PolyForm:
 
 The workbook templates under `app/templates/` and each `app/templates-<number>/` stay PolyForm and do not ship in the npm package or
 the image. The package fetches the template it needs from
-`https://diya-gl.co.uk/assets/4/templates/`, prints the PolyForm terms once,
+`https://diya-gl.co.uk/assets/5/templates/`, prints the PolyForm terms once,
 and caches it. Holding a template that way is the same permitted use as downloading a package from
 the site.
 
