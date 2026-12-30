@@ -559,19 +559,41 @@
     };
   }
 
+  // The words for an asset's category, the key the Schedule's classes go by.
+  function classLabelOf(category) {
+    return SCHEDULE_ASSET_CLASSES.filter(function (klass) {
+      return klass.key === category;
+    })[0].label;
+  }
+
   // The register: the assets the book brought into the year, then the ones
   // the purchase journal bought during it, plus the two hire purchase
-  // agreements the Schedule's own read scope reaches a figure for.
+  // agreements the Schedule's own read scope reaches a figure for. The engine
+  // gives each asset's figures at the year end, and which asset a sale takes,
+  // because a sale need not name one.
   function buildFixedAssets(ctx) {
-    var broughtForward = global.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines).map(function (asset) {
+    var scenario = scenarioOf(ctx);
+    var scheduleRows = ctx.engine.ltdScheduleRows(ctx.book, ctx.taxData, scenario);
+    function rowOf(matches) {
+      return scheduleRows.filter(matches)[0];
+    }
+    function named(description, row) {
+      return description + (row && row.disposed ? " (sold)" : "");
+    }
+    var broughtForward = (scenario.opening_fixed_assets || []).map(function (asset) {
+      var row = rowOf(function (entry) {
+        return entry.openingAsset === asset;
+      });
       var cost = num(asset.cost);
-      var dep = num(asset.accumulatedDepreciation);
+      var dep = num(asset.acc_dep);
+      // An asset past the last row of its class has no figures on the
+      // Schedule, and a check says so. It keeps the values that the book states.
       return {
-        description: asset.description || asset.assetID || "Fixed asset",
-        assetClass: asset.class || "",
+        description: named(asset.description || "Fixed asset", row),
+        assetClass: classLabelOf(asset.category),
         cost: cost,
-        accumulatedDepreciation: dep,
-        writtenDownValue: cost - dep,
+        accumulatedDepreciation: row ? row.depreciationCarriedForward : dep,
+        writtenDownValue: row ? row.netBookValueCarriedForward : cost - dep,
       };
     });
     // A bought asset costs the business what it paid less the VAT it takes back, which on the
@@ -583,7 +605,12 @@
       })
       .map(function (line) {
         return {
-          description: line.detailComment || "Fixed asset",
+          description: named(
+            line.detailComment || "Fixed asset",
+            rowOf(function (entry) {
+              return entry.entryNumber !== undefined && entry.entryNumber === line.entryNumber;
+            }),
+          ),
           said: global.DiyaGlEntryForms.boughtAssetSaid(ctx.book, line),
           cost: line.amount - Math.abs(vatIn(line)),
           postingDate: line.postingDate,
