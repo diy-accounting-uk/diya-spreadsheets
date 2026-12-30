@@ -17,6 +17,9 @@ import {
   REPRESENTATIVE_CALC,
   select,
   chooseBrowserSpecs,
+  browserSpecs,
+  browserTexts,
+  unlistedSpecs,
   chooseCalcFiles,
   workingTreeHash,
   writeGreenMarker,
@@ -149,6 +152,130 @@ describe("browser spec routing: the diya-gl.co.uk site root", () => {
     ];
     const chosen = chooseBrowserSpecs(sel, allSpecs);
     expect(chosen).toEqual(["web/browser-tests/diya-gl-bst.browser.test.js"]);
+  });
+});
+
+describe("browser spec routing: a changed browser test", () => {
+  const SPEC = "web/browser-tests/site-rum-loader.browser.test.js";
+  const OTHER = "web/browser-tests/diya-gl-pwa.browser.test.js";
+  const EMBEDDED = "web/browser-tests/diya-gl-shell.browser.test.js";
+  const specs = [OTHER, EMBEDDED, SPEC];
+  const texts = {
+    pages: new Map(),
+    tests: new Map([
+      [SPEC, 'import { contrast } from "./contrast.js";'],
+      [OTHER, 'const WORKER = path.join(root, "web/browser-tests/old-worker.js");\nimport { open } from "./views.js";'],
+      [EMBEDDED, 'import { startEmbeddedServer } from "./serve.js";'],
+      ["web/browser-tests/views.js", 'import { colour } from "./colour.js";'],
+      ["web/browser-tests/contrast.js", 'import { colour } from "./colour.js";'],
+      ["web/browser-tests/colour.js", ""],
+      ["web/browser-tests/serve.js", 'const SITE = path.join(here, "submit-site");'],
+    ]),
+  };
+  const chosenFor = (...changed) => chooseBrowserSpecs(select(changed), specs, texts);
+
+  it("selects a changed spec alone", () => {
+    expect(chosenFor(SPEC)).toEqual([SPEC]);
+  });
+
+  it("selects nothing for a deleted spec", () => {
+    expect(chosenFor("web/browser-tests/site-removed.browser.test.js")).toEqual([]);
+  });
+
+  it("selects the specs that import a helper, through another helper too", () => {
+    expect(chosenFor("web/browser-tests/contrast.js")).toEqual([SPEC]);
+    expect(chosenFor("web/browser-tests/colour.js")).toEqual([OTHER, SPEC]);
+  });
+
+  it("selects the spec that reads a file by its path", () => {
+    expect(chosenFor("web/browser-tests/old-worker.js")).toEqual([OTHER]);
+  });
+
+  it("selects the specs that start the embedded server for a file of submit-site/", () => {
+    expect(chosenFor("web/browser-tests/submit-site/lib/book-store.js")).toEqual([EMBEDDED]);
+  });
+
+  it("names a changed spec that playwright.config.js does not list", () => {
+    const config = 'testMatch: [\n  "**/diya-gl-pwa.browser.test.js",\n  // "**/site-rum-loader.browser.test.js",\n],';
+    expect(unlistedSpecs([OTHER, SPEC], config)).toEqual([SPEC]);
+  });
+});
+
+describe("browser spec routing: a script or style of the spreadsheets site", () => {
+  const ROOT_OF_SITE = "web/spreadsheets.diyaccounting.co.uk/public/";
+  const BOOKS_SITE = "web/diya-gl.co.uk/public/";
+  const spec = (name) => `web/browser-tests/${name}.browser.test.js`;
+  const inSpreadsheets = 'const DIR = "web/spreadsheets.diyaccounting.co.uk/public";\n';
+  const inBooks = 'const DIR = "web/diya-gl.co.uk/public";\n';
+  const tests = new Map([
+    [spec("diya-gl-by-variable"), inBooks + "page.goto(`${baseUrl}/${product}.html?example=${key}`)"],
+    [spec("diya-gl-embedded"), "startEmbeddedServer(); page.goto(`${server.accountingUrl}/se.html`)"],
+    [spec("site-home"), inSpreadsheets + "page.goto(`${baseUrl}/index.html`)"],
+    [spec("site-names-script"), inSpreadsheets + 'page.route("**/lib/injected.js", answer)'],
+    [spec("spreadsheets-content"), inSpreadsheets + 'readHtml("sources.html")'],
+    [spec("spreadsheets-courses"), inSpreadsheets + "page.goto(`${server.baseUrl}/courses/${pageName(unit)}`)"],
+    [spec("spreadsheets-donate"), inSpreadsheets + 'readHtml("donate.html")'],
+    [spec("spreadsheets-manual"), inSpreadsheets + "expect(page).toHaveURL(/\\/guides\\/se\\.html$/)"],
+  ]);
+  const pages = new Map([
+    [`${ROOT_OF_SITE}index.html`, '<script src="lib/shared.js"></script><script src="https://example.com/lib/elsewhere.js"></script>'],
+    [`${ROOT_OF_SITE}donate.html`, '<script src="/lib/payments.js?v=2"></script>'],
+    [`${ROOT_OF_SITE}courses/unit-1.html`, '<link\n  rel="stylesheet"\n  href="../unit-page.css" />'],
+    [`${ROOT_OF_SITE}guides/se.html`, '<script src="../lib/side-list.js"></script>'],
+    [`${BOOKS_SITE}se.html`, '<script src="lib/shared.js"></script>'],
+  ]);
+  const chosenFor = (path) => chooseBrowserSpecs(select([ROOT_OF_SITE + path]), [...tests.keys()], { pages, tests });
+  const content = spec("spreadsheets-content");
+
+  it("selects the specs that open a page which loads it, on both sites, beside the content spec", () => {
+    expect(chosenFor("lib/shared.js")).toEqual([spec("diya-gl-by-variable"), spec("diya-gl-embedded"), spec("site-home"), content]);
+  });
+
+  it.each([
+    ["an address from the root of the site", "lib/payments.js", "spreadsheets-donate"],
+    ["a folder whose page name comes from a call", "unit-page.css", "spreadsheets-courses"],
+    ["an address in a regular expression", "lib/side-list.js", "spreadsheets-manual"],
+    ["the script's own path", "lib/injected.js", "site-names-script"],
+  ])("finds a spec by %s", (_, path, name) => {
+    expect(chosenFor(path)).toEqual([spec(name), content].sort());
+  });
+
+  it("falls back to the content spec for a script that no page loads and no spec names", () => {
+    expect(chosenFor("lib/unused.js")).toEqual([content]);
+    expect(chosenFor("lib/elsewhere.js")).toEqual([content]);
+  });
+});
+
+describe("browser spec routing: this repository's own pages and specs", () => {
+  const specs = browserSpecs();
+  const texts = browserTexts();
+  const chosenFor = (path) => chooseBrowserSpecs(select([path]), specs, texts).map((p) => p.split("/").pop().split(".")[0]);
+  const lib = (name) => `web/spreadsheets.diyaccounting.co.uk/public/lib/${name}`;
+
+  it("selects the site specs and the books specs for lib/analytics.js", () => {
+    const chosen = chosenFor(lib("analytics.js"));
+    for (const name of ["site-measured-address", "site-rum-loader", "site-ecommerce-events", "spreadsheets-content", "diya-gl-bst"])
+      expect(chosen).toContain(name);
+  });
+
+  it("selects the specs of the donate page for lib/donate-page.js, and no books spec", () => {
+    const chosen = chosenFor(lib("donate-page.js"));
+    expect(chosen).toContain("site-ecommerce-events");
+    expect(chosen.filter((name) => name.startsWith("diya-gl-"))).toEqual([]);
+  });
+
+  it.each(["ladder-sheets.js", "rum-config.js"])("keeps the content spec for lib/%s", (name) => {
+    expect(chosenFor(lib(name))).toContain("spreadsheets-content");
+  });
+
+  it("selects both importers of button-contrast.js", () => {
+    expect(chosenFor("web/browser-tests/button-contrast.js")).toEqual(["diya-gl-embedded", "diya-gl-home"]);
+  });
+
+  it("selects specs for each file of the browser tests that is no spec", () => {
+    const files = execFileSync("git", ["ls-files", "web/browser-tests"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
+    const unreached = files.filter((p) => chosenFor(p).length === 0);
+    expect(unreached).toEqual([]);
   });
 });
 

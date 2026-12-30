@@ -71,7 +71,7 @@
 
 import { spawn, spawnSync } from "child_process";
 import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync, unlinkSync, copyFileSync } from "fs";
-import { resolve, dirname, join } from "path";
+import { resolve, dirname, join, posix } from "path";
 import { fileURLToPath } from "url";
 import { tmpdir } from "os";
 
@@ -109,6 +109,10 @@ function productsIn(path) {
 }
 
 // ---------------------------------------------------------------- routing
+
+const BROWSER_TESTS = "web/browser-tests/";
+const SPREADSHEETS_PUBLIC = "web/spreadsheets.diyaccounting.co.uk/public/";
+const DIYA_GL_PUBLIC = "web/diya-gl.co.uk/public/";
 
 // Each row names the changed paths it claims and what they add. `calc` and
 // `browser` take "all", "product" or a list of product tokens; "product" narrows to the product tokens
@@ -205,6 +209,11 @@ const ROUTES = [
     id: "browser asset",
     match: (p) => /^web\/[^/]+\/public\/.*\.(js|css)$/.test(p),
     adds: { browser: "page" },
+  },
+  {
+    id: "browser test",
+    match: (p) => p.startsWith(BROWSER_TESTS),
+    adds: { browser: "test" },
   },
   {
     id: "page content",
@@ -639,8 +648,32 @@ function splitByLibreOffice(testFiles) {
   return { calc, plain };
 }
 
+const BROWSER_SPEC = /^web\/browser-tests\/.*\.browser\.test\.js$/;
+
+// The files under dir that git does not ignore, a new one included and a deleted one left out.
+function presentFiles(dir) {
+  const listed = lines(git(["ls-files", "--cached", "--others", "--exclude-standard", "--", dir]));
+  return [...new Set(listed)].filter((p) => existsSync(resolve(ROOT, p)));
+}
+
 function browserSpecs() {
-  return lines(git(["ls-files"])).filter((p) => /^web\/browser-tests\/.*\.browser\.test\.js$/.test(p));
+  return presentFiles(BROWSER_TESTS).filter((p) => BROWSER_SPEC.test(p));
+}
+
+// What the choice of browser specs reads: the pages of the two sites and the scripts of the
+// browser tests, each a map from the path to the text. donate.html is a build product, so its
+// template stands at its address.
+function browserTexts() {
+  const read = (p) => readFileSync(resolve(ROOT, p), "utf8");
+  const pages = new Map();
+  for (const dir of [SPREADSHEETS_PUBLIC, DIYA_GL_PUBLIC]) {
+    for (const p of presentFiles(dir)) if (p.endsWith(".html")) pages.set(p, read(p));
+  }
+  for (const p of presentFiles("web/spreadsheets.diyaccounting.co.uk/donate.template.html"))
+    pages.set(`${SPREADSHEETS_PUBLIC}donate.html`, read(p));
+  const tests = new Map();
+  for (const p of presentFiles(BROWSER_TESTS)) if (p.endsWith(".js")) tests.set(p, read(p));
+  return { pages, tests };
 }
 
 // ------------------------------------------------------------- selection
@@ -658,6 +691,8 @@ function select(changed) {
     browserContent: false,
     browserPages: new Set(),
     browserPageDirs: new Set(),
+    browserAssets: new Set(),
+    browserTestFiles: new Set(),
     infra: false,
     extras: new Set(),
     unitAll: false,
@@ -697,7 +732,10 @@ function select(changed) {
         else if (adds.browser === "all") sel.browserAll = true;
         else if (adds.browser === "diya-gl") sel.browserDiyaGl = true;
         else if (adds.browser === "content") sel.browserContent = true;
+        else if (adds.browser === "test") sel.browserTestFiles.add(path);
         else if (adds.browser === "page") {
+          // The "diya-gl site" rows already choose that site's specs for its own files.
+          if (path.startsWith(SPREADSHEETS_PUBLIC)) sel.browserAssets.add(path);
           sel.browserPages.add(
             path
               .split("/")
@@ -725,7 +763,101 @@ function select(changed) {
   return sel;
 }
 
-function chooseBrowserSpecs(sel, specs) {
+// ------------------------------------- the specs that reach a file by its text
+
+const PAGE_TAG = /<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+)"/g;
+
+// The pages that load the asset by a script or link tag. The build copies some of the spreadsheets
+// site's files to diya-gl.co.uk at the same path, so a page of either site can load the asset.
+function pagesLoading(asset, pages) {
+  const wanted = asset.slice(SPREADSHEETS_PUBLIC.length);
+  const loading = new Set();
+  for (const [page, html] of pages) {
+    const root = page.startsWith(DIYA_GL_PUBLIC) ? DIYA_GL_PUBLIC : SPREADSHEETS_PUBLIC;
+    const folder = posix.dirname(`/${page.slice(root.length)}`);
+    for (const [, address] of html.matchAll(PAGE_TAG)) {
+      if (/^([a-z]+:|\/\/)/i.test(address)) continue;
+      if (posix.resolve(folder, address.replace(/[?#].*$/, "")) === `/${wanted}`) loading.add(page);
+    }
+  }
+  return loading;
+}
+
+const INTERPOLATION = /\$\{[^{}]*\}/;
+const PAGE_ADDRESS = /(?:\$\{[^{}]*\}|[\w./-])+\.html\b/g;
+// `${baseUrl}/courses/${pageName(unit)}`: the name comes from a call, and the folder is known.
+const PAGE_FOLDER = /\$\{[^{}]*\}\/((?:[\w-]+\/)+)\$\{/g;
+const ADDRESS_START = /^(?:\$\{[^{}]*\}\/|\/\/[^/]+\/|(?:\.{0,2}\/)+)?(?:web\/[^/]+\/public\/|accounting\/)?/;
+// An offline runner is one file that holds its page and the page's scripts.
+const RUNNER_PAGE = /^diya-gl-(\w+\.html)$/;
+const EMBEDDED_SERVER = "startEmbeddedServer";
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// The document roots that a spec's text names. A spec that names none can open either site.
+function siteRootsOf(text) {
+  const roots = [SPREADSHEETS_PUBLIC, DIYA_GL_PUBLIC].filter((root) => text.includes(root.slice("web/".length, -1)));
+  if (text.includes(EMBEDDED_SERVER) && !roots.includes(DIYA_GL_PUBLIC)) roots.push(DIYA_GL_PUBLIC);
+  return roots.length ? roots : [SPREADSHEETS_PUBLIC, DIYA_GL_PUBLIC];
+}
+
+// The pages, out of pagePaths, that a spec's text names.
+function pagesNamedIn(text, pagePaths) {
+  const inSites = siteRootsOf(text).flatMap((root) =>
+    pagePaths.filter((p) => p.startsWith(root)).map((path) => ({ path, address: path.slice(root.length) })),
+  );
+  // A regular expression in a spec writes an address as \/guides\/se\.html.
+  const plain = text.replace(/\\([./])/g, "$1");
+  const named = new Set();
+  const addAll = (found) => found.forEach(({ path }) => named.add(path));
+  for (const [raw] of plain.matchAll(PAGE_ADDRESS)) {
+    const address = raw.replace(ADDRESS_START, "").replace(RUNNER_PAGE, "$1");
+    const pattern = new RegExp(`^${address.split(INTERPOLATION).map(escapeRegExp).join("[^/]+")}$`);
+    const found = inSites.filter((page) => pattern.test(page.address));
+    // A name with no folder can be joined to its folder elsewhere in the spec.
+    addAll(found.length || address.includes("/") ? found : inSites.filter((page) => posix.basename(page.address) === address));
+  }
+  for (const [, folder] of plain.matchAll(PAGE_FOLDER)) addAll(inSites.filter((page) => page.address.startsWith(folder)));
+  return named;
+}
+
+// The specs that open a page which loads the asset, or that name the asset.
+function specsOfAsset(asset, specs, { pages, tests }) {
+  const loading = pagesLoading(asset, pages);
+  const pagePaths = [...pages.keys()];
+  const named = new RegExp(`(?<!app/)(?<![\\w-])${escapeRegExp(asset.slice(SPREADSHEETS_PUBLIC.length))}(?!\\w)`);
+  return specs.filter((spec) => {
+    const text = tests.get(spec);
+    return named.test(text) || [...pagesNamedIn(text, pagePaths)].some((page) => loading.has(page));
+  });
+}
+
+// A spec is its own reach. A helper's is the specs that import it, through other helpers too, and
+// the specs that name it, because a file can be read by its path.
+function specsOfTestFile(file, specs, { tests }) {
+  if (BROWSER_SPEC.test(file)) return specs.filter((spec) => spec === file);
+  const importing = new Set([file]);
+  for (const reached of importing) {
+    for (const [path, text] of tests) {
+      const imports = [...text.matchAll(SPECIFIER)].map(([, address]) => posix.join(posix.dirname(path), address));
+      if (imports.includes(reached)) importing.add(path);
+    }
+  }
+  const [top, ...rest] = file.slice(BROWSER_TESTS.length).split("/");
+  const named = new RegExp(`(?<![\\w-])${escapeRegExp(top)}(?![\\w-])`);
+  return specs.filter((spec) => {
+    const text = tests.get(spec);
+    // serve.js serves the folder submit-site/ to the specs that start its embedded server.
+    return importing.has(spec) || named.test(text) || (rest.length > 0 && text.includes(EMBEDDED_SERVER));
+  });
+}
+
+// The changed specs that playwright.config.js does not list, so that no run starts them.
+function unlistedSpecs(changedSpecs, configText) {
+  return changedSpecs.filter((spec) => !new RegExp(`^\\s*"\\*\\*/${escapeRegExp(posix.basename(spec))}"`, "m").test(configText));
+}
+
+function chooseBrowserSpecs(sel, specs, texts) {
   if (sel.browserAll) return specs;
   const chosen = new Set();
   for (const spec of specs) {
@@ -747,7 +879,11 @@ function chooseBrowserSpecs(sel, specs) {
     }
   }
   // A page asset outside any page directory still reaches the site content spec.
-  if (chosen.size === 0 && sel.browserPages.size) return specs.filter((s) => s.includes("spreadsheets-content"));
+  if (chosen.size === 0 && sel.browserPages.size) {
+    for (const spec of specs) if (spec.includes("spreadsheets-content")) chosen.add(spec);
+  }
+  for (const asset of sel.browserAssets) for (const spec of specsOfAsset(asset, specs, texts)) chosen.add(spec);
+  for (const file of sel.browserTestFiles) for (const spec of specsOfTestFile(file, specs, texts)) chosen.add(spec);
   return [...chosen].sort();
 }
 
@@ -999,6 +1135,9 @@ export {
   productsIn,
   chooseCalcFiles,
   chooseBrowserSpecs,
+  browserSpecs,
+  browserTexts,
+  unlistedSpecs,
   MARKER_DIR,
   workingTreeHash,
   writeGreenMarker,
@@ -1121,7 +1260,7 @@ async function main() {
       unitFiles = plainFiles.filter((f) => reached.has(f));
       unitReason = `${unitFiles.length} file(s) reached through the import graph and fixture names`;
     }
-    chosenSpecs = chooseBrowserSpecs(sel, specs);
+    chosenSpecs = chooseBrowserSpecs(sel, specs, browserTexts());
   }
 
   const calcProducts = [...sel.calcProducts];
@@ -1160,7 +1299,9 @@ async function main() {
   plan.push({
     tier: "browser",
     run: chosenSpecs.length > 0,
-    what: chosenSpecs.length ? `${chosenSpecs.length} spec(s)` : "nothing in the diff reaches diya-gl/, a page or a browser asset",
+    what: chosenSpecs.length
+      ? `${chosenSpecs.length} spec(s)`
+      : "nothing in the diff reaches diya-gl/, a page, a browser asset or a browser test",
     est: `~${Math.max(1, Math.round(chosenSpecs.length * 0.8))}m`,
   });
   plan.push({
@@ -1192,6 +1333,11 @@ async function main() {
     console.log(`  ${extrasDelegated ? "DELEGATED" : "RUN      "} extras   ${[...sel.extras].join(", ")}`);
     if (extrasDelegated)
       console.log(`           ^ TEST_SCOPE_TIERS=${process.env.TEST_SCOPE_TIERS} excludes this tier; another job or run must cover it`);
+  }
+  const changedSpecs = specs.filter((spec) => changed.includes(spec));
+  if (changedSpecs.length) {
+    for (const spec of unlistedSpecs(changedSpecs, readFileSync(resolve(ROOT, "playwright.config.js"), "utf8")))
+      console.log(`  NOTE     ${spec} is not in the list of playwright.config.js, so it does not run`);
   }
   if (skipLibreOffice && chosenCalc.length)
     console.log("  NOTE     SKIP_LIBREOFFICE=1 is set, so the calc tier will report no recalculation coverage");
