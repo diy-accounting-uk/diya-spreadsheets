@@ -880,6 +880,9 @@ for (const product of ["se", "bst", "taxi"]) {
       await openFile(page, product, name, altered);
       await expect(dateField(page)).toHaveValue("");
       await expect(page.locator("#final-date-note")).toContainText("is outside its accounting year, so this page left it out.");
+      await type(page, `${year}-12-31`, "Changed Final date of trading.");
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+      await type(page, "", "Cleared Final date of trading.");
       await page.locator("#final-date-note-close").click();
       await expect(page.locator("#final-date-note")).toHaveCount(0);
     });

@@ -2260,7 +2260,7 @@
   }
 
   function renderFinalDateNote() {
-    if (!state.finalDateLeftOut) return "";
+    if (!state.finalDateLeftOut || finalTradingDateOf(state.book)) return "";
     return (
       '<p class="workbook-note" id="final-date-note"><span>The final date of trading in this workbook is outside its accounting year, so this page ' +
       "left it out. Type the right date in Business details.</span> " +
