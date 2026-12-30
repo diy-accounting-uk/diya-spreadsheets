@@ -112,9 +112,10 @@ function onItsSide(figure, side) {
 // a sale or a bank row, no field of the line says which way it points.
 function refuseBelowNil(figure, name, place) {
   if (typeof figure !== "number" || Math.round(figure * 100) >= 0) return;
+  const size = (-figure).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   throw new Error(
-    `${place}: the ${name} is ${figure.toFixed(2)}, and a book takes no ${name} below nil. ` +
-      "Change the figure in the workbook, then import the workbook again.",
+    `${place}: the ${name} is -£${size}, and a DIYA-GL book cannot hold this figure below nil. ` +
+      "Change the figure in the workbook, then open the workbook again.",
   );
 }
 

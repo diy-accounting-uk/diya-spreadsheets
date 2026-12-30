@@ -1153,8 +1153,8 @@ describe("a payroll figure below nil", () => {
     ["netPay", "net pay"],
   ])("is refused for %s, with its name, its sheet and its row", async (field, name) => {
     await expect(exportedPayroll({ Jun: payslipBlock(58, { ...paid, [field]: -20 }) })).rejects.toThrow(
-      `Payslips.xlsx, sheet Jun, row 61: the ${name} is -20.00, and a book takes no ${name} below nil. ` +
-        "Change the figure in the workbook, then import the workbook again.",
+      `Payslips.xlsx, sheet Jun, row 61: the ${name} is -£20.00, and a DIYA-GL book cannot hold this figure below nil. ` +
+        "Change the figure in the workbook, then open the workbook again.",
     );
   });
 
@@ -1163,12 +1163,12 @@ describe("a payroll figure below nil", () => {
     ["H", "statutory pay"],
   ])("is refused in column %s, the %s", async (column, name) => {
     const block = { ...payslipBlock(58, paid), [`${column}61`]: -5.5 };
-    await expect(exportedPayroll({ Jun: block })).rejects.toThrow(`Payslips.xlsx, sheet Jun, row 61: the ${name} is -5.50`);
+    await expect(exportedPayroll({ Jun: block })).rejects.toThrow(`Payslips.xlsx, sheet Jun, row 61: the ${name} is -£5.50`);
   });
 
   it("is refused on a row with no gross pay, which would otherwise go unread", async () => {
-    const taxBack = { ...paid, grossPay: 0, incomeTax: -40, employeeNI: 0, employerNI: 0, netPay: 40 };
-    await expect(exportedPayroll({ Jun: payslipBlock(58, taxBack) })).rejects.toThrow("the income tax is -40.00");
+    const taxBack = { ...paid, grossPay: 0, incomeTax: -1040, employeeNI: 0, employerNI: 0, netPay: 1040 };
+    await expect(exportedPayroll({ Jun: payslipBlock(58, taxBack) })).rejects.toThrow("the income tax is -£1,040.00");
   });
 });
 
@@ -1184,13 +1184,13 @@ describe("a CIS deduction below nil", () => {
     workbooks[file] = { Apr: { A5: APRIL_TWENTY_SECOND, B5: "Hill Builders", ...cells } };
     const set = await workbookSetFromDirectory(await writePackage(workbooks));
     await expect(extractMultiFileTransactions(set, product)).rejects.toThrow(
-      `${file}, sheet Apr, row 5: the CIS deduction is -20.00, and a book takes no CIS deduction below nil.`,
+      `${file}, sheet Apr, row 5: the CIS deduction is -£20.00, and a DIYA-GL book cannot hold this figure below nil.`,
     );
   });
 
   it("is refused on a Basic Sole Trader's sales sheet", async () => {
     const workbook = await buildWorkbook(bstSheets({ salesRows: { J4: -20 } }));
-    await expect(extractBstTransactions(workbook)).rejects.toThrow(/^Sheet Sales[A-Z][a-z]{2}, row 4: the CIS deduction is -20\.00/);
+    await expect(extractBstTransactions(workbook)).rejects.toThrow(/^Sheet Sales[A-Z][a-z]{2}, row 4: the CIS deduction is -£20\.00/);
   });
 });
 
