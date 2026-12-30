@@ -429,6 +429,8 @@
           isSpecialRate: stated.capitalAllowancePool === "special" && isMotorVehicle(stated),
           privateUse: stated.privateUseProportion || 0,
           heldValue: isHeld ? asset.taxWrittenDownValue || 0 : null,
+          sold: !!(stated.disposedDate || stated.disposalProceeds > 0),
+          price: stated.disposalProceeds || 0,
         };
       })
       .concat(
@@ -445,10 +447,12 @@
               isSpecialRate: false,
               privateUse: 0,
               heldValue: null,
+              sold: false,
+              price: 0,
             };
           }),
       );
-    var summary = { additions: additions, register: assetRegister(additions, ctx.taxData) };
+    var summary = { additions: additions, register: assetRegister(additions, ctx) };
     Object.keys(FIXED_ASSET_CELLS).forEach(function (field) {
       summary[field] = cellValue(ctx.results, FIXED_ASSETS_SHEET, FIXED_ASSET_CELLS[field]);
     });
@@ -458,24 +462,37 @@
   // The register a row at a time, as the schedule computes it: the annual investment allowance on
   // an asset bought in the year, and a writing down allowance on a car and on an asset held when the
   // year began: at the special rate on a motor vehicle in that pool, and at the main rate on the rest. Private use takes its share off what is claimed; the written-down value
-  // falls by the whole allowance. Land claims nothing, and its row leaves no written-down value.
-  function assetRegister(additions, taxData) {
-    var rates = (taxData && taxData.capital_allowances) || {};
+  // falls by the whole allowance. A sale takes its price off the pool. Land claims nothing, and its row leaves no written-down value.
+  function assetRegister(additions, ctx) {
+    var rates = (ctx.taxData && ctx.taxData.capital_allowances) || {};
+    var claiming = additions.filter(function (asset) {
+      return asset.claims;
+    });
+    var figures = ctx.productMod.assetListRows(
+      claiming.map(function (asset) {
+        var isHeld = asset.heldValue !== null;
+        var writesDown = asset.isCar || isHeld;
+        var investmentRate = writesDown ? 0 : rates.annual_investment_allowance || 0;
+        return {
+          value: isHeld ? asset.heldValue : asset.cost - asset.cost * investmentRate,
+          rate: (asset.isSpecialRate ? rates.writing_down_allowance_special : rates.writing_down_allowance) || 0,
+          special: asset.isSpecialRate,
+          writesDown: writesDown,
+          privateUse: asset.privateUse,
+          sold: asset.sold,
+          price: asset.price,
+        };
+      }),
+      !!ctx.book.entityInformation["diya-gl:finalTradingDate"],
+    );
     return additions.map(function (asset) {
-      if (!asset.claims) return { description: asset.description, cost: asset.cost, aia: 0, wda: 0, writtenDownValue: null };
-      var isHeld = asset.heldValue !== null;
-      var value = isHeld ? asset.heldValue : asset.cost;
-      var isWrittenDown = asset.isCar || isHeld;
-      var writingDownRate = asset.isSpecialRate ? rates.writing_down_allowance_special : rates.writing_down_allowance;
-      var allowance = value * ((isWrittenDown ? writingDownRate : rates.annual_investment_allowance) || 0);
-      var claimed = allowance * (1 - asset.privateUse);
-      return {
-        description: asset.description,
-        cost: asset.cost,
-        aia: isWrittenDown ? 0 : claimed,
-        wda: isWrittenDown ? claimed : 0,
-        writtenDownValue: value - allowance,
-      };
+      var row = { description: asset.sold ? asset.description + " (sold)" : asset.description, cost: asset.cost, aia: 0, wda: 0 };
+      if (!asset.claims) return Object.assign(row, { writtenDownValue: null });
+      var figure = figures[claiming.indexOf(asset)];
+      if (!asset.isCar && asset.heldValue === null) {
+        row.aia = asset.cost * (rates.annual_investment_allowance || 0) * (1 - asset.privateUse);
+      }
+      return Object.assign(row, { wda: figure.wda, writtenDownValue: figure.writtenDown });
     });
   }
 

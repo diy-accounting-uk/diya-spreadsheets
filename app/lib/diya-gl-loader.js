@@ -146,8 +146,7 @@ function statedAssetsByID(fixedAssets) {
 }
 
 // The sale a Basic Sole Trader or Taxi Driver book's register states, for the
-// Fixed Assets sheet's date and price columns. Only a book with a final date of
-// trading carries it there: any other book's workbook has no sale on it.
+// Fixed Assets sheet's date and price columns.
 function saleOf(asset) {
   const sale = {};
   if (asset?.disposedDate) sale.disposed = asset.disposedDate;
@@ -991,7 +990,7 @@ export function diyaGlToScenario(book, everyLine, product) {
         if (asset.purposeBuiltTaxi) opening.purpose_built_taxi = true;
         if (asset.capitalAllowancePool === "special") opening.special_rate = true;
         if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
-        if (finalTradingDate) Object.assign(opening, saleOf(asset));
+        Object.assign(opening, saleOf(asset));
         BOOK_ASSET_OF.set(opening, asset);
         return opening;
       });
@@ -1165,7 +1164,7 @@ export function diyaGlToScenario(book, everyLine, product) {
         if (stated?.van) addition.van = true;
         if (stated?.purposeBuiltTaxi) addition.purpose_built_taxi = true;
         if (stated && stated.privateUseProportion > 0) addition.private_use = stated.privateUseProportion;
-        if (finalTradingDate) Object.assign(addition, saleOf(register.get(l["diya-gl:assetID"])));
+        Object.assign(addition, saleOf(register.get(l["diya-gl:assetID"])));
         return tagEntry(addition, l.entryNumber);
       });
     if (additions.length > 0) {

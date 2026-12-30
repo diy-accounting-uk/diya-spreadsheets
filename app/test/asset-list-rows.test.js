@@ -19,6 +19,8 @@ import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
+import { SALE_CASES, VAN_CASES } from "./helpers/asset-sale-cases.js";
+import { traderBook } from "./helpers/ended-trade-book.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const page = (name) => import(resolve(ROOT, "web", "diya-gl.co.uk", "public", name));
@@ -85,6 +87,11 @@ function expectRowsAreTheSheets({ product, book, lines }) {
         (!line["diya-gl:assetID"] && line.postingDate === day(asset.acquiredDate) && line.amount === asset.cost),
     );
     const sheet = sheetOf(product, { ...book, fixedAssets: [asset] }, alone);
+    // A sold asset's price comes off the pool it shares, so its row is a part of the whole sheet's sum alone.
+    if (asset.disposedDate) {
+      expect(row.description).toBe(`${asset.description} (sold)`);
+      return;
+    }
     expect(row.description).toBe(asset.description);
     for (const name of ["aia", "wda", "left"]) expect(row[name] ?? 0, `${asset.description}: ${name}`).toBeCloseTo(sheet[name], 2);
   });
@@ -154,7 +161,22 @@ describe("a row of the asset list", () => {
     const rows = expectRowsAreTheSheets(bookWith(product, ASSETS));
     const claimed = rows.filter((row) => row.aia + row.wda > 0).map((row) => row.description);
     expect(claimed).toHaveLength(ASSETS.length - 3);
+    const added = (figure) => rows.reduce((sum, row) => sum + (row[figure] ?? 0), 0);
+    expect(added("wda")).toBeCloseTo(product === "bst" ? 2763 : 3537, 2);
+    expect(added("left")).toBeCloseTo(product === "bst" ? 17302 : 20828, 2);
     expect(rows.filter((row) => row.left === null).map((row) => row.description)).toEqual(["land held", "land bought"]);
+  });
+
+  it.each(["bst", "taxi"])("%s: adds up to the sheet's totals for each kind of sale, in a year the trade goes on or ends", (product) => {
+    for (const { name, assets, ended } of [...SALE_CASES, ...VAN_CASES]) {
+      const { book, lines } = traderBook(product, assets, ended && "2026-12-31");
+      const rows = PRODUCTS[product].rowsOf(snapshotOf(product, book, lines));
+      const sheet = sheetOf(product, book, lines);
+      for (const figure of ["aia", "wda", "left"]) {
+        const added = rows.reduce((sum, row) => sum + (row[figure] ?? 0), 0);
+        expect(added, `${name}: ${figure}`).toBeCloseTo(sheet[figure], 2);
+      }
+    }
   });
 
   it("taxi: takes a car in the special rate pool and a purpose-built taxi as the sheet does", () => {

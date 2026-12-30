@@ -15,7 +15,9 @@ import { checkForecastTaxAndNi } from "../lib/tax/income-tax.js";
 import { sheetRound, sheetRoundUp } from "../lib/sheet-rounding.js";
 import { canonicalForUnit } from "../lib/canonical-report-value.js";
 import { FINAL_TRADING_DATE_CELLS } from "../lib/final-trading-date.js";
-import { isSold } from "../lib/calculators/single-file-asset-pools.js";
+import { isSold, poolsOfTheYear, soldAssetRow } from "../lib/calculators/single-file-asset-pools.js";
+
+export { assetListRows } from "../lib/calculators/single-file-asset-pools.js";
 
 export const PRODUCT = {
   id: "taxi",
@@ -689,6 +691,36 @@ export function profitBridge(results) {
 
 // ── Compliance checks ──────────────────────────────────────────────────────
 
+// What a year with a sale of a vehicle claims, worked from the book's assets,
+// and the cars' part of it, which the mileage claim is compared with; nothing in
+// a year without a sale. A shared pool's allowance is one sum, so with a sale
+// the cars' part is their own rows' and not a difference of the sheet's totals.
+function allowancesOfASaleYear(expected, taxData) {
+  const additions = fixedAssetAdditions(expected, "f").filter((asset) => !isLand(asset));
+  const held = (expected.opening_fixed_assets || []).filter((asset) => !isLand(asset));
+  if (!taxData || ![...additions, ...held].some(isSold)) return undefined;
+  const { annual_investment_allowance: aia, writing_down_allowance: main } = taxData.capital_allowances;
+  const rates = { main, special: taxData.capital_allowances.writing_down_allowance_special };
+  const tradeEnded = expected.final_trading_date !== undefined;
+  const holding = (asset, value, writesDown) => {
+    const special = Boolean(asset.special_rate) && !onCommercialBlock(asset);
+    return { asset, value, writesDown, special, rate: special ? rates.special : rates.main };
+  };
+  const holdings = [
+    ...additions.map((asset) => holding(asset, onCommercialBlock(asset) ? asset.cost * (1 - aia) : asset.cost, !onCommercialBlock(asset))),
+    ...held.map((asset) => holding(asset, asset.tax_wdv || 0, true)),
+  ];
+  const cars = holdings
+    .filter(({ asset }) => !onCommercialBlock(asset))
+    .map(({ asset, value, rate }) => {
+      if (!isSold(asset)) return { claimed: value * rate * (1 - (asset.private_use || 0)), left: value * (1 - rate) };
+      const row = soldAssetRow(asset, value, rate, tradeEnded);
+      return { claimed: row.writingDown + row.allowance - row.charge, left: row.writtenDown };
+    });
+  const total = (figure) => cars.reduce((sum, row) => sum + row[figure], 0);
+  return { pools: poolsOfTheYear(holdings, rates, tradeEnded), cars: total("claimed") + Math.min(0, total("left")) };
+}
+
 export function checkCompliance(results, expected, taxData, calculateExpectedTax) {
   const checks = [];
 
@@ -789,7 +821,9 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     : 0;
   const businessMiles = expected.total_mileage || 0;
   const mileageClaim = taxData ? calculateMileageAllowance(businessMiles, taxData.mileage) : 0;
-  const comparison = sheetRound((purchases?.I2 || 0) + scheduleAllowance - commercialAllowance(results["Fixed Assets"]));
+  const saleYear = allowancesOfASaleYear(expected, taxData);
+  const carsAllowance = saleYear ? saleYear.cars : scheduleAllowance - commercialAllowance(results["Fixed Assets"]);
+  const comparison = sheetRound((purchases?.I2 || 0) + carsAllowance);
   const heldAssets = (expected.opening_fixed_assets || []).filter((asset) => !isLand(asset));
   const keepsActualCosts = [...fixedAssetAdditions(expected, "f"), ...heldAssets].some(onCommercialBlock);
   const takesMileageRoute = !keepsActualCosts && sheetRound(mileageClaim) > comparison;
@@ -865,40 +899,32 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
       const cars = expectedAdditions.filter((asset) => !onCommercialBlock(asset));
       const taxis = expectedAdditions.filter(onCommercialBlock);
       const carRate = (asset) => (asset.special_rate ? results.Admin.G6 : results.Admin.G5);
-      const kept = (asset) => !isSold(asset);
-      const wda = cars.filter(kept).reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
+      const wda = cars.reduce((sum, asset) => sum + asset.cost * carRate(asset) * businessShare(asset), 0);
       // A vehicle held when the year began claims on its value brought
       // forward: a commercial one at the main rate, a car at its pool's.
       const heldValue = (asset) => asset.tax_wdv || 0;
       const heldRate = (asset) => (onCommercialBlock(asset) ? results.Admin.G5 : carRate(asset));
-      const heldWda = heldAssets.filter(kept).reduce((sum, asset) => sum + heldValue(asset) * heldRate(asset) * businessShare(asset), 0);
-      check(
-        heldAssets.some((asset) => heldValue(asset) > 0)
-          ? "Fixed Assets: WDA claimed = (cost + value brought forward) x Admin WDA rate"
-          : "Fixed Assets: WDA claimed = cost x Admin WDA rate",
-        fa.J1 || 0,
-        wda + heldWda,
-      );
+      const heldWda = heldAssets.reduce((sum, asset) => sum + heldValue(asset) * heldRate(asset) * businessShare(asset), 0);
+      const wdaCheck = heldAssets.some((asset) => heldValue(asset) > 0)
+        ? "Fixed Assets: WDA claimed = (cost + value brought forward) x Admin WDA rate"
+        : "Fixed Assets: WDA claimed = cost x Admin WDA rate";
+      if (!saleYear) check(wdaCheck, fa.J1 || 0, wda + heldWda);
       if (taxis.length > 0) {
         const aia = taxis.reduce((sum, asset) => sum + asset.cost * results.Admin.G4 * businessShare(asset), 0);
         check("Fixed Assets: AIA claimed = plant cost x Admin AIA rate", fa.I1 || 0, aia);
       }
       // An asset's pool drops by its whole allowance, whatever its private use.
       const writtenDown =
-        cars.filter(kept).reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset), 0) +
-        taxis.filter(kept).reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
-        heldAssets.filter(kept).reduce((sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset)), 0);
-      check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
-      const sales = [
-        ...cars.filter(isSold).map((asset) => ({ asset, value: asset.cost })),
-        ...taxis.filter(isSold).map((asset) => ({ asset, value: asset.cost * (1 - results.Admin.G4) })),
-        ...heldAssets.filter(isSold).map((asset) => ({ asset, value: heldValue(asset) })),
-      ];
-      if (sales.length > 0) {
-        const below = sales.reduce((sum, { asset, value }) => sum + Math.max(0, value - (asset.proceeds || 0)) * businessShare(asset), 0);
-        const above = sales.reduce((sum, { asset, value }) => sum + Math.max(0, (asset.proceeds || 0) - value) * businessShare(asset), 0);
-        check("Fixed Assets: allowance on sale = value less the price, when the trade has ended", fa.P1 || 0, below, 0.01);
-        check("Fixed Assets: balancing charge = price above the value, when the trade has ended", fa.Q1 || 0, above, 0.01);
+        cars.reduce((sum, asset) => sum + asset.cost - asset.cost * carRate(asset), 0) +
+        taxis.reduce((sum, asset) => sum + asset.cost - asset.cost * results.Admin.G4, 0) +
+        heldAssets.reduce((sum, asset) => sum + heldValue(asset) * (1 - heldRate(asset)), 0);
+      if (!saleYear) check("Fixed Assets: written-down value = cost less the allowance", fa.K1 || 0, writtenDown, 0.01);
+      if (saleYear) {
+        const { writingDown, writtenDown: left, allowance, charge } = saleYear.pools;
+        check("Fixed Assets: writing down allowance claimed = each pool less the sale prices x its rate", fa.J1 || 0, writingDown, 0.01);
+        check("Fixed Assets: written-down value = each pool less the sale prices and the allowance", fa.K1 || 0, left, 0.01);
+        check("Fixed Assets: allowance on sale = value less the price, where the sale ends the pool", fa.P1 || 0, allowance, 0.01);
+        check("Fixed Assets: balancing charge = sale prices above the pool", fa.Q1 || 0, charge, 0.01);
       }
     }
 

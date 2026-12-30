@@ -10,6 +10,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
+import { toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { statesFinalTradingDate } from "../lib/xlsx-exporter.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
@@ -62,15 +63,18 @@ describe("the final date of trading in a book", () => {
     expect(writeBookJson(read.book, read.lines)).toBe(saved);
   });
 
-  it.each(["bst", "taxi"])("puts a %s sale on the workbook, and a book without it holds no sale there", (product) => {
+  it.each(["bst", "taxi"])("puts the date on the %s workbook, which holds the sales with it or without", (product) => {
     const cellsOf = (date) => {
       const { book, lines } = traderBook(product, [SOLD, SOLD_AFTER_BUYING], date);
       return productModule(product).cellWrites(diyaGlToScenario(book, lines, product), 2026);
     };
     const [stated, unstated] = [cellsOf("2026-12-31"), cellsOf(undefined)];
-    const added = (sheet) => Object.keys(stated[sheet]).filter((cell) => !(cell in unstated[sheet]));
-    expect(added("Business Details")).toEqual(["N21"]);
-    expect(added("Fixed Assets").sort()).toEqual(product === "bst" ? ["O14", "O67", "P14", "P67"] : ["M36", "M7", "N36", "N7"]);
+    expect(Object.keys(stated["Business Details"]).filter((cell) => !(cell in unstated["Business Details"]))).toEqual(["N21"]);
+    expect(stated["Fixed Assets"]).toEqual(unstated["Fixed Assets"]);
+    const soldOn = toExcelSerial(2026, 9, 1);
+    expect(unstated["Fixed Assets"]).toMatchObject(
+      product === "bst" ? { O14: soldOn, P14: 1000, O67: soldOn, P67: 2500 } : { M7: soldOn, N7: 1000, M36: soldOn, N36: 2500 },
+    );
   });
 
   it.each(["bst", "taxi"])("stays out of the next %s year, with the assets sold", (product) => {

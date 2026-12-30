@@ -337,23 +337,40 @@ const SOLE_TRADER_ASSETS_WRITTEN_DOWN = { bst: bstAssetsWrittenDown, taxi: taxiA
 // BST and Taxi: the sheet keeps no depreciation, only the tax pool, so the
 // register carries each asset's written-down value after the year's allowance,
 // whether the year bought the asset or began with it. An asset whose value the
-// register does not state stays unstated.
-function soleTraderFixedAssets(book, linesByEntry, { additions, held: heldInYear }) {
+// register does not state stays unstated, and an asset sold drops out. In a year
+// with a sale each pool divides as the Self Employed book's does.
+function soleTraderFixedAssets(book, linesByEntry, { additions, held: heldInYear, pools }) {
+  const isPoolBalance = ({ asset }) => asset !== undefined && asset.cost === 0;
+  const isOwned = (entry) => !entry.sold && !(pools && isPoolBalance(entry));
+  const shares = !pools
+    ? []
+    : POOLS.map((pool) => {
+        const name = pool.capitalAllowancePool ?? "main";
+        const owned = [...heldInYear, ...additions].filter((entry) => entry.pool === name && isOwned(entry));
+        return { pool, ...dividePool({ owned, putIn: ({ poolValue }) => poolValue, ...pools[name] }) };
+      });
+  const valueCarried = (entry) => shares.find(({ valueOf }) => valueOf.has(entry))?.valueOf.get(entry) ?? entry.writtenDownValue;
+
   const bought = new Set();
-  const assets = additions.flatMap(({ entryNumber, cost, sold, writtenDownValue }) => {
-    const source = assetBoughtBy(entryNumber, book, linesByEntry, "plant", bought);
+  const assets = additions.flatMap((entry) => {
+    const source = assetBoughtBy(entry.entryNumber, book, linesByEntry, "plant", bought);
     bought.add(source.assetID);
-    return sold ? [] : [carriedAsset(source, { cost, taxWrittenDownValue: writtenDownValue })];
+    return entry.sold ? [] : [carriedAsset(source, { cost: entry.cost, taxWrittenDownValue: valueCarried(entry) })];
   });
-  const valueLeft = new Map(heldInYear.map(({ asset, writtenDownValue }) => [bookAssetOf(asset).assetID, writtenDownValue]));
+  const entryFor = new Map(heldInYear.map((entry) => [bookAssetOf(entry.asset).assetID, entry]));
   const held = (book.fixedAssets || [])
     .filter((asset) => !bought.has(asset.assetID) && !asset.disposedDate)
+    .filter((asset) => !entryFor.has(asset.assetID) || isOwned(entryFor.get(asset.assetID)))
     .map((asset) =>
-      asset.taxWrittenDownValue !== undefined && valueLeft.has(asset.assetID)
-        ? { ...asset, taxWrittenDownValue: roundPence(valueLeft.get(asset.assetID)) }
+      asset.taxWrittenDownValue !== undefined && entryFor.has(asset.assetID)
+        ? { ...asset, taxWrittenDownValue: roundPence(valueCarried(entryFor.get(asset.assetID))) }
         : { ...asset },
     );
-  return [...held, ...assets];
+  // The two sheets have no depreciation, and only their motor vehicle rows take the special rate.
+  const balances = shares.flatMap(({ pool: { figure, ...entry }, ofAssetsSold }) =>
+    ofAssetsSold < PENNY ? [] : [{ ...entry, class: "motorVehicles", cost: 0, taxWrittenDownValue: ofAssetsSold }],
+  );
+  return [...held, ...assets, ...balances];
 }
 
 // The Company intangible asset register carried into the next year: each
@@ -1115,21 +1132,22 @@ const SMALL_BALANCE_CLAIMED = "cell/SE Short!D85";
 // The register's written-down values against what the year's Fixed Assets
 // sheet leaves unclaimed: its written-down total less the small balance SE
 // Short claims of it. The sheet's total leaves out land, which the register
-// keeps, and holds an asset disposed of in the
-// year, which the register drops.
+// keeps, and is below nil for a pool that the year's sales overdrew, which the
+// next year opens at nil.
 function poolPair(product, prior, priorBook, priorLines, rolledBook) {
   const { taxData, scenario } = closingPosition(priorBook, priorLines, product);
-  const { additions, held } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
-  const disposed = ({ asset }) => Boolean(bookAssetOf(asset).disposedDate);
+  const { additions, held, pools } = SOLE_TRADER_ASSETS_WRITTEN_DOWN[product](scenario, taxData);
   const sum = (entries) => entries.reduce((total, entry) => total + (entry.writtenDownValue || 0), 0);
-  const landKept = sum([
-    ...additions.filter((entry) => entry.land && !entry.sold),
-    ...held.filter((entry) => isLand(entry.asset) && !disposed(entry)),
-  ]);
-  const disposedOf = sum(held.filter((entry) => !isLand(entry.asset) && disposed(entry)));
+  const landKept = sum(
+    [...additions.filter((entry) => entry.land), ...held.filter((entry) => isLand(entry.asset))].filter(({ sold }) => !sold),
+  );
   return [
     "fixedAssets.taxWrittenDownValue",
-    (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) - (prior.get(SMALL_BALANCE_CLAIMED) ?? 0) + landKept - disposedOf,
+    (prior.get(POOL_CARRIED_FORWARD[product]) ?? 0) -
+      (prior.get(SMALL_BALANCE_CLAIMED) ?? 0) +
+      landKept +
+      (pools?.main.overdrawn ?? 0) +
+      (pools?.special.overdrawn ?? 0),
     (rolledBook.fixedAssets || []).reduce((total, asset) => total + (asset.taxWrittenDownValue || 0), 0),
   ];
 }

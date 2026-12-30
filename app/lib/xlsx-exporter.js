@@ -1520,8 +1520,10 @@ async function singleFileAssetRegisterFrom(set, product) {
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
   for (const { row, land, car, van, purposeBuiltTaxi, existing } of rows) {
-    const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
-    if (cost === undefined || cost === 0) continue;
+    const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings) ?? 0;
+    // A row of no cost with a value brought forward is what a pool still holds of assets sold.
+    const holdsPool = existing && numberAt(xml, `${layout.writtenDownValue}${row}`, sharedStrings) > 0;
+    if (cost === 0 && !holdsPool) continue;
     const asset = { cost };
     if (existing) {
       if (existing.class) asset.class = existing.class;

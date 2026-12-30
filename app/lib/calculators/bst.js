@@ -22,7 +22,7 @@ import { sheetRound } from "../sheet-rounding.js";
 import { aggregateByCode } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf } from "../entry-attribution.js";
 import { inEntryOrder } from "./entry-order.js";
-import { isSold, saleBalance, smallPoolsWriteOff } from "./single-file-asset-pools.js";
+import { isSold, poolsCarriedForward, settlePools, smallPoolsWriteOff, soldAssetRow } from "./single-file-asset-pools.js";
 
 const BST_MONTH_COLS = {
   apr: "D",
@@ -77,7 +77,7 @@ const inSpecialRatePool = (asset) => Boolean(asset.special_rate) && isHeldMotorV
 
 const VAN_ROWS = [103, 104, 105, 106, 107];
 
-function calculateFixedAssetSchedule(additions, held, taxData) {
+function calculateFixedAssetSchedule(additions, held, taxData, tradeEnded) {
   const aiaRate = taxData.capital_allowances.annual_investment_allowance;
   const wdaRate = taxData.capital_allowances.writing_down_allowance;
   const schedule = {
@@ -91,6 +91,7 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
     pooledL: 0,
     pooledM: 0,
     pooledSpecialM: 0,
+    balances: { main: 0, special: 0 },
     rates: { main: wdaRate, special: SPECIAL_WRITING_DOWN_RATE },
   };
   let plantCount = 0;
@@ -111,34 +112,43 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
       schedule.pooledM += writtenDown;
       if (inSpecialRatePool(asset)) schedule.pooledSpecialM += writtenDown;
       if (column === "L") schedule.pooledL += claimed;
+      schedule.balances[inSpecialRatePool(asset) ? "special" : "main"] += value;
     }
     return { claimed, writtenDown };
   };
-  // A sold asset's row settles in columns Q and R on the value its columns K
-  // and L would have left, and carries nothing in column M.
-  const settle = (asset, value) => {
-    const { allowance, charge } = saleBalance(asset, value);
+  // A sold asset's row, once column K has taken any annual investment allowance.
+  const sell = (asset, value, rate) => {
+    const { writingDown, writtenDown, allowance, charge, shared } = soldAssetRow(asset, value, rate, tradeEnded);
+    schedule.L1 += writingDown;
+    schedule.M1 += writtenDown;
     schedule.P1 += asset.proceeds || 0;
     schedule.Q1 += allowance;
     schedule.R1 += charge;
-    return { claimed: 0, writtenDown: 0 };
+    if (shared) {
+      schedule.pooledL += writingDown;
+      schedule.pooledM += writtenDown;
+      if (inSpecialRatePool(asset)) schedule.pooledSpecialM += writtenDown;
+      schedule.balances[inSpecialRatePool(asset) ? "special" : "main"] += value - (asset.proceeds || 0);
+    }
+    return { claimed: writingDown, writtenDown };
   };
-  const investmentAllowance = (asset) => {
-    const claimed = asset.cost * aiaRate * (1 - (asset.private_use || 0));
+  const sellAfterInvestmentAllowance = (asset) => {
+    const allowance = asset.cost * aiaRate;
+    const claimed = allowance * (1 - (asset.private_use || 0));
     schedule.K1 += claimed;
-    settle(asset, asset.cost - asset.cost * aiaRate);
-    return { claimed, writtenDown: 0 };
+    const { writtenDown } = sell(asset, asset.cost - allowance, wdaRate);
+    return { claimed, writtenDown };
   };
   for (const asset of additions) {
     schedule.E1 += asset.cost;
     if (isLand(asset)) {
-      if (isSold(asset)) settle(asset, asset.cost);
+      if (isSold(asset)) sell(asset, asset.cost, 0);
       continue;
     }
     const column = asset.car ? "L" : "K";
     let figures;
     if (!isSold(asset)) figures = claim(asset, asset.cost, asset.car ? writingDownRate(asset) : aiaRate, column);
-    else figures = asset.car ? settle(asset, asset.cost) : investmentAllowance(asset);
+    else figures = asset.car ? sell(asset, asset.cost, writingDownRate(asset)) : sellAfterInvestmentAllowance(asset);
     const { claimed, writtenDown } = figures;
     const row = asset.car ? CAR_ROWS[carCount++] : asset.van ? VAN_ROWS[vanCount++] : undefined;
     if (row !== undefined) Object.assign(schedule, { [`E${row}`]: asset.cost, [`${column}${row}`]: claimed, [`M${row}`]: writtenDown });
@@ -146,8 +156,15 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
   }
   for (const asset of held) {
     schedule.E1 += asset.cost;
-    if (isSold(asset)) settle(asset, asset.tax_wdv || 0);
-    else if (!isLand(asset)) claim(asset, asset.tax_wdv || 0, isHeldMotorVehicle(asset) ? writingDownRate(asset) : wdaRate, "L");
+    const rate = isHeldMotorVehicle(asset) ? writingDownRate(asset) : wdaRate;
+    if (isSold(asset)) sell(asset, asset.tax_wdv || 0, rate);
+    else if (!isLand(asset)) claim(asset, asset.tax_wdv || 0, rate, "L");
+  }
+  if (schedule.P1 > 0) {
+    const pools = { main: schedule.pooledM - schedule.pooledSpecialM, special: schedule.pooledSpecialM };
+    const { writingDown, charge } = settlePools(pools, schedule.rates);
+    schedule.L1 += writingDown - schedule.pooledL;
+    schedule.R1 += charge;
   }
   return schedule;
 }
@@ -159,16 +176,18 @@ function calculateFixedAssetSchedule(additions, held, taxData) {
 // s.206), or the same test on each rate pool alone when P1 holds a price, O85 = IF(R1>0,R1,0)), and the Profit & Loss
 // account's own Capital Allowances line (C26 = -O85+D80+D85+O80), which
 // this same chain feeds.
+const sharedPoolsOf = (fa) => ({
+  proceeds: fa.P1,
+  writtenDown: fa.pooledM,
+  allowance: fa.pooledL,
+  specialWrittenDown: fa.pooledSpecialM,
+  rates: fa.rates,
+});
+
 function seShortCapitalAllowances(fa) {
   const d80 = fa.K1 > 0 ? fa.K1 : 0;
   const o80 = fa.L1 + fa.Q1 > 0 ? fa.L1 + fa.Q1 : 0;
-  const writeOff = smallPoolsWriteOff({
-    proceeds: fa.P1,
-    writtenDown: fa.pooledM,
-    allowance: fa.pooledL,
-    specialWrittenDown: fa.pooledSpecialM,
-    rates: fa.rates,
-  });
+  const writeOff = smallPoolsWriteOff(sharedPoolsOf(fa));
   const d85 = writeOff.total;
   const o85 = fa.R1 > 0 ? fa.R1 : 0;
   return { d80, o80, d85, o85, writeOff, total: -o85 + d80 + d85 + o80 };
@@ -208,7 +227,7 @@ function outstandingTotal(transactions) {
 export function bstSpecialRateAllowance(scenario, taxData) {
   const bought = fixedAssetAdditions(scenario, "f").filter((asset) => asset.car && asset.special_rate);
   const held = (scenario.opening_fixed_assets || []).filter((asset) => isHeldMotorVehicle(asset) && asset.special_rate);
-  const { L1, Q1 } = calculateFixedAssetSchedule(bought, held, taxData);
+  const { L1, Q1 } = calculateFixedAssetSchedule(bought, held, taxData, scenario.final_trading_date !== undefined);
   return L1 + Q1;
 }
 
@@ -221,15 +240,25 @@ export function bstSpecialRateAllowance(scenario, taxData) {
  * Land keeps the value it came with, or its cost, because its row claims nothing.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, sold: boolean, writtenDownValue: number}>, held: Array<{asset: Object, writtenDownValue: number}>}}
+ * @returns {{additions: Array<{entryNumber: string, cost: number, land: boolean, sold: boolean, writtenDownValue: number}>, held: Array<{asset: Object, sold: boolean, writtenDownValue: number}>, pools: (Object|undefined)}}
+ *   pools, in a year with a sale, is poolsCarriedForward()'s answer, and an asset still owned then has its pool and
+ *   the value it put there
  */
 export function bstAssetsWrittenDown(scenario, taxData) {
   const additions = fixedAssetAdditions(scenario, "f");
   const held = scenario.opening_fixed_assets || [];
-  const { d85, writeOff } = seShortCapitalAllowances(calculateFixedAssetSchedule(additions, held, taxData));
+  const tradeEnded = scenario.final_trading_date !== undefined;
+  const schedule = calculateFixedAssetSchedule(additions, held, taxData, tradeEnded);
+  const { d85, writeOff } = seShortCapitalAllowances(schedule);
   const claimsWhatIsLeft = (asset) => d85 > 0 && (inSpecialRatePool(asset) ? writeOff.special : writeOff.main);
   const left = (asset, bought, heldAsset) =>
-    claimsWhatIsLeft(asset) && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData).M1;
+    claimsWhatIsLeft(asset) && !(asset.private_use > 0) ? 0 : calculateFixedAssetSchedule(bought, heldAsset, taxData, tradeEnded).M1;
+  // What an asset still owned put into the pool it shares, for the roll to divide what the pool carries.
+  const sharedPool = (asset, value) =>
+    isLand(asset) || isSold(asset) || asset.private_use > 0
+      ? {}
+      : { pool: inSpecialRatePool(asset) ? "special" : "main", poolValue: value };
+  const hasSale = [...additions, ...held].some(isSold);
   return {
     additions: additions.map((asset) => ({
       entryNumber: entryOf(asset),
@@ -237,8 +266,15 @@ export function bstAssetsWrittenDown(scenario, taxData) {
       land: isLand(asset),
       sold: isSold(asset),
       writtenDownValue: isLand(asset) ? asset.cost : left(asset, [asset], []),
+      ...sharedPool(asset, asset.car ? asset.cost : asset.cost * (1 - taxData.capital_allowances.annual_investment_allowance)),
     })),
-    held: held.map((asset) => ({ asset, writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]) })),
+    held: held.map((asset) => ({
+      asset,
+      sold: isSold(asset),
+      writtenDownValue: isLand(asset) ? asset.tax_wdv || 0 : left(asset, [], [asset]),
+      ...sharedPool(asset, asset.tax_wdv || 0),
+    })),
+    ...(hasSale && { pools: poolsCarriedForward(sharedPoolsOf(schedule), schedule.balances) }),
   };
 }
 
@@ -309,7 +345,7 @@ export function calculateBstResults(book, bookLines, taxData, scenario, attribut
   // via fixedAssetAdditions(), and the assets held when the year began.
   const assetAdditions = fixedAssetAdditions(scenario, "f");
   const heldAssets = scenario.opening_fixed_assets || [];
-  const fa = calculateFixedAssetSchedule(assetAdditions, heldAssets, taxData);
+  const fa = calculateFixedAssetSchedule(assetAdditions, heldAssets, taxData, scenario.final_trading_date !== undefined);
   const seShortCA = seShortCapitalAllowances(fa);
   const capitalAllowances = seShortCA.total;
   const taxableProfit = netProfit - capitalAllowances;

@@ -749,7 +749,8 @@
   // purchases that no entry is for. An asset held when the year began claims the writing down
   // allowance on its written-down value. A van or a purpose-built taxi bought in the year claims
   // the annual investment allowance, and any other the writing down allowance. Private use takes
-  // its share off what is claimed; the written-down value falls by the whole allowance. The sheet
+  // its share off what is claimed; the written-down value falls by the whole allowance. A sale takes
+  // its price off the pool. The sheet
   // takes an entry's kind from the purchase that names it, so a purchase that names none is a car.
   function buildRegister(ctx) {
     var rates = (ctx.taxData && ctx.taxData.capital_allowances) || {};
@@ -769,6 +770,7 @@
     });
     var registered = [];
     var costOfHeld = 0;
+    var claiming = [];
     var assets = (ctx.book.fixedAssets || []).map(function (asset) {
       var isHeld = held.indexOf(asset) !== -1;
       var named = purchases.filter(function (line) {
@@ -787,9 +789,10 @@
           }, 0)
         : asset.cost || 0;
       if (isHeld) costOfHeld += cost;
+      var isSold = !!(stated.disposedDate || stated.disposalProceeds > 0);
       var row = {
         assetID: asset.assetID || "",
-        description: asset.description || "",
+        description: (asset.description || "") + (isSold ? " (sold)" : ""),
         cost: cost,
         costCell:
           bought.length === 1
@@ -804,18 +807,27 @@
         writtenDown: null,
       };
       if (stated.class === "landBuildings" || !(isHeld || bought.length)) return row;
-      var value = isHeld ? asset.taxWrittenDownValue || 0 : cost;
       var isCommercial = !!(stated.van || stated.purposeBuiltTaxi);
       var claimsInvestment = isCommercial && !isHeld;
-      var rate = claimsInvestment
-        ? rates.annual_investment_allowance
-        : stated.capitalAllowancePool === "special" && !isCommercial
-          ? rates.writing_down_allowance_special
-          : rates.writing_down_allowance;
-      var allowance = value * (rate || 0);
-      row[claimsInvestment ? "aia" : "wda"] = allowance * (1 - (stated.privateUseProportion || 0));
-      row.writtenDown = value - allowance;
+      var isSpecialRate = stated.capitalAllowancePool === "special" && !isCommercial;
+      var privateUse = stated.privateUseProportion || 0;
+      var invested = claimsInvestment ? cost * (rates.annual_investment_allowance || 0) : 0;
+      row.aia = invested * (1 - privateUse);
+      claiming.push({
+        row: row,
+        value: isHeld ? asset.taxWrittenDownValue || 0 : cost - invested,
+        rate: (isSpecialRate ? rates.writing_down_allowance_special : rates.writing_down_allowance) || 0,
+        special: isSpecialRate,
+        writesDown: !claimsInvestment,
+        privateUse: privateUse,
+        sold: isSold,
+        price: stated.disposalProceeds || 0,
+      });
       return row;
+    });
+    var tradeEnded = !!ctx.book.entityInformation["diya-gl:finalTradingDate"];
+    ctx.productMod.assetListRows(claiming, tradeEnded).forEach(function (figure, index) {
+      Object.assign(claiming[index].row, figure);
     });
     var unregistered = purchases
       .filter(function (line) {
