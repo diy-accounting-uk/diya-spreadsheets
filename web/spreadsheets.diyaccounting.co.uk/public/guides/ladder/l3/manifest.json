@@ -1095,7 +1095,7 @@
           "sheet": "Apr",
           "cell": "T1",
           "heading": "Premises Rent & Rates, Light & Heating",
-          "value": 850
+          "value": 1270
         }
       ]
     },
@@ -1322,7 +1322,7 @@
         {
           "cell": "F10",
           "heading": "Enter Expense Code Letter",
-          "typed": "Y"
+          "typed": "P"
         },
         {
           "cell": "G10",
@@ -1344,9 +1344,9 @@
         },
         {
           "sheet": "Apr",
-          "cell": "AA1",
-          "heading": "Other Expenses",
-          "value": 420
+          "cell": "T1",
+          "heading": "Premises Rent & Rates, Light & Heating",
+          "value": 1270
         }
       ]
     },
@@ -1809,7 +1809,7 @@
         {
           "cell": "E8",
           "heading": "Enter Code Letters",
-          "typed": "X"
+          "typed": "BC"
         },
         {
           "cell": "F8",
@@ -1826,8 +1826,8 @@
         },
         {
           "sheet": "Apr",
-          "cell": "M1",
-          "heading": "Bank Contra items",
+          "cell": "G1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Cash paid into Bank",
           "value": 3070
         }
       ]
@@ -3398,7 +3398,7 @@
         {
           "cell": "E7",
           "heading": "Enter Code Letters",
-          "typed": "X"
+          "typed": "BC"
         },
         {
           "cell": "F7",
@@ -3415,8 +3415,8 @@
         },
         {
           "sheet": "Mar",
-          "cell": "M1",
-          "heading": "Bank Contra items",
+          "cell": "G1",
+          "heading": "CURRENT ACCOUNT STATEMENT RECEIPTS Cash paid into Bank",
           "value": 3390
         }
       ]
@@ -3991,7 +3991,7 @@
           "sheet": "SE Full",
           "cell": "D118",
           "heading": "Other business expenses",
-          "value": 420
+          "value": 0
         },
         {
           "sheet": "SE Full",
