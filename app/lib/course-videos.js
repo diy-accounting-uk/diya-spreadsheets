@@ -10,7 +10,7 @@
 export const UNIT_VIDEOS = {
   "introduction-to-bookkeeping": {
     id: "course-h-618-3583",
-    youtubeId: "FZDysyrABu0",
+    youtubeId: "lPZxSkBH0IY",
     title: "Introduction to Bookkeeping course, AAT H/618/3583 | DIY Accounting",
   },
   "principles-of-bookkeeping-controls": {
@@ -20,7 +20,7 @@ export const UNIT_VIDEOS = {
   },
   "financial-accounting-preparing-financial-statements": {
     id: "course-r-618-3580",
-    youtubeId: "wnOUwSHA9W8",
+    youtubeId: "TBIFbwGb_c8",
     title: "Preparing Financial Statements course, AAT R/618/3580 | DIY Accounting",
   },
   "tax-processes-for-businesses": {
@@ -34,27 +34,27 @@ export const UNIT_VIDEOS = {
 export const LESSON_VIDEOS = {
   "introduction-to-bookkeeping-1": {
     id: "introduction-to-bookkeeping-1",
-    youtubeId: "Hog1bXuJvdU",
+    youtubeId: "2izK69j3Uag",
     title: "Set up bookkeeping systems | Introduction to Bookkeeping, lesson 1",
   },
   "introduction-to-bookkeeping-2": {
     id: "introduction-to-bookkeeping-2",
-    youtubeId: "zUiB8Gqsf1g",
+    youtubeId: "jfMsPJg6ZlY",
     title: "Process customer transactions | Introduction to Bookkeeping, lesson 2",
   },
   "introduction-to-bookkeeping-3": {
     id: "introduction-to-bookkeeping-3",
-    youtubeId: "MYCC--DxYBQ",
+    youtubeId: "jfvO6hNr9Zc",
     title: "Process supplier transactions | Introduction to Bookkeeping, lesson 3",
   },
   "introduction-to-bookkeeping-4": {
     id: "introduction-to-bookkeeping-4",
-    youtubeId: "6XVhKTqagoA",
+    youtubeId: "4eeQSkcwbVI",
     title: "Process receipts and payments | Introduction to Bookkeeping, lesson 4",
   },
   "introduction-to-bookkeeping-5": {
     id: "introduction-to-bookkeeping-5",
-    youtubeId: "u08MpnTG9Q8",
+    youtubeId: "qDGs8YPY4n0",
     title: "Post to the ledger accounts | Introduction to Bookkeeping, lesson 5",
   },
   "principles-of-bookkeeping-controls-1": {
@@ -79,47 +79,47 @@ export const LESSON_VIDEOS = {
   },
   "financial-accounting-preparing-financial-statements-1": {
     id: "financial-accounting-preparing-financial-statements-1",
-    youtubeId: "i5MacZEqvVE",
+    youtubeId: "jJy6_Djt0tg",
     title: "Accounting principles | Financial Statements, lesson 1",
   },
   "financial-accounting-preparing-financial-statements-2": {
     id: "financial-accounting-preparing-financial-statements-2",
-    youtubeId: "ZdYjbPAkm9k",
+    youtubeId: "1LFbM47JKxI",
     title: "Advanced double-entry | Financial Statements, lesson 2",
   },
   "financial-accounting-preparing-financial-statements-3": {
     id: "financial-accounting-preparing-financial-statements-3",
-    youtubeId: "482RKxTqQqE",
+    youtubeId: "Id1gj3DmGFw",
     title: "Non-current assets | Financial Statements, lesson 3",
   },
   "financial-accounting-preparing-financial-statements-4": {
     id: "financial-accounting-preparing-financial-statements-4",
-    youtubeId: "S_DZDK1ugFU",
+    youtubeId: "_ljcBpt353Y",
     title: "Depreciation | Financial Statements, lesson 4",
   },
   "financial-accounting-preparing-financial-statements-5": {
     id: "financial-accounting-preparing-financial-statements-5",
-    youtubeId: "98-bLnxJyT0",
+    youtubeId: "4VXM_KomGzY",
     title: "Period end adjustments | Financial Statements, lesson 5",
   },
   "financial-accounting-preparing-financial-statements-6": {
     id: "financial-accounting-preparing-financial-statements-6",
-    youtubeId: "wgbd8LBJRK4",
+    youtubeId: "vHzV6rx3j-E",
     title: "Extended trial balance | Financial Statements, lesson 6",
   },
   "financial-accounting-preparing-financial-statements-7": {
     id: "financial-accounting-preparing-financial-statements-7",
-    youtubeId: "8rwMscALTG0",
+    youtubeId: "baCUhrEuAQU",
     title: "Sole trader and partnership accounts | Financial Statements, lesson 7",
   },
   "financial-accounting-preparing-financial-statements-8": {
     id: "financial-accounting-preparing-financial-statements-8",
-    youtubeId: "xgl_tAaDPaQ",
+    youtubeId: "TvVuIII1iLg",
     title: "Profitability ratios | Financial Statements, lesson 8",
   },
   "financial-accounting-preparing-financial-statements-9": {
     id: "financial-accounting-preparing-financial-statements-9",
-    youtubeId: "xM7ATqjZILg",
+    youtubeId: "wiWrnbF1qlw",
     title: "Incomplete records | Financial Statements, lesson 9",
   },
   "tax-processes-for-businesses-1": {
