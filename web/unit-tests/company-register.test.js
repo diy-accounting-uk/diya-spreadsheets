@@ -10,6 +10,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
+import { siteTextFrom } from "./fake-document.js";
 
 const context = createContext({ URLSearchParams });
 runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib/company-register.js"), "utf8"), context);
@@ -111,5 +112,35 @@ describe("buildBookFromRegisterAnswer", () => {
     expect(engine.received.input.lastAccounts).toBeUndefined();
     await build(engine, null);
     expect(engine.received.input.lastAccounts).toBeUndefined();
+  });
+});
+
+describe("periodWords", () => {
+  const period = '{ start: "2025-04-01", end: "2026-03-31", due: "2026-12-31" }';
+
+  it("words a period with and without its start and its due date", () => {
+    expect(run(`periodWords(${period})`)).toBe("1 April 2025 to 31 March 2026, accounts due 31 December 2026");
+    expect(run('periodWords({ start: "2025-04-01", end: "2026-03-31", due: null })')).toBe("1 April 2025 to 31 March 2026");
+    expect(run('periodWords({ start: null, end: "2026-03-31", due: "2026-12-31" })')).toBe(
+      "Period ending 31 March 2026, accounts due 31 December 2026",
+    );
+    expect(run('periodWords({ start: null, end: "2026-03-31", due: null })')).toBe("Period ending 31 March 2026");
+  });
+
+  it("uses the reader's language at the time of the call", () => {
+    context.siteText = siteTextFrom({
+      "spreadsheets.register.period-due": "cyfrifon erbyn {due}: {start} i {end}",
+      "spreadsheets.register.month-april": "Ebrill",
+      "spreadsheets.register.month-march": "Mawrth",
+      "spreadsheets.register.month-december": "Rhagfyr",
+    });
+    try {
+      expect(run(`periodWords(${period})`)).toBe("cyfrifon erbyn 31 Rhagfyr 2026: 1 Ebrill 2025 i 31 Mawrth 2026");
+      expect(run("COMPANY_MONTH_NAMES[3]")).toBe("Ebrill");
+    } finally {
+      delete context.siteText;
+    }
+    expect(run(`periodWords(${period})`)).toBe("1 April 2025 to 31 March 2026, accounts due 31 December 2026");
+    expect(run("COMPANY_MONTH_NAMES[3]")).toBe("April");
   });
 });

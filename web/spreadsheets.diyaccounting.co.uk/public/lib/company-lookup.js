@@ -6,6 +6,16 @@
 // period selects its year end in the list. The answer comes from DIY Accounting Submit's public
 // company-deadlines route; this page never calls Companies House.
 
+// The text in the reader's language where the page has siteText, and the English where it has
+// not. A page can load this file without the others that declare this function, so each one
+// declares it, with the same body.
+function textForReader(id, english, values) {
+  if (typeof siteText === "function") return siteText(id, english, values);
+  return english.replace(/\{([A-Za-z]+)\}/g, function (place, name) {
+    return values[name];
+  });
+}
+
 // The index in the product's period list of the package for this year end, or -1.
 function packageIndexForYearEnd(productPeriods, yearEnd) {
   for (var i = 0; i < (productPeriods || []).length; i++) {
@@ -15,8 +25,16 @@ function packageIndexForYearEnd(productPeriods, yearEnd) {
 }
 
 function lookupFailureMessage(status) {
-  if (status === 429) return "Companies House is busy. Try again in a few minutes. You can still choose a year end from the list.";
-  return "The company lookup is not available now. You can still choose a year end from the list.";
+  if (status === 429) {
+    return textForReader(
+      "spreadsheets.lookup.failure-busy",
+      "Companies House is busy. Try again in a few minutes. You can still choose a year end from the list.",
+    );
+  }
+  return textForReader(
+    "spreadsheets.lookup.failure-unavailable",
+    "The company lookup is not available now. You can still choose a year end from the list.",
+  );
 }
 
 // Wires the lookup. getProductPeriods returns the packages of the selected product;
@@ -52,12 +70,18 @@ function initCompanyLookup(getProductPeriods, selectPackage, periodChosen) {
     heading.textContent = answer.companyName + " (" + answer.companyNumber + ")";
     periodsBox.append(heading);
     if (periods.length === 0) {
-      say("Companies House holds no unfiled accounts period for " + answer.companyName + ". Choose a year end from the list.");
+      say(
+        textForReader(
+          "spreadsheets.lookup.no-unfiled-period",
+          "Companies House holds no unfiled accounts period for {company}. Choose a year end from the list.",
+          { company: answer.companyName },
+        ),
+      );
       return;
     }
     var list = document.createElement("ul");
     list.className = "company-list";
-    list.setAttribute("aria-label", "Periods with accounts not yet filed");
+    list.setAttribute("aria-label", textForReader("spreadsheets.lookup.periods-label", "Periods with accounts not yet filed"));
     periods.forEach(function (period) {
       var packageIndex = packageIndexForYearEnd(getProductPeriods(), period.end);
       var item = document.createElement("li");
@@ -67,39 +91,54 @@ function initCompanyLookup(getProductPeriods, selectPackage, periodChosen) {
       var words = document.createElement("span");
       words.textContent = periodWords(period);
       button.append(words);
-      if (period.overdue) button.append(mark("company-mark company-mark-overdue", "Overdue"));
-      if (period.computed) button.append(mark("company-mark", "Computed as the twelve months after the period before"));
+      if (period.overdue) button.append(mark("company-mark company-mark-overdue", textForReader("spreadsheets.lookup.overdue", "Overdue")));
+      if (period.computed) {
+        button.append(
+          mark(
+            "company-mark",
+            textForReader("spreadsheets.lookup.computed-period", "Computed as the twelve months after the period before"),
+          ),
+        );
+      }
       var packageMark =
-        packageIndex >= 0 ? "Populate with Companies House data" : "Populate with Companies House data, no ready-made package";
+        packageIndex >= 0
+          ? textForReader("spreadsheets.lookup.populate", "Populate with Companies House data")
+          : textForReader("spreadsheets.lookup.populate-no-package", "Populate with Companies House data, no ready-made package");
       button.append(mark("company-mark " + (packageIndex >= 0 ? "company-mark-ready" : "company-mark-none"), packageMark));
       button.addEventListener("click", function () {
         if (packageIndex >= 0) selectPackage(packageIndex);
         periodChosen(answer, period.end);
+        var yearEnd = formatIsoDate(period.end);
         say(
-          "Year end " +
-            formatIsoDate(period.end) +
-            ". " +
-            (packageIndex >= 0
-              ? "Selected in the year-end list. Generate fills a package with Companies House data."
-              : "No ready-made package for this year end. Generate fills one with Companies House data."),
+          packageIndex >= 0
+            ? textForReader(
+                "spreadsheets.lookup.year-end-selected",
+                "Year end {date}. Selected in the year-end list. Generate fills a package with Companies House data.",
+                { date: yearEnd },
+              )
+            : textForReader(
+                "spreadsheets.lookup.year-end-no-package",
+                "Year end {date}. No ready-made package for this year end. Generate fills one with Companies House data.",
+                { date: yearEnd },
+              ),
         );
       });
       item.append(button);
       list.append(item);
     });
     periodsBox.append(list);
-    say("Choose a period to select its year end.");
+    say(textForReader("spreadsheets.lookup.choose-period", "Choose a period to select its year end."));
   }
 
   function showMatches(items) {
     clearResults();
     if (!items || items.length === 0) {
-      say("No company matches that name or number.");
+      say(textForReader("spreadsheets.lookup.no-match", "No company matches that name or number."));
       return;
     }
     var list = document.createElement("ul");
     list.className = "company-list";
-    list.setAttribute("aria-label", "Matching companies");
+    list.setAttribute("aria-label", textForReader("spreadsheets.lookup.matches-label", "Matching companies"));
     items.forEach(function (match) {
       var item = document.createElement("li");
       var button = document.createElement("button");
@@ -108,7 +147,7 @@ function initCompanyLookup(getProductPeriods, selectPackage, periodChosen) {
       button.textContent = match.companyName + " (" + match.companyNumber + (match.companyStatus ? ", " + match.companyStatus : "") + ")";
       button.addEventListener("click", function () {
         var ticket = ++latest;
-        say("Looking up " + match.companyName + "...");
+        say(textForReader("spreadsheets.lookup.looking-up", "Looking up {company}...", { company: match.companyName }));
         fetchCompanyDeadlines("number", match.companyNumber).then(
           function (answer) {
             if (ticket === latest) showPeriods(answer);
@@ -122,18 +161,26 @@ function initCompanyLookup(getProductPeriods, selectPackage, periodChosen) {
       list.append(item);
     });
     matches.append(list);
-    say(items.length + (items.length === 1 ? " company matches." : " companies match.") + " Choose one.");
+    say(
+      items.length === 1
+        ? textForReader("spreadsheets.lookup.match-count-one", "{count} company matches. Choose one.", { count: items.length })
+        : textForReader("spreadsheets.lookup.match-count-many", "{count} companies match. Choose one.", { count: items.length }),
+    );
   }
 
   function search() {
     var text = query.value.trim();
     if (text.length < COMPANY_MIN_QUERY_LENGTH) {
       clearResults();
-      say("Type at least " + COMPANY_MIN_QUERY_LENGTH + " characters of the company name or number.");
+      say(
+        textForReader("spreadsheets.lookup.query-too-short", "Type at least {count} characters of the company name or number.", {
+          count: COMPANY_MIN_QUERY_LENGTH,
+        }),
+      );
       return;
     }
     var ticket = ++latest;
-    say("Searching...");
+    say(textForReader("spreadsheets.lookup.searching", "Searching..."));
     fetchCompanyDeadlines("q", text).then(
       function (answer) {
         if (ticket === latest) showMatches(answer.items);

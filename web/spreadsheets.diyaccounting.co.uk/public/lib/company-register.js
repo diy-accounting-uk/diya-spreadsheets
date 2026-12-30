@@ -7,26 +7,44 @@
 // One source: the DIYA-GL bundle build copies this file onto diya-gl.co.uk. Neither page calls
 // Companies House; both call DIY Accounting Submit's public routes.
 
+// The text in the reader's language where the page has siteText, and the English where it has
+// not. A page can load this file without the others that declare this function, so each one
+// declares it, with the same body.
+function textForReader(id, english, values) {
+  if (typeof siteText === "function") return siteText(id, english, values);
+  return english.replace(/\{([A-Za-z]+)\}/g, function (place, name) {
+    return values[name];
+  });
+}
+
 // Submit's public routes; a page under Submit's own /accounting/ calls them on its own origin.
 var SUBMIT_API_ORIGIN = globalThis.DiyaGlMode && globalThis.DiyaGlMode.embedded ? "" : "https://submit.diyaccounting.co.uk";
 var COMPANY_DEADLINES_URL = SUBMIT_API_ORIGIN + "/api/v1/public/company-deadlines";
 var COMPANY_MIN_QUERY_LENGTH = 2;
 var COMPANY_MAX_COMPUTED_PERIODS = 3;
 var ACCOUNTS_DUE_MONTHS_AFTER_PERIOD_END = 9;
-var COMPANY_MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+
+// The month names in the reader's language when a script reads them, which can be after the
+// page changes language.
+Object.defineProperty(globalThis, "COMPANY_MONTH_NAMES", {
+  configurable: true,
+  get: function () {
+    return [
+      textForReader("spreadsheets.register.month-january", "January"),
+      textForReader("spreadsheets.register.month-february", "February"),
+      textForReader("spreadsheets.register.month-march", "March"),
+      textForReader("spreadsheets.register.month-april", "April"),
+      textForReader("spreadsheets.register.month-may", "May"),
+      textForReader("spreadsheets.register.month-june", "June"),
+      textForReader("spreadsheets.register.month-july", "July"),
+      textForReader("spreadsheets.register.month-august", "August"),
+      textForReader("spreadsheets.register.month-september", "September"),
+      textForReader("spreadsheets.register.month-october", "October"),
+      textForReader("spreadsheets.register.month-november", "November"),
+      textForReader("spreadsheets.register.month-december", "December"),
+    ];
+  },
+});
 
 function isIsoDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(Date.parse(value + "T00:00:00Z"));
@@ -89,9 +107,17 @@ function unfiledPeriods(answer, todayIso) {
 }
 
 function periodWords(period) {
-  var span = period.start ? formatIsoDate(period.start) + " to " + formatIsoDate(period.end) : "Period ending " + formatIsoDate(period.end);
-  var due = period.due ? ", accounts due " + formatIsoDate(period.due) : "";
-  return span + due;
+  var values = { end: formatIsoDate(period.end) };
+  if (period.start) values.start = formatIsoDate(period.start);
+  if (period.due) values.due = formatIsoDate(period.due);
+  if (period.start && period.due) {
+    return textForReader("spreadsheets.register.period-due", "{start} to {end}, accounts due {due}", values);
+  }
+  if (period.start) return textForReader("spreadsheets.register.period", "{start} to {end}", values);
+  if (period.due) {
+    return textForReader("spreadsheets.register.period-ending-due", "Period ending {end}, accounts due {due}", values);
+  }
+  return textForReader("spreadsheets.register.period-ending", "Period ending {end}", values);
 }
 
 function CompanyLookupError(status) {

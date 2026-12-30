@@ -11,10 +11,20 @@
 // the company, the registered office, the officers' names, roles and appointment dates, and the
 // last filed accounts.
 
+// The text in the reader's language where the page has siteText, and the English where it has
+// not. A page can load this file without the others that declare this function, so each one
+// declares it, with the same body.
+function textForReader(id, english, values) {
+  if (typeof siteText === "function") return siteText(id, english, values);
+  return english.replace(/\{([A-Za-z]+)\}/g, function (place, name) {
+    return values[name];
+  });
+}
+
 var GENERATE_ENGINE_URL = "/generate/engine/diya-gl-engine.js";
 var GENERATE_ASSET_ROOT = "/generate/assets";
 var GENERATE_SCHEMA_ROOT = "/schema";
-var GENERATE_LOAD_SIZE = "about 5 MB";
+var GENERATE_LOAD_SIZE = "5 MB";
 var GENERATE_DOWNLOADED_URL = "/generate/downloaded.txt";
 // A page that offers no donation step sets this to true before Generate: the package then
 // downloads as soon as it is built, with no donation choice.
@@ -25,22 +35,30 @@ function GenerateError(message) {
 }
 
 function registerFailureMessage(status) {
-  if (status === 404) return "Companies House has no company with that number.";
+  if (status === 404) return textForReader("spreadsheets.generate.failure-not-found", "Companies House has no company with that number.");
   if (status === 413) {
-    return "The last filed accounts of this company are too large for this page to read. Download the package for the year end from the list instead.";
+    return textForReader(
+      "spreadsheets.generate.failure-accounts-too-large",
+      "The last filed accounts of this company are too large for this page to read. Download the package for the year end from the list instead.",
+    );
   }
-  if (status === 429) return "Companies House is busy. Try again in a few minutes. You can still download a package from the list.";
-  return "The package builder is not available now. You can still download a package from the list.";
+  if (status === 429) {
+    return textForReader(
+      "spreadsheets.generate.failure-busy",
+      "Companies House is busy. Try again in a few minutes. You can still download a package from the list.",
+    );
+  }
+  return textForReader(
+    "spreadsheets.generate.failure-unavailable",
+    "The package builder is not available now. You can still download a package from the list.",
+  );
 }
 
 function notTwelveMonthsMessage(start, end) {
-  return (
-    "No package is built for the period " +
-    formatIsoDate(start) +
-    " to " +
-    formatIsoDate(end) +
-    ". A package holds twelve monthly sheets, a year of payroll and a year of tax rates, so it needs twelve whole months, from the first of a month. " +
-    "Choose a year end from the list for a package of twelve months, or open a book for this period in DIYA-GL."
+  return textForReader(
+    "spreadsheets.generate.not-twelve-months",
+    "No package is built for the period {start} to {end}. A package holds twelve monthly sheets, a year of payroll and a year of tax rates, so it needs twelve whole months, from the first of a month. Choose a year end from the list for a package of twelve months, or open a book for this period in DIYA-GL.",
+    { start: formatIsoDate(start), end: formatIsoDate(end) },
   );
 }
 
@@ -94,7 +112,7 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
   var answer;
   var engine;
   var resources = generateResourceLoader();
-  say("Asking Companies House through DIY Accounting Submit...");
+  say(textForReader("spreadsheets.generate.asking", "Asking Companies House through DIY Accounting Submit..."));
   return fetchCompanyRegister(companyNumber)
     .catch(function (error) {
       throw new GenerateError(registerFailureMessage(error instanceof RegisterCallError ? error.status : 0));
@@ -103,7 +121,11 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
       answer = found;
     })
     .then(function () {
-      say("Loading the package builder (" + GENERATE_LOAD_SIZE + ", once)...");
+      say(
+        textForReader("spreadsheets.generate.loading-builder", "Loading the package builder (about {size}, once)...", {
+          size: GENERATE_LOAD_SIZE,
+        }),
+      );
       return import(GENERATE_ENGINE_URL).catch(function () {
         throw new GenerateError(registerFailureMessage(0));
       });
@@ -113,7 +135,7 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
       return engine.loadSchemasFrom(resources);
     })
     .then(function () {
-      say("Building the package...");
+      say(textForReader("spreadsheets.generate.building", "Building the package..."));
       return buildBookFromRegisterAnswer(engine, answer, yearEnd, resources).then(function (built) {
         var start = built.result.book.documentInfo.periodCoveredStart;
         var end = built.result.book.documentInfo.periodCoveredEnd;
@@ -139,7 +161,10 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
       if (error instanceof GenerateError) throw error;
       if (error && error.name === "RegisterBookError") throw new GenerateError(error.message);
       throw new GenerateError(
-        "The package could not be built from what Companies House holds. You can still download a package from the list.",
+        textForReader(
+          "spreadsheets.generate.failure-build",
+          "The package could not be built from what Companies House holds. You can still download a package from the list.",
+        ),
       );
     });
 }
@@ -171,31 +196,56 @@ function sendGenerateEvent(eventName, params) {
 function packageContents(result) {
   var lines = [];
   var book = result.book;
-  lines.push("Company name, number and registered office, from Companies House.");
+  lines.push(textForReader("spreadsheets.generate.contents-company", "Company name, number and registered office, from Companies House."));
   var officers = (book.directors || []).length;
   lines.push(
     officers > 0
-      ? "Directors and secretary: " + officers + ", in Companysecretary.xlsx."
-      : "Directors and secretary: none on the register, so Companysecretary.xlsx names none.",
+      ? textForReader("spreadsheets.generate.contents-officers", "Directors and secretary: {count}, in Companysecretary.xlsx.", {
+          count: officers,
+        })
+      : textForReader(
+          "spreadsheets.generate.contents-no-officers",
+          "Directors and secretary: none on the register, so Companysecretary.xlsx names none.",
+        ),
   );
   if (result.lastAccounts) {
     lines.push(
-      "Opening balance sheet on the OpenAccounts sheet, from the accounts filed for the year ended " +
-        formatIsoDate(result.lastAccounts.period.end) +
-        ".",
+      textForReader(
+        "spreadsheets.generate.contents-opening-balance",
+        "Opening balance sheet on the OpenAccounts sheet, from the accounts filed for the year ended {date}.",
+        { date: formatIsoDate(result.lastAccounts.period.end) },
+      ),
     );
   } else if (result.unreadable) {
-    lines.push("No opening balance sheet. The last filed accounts could not be read: " + result.unreadable);
+    lines.push(
+      textForReader(
+        "spreadsheets.generate.contents-accounts-unreadable",
+        "No opening balance sheet. The last filed accounts could not be read: {reason}",
+        { reason: result.unreadable },
+      ),
+    );
   } else if (result.filed.status === "pdf") {
     lines.push(
-      "No opening balance sheet. The accounts last filed, for the year ended " +
-        formatIsoDate(result.filed.madeUpDate) +
-        ", are a PDF, which holds no figures this page can read.",
+      textForReader(
+        "spreadsheets.generate.contents-accounts-pdf",
+        "No opening balance sheet. The accounts last filed, for the year ended {date}, are a PDF, which holds no figures this page can read.",
+        { date: formatIsoDate(result.filed.madeUpDate) },
+      ),
     );
   } else {
-    lines.push("No opening balance sheet. Companies House holds no accounts figures for this company.");
+    lines.push(
+      textForReader(
+        "spreadsheets.generate.contents-no-accounts",
+        "No opening balance sheet. Companies House holds no accounts figures for this company.",
+      ),
+    );
   }
-  lines.push("Register of members: left for you. The public Companies House data lists no shareholders.");
+  lines.push(
+    textForReader(
+      "spreadsheets.generate.contents-members",
+      "Register of members: left for you. The public Companies House data lists no shareholders.",
+    ),
+  );
   return lines;
 }
 
@@ -277,7 +327,10 @@ function initGeneratePackage() {
     var link = document.createElement("a");
     link.id = "company-generate-book-link";
     link.href = newBookFromCompanyLink(result.companyNumber, result.yearEnd);
-    link.textContent = "Open a DIYA-GL book for this period on DIY Accounting Submit";
+    link.textContent = textForReader(
+      "spreadsheets.generate.open-book-link",
+      "Open a DIYA-GL book for this period on DIY Accounting Submit",
+    );
     status.append(" ", link);
   }
 
@@ -299,7 +352,10 @@ function initGeneratePackage() {
     choice.className = "generate-donate";
     var intro = document.createElement("p");
     intro.className = "donate-suggested";
-    intro.textContent = "Choose a donation amount. After Stripe, this page builds the package for you to download.";
+    intro.textContent = textForReader(
+      "spreadsheets.generate.choose-donation",
+      "Choose a donation amount. After Stripe, this page builds the package for you to download.",
+    );
     var facts = document.createElement("p");
     facts.className = "donate-facts";
     facts.textContent = typeof DONATE_FACTS === "undefined" ? "" : DONATE_FACTS;
@@ -334,7 +390,7 @@ function initGeneratePackage() {
     var skipLink = document.createElement("a");
     skipLink.id = "company-generate-skip";
     skipLink.href = "#company-generate";
-    skipLink.textContent = "Download without donating";
+    skipLink.textContent = textForReader("spreadsheets.generate.skip-donation", "Download without donating");
     skipLink.addEventListener("click", function (event) {
       event.preventDefault();
       sendGenerateEvent("add_to_cart", generatedDownloadEvent(0));
@@ -365,14 +421,18 @@ function initGeneratePackage() {
     download.type = "button";
     download.id = "company-generate-download";
     download.className = "btn-download btn-primary";
-    download.textContent = downloadNow ? "Download again" : "Download " + generatedPackageWords(company);
+    download.textContent = downloadNow
+      ? textForReader("spreadsheets.generate.download-again", "Download again")
+      : textForReader("spreadsheets.generate.download", "Download {package}", { package: generatedPackageWords(company) });
     download.addEventListener("click", function () {
       startDownload(result, donation);
     });
     resultBox.append(name, download);
-    list("What is in the package", packageContents(result));
+    list(textForReader("spreadsheets.generate.contents-heading", "What is in the package"), packageContents(result));
     var differences = packageDifferences(result);
-    if (differences.length > 0) list("Check these before you rely on the package", differences);
+    if (differences.length > 0) {
+      list(textForReader("spreadsheets.generate.differences-heading", "Check these before you rely on the package"), differences);
+    }
     if (downloadNow) startDownload(result, donation);
   }
 
@@ -380,7 +440,9 @@ function initGeneratePackage() {
     clearResult();
     button.disabled = true;
     button.classList.add("hidden");
-    prompt.textContent = "Generating " + generatedPackageWords(company) + " spreadsheets";
+    prompt.textContent = textForReader("spreadsheets.generate.generating", "Generating {package} spreadsheets", {
+      package: generatedPackageWords(company),
+    });
     generatePackageFromRegister(company.number, company.yearEnd, say).then(
       function (result) {
         button.disabled = false;
@@ -391,8 +453,12 @@ function initGeneratePackage() {
           showBookLink(result);
           return;
         }
-        prompt.textContent = "Your " + generatedPackageWords(company) + " spreadsheets, filled in from what Companies House holds.";
-        say("The package is ready.");
+        prompt.textContent = textForReader(
+          "spreadsheets.generate.filled-in",
+          "Your {package} spreadsheets, filled in from what Companies House holds.",
+          { package: generatedPackageWords(company) },
+        );
+        say(textForReader("spreadsheets.generate.ready", "The package is ready."));
         showPackage(result, company, donation, downloadNow);
       },
       function (error) {
@@ -409,16 +475,17 @@ function initGeneratePackage() {
     chosen = company ? { number: company.companyNumber, name: company.companyName, yearEnd: yearEnd } : null;
     box.classList.toggle("hidden", !chosen);
     button.classList.remove("hidden");
-    button.textContent = chosen ? "Generate " + generatedPackageWords(chosen) + " spreadsheets with optional donation" : "Generate";
+    button.textContent = chosen
+      ? textForReader("spreadsheets.generate.generate-company", "Generate {package} spreadsheets with optional donation", {
+          package: generatedPackageWords(chosen),
+        })
+      : textForReader("spreadsheets.generate.generate", "Generate");
     if (chosen) {
-      prompt.textContent =
-        "Generate a package for " +
-        chosen.name +
-        ", year ended " +
-        formatIsoDate(chosen.yearEnd) +
-        ", filled in from what Companies House holds. The page loads the package builder (" +
-        GENERATE_LOAD_SIZE +
-        ") when it builds the package.";
+      prompt.textContent = textForReader(
+        "spreadsheets.generate.prompt",
+        "Generate a package for {company}, year ended {date}, filled in from what Companies House holds. The page loads the package builder (about {size}) when it builds the package.",
+        { company: chosen.name, date: formatIsoDate(chosen.yearEnd), size: GENERATE_LOAD_SIZE },
+      );
     }
   }
 
