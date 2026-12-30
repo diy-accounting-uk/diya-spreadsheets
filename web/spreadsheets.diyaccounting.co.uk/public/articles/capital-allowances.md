@@ -19,6 +19,6 @@ Enter:
     6. U14: 01/08/2010
     7. V14: 500  
 As soon as the 500 is entered columns W through Z, including Y are calculated.
-Selling below the written down value is a loss bringing in more to claim for a Capital Allowance £220 in this case.
+Selling below the written down value is a loss, £220 in this case. The £220 is a balancing allowance. It is due when the machine has a pool of its own, because it is also used privately, and is then reduced for the private use ([HMRC manual CA27005](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca27005)), or when the trade ends ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). In the main pool or the special rate pool, while the trade goes on, the £500 comes off the pool and the rest of the pool goes on with writing down allowances.
 
 A car claims writing down allowance and never the annual investment allowance. See [where a car goes in the fixed assets workbook](where-does-a-car-go-in-the-fixed-assets-workbook.html) for the rows to use.
