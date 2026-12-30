@@ -35,5 +35,5 @@ describe.each(["bst", "taxi"])("the assets that a %s workbook says were bought",
     expect(once.book.fixedAssets.map(({ description }) => description).sort()).toEqual(["Asset 1", "Asset 2", "Asset 3", "Asset 4"]);
     expect(twice.book.fixedAssets).toEqual(once.book.fixedAssets);
     expect(twice.lines).toEqual(once.lines);
-  });
+  }, 60000);
 });

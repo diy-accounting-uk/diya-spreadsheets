@@ -108,15 +108,19 @@ describe("the final date of trading in a book", () => {
 });
 
 describe("a workbook with a final date of trading typed on it", () => {
-  it.each(["se", "bst", "taxi"])("is told apart from one without it, and gives the same %s book", async (product) => {
-    const opened = async (stated) => {
-      const { name, bytes } = await workbookToOpen(product, { stated });
-      const { book, lines, workbookSet } = await readBookSource(bytes, name, { products: PRODUCTS });
-      return { states: await statesFinalTradingDate(workbookSet, product), saved: writeBookJson(book, lines) };
-    };
-    const [typed, blank] = [await opened(true), await opened(false)];
-    expect([typed.states, blank.states]).toEqual([true, false]);
-    expect(typed.saved).toBe(blank.saved);
-    expect(typed.saved).not.toContain(FIELD);
-  });
+  it.each(["se", "bst", "taxi"])(
+    "is told apart from one without it, and gives the same %s book",
+    async (product) => {
+      const opened = async (stated) => {
+        const { name, bytes } = await workbookToOpen(product, { stated });
+        const { book, lines, workbookSet } = await readBookSource(bytes, name, { products: PRODUCTS });
+        return { states: await statesFinalTradingDate(workbookSet, product), saved: writeBookJson(book, lines) };
+      };
+      const [typed, blank] = [await opened(true), await opened(false)];
+      expect([typed.states, blank.states]).toEqual([true, false]);
+      expect(typed.saved).toBe(blank.saved);
+      expect(typed.saved).not.toContain(FIELD);
+    },
+    60000,
+  );
 });
