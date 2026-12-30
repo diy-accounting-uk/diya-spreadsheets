@@ -5,7 +5,7 @@ This article explains how Capital Allowances are calculated within the accounts.
 The tax written down value is the price paid less the capital allowances whereas the written down book value is the price paid less depreciation. 
 You can use any depreciation rate you like for an asset but the HMRC prescribes specific capital allowance percentages.
 Try this example (entering it into the Year End 2012 accounts):
-A machine was bought in 10th April 2010 for £1000 and has deprecated by £100 before the April 2011. It continues to depreciate at 10% per year. The written down value on 6th April 2011 is £900 (matching the depreciation)
+A machine was bought in 10th April 2010 for £1000 and has depreciated by £100 before the April 2011. It continues to depreciate at 10% per year. The written down value on 6th April 2011 is £900 (matching the depreciation)
 Enter:
     1. B14: 10/04/2010
     2. C14: A Machine
