@@ -24,6 +24,7 @@ import { isOpeningBalanceLine, isStraddlingLine } from "./scenario-extractor.js"
 import { takesOff } from "./line-direction.js";
 import { isPosted } from "./posting-status.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
+import { isOpeningBankLine } from "./opening-bank-line.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
 import { accountClasses } from "./account-classes.js";
 import { accountOrderOf } from "./account-codes.js";
@@ -1049,11 +1050,11 @@ export function projectCosts(book, lines, { projectID, from, to } = {}) {
 const BANK_TRANSFER_CODE = "X";
 
 // A sole trader's book carries each bank account's opening balance as a bank
-// line coded BC on the period's first day; a Company book's opening journal
+// line coded BC on or before the period's first day; a Company book's opening journal
 // carries it, and the cash book has already set that line apart.
 const isBroughtForwardRow = (book, row) =>
   !isCompany(book) &&
-  isLtdBookOpeningBankLine(book, { "sourceJournalID": "bank", "diya-gl:bankCode": row.bankCode, "postingDate": row.postingDate });
+  isOpeningBankLine(book, { "sourceJournalID": "bank", "diya-gl:bankCode": row.bankCode, "postingDate": row.postingDate });
 const DEFAULT_RUNWAY_MONTHS = 3;
 const monthOf = (iso) => iso.slice(0, 7);
 const lastDayOfMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);

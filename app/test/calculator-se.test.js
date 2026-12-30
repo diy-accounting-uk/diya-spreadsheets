@@ -664,13 +664,8 @@ describe("Self Employed engine: the leaf cells a link addresses", () => {
   });
 
   // The Company's cash top-up moves money from the current account to the
-  // cash float mid-year, coded "X" once it reaches SE rather than the "BC"
-  // the Company gives its own opening balances -- bankBook() (calculators/
-  // se.js) takes any "BC"-coded line as a fresh opening balance on whatever
-  // tab it lands on, replacing the running balance carried forward from the
-  // month before, so a transfer carrying that letter would reset June's
-  // opening to the transfer's own amount instead of adding it to the year's
-  // receipts and payments.
+  // cash float mid-year, coded "X" once it reaches SE. It joins June's
+  // payments, and June still opens at May's close.
   it("keeps Bank.xlsx's opening balance in Apr!A1, and carries the balance into June instead of re-opening it at the transfer's own amount", () => {
     const opening = scenario.bank.apr.find((tx) => (tx.account || "current-account") === "current-account" && tx.code === "BC");
     expect(opening).toBeDefined();

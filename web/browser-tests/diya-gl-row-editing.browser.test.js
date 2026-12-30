@@ -910,12 +910,17 @@ test.describe("DIYA-GL page — correcting a whole line", () => {
     await expect(page.locator("#redo-btn")).toBeHidden();
   });
 
-  test("a company's opening bank balance names its code in words", async ({ page }) => {
-    await openEntries(page, "ltd", "ltd-scenario-full", "bank");
-    const opening = page.locator('.entries-table[data-journal="bank"] tr.entry-row').filter({ hasText: "Opening balance (BC)" });
-    expect(await opening.count()).toBeGreaterThan(0);
-    await expect(opening.first().locator("[data-code-entry], [data-direction-entry]")).toHaveCount(0);
-  });
+  for (const [business, product, example] of [
+    ["a company", "ltd", "ltd-scenario-full"],
+    ["a self employed business", "se", "se-scenario-advanced"],
+  ]) {
+    test(`the opening bank balance of ${business} names its code in words`, async ({ page }) => {
+      await openEntries(page, product, example, "bank");
+      const opening = page.locator('.entries-table[data-journal="bank"] tr.entry-row').filter({ hasText: "Opening balance (BC)" });
+      expect(await opening.count()).toBeGreaterThan(0);
+      await expect(opening.first().locator("[data-code-entry], [data-direction-entry]")).toHaveCount(0);
+    });
+  }
 
   test("a line in a filed period shows its words and no boxes, says why, and refuses a change", async ({ page }) => {
     await openEntries(page, "ltd", "ltd-scenario-full", "sales");

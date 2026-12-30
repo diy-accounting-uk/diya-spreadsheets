@@ -161,12 +161,10 @@ const VAT_ON = (gross, rate) => Math.round(((gross * rate) / (1 + rate)) * 100) 
 // for Current/Savings/CreditCard/Cash), and app/products/ltd.js writes any
 // "BC"-coded line straight to the account's own opening-balance cell,
 // whatever the date. SE keeps only two of those four accounts, and its own
-// template already spends "BC" the same way -- se.js's BANK_ACCOUNT_FILES
-// treats every "BC" line as an opening balance too -- so a genuine transfer
-// that happens to carry the Company's "BC" letter would land in SE as a
-// second opening balance instead of a statement line. Only a "BC" line
-// dated the period's first day is really an opening balance (see T20's
-// bankMonthTotals); every other line coded with one of the four transfer
+// template spends "BC" on cash paid into the bank or withdrawn from it, on
+// Bank.xlsx alone, so a genuine transfer that carries the Company's "BC"
+// letter has no column on Cash.xlsx. Only a "BC" line dated the period's
+// first day is really an opening balance (see T20's bankMonthTotals); every other line coded with one of the four transfer
 // letters is a real transfer, and reaches SE under SE's own letter for the
 // account it lands on instead: Bank.xlsx (1200) analyses a transfer under
 // "X", the same letter every other uncoded intra-company movement uses;

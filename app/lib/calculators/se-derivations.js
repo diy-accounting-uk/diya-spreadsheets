@@ -19,6 +19,7 @@ import { calculateSeCells } from "./se.js";
 import { SE_YEAR_END_MONTH, SBA_CLAIM_ROWS } from "../../products/se.js";
 import { extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
+import { isSeOpeningBankLine } from "../opening-bank-line.js";
 import { splitVat } from "../tax/vat.js";
 import { transactionVatRate } from "../product-sheets/vat-rate.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
@@ -276,7 +277,8 @@ export const NO_ACCOUNT = "no figure of the update reads its account.";
  */
 export function outsideTheYear(outside, year) {
   return outside
-    .filter((line) => ["sales", "purchases", "bank", "payroll"].includes(line.sourceJournalID) && line["diya-gl:bankCode"] !== "BC")
+    .filter((line) => ["sales", "purchases", "bank", "payroll"].includes(line.sourceJournalID))
+    .filter((line) => !isSeOpeningBankLine(line["diya-gl:bankCode"], line.postingDate, year.bookStart))
     .map((line) => {
       const day = isoDate(...datePartsOf(line.postingDate));
       const isInTheBook = day >= year.bookStart && day <= year.bookEnd;
@@ -425,7 +427,6 @@ function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, milea
     if (quarter !== null) rows[21][quarter] += (entry.grossPay || 0) + (entry.employerNI || 0);
   }
   for (const tx of flatten(scenario.bank)) {
-    if (tx.code === "BC") continue;
     const quarter = quarterOf(tx.date);
     if (quarter === null) continue;
     const isCash = tx.account === CASH_ACCOUNT;

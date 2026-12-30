@@ -17,6 +17,7 @@
 import { accountOfLongCode } from "../account-codes.js";
 import { MONTH_SHEETS, extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
+import { isSeOpeningBankLine, seOpeningMonthKey, seScenarioFirstDay } from "../opening-bank-line.js";
 import { taxYearFileName } from "../tax-year.js";
 import {
   standardReads,
@@ -310,14 +311,14 @@ function runningTotals(months, code) {
  * One bank workbook's twelve month tabs: the receipts and payments each code
  * column carries, and the running balance A1 and A2 hold.
  *
- * An opening balance entry is written straight into its month's A1, replacing
- * the formula that would otherwise carry the month before it forward.
+ * An opening balance entry is written straight into A1 of the first month,
+ * replacing the formula that would otherwise carry the month before it forward.
  *
  * An entry sink, where given, is filled with one object a month holding the
  * transactions behind its receipts, payments, code columns and written
  * opening balance.
  */
-function bankBook(bankJournal, fileName, entries) {
+function bankBook(scenario, fileName, entries) {
   const layout = BANK_LAYOUTS[fileName];
   const months = MONTH_KEYS.map(() => ({
     receipts: 0,
@@ -332,19 +333,22 @@ function bankBook(bankJournal, fileName, entries) {
     });
   }
 
-  for (const [monthKey, transactions] of Object.entries(bankJournal || {})) {
+  const firstDay = seScenarioFirstDay(scenario);
+  const openingIndex = MONTH_KEYS.indexOf(seOpeningMonthKey(firstDay));
+  for (const [monthKey, transactions] of Object.entries(scenario.bank || {})) {
     const index = MONTH_KEYS.indexOf(monthKey);
     if (index === -1) continue;
     for (const tx of transactions) {
       const file = (tx.account || CURRENT_ACCOUNT) === CASH_ACCOUNT ? "Cash.xlsx" : "Bank.xlsx";
       if (file !== fileName) continue;
-      const month = months[index];
-      const monthEntries = entries?.[index];
-      if (tx.code === "BC") {
-        month.openingWritten = (month.openingWritten || 0) + tx.amount;
-        if (monthEntries) monthEntries.openingWritten = unionOf(monthEntries.openingWritten, [tx]);
+      if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) {
+        const opened = months[openingIndex];
+        opened.openingWritten = (opened.openingWritten || 0) + tx.amount;
+        if (entries) entries[openingIndex].openingWritten = unionOf(entries[openingIndex].openingWritten, [tx]);
         continue;
       }
+      const month = months[index];
+      const monthEntries = entries?.[index];
       if (tx.direction === "in") {
         month.receipts += tx.amount;
         addEntry(monthEntries, "receipts", tx);
@@ -1187,8 +1191,8 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   });
   const bankEntries = attribution ? [] : null;
   const cashEntries = attribution ? [] : null;
-  const bank = bankBook(scenario.bank, "Bank.xlsx", bankEntries);
-  const cash = bankBook(scenario.bank, "Cash.xlsx", cashEntries);
+  const bank = bankBook(scenario, "Bank.xlsx", bankEntries);
+  const cash = bankBook(scenario, "Cash.xlsx", cashEntries);
   const payroll = payrollMonths(scenario.payroll);
   // Each month tab recovers its statutory pay but SSP from HMRC (G1), at the
   // payroll year's rate with or without Small Employers' Relief.

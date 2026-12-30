@@ -76,8 +76,11 @@ function profitOf(book, product, vatIn) {
   };
 }
 
-// Money moved between the business's own accounts.
-const isTransfer = (line) => line.sourceJournalID === "bank" && String(line["diya-gl:bankCode"] || "").startsWith("X");
+// Money moved between the business's own accounts: a contra (X), or cash paid
+// into the bank or withdrawn from it (BC). An opening balance, also coded BC,
+// is no income either.
+const isTransfer = (line) =>
+  line.sourceJournalID === "bank" && (line["diya-gl:bankCode"] === "BC" || String(line["diya-gl:bankCode"] || "").startsWith("X"));
 
 function bankOrJournalDebit(line) {
   return line.sourceJournalID === "journal" ? -line.amount : line.amount;

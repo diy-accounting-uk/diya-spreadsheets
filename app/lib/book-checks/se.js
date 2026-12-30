@@ -30,6 +30,7 @@ import {
   sa800TaxYears,
 } from "../calculators/partnership.js";
 import { isLtdBookOpeningBankLine } from "../ltd-layout.js";
+import { isOpeningBankLine, isSeOpeningBankLine } from "../opening-bank-line.js";
 import {
   EXISTING_ASSET_ROWS,
   HP_AGREEMENT_ROWS,
@@ -76,11 +77,6 @@ const COMPANY_TAX_PAYMENT_CODES = ["RV", "RC", "RT"];
 function paymentCodeFor(code) {
   return COMPANY_TAX_PAYMENT_CODES.includes(code) ? SE_HMRC_PAYMENT_CODE : code;
 }
-
-// An opening balance goes into its month tab's A1 rather than onto a
-// statement row, whichever of the two workbooks holds it, so it is neither
-// analysed nor a receipt.
-const OPENING_BALANCE_CODE = "BC";
 
 // An asset bought in the year goes on the New Plant & Machinery block unless
 // the book says it is land, a car or a van.
@@ -183,16 +179,15 @@ function payrollLines(lines) {
 /**
  * One bank account's running balance, month by month across the book's own
  * accounting period, from the book's lines alone. An opening balance entry
- * sets the opening of the month it is dated in, replacing the balance the
- * month before would otherwise carry forward; every other entry moves the
+ * sets the opening of the year's first month; every other entry moves the
  * balance by its own side. This is what Bank.xlsx and Cash.xlsx hold in
  * each month tab's A1 and A2.
  *
  * Which entry is an opening balance is the product's rule. In a Self
- * Employed book every "BC" line is one. In a Company book a "BC" line is the
- * opening balance only on the period's first day; any other day it is a
- * transfer to or from the Cash account, a receipt or a payment like any
- * other line.
+ * Employed book it is a "BC" line dated on or before the period's first day,
+ * in a Company book a "BC" line dated on the first day of its month tabs. Any
+ * later day a "BC" line is a transfer to or from the Cash account, a receipt
+ * or a payment like any other line.
  * @param {Array} lines - the book's lines.jsonl entries
  * @param {string} accountID - the bank account to follow, the current account or the cash account
  * @param {{start: string, end: string}} period - the book's accounting period
@@ -203,7 +198,7 @@ export function bankBalancesByMonth(lines, accountID, period, { product = "se" }
   const isOpeningLine =
     product === "ltd"
       ? (line) => isLtdBookOpeningBankLine({ documentInfo: { periodCoveredEnd: period.end } }, line)
-      : (line) => line["diya-gl:bankCode"] === OPENING_BALANCE_CODE;
+      : (line) => isSeOpeningBankLine(line["diya-gl:bankCode"], line.postingDate, period.start);
   const months = periodMonths(period);
   const movements = new Map();
   for (const month of months) movements.set(month, { receipts: 0, payments: 0, openingWritten: null });
@@ -211,9 +206,10 @@ export function bankBalancesByMonth(lines, accountID, period, { product = "se" }
   for (const line of lines) {
     if (!isBankLine(line)) continue;
     if (String(line["diya-gl:bankAccountID"]) !== String(accountID)) continue;
-    const movement = movements.get(monthKeyOf(line.postingDate));
+    const isOpening = isOpeningLine(line);
+    const movement = movements.get(isOpening && product === "se" ? months[0] : monthKeyOf(line.postingDate));
     if (!movement) continue;
-    if (isOpeningLine(line)) {
+    if (isOpening) {
       movement.openingWritten = (movement.openingWritten || 0) + line.amount;
       continue;
     }
@@ -254,7 +250,9 @@ function currentAccount(book) {
 function unanalysedBankLines(ctx) {
   return ctx.lines.filter(function (line) {
     if (!isBankLine(line)) return false;
-    if (line["diya-gl:bankCode"] === OPENING_BALANCE_CODE) return false;
+    // An opening balance goes into A1 of the first month tab, whichever of the
+    // two workbooks holds it, so no column analyses it.
+    if (isSeOpeningBankLine(line["diya-gl:bankCode"], line.postingDate, ctx.period.start)) return false;
     const fileName = bankFileOf(line);
     if (!fileName) return false;
     if (!hasSide(line)) return false;
@@ -607,10 +605,11 @@ export const SE_SHARED_OFFENDERS = {
   },
   // A line carrying a VAT period end is dated outside the year on purpose:
   // it belongs to a VAT quarter that straddles the year end, which Vat.xlsx
-  // keeps its own sales and purchases sheets for.
+  // keeps its own sales and purchases sheets for. A bank account's opening
+  // balance stands whatever day before the year it is dated.
   "book-dates-in-period": function (ctx, offenders) {
     return offenders.filter(function (line) {
-      return !line["diya-gl:vatPeriodEnd"];
+      return !line["diya-gl:vatPeriodEnd"] && !isOpeningBankLine(ctx.book, line);
     });
   },
 };

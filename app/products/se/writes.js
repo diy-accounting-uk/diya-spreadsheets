@@ -13,6 +13,7 @@ import {
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
 import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
+import { isSeOpeningBankLine, seOpeningMonthKey, seScenarioFirstDay } from "../../lib/opening-bank-line.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
@@ -224,6 +225,8 @@ export function composeWrites(scenario, targetStartYear) {
     // Track receipt row and payment row per month per file
     const receiptRows = {};
     const paymentRows = {};
+    const firstDay = seScenarioFirstDay(scenario);
+    const openingSheetName = MONTH_SHEETS[seOpeningMonthKey(firstDay)];
 
     for (const [monthKey, transactions] of Object.entries(scenario.bank)) {
       const sheetName = MONTH_SHEETS[monthKey];
@@ -236,14 +239,15 @@ export function composeWrites(scenario, targetStartYear) {
           continue;
         }
         const targetWrites = fileName === "Cash.xlsx" ? cashWrites : bankWrites;
-        if (!targetWrites[sheetName]) targetWrites[sheetName] = {};
-        const sheet = targetWrites[sheetName];
-
-        if (tx.code === "BC") {
+        if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) {
           // Opening balance goes in A1, not a receipt row.
-          sheet.A1 = tx.amount;
+          if (!targetWrites[openingSheetName]) targetWrites[openingSheetName] = {};
+          const openingSheet = targetWrites[openingSheetName];
+          openingSheet.A1 = (openingSheet.A1 || 0) + tx.amount;
           continue;
         }
+        if (!targetWrites[sheetName]) targetWrites[sheetName] = {};
+        const sheet = targetWrites[sheetName];
 
         if (tx.direction !== "in" && tx.direction !== "out") {
           skips.push(skipped("bank", tx, "the entry is neither a receipt nor a payment"));

@@ -2,6 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
+import { isSeOpeningBankLine, seScenarioFirstDay } from "../../../lib/opening-bank-line.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { TAX_SHEET } from "../cell-map.js";
 import { CASH_ACCOUNT, CURRENT_ACCOUNT, MONTH_KEYS } from "../layout.js";
@@ -19,20 +20,21 @@ export function checkLedgers(ctx) {
   // opening balance carried forward, a receipt posted as a payment, a
   // month dropped -- shows up as a mismatch.
   if (expected.bank) {
+    const firstDay = seScenarioFirstDay(expected);
     const closingBalanceCheck = (fileName, account) => {
-      let openingBC = 0;
+      let opening = 0;
       let receipts = 0;
       let payments = 0;
       for (const transactions of Object.values(expected.bank)) {
         for (const tx of transactions) {
           if ((tx.account || CURRENT_ACCOUNT) !== account) continue;
-          if (tx.code === "BC") openingBC += tx.amount;
+          if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) opening += tx.amount;
           else if (tx.direction === "in") receipts += tx.amount;
           else if (tx.direction === "out") payments += tx.amount;
         }
       }
       const mar = results[`${fileName}!Mar`];
-      if (mar) check(`${fileName} closing balance (Mar!A2)`, mar.A2 || 0, openingBC + receipts - payments);
+      if (mar) check(`${fileName} closing balance (Mar!A2)`, mar.A2 || 0, opening + receipts - payments);
     };
     closingBalanceCheck("Bank.xlsx", CURRENT_ACCOUNT);
     closingBalanceCheck("Cash.xlsx", CASH_ACCOUNT);
