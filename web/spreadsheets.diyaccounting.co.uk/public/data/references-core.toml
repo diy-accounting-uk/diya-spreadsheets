@@ -247,7 +247,7 @@ authority = "primary"
 
 [[reference]]
 id = "REF017"
-claim = "Selling an asset below its written down value creates a balancing allowance that can be claimed as a capital allowance"
+claim = "Selling an asset below its written down value creates a balancing allowance that can be claimed as a capital allowance when the asset is in a pool of its own, or in the period in which the trade ends"
 category = "capital-allowances"
 articles = ["capital-allowances"]
 

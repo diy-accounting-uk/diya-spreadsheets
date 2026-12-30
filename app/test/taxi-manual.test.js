@@ -153,6 +153,8 @@ describe("what the manual says, against the workbook", () => {
     expect(table).toContain("| `Business Details!D29` | Losses brought forward from earlier years | 29 |");
     expect(table).toContain("| `Business Details!O29` | Goods and services you took for your own use | 27 |");
     expect(table).toContain("| `Business Details!O5` | Your Unique Taxpayer Reference (UTR) | |");
+    expect(await valueOf("Business Details", "N19")).toBe("enter the final date of trading");
+    expect(table).toContain("| `Business Details!N21` | The final date of trading, only when your trade ended in the year | |");
   });
 
   it("names each VitalTax row by the Profit & Loss rows it takes", async () => {

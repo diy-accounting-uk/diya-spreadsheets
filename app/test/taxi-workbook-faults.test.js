@@ -46,6 +46,12 @@ async function valueOf(sheet, cell) {
   return readCellValue(await xmlOf(sheet), cell, sharedStrings);
 }
 
+// An asset's pool ends with its sale when the asset has private use, and with the trade.
+const poolEnds = (row) => `OR(N(F${row})>0,N('Business Details'!$N$21)>0)`;
+// The writing down allowance on a row: on the value less the sale price, and nil when the sale ends the pool.
+const allowance = (value, row, rate) =>
+  `IF(${value}${row}>0,IF((M${row}+N${row})>0,IF(${poolEnds(row)},0,${value}${row}-N${row}),${value}${row})*${rate}*(1-N(F${row}))," ")`;
+
 describe("the Taxi Driver template", () => {
   it("claims the special rate from Admin on a car row marked S, and the main rate otherwise", async () => {
     expect(await valueOf("Admin", "D6")).toBe("Special rate writing down allowance");
@@ -53,20 +59,22 @@ describe("the Taxi Driver template", () => {
     expect(await formulaOf("Fixed Assets", "R4")).toBe("Admin!G$6");
     expect(await valueOf("Fixed Assets", "R2")).toBe("Special rate car S, purpose-built taxi or van T");
     for (const row of [18, 22, 26, 30]) {
-      expect(await formulaOf("Fixed Assets", `J${row}`)).toBe(`IF(H${row}>0,H${row}*IF(R${row}="S",R$4,J$4)*(1-F${row})," ")`);
+      expect(await formulaOf("Fixed Assets", `J${row}`)).toBe(allowance("H", row, `IF(R${row}="S",R$4,J$4)`));
     }
     for (const row of [47, 51, 55, 59]) {
-      expect(await formulaOf("Fixed Assets", `J${row}`)).toBe(`IF(D${row}>0,D${row}*IF(R${row}="S",R$4,J$4)*(1-F${row})," ")`);
+      expect(await formulaOf("Fixed Assets", `J${row}`)).toBe(allowance("D", row, `IF(R${row}="S",R$4,J$4)`));
     }
   });
 
   it("reduces the commercial block's allowances by the private use share in column F", async () => {
-    expect(await formulaOf("Fixed Assets", "J7")).toBe('IF((H7>0),H7*J$4*(1-F7)," ")');
-    expect(await formulaOf("Fixed Assets", "J8")).toBe('IF((H8>0),H8*J$4*(1-F8)," ")');
+    expect(await formulaOf("Fixed Assets", "J7")).toBe(allowance("H", 7, "J$4"));
+    expect(await formulaOf("Fixed Assets", "J8")).toBe(allowance("H", 8, "J$4"));
     expect(await formulaOf("Fixed Assets", "I36")).toBe('IF((D36>0),D36*I$4*(1-F36)," ")');
     expect(await formulaOf("Fixed Assets", "I37")).toBe('IF((D37>0),D37*I$4*(1-F37)," ")');
-    expect(await formulaOf("Fixed Assets", "P37")).toBe('IF((M37+N37)>0,IF(N37<N(K37),(N(K37)-N37)*(1-F37)," ")," ")');
-    expect(await formulaOf("Fixed Assets", "Q8")).toBe('IF((M8+N8)>0,IF(N8>N(K8),(N8-N(K8))*(1-F8)," ")," ")');
+    expect(await formulaOf("Fixed Assets", "P37")).toBe(
+      `IF(AND((M37+N37)>0,${poolEnds(37)}),IF(N37<D37-D37*I$4,(D37-D37*I$4-N37)*(1-N(F37))," ")," ")`,
+    );
+    expect(await formulaOf("Fixed Assets", "Q8")).toBe(`IF(AND((M8+N8)>0,${poolEnds(8)}),IF(N8>N(H8),(N8-H8)*(1-N(F8))," ")," ")`);
     const style = async (cell) => (await xmlOf("Fixed Assets")).match(new RegExp(`<c r="${cell}" s="(\\d+)"`))[1];
     expect(await style("F36")).toBe(await style("F47"));
     expect(await style("F7")).toBe(await style("F18"));

@@ -216,6 +216,7 @@
 <li>Check: <strong>SE Short</strong> shows the name in <code>SE Short!C8</code>, the description in <code>SE Short!C13</code> and the postcode in <code>SE Short!C22</code>.</li>
 </ul>
 <p>The start and end dates of the year and the date the accounts are made up to come from the Admin sheet.</p>
+<p>When the trade ends in the year, enter the final date of trading in <code>Business Details!N21</code>. The sale of each asset then gives a balancing allowance or a balancing charge (<a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210">HMRC manual CA23210</a>). Give each asset that you keep its market value on that date, as in <a href="#bst-fixed-assets-sheet-entry">Entering an Asset on the Fixed Assets Sheet</a>.</p>
 <figure>
 <a class="full-size" href="bst/screenshots/business-details.png"><img src="bst/screenshots/business-details.png" alt="Business Details sheet of the Curdwell Cheese Shop: its name, its tax reference, the description of the business and the postcode BD24 9ZZ" width="2136" height="602" loading="lazy" /><span class="full-size-cue">Open this picture at full size</span></a>
 <figcaption aria-hidden="true">Business Details sheet of the Curdwell Cheese Shop: its name, its tax reference, the description of the business and the postcode BD24 9ZZ</figcaption>
@@ -236,6 +237,13 @@
 <li>Check: <code>Fixed Assets!I57</code> shows the total written down value brought forward, and column L shows this year’s writing down allowance on each row.</li>
 </ul>
 <p>The written down value is the cost less the capital allowances already claimed. It is not the value after depreciation in the accounts.</p>
+<p>Look at boxes 24 and 26 of last year’s <strong>SE Short</strong> before you type a value from column M:</p>
+<ul>
+<li>When <code>SE Short!D85</code> shows an amount, box 24 has claimed the whole of a pool. The amount is the total of column M for the assets of that pool. Enter 0 as the value of each of them.</li>
+<li>When the sale prices took a pool below 0, box 26 (<code>SE Short!O85</code>) has charged the difference. Enter 0 as the value of each asset of that pool.</li>
+<li>In every other case, carry the value in column M of an asset that you sold too. It is a part of the pool that still claims allowances. Leave the asset out when its column M shows 0.</li>
+<li>When column M of a sold asset is below 0, take that amount off the value of another asset in the same pool, and leave the sold asset out. The sheet ignores a value below 0 in column I.</li>
+</ul>
 <p class="chapter-links"><a href="#bst-protection-and-parameters">Next: Protection and Parameters</a> <a href="#bst-contents">Contents</a></p>
 <h3 id="bst-protection-and-parameters">Protection and Parameters</h3>
 <h4 id="bst-worksheet-protection">Worksheet Protection</h4>
@@ -623,13 +631,15 @@
 <li>Check: the row’s allowance shows in column K (Annual Investment Allowance) or column L (writing down allowance), <code>Fixed Assets!E110</code> includes the cost, and cell X2 on the purchase sheet shows its column heading again.</li>
 </ul>
 <p>When an asset is sold or scrapped, enter the money received on the sales sheet. On the asset’s row of the Fixed Assets sheet, enter the date sold in column O and the amount received in column P.</p>
+<p>When the trade ends, make the same two entries for each asset that you keep: the final date of trading in column O and the asset’s market value on that day in column P (<a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23250">HMRC manual CA23250</a>). Enter the final date of trading in <code>Business Details!N21</code> too.</p>
 <h5 id="bst-fixed-assets-formula-columns">What the Fixed Assets Sheet Fills In</h5>
 <ul>
 <li><strong>Column J</strong> shows the Annual Investment Allowance share, from <code>Admin!G4</code>.</li>
 <li><strong>Column K</strong> works out the Annual Investment Allowance on an asset bought in the year.</li>
-<li><strong>Column L</strong> works out the writing down allowance on a car, and on the written down value brought forward, at the main rate from <code>Admin!G5</code>. On a Cars row, and on a vehicle’s row in the existing section, an S in column S changes the rate to the 6% in <code>Admin!G6</code>.</li>
-<li><strong>Column M</strong> works out the written down value carried to next year.</li>
-<li><strong>Column Q</strong> works out a balancing allowance when an asset is sold for less than its written down value, and <strong>column R</strong> a balancing charge when it is sold for more.<a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup>20</sup></a><sup class="footnote-sep">,</sup><a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup>21</sup></a></li>
+<li><strong>Column L</strong> works out the writing down allowance on a car, and on the written down value brought forward, at the main rate from <code>Admin!G5</code>. In the year of a sale it works on the value less the sale price. On a Cars row, and on a vehicle’s row in the existing section, an S in column S changes the rate to the 6% in <code>Admin!G6</code>.</li>
+<li><strong>Column M</strong> works out the written down value carried to next year. It falls by the sale price as well as by the allowance, and it is 0 after a sale that fills in column Q or R.</li>
+<li><strong>Column Q</strong> works out a balancing allowance when an asset is sold for less than its written down value, and <strong>column R</strong> a balancing charge when it is sold for more. They fill in for an asset with a private use share in column G, which has a pool of its own, and for every asset in the year the trade ends.<a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup>20</sup></a></li>
+<li><strong>Any other sale</strong> comes off the main pool, or off the special rate pool with an S in column S. The rest of the pool goes on with writing down allowances (<a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210">HMRC manual CA23210</a>). When the sale prices are more than the pool holds, the total in <code>Fixed Assets!R1</code> includes the difference as a balancing charge.<a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup>21</sup></a></li>
 <li>Row 1 totals each column for the whole sheet, and <strong>SE Short</strong> reads the totals into the capital allowance boxes.</li>
 </ul>
 <h4 id="bst-profit-and-loss-account">Profit and Loss Account</h4>
@@ -750,21 +760,26 @@
 <td><code>SE <span class="nobr">Short!D80</span></code></td>
 </tr>
 <tr class="odd">
+<td><span class="nobr">24</span></td>
+<td>The whole of a small <span class="nobr">pool:</span> what is left in the main pool or the special rate pool when that is under <span class="nobr">£1,000</span> <span class="nobr">(</span><a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23225">HMRC manual <span class="nobr">CA23225</span></a><span class="nobr">)</span></td>
+<td><code>SE <span class="nobr">Short!D85</span></code></td>
+</tr>
+<tr class="even">
 <td><span class="nobr">25</span></td>
 <td>Other capital allowances</td>
 <td><code>SE <span class="nobr">Short!O80</span></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="nobr">26</span></td>
 <td>Balancing charges</td>
 <td><code>SE <span class="nobr">Short!O85</span></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="nobr">28</span></td>
 <td>Net business profit for tax purposes</td>
 <td><code>SE <span class="nobr">Short!D99</span></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="nobr">31</span></td>
 <td>Total taxable profits from this business</td>
 <td><code>SE <span class="nobr">Short!D106</span></code></td>
@@ -832,7 +847,7 @@
 <li>Bring the Fixed Assets sheet up to date: every purchase with code F is on a row, and no purchase sheet shows the message in cell X2.</li>
 <li>Read the year’s figures on <strong>Profit &amp; Loss Acc</strong> column C, the boxes on <strong>SE Short</strong> and the estimate on <strong>Income Tax</strong>.</li>
 <li>Send the Self Assessment return online by 31 January after the end of the tax year, and pay the balance of the tax and the first payment on account by the same day.<a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a><sup class="footnote-sep">,</sup><a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a><sup class="footnote-sep">,</sup><a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a></li>
-<li>Download next year’s Basic Sole Trader workbook. Enter this year’s closing stock as next year’s opening stock in <code>PurchasesStock!D5</code>, this year’s unpaid sales and purchases in <code>Debtors &amp; Creditors!C3</code> and <code>Debtors &amp; Creditors!F3</code>, and each asset’s written down value from column M in the existing section of next year’s Fixed Assets sheet.</li>
+<li>Download next year’s Basic Sole Trader workbook. Enter this year’s closing stock as next year’s opening stock in <code>PurchasesStock!D5</code>, this year’s unpaid sales and purchases in <code>Debtors &amp; Creditors!C3</code> and <code>Debtors &amp; Creditors!F3</code>, and each asset’s written down value from column M in the existing section of next year’s Fixed Assets sheet, as <a href="#bst-opening-fixed-assets">Fixed Assets</a> says.</li>
 </ol>
 <p class="chapter-links"><a href="#bst-taxation">Next: Taxation</a> <a href="#bst-contents">Contents</a></p>
 <h3 id="bst-taxation">Taxation</h3>
@@ -894,58 +909,64 @@
 <td><code>SE <span class="nobr">Short!C8</span></code><span class="nobr">,</span> <code>SE <span class="nobr">Short!C13</span></code><span class="nobr">,</span> <code>SE <span class="nobr">Short!C22</span></code></td>
 </tr>
 <tr class="even">
+<td>Business Details</td>
+<td><code>Business <span class="nobr">Details!N21</span></code></td>
+<td>The final date of <span class="nobr">trading,</span> only when the trade ended in the year</td>
+<td><code>SE <span class="nobr">Short!N26</span></code></td>
+</tr>
+<tr class="odd">
 <td>PurchasesStock</td>
 <td><code><span class="nobr">PurchasesStock!D5</span></code></td>
 <td>Stock at the start of the year</td>
 <td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!C6</span></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>PurchasesStock</td>
 <td><code><span class="nobr">PurchasesStock!D30</span></code></td>
 <td>Stock at the end of the year</td>
 <td><code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!C6</span></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Debtors <span class="nobr">&amp;</span> Creditors</td>
 <td><code>Debtors <span class="nobr">&amp;</span> <span class="nobr">Creditors!C3</span></code><span class="nobr">,</span> <code>Debtors <span class="nobr">&amp;</span> <span class="nobr">Creditors!F3</span></code></td>
 <td>Owed by customers and to suppliers at the start</td>
 <td><code>Debtors <span class="nobr">&amp;</span> <span class="nobr">Creditors!C29</span></code><span class="nobr">,</span> <code>Debtors <span class="nobr">&amp;</span> <span class="nobr">Creditors!F29</span></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>SalesApr to SalesMar</td>
 <td>Columns A to G from row <span class="nobr">4</span> <span class="nobr">(J</span> and K for <span class="nobr">CIS)</span></td>
 <td>Each sale</td>
 <td>Row <span class="nobr">1</span> <span class="nobr">totals,</span> <code>Profit <span class="nobr">&amp;</span> Loss <span class="nobr">Acc!C4</span></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>PurchasesApr to PurchasesMar</td>
 <td>Columns A to G and X from row <span class="nobr">5</span> <span class="nobr">(Y</span> and Z for <span class="nobr">CIS)</span></td>
 <td>Each purchase</td>
 <td>Row <span class="nobr">1</span> <span class="nobr">totals,</span> <code><span class="nobr">PurchasesApr!E1</span></code> blank</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fixed Assets</td>
 <td>Columns B to <span class="nobr">D,</span> G and I of the existing rows <span class="nobr">6</span> to <span class="nobr">57</span></td>
 <td>Assets brought <span class="nobr">forward,</span> with the written down value in column I</td>
 <td><code>Fixed <span class="nobr">Assets!I57</span></code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Fixed Assets</td>
 <td>Columns B to E and G of the new rows <span class="nobr">59</span> to <span class="nobr">110</span></td>
 <td>Assets bought in the year</td>
 <td><code>Fixed <span class="nobr">Assets!E110</span></code><span class="nobr">,</span> cell <span class="nobr">X2</span> on the purchase sheets</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Fixed Assets</td>
 <td>Column S of a <span class="nobr">car’s</span> <span class="nobr">row:</span> <span class="nobr">38</span> to <span class="nobr">42</span> and <span class="nobr">44</span> to <span class="nobr">48</span> of the existing <span class="nobr">rows,</span> <span class="nobr">91</span> to <span class="nobr">95</span> and <span class="nobr">97</span> to <span class="nobr">101</span> of the new rows</td>
 <td>S for a car in the special rate pool</td>
 <td>Column L shows <span class="nobr">6%</span> of the <span class="nobr">value,</span> less private use</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Fixed Assets</td>
 <td>Columns O and P of an <span class="nobr">asset’s</span> row</td>
 <td>The date sold and the money received</td>
-<td>Columns Q and R</td>
+<td>Column <span class="nobr">M,</span> or columns Q and R</td>
 </tr>
 </tbody>
 </table></div>
@@ -1091,7 +1112,7 @@
 <li id="fn17"><p>Writing down allowance: 14% main rate (18% before April 2026), 6% special rate. Claim capital allowances, <a href="https://www.gov.uk/capital-allowances" class="uri">https://www.gov.uk/capital-allowances</a>, accessed 2026-11-13.<a href="#fnref17" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn18"><p>A sole trader reduces the capital allowances on an asset by the share of its use outside the business. Capital allowances: annual investment allowance, items you also use outside your business, <a href="https://www.gov.uk/capital-allowances/annual-investment-allowance" class="uri">https://www.gov.uk/capital-allowances/annual-investment-allowance</a>, accessed 2026-12-14.<a href="#fnref18" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn19"><p>A new and unused electric car or car with zero CO2 emissions bought before April 2027 can claim a 100% first-year allowance. Claim capital allowances: 100% first-year allowances, <a href="https://www.gov.uk/capital-allowances/first-year-allowances" class="uri">https://www.gov.uk/capital-allowances/first-year-allowances</a>, accessed 2026-11-13.<a href="#fnref19" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn20"><p>Selling an asset below its written down value creates a balancing allowance that can be claimed as a capital allowance. Capital allowances when you sell an asset, <a href="https://www.gov.uk/capital-allowances-sell-asset" class="uri">https://www.gov.uk/capital-allowances-sell-asset</a>, accessed 2026-02-05.<a href="#fnref20" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn20"><p>Selling an asset below its written down value creates a balancing allowance that can be claimed as a capital allowance when the asset is in a pool of its own, or in the period in which the trade ends. Capital allowances when you sell an asset, <a href="https://www.gov.uk/capital-allowances-sell-asset" class="uri">https://www.gov.uk/capital-allowances-sell-asset</a>, accessed 2026-02-05.<a href="#fnref20" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn21"><p>Balancing charges arise when disposal proceeds from selling an asset exceed the remaining capital allowance pool balance. Capital allowances when you sell an asset, <a href="https://www.gov.uk/capital-allowances-sell-asset" class="uri">https://www.gov.uk/capital-allowances-sell-asset</a>, accessed 2026-02-06.<a href="#fnref21" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn22"><p>The short self-employment form (SA103S) is used when annual turnover is below the VAT threshold. Self Assessment: self-employment (short) (SA103S), <a href="https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s" class="uri">https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s</a>, accessed 2026-02-06.<a href="#fnref22" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn23"><p>Self-employed with turnover below the VAT threshold may declare total expenses instead of listing by category. Self-employment (short) notes 2022, <a href="https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s/self-employment-short-notes-2022" class="uri">https://www.gov.uk/government/publications/self-assessment-self-employment-short-sa103s/self-employment-short-notes-2022</a>, accessed 2026-02-06.<a href="#fnref23" class="footnote-back" role="doc-backlink">↩︎</a></p></li>

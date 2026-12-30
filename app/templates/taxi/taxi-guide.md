@@ -107,10 +107,13 @@ The **Business Details** sheet holds the details that the SE Short sheet copies 
 | `Business Details!O5` | Your Unique Taxpayer Reference (UTR) | |
 | `Business Details!C8` | A description of your business | 1 |
 | `Business Details!C17` | The postcode of your business | 2 |
+| `Business Details!N21` | The final date of trading, only when your trade ended in the year | |
 | `Business Details!D29` | Losses brought forward from earlier years | 29 |
 | `Business Details!O29` | Goods and services you took for your own use | 27 |
 
 `Business Details!N25`, the date your accounts are made up to, is a formula. It shows the last day of the workbook's tax year. Do not type over it.
+
+When your trade ends, the final date of trading also changes the capital allowances of each vehicle you sell: its sale gives a balancing allowance or a balancing charge ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). Give each vehicle that you keep its market value on that date, as [Data Entry](#taxi-fixed-assets-entry) says.
 
 ### Vehicles You Already Own {#taxi-existing-vehicles}
 
@@ -290,15 +293,19 @@ For a vehicle you sell in the year, enter on its row:
 | M | The date you sold it |
 | N | The amount you received |
 
+When your trade ends, make the same two entries for each vehicle that you keep: the final date of trading in column M and the vehicle's market value on that day in column N ([HMRC manual CA23250](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23250)). Enter the final date of trading in `Business Details!N21` too.
+
 The other columns hold formulas:
 
 | Column | Heading | What it holds |
 |--------|---------|---------------|
 | I | Annual Investment Allowance | The allowance on the commercial block |
-| J | W Down Allowance | The writing down allowance |
-| K | W Down Net Value | The value carried to next year. It falls by the whole allowance, before the private use share |
-| P | Capital Allowance | The extra allowance when you sell for less than the written down value |
-| Q | Balancing Charge | The allowances given back when you sell for more than the written down value |
+| J | W Down Allowance | The writing down allowance, on the value less the sale price |
+| K | W Down Net Value | The value carried to next year. It falls by the sale price and by the whole allowance, before the private use share. It is 0 after a sale that fills in column P or Q |
+| P | Capital Allowance | The balancing allowance when you sell for less than the written down value, for a vehicle with private use or in the year your trade ends |
+| Q | Balancing Charge | The allowances given back when you sell for more than the written down value, for a vehicle with private use or in the year your trade ends |
+
+A vehicle with private use has a pool of its own, and its sale ends that pool.[^REF017] The other vehicles share the main pool, or the special rate pool with an S in column R. While your trade goes on, the sale price of such a vehicle comes off its pool, and the rest of the pool goes on with writing down allowances ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). Columns P and Q of its row stay blank and column K shows what is left. When the sale prices are more than the pool holds, the total in `Fixed Assets!Q1` includes the difference as a balancing charge.[^REF264]
 
 `Profit & Loss Acc!B10` adds columns I, J and P and takes off column Q.
 
@@ -417,6 +424,7 @@ No entries. The SE Short sheet lays out the boxes of the SA103S, the short self-
 | 21 | `SE Short!D71` | Net profit |
 | 22 | `SE Short!O71` | Net loss |
 | 23 | `SE Short!D80` | Annual Investment Allowance |
+| 24 | `SE Short!D85` | The whole of a small pool: what is left in the main pool or the special rate pool when that is under £1,000 ([HMRC manual CA23225](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23225)) |
 | 25 | `SE Short!O80` | Other capital allowances |
 | 26 | `SE Short!O85` | Balancing charges |
 | 27 | `SE Short!D94` | Goods and services for your own use, from `Business Details!O29` |
@@ -486,11 +494,18 @@ The example is Okafor Courier's van (L8), bought in the year:
 | The van's mark, S or T | `Fixed Assets!R36` | `Fixed Assets!R7` | T |
 | Losses still to use | `Business Details!O34` | `Business Details!D29` | 0 |
 
-Each vehicle moves from the "bought in the year" rows to the "bought before" rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a "bought before" row stays in that block. Type the private use share in column F again. Leave out a vehicle that you sold.
+Each vehicle moves from the "bought in the year" rows to the "bought before" rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a "bought before" row stays in that block. Type the private use share in column F again.
 
-Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.[^REF400] In the year you sell it, the balancing charge in column Q shows the sale price.
+Look at boxes 24 and 26 before you type a value from column K:
 
-Check: `Fixed Assets!D62` reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles' rows. `Fixed Assets!H33` shows this year's `Fixed Assets!K1`, less any vehicle sold. Example: 0.
+- When `SE Short!D85` shows an amount, box 24 has claimed the whole of a pool. The amount is the total of column K for the vehicles of that pool. Enter 0 as the value of each of them.
+- When the sale prices took a pool below 0, box 26 (`SE Short!O85`) has charged the difference. Enter 0 as the value of each vehicle of that pool.
+- In every other case, carry the value in column K of a vehicle that you sold too. It is a part of the pool that still claims allowances. Leave the vehicle out when its column K shows 0.
+- When column K of a sold vehicle is below 0, take that amount off the value of another vehicle in the same pool, and leave the sold vehicle out. The sheet ignores a value below 0 in column H.
+
+Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.[^REF400] In the year you sell it, the sale price comes off the main pool, and `Fixed Assets!Q1` shows a balancing charge for the part that the pool does not hold.
+
+Check: `Fixed Assets!D62` reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles' rows. `Fixed Assets!H33` shows this year's `Fixed Assets!K1`, less the value of a pool that box 24 or box 26 has closed. Example: 0.
 
 The business miles start again at 0 in `PurchasesApr!A1`, so the first 10,000 miles of the new year take the higher rate again.
 

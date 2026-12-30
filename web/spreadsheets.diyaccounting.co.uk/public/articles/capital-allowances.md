@@ -18,7 +18,11 @@ The machine is sold on the 1st August 2011 for £500.
 Enter:
     6. U14: 01/08/2011
     7. V14: 500  
-As soon as the 500 is entered columns W through Z, including Y are calculated.
-Selling below the written down value is a loss, £220 in this case. The £220 is a balancing allowance. It is due when the machine has a pool of its own, because it is also used privately, and is then reduced for the private use ([HMRC manual CA27005](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca27005)), or when the trade ends ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). In the main pool or the special rate pool, while the trade goes on, the £500 comes off the pool and the rest of the pool goes on with writing down allowances.
+As soon as the 500 is entered columns W and X show the original cost and the accumulated depreciation of the machine sold.
+The machine is used only for the business, so it is in the main pool. The £500 comes off the £900, the writing down allowance is 20% of the £400 that is left, £80, and the written down value in column S falls to £320. Column Y remains blank, because the rest of the main pool or the special rate pool goes on with writing down allowances until the trade ends ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)).
+A machine that is also used privately has a pool of its own, and its sale ends that pool ([HMRC manual CA27005](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca27005)).
+Enter:
+    8. M14: 20%
+Column S falls to 0 and column Y shows £320. The £320 is a balancing allowance: £900 less £500 is £400, reduced by 20% for the private use. When the trade ends, a sale below the written down value gives a balancing allowance in the main pool and the special rate pool too.
 
 A car claims writing down allowance and never the annual investment allowance. See [where a car goes in the fixed assets workbook](where-does-a-car-go-in-the-fixed-assets-workbook.html) for the rows to use.
