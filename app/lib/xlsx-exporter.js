@@ -2160,7 +2160,9 @@ export async function extractLines(set, product, extractionMap) {
     const lines = await (product === "taxi"
       ? extractTaxiTransactions(workbook, extractionMap)
       : extractBstTransactions(workbook, extractionMap));
-    nameStatedAssetPurchases(lines, (await fixedAssetRegisterFrom(set, product)).bought);
+    const { bought } = await fixedAssetRegisterFrom(set, product);
+    nameStatedAssetPurchases(lines, bought);
+    describeAssetPurchases(lines, bought);
     return lines;
   }
 
@@ -2193,16 +2195,32 @@ function nameStatedAssetPurchases(lines, fixedAssets) {
       asset.capitalAllowancePool === "special" ||
       asset.privateUseProportion > 0,
   );
-  const costs = (line) => [line.amount, line.amount / (1 + (line.taxRate || 0)), line.amount - (line.taxAmount || 0)];
   for (const asset of stated) {
-    const line = lines.find(
-      (candidate) =>
-        candidate.sourceJournalID === "purchases" &&
-        candidate["diya-gl:assetID"] === undefined &&
-        String(candidate.postingDate).slice(0, 10) === String(asset.acquiredDate).slice(0, 10) &&
-        costs(candidate).some((cost) => Math.abs(cost - asset.cost) < 0.01),
-    );
+    const line = lines.find((candidate) => candidate["diya-gl:assetID"] === undefined && isPurchaseOf(candidate, asset));
     if (line) line["diya-gl:assetID"] = asset.assetID;
+  }
+}
+
+function isPurchaseOf(line, asset) {
+  if (line.sourceJournalID !== "purchases") return false;
+  if (String(line.postingDate).slice(0, 10) !== String(asset.acquiredDate).slice(0, 10)) return false;
+  const costs = [line.amount, line.amount / (1 + (line.taxRate || 0)), line.amount - (line.taxAmount || 0)];
+  return costs.some((cost) => Math.abs(cost - asset.cost) < 0.01);
+}
+
+// The single-file Purchases sheets have no description column, and their
+// writer takes what an asset's row says was bought from the purchase line, so
+// the line takes it from the row: the purchase that names the asset, or the
+// earliest of its date and cost that names none.
+function describeAssetPurchases(lines, fixedAssets) {
+  const described = new Set();
+  for (const asset of fixedAssets) {
+    const line =
+      lines.find((candidate) => candidate["diya-gl:assetID"] === asset.assetID) ??
+      lines.find((candidate) => candidate["diya-gl:assetID"] === undefined && !described.has(candidate) && isPurchaseOf(candidate, asset));
+    if (!line) continue;
+    described.add(line);
+    if (asset.description) line.lineItemComment = asset.description;
   }
 }
 

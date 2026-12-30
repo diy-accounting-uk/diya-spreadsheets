@@ -1038,76 +1038,21 @@
     return book;
   }
 
-  // The Admin sheet's own period start: the 6 April the workbook was
-  // generated for. A workbook that carries it is authoritative about which
-  // tax year it is; without it the lines are all there is to go on.
-  var ADMIN_PERIOD_START_CELL = { sheet: "Admin", cell: "B4" };
-  var EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
-
-  function periodFromAdminSerial(serial) {
-    if (typeof serial !== "number") return null;
-    var start = isoAt(EXCEL_EPOCH_MS + serial * DAY_MS);
-    var year = Number(start.slice(0, 4));
-    if (start !== year + "-04-06") return null;
-    return { start: start, end: year + 1 + "-04-05" };
-  }
-
-  // The register block the schedule prints, five slots deep: the date, the
-  // description, the reference and the cost of each vehicle the workbook
-  // declares.
-  var REGISTER_BLOCK = { sheet: "Fixed Assets", firstRow: 47, lastRow: 51 };
-
-  // Taxi Driver is one workbook, so the set an upload opens holds one
-  // workbook, whatever name it arrived under.
-  function theWorkbook(set) {
-    return set.names()[0];
-  }
-
-  async function readRegister(set, file) {
-    var assets = [];
-    for (var row = REGISTER_BLOCK.firstRow; row <= REGISTER_BLOCK.lastRow; row++) {
-      var cost = await set.readCell(file, REGISTER_BLOCK.sheet, "D" + row);
-      if (typeof cost !== "number" || cost === 0) continue;
-      var serial = await set.readCell(file, REGISTER_BLOCK.sheet, "A" + row);
-      var description = await set.readCell(file, REGISTER_BLOCK.sheet, "B" + row);
-      assets.push({
-        assetID: "FA-" + (assets.length + 1),
-        description: description === undefined || description === "" ? "Vehicle" : String(description),
-        cost: cost,
-        acquiredDate: typeof serial === "number" ? isoAt(EXCEL_EPOCH_MS + serial * DAY_MS) : null,
-      });
-    }
-    return assets;
-  }
-
-  // A book built from the same cells CELL_MAP names: the four entity fields
-  // on the Business Details sheet, plus the register block and the Admin
-  // period the calculator needs and no CELL_MAP row carries as a book path.
+  // The workbook read back as one book, its vehicles and their sales included, through the same extractBook
+  // the CLI's --file mode runs.
   async function bookFromWorkbook(set, lines, ctx) {
-    var file = theWorkbook(set);
-    var entity = { "diya-gl:product": SCHEMA_NAME, "diya-gl:vatRegistered": false };
-    var rows = ctx.productMod.CELL_MAP;
-    for (var i = 0; i < rows.length; i++) {
-      var row = rows[i];
-      if (row[4] !== BUSINESS_DETAILS_SECTION || row[3].indexOf(ENTITY_PATH_PREFIX) !== 0) continue;
-      var text = await set.readCell(file, row[0], row[1]);
-      if (text !== undefined && text !== "") entity[row[3].slice(ENTITY_PATH_PREFIX.length)] = String(text);
-    }
-    var adminStart = await set.readCell(file, ADMIN_PERIOD_START_CELL.sheet, ADMIN_PERIOD_START_CELL.cell);
-    var period = periodFromAdminSerial(adminStart) || ctx.period;
-    return {
-      documentInfo: {
-        entriesType: "journal",
-        language: "en",
-        periodCoveredStart: period.start,
-        periodCoveredEnd: period.end,
-        defaultCurrency: "GBP",
-        entriesComment: "Uploaded from " + ctx.fileName,
+    var book = await ctx.engine.extractBook(set, "taxi", lines, ctx.productMod.CELL_MAP, {
+      readRateData: function (fileName) {
+        return ctx.resources.readText("data/" + fileName);
       },
-      entityInformation: entity,
-      accounts: ctx.accounts,
-      fixedAssets: await readRegister(set, file),
-    };
+    });
+    book.documentInfo.entriesComment = "Uploaded from " + ctx.fileName;
+    // The workbook has no cell for VAT, and the register's rows can have no name.
+    book.entityInformation["diya-gl:vatRegistered"] = false;
+    (book.fixedAssets || []).forEach(function (asset) {
+      if (!asset.description) asset.description = "Vehicle";
+    });
+    return book;
   }
 
   global.DiyaGlProducts.taxi = {
