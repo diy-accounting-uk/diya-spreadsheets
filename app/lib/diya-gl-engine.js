@@ -24,6 +24,7 @@ export {
   extractMetadata,
   bstExtractionMap,
   bookFieldCells,
+  statesFinalTradingDate,
   isBstInputCell,
   normaliseLine,
   taxTablesForPackage,
@@ -225,6 +226,7 @@ export {
 // The owner's answers to the checks that do not pass.
 export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-answers.js";
 export { bankBalancesByMonth } from "./book-checks/se.js";
+export { seBankPlacement } from "./se-bank-placement.js";
 
 // The lines behind a figure of R, and the part of it no line makes.
 export { figureLines } from "./figure-lines.js";

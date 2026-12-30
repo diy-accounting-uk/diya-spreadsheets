@@ -27,7 +27,13 @@ import { startEmbeddedServer } from "./serve.js";
 import { signInToSubmit } from "./submit-session.js";
 import { validateTaxiAnchors } from "../../app/lib/anchors/taxi.js";
 import { AnchorError } from "../../app/lib/anchors/run.js";
-import { downloadFromBookTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, openView } from "./diya-gl-views.js";
+import { parse as parseTOML } from "smol-toml";
+import { generateSpreadsheet } from "../../app/lib/generator.js";
+import { applyCellWrites } from "../../app/lib/spreadsheet-runner.js";
+import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
+import { cellWrites } from "../../app/products/taxi.js";
+import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
 
 const ROOT = process.cwd();
 const PUBLIC_DIR = path.join(ROOT, "web/diya-gl.co.uk/public");
@@ -226,5 +232,76 @@ test.describe("DIYA-GL Taxi books page — the round trip (E3)", () => {
     await waitForLoaded(page);
     const jsonOut = await triggerSaveDownload(page, "JSON (.json)");
     expect(jsonOut.bytes.toString("utf-8")).toBe(FIXTURES.json.bytes.toString("utf-8"));
+  });
+});
+
+// ── The vehicles of a workbook ──────────────────────────────────────────────
+
+// A van and three cars held before the year, one of them sold in it, and a van and a car bought in the year. The last
+// has no description on the sheet.
+const VEHICLES = [
+  { row: "held", value: 4000 },
+  { row: "heldCar", value: 7000, share: 0.25 },
+  { row: "heldCar", value: 3000, soldFor: 1000 },
+  { row: "heldCar", value: 5000, special: true },
+  { row: "bought", value: 15000, share: 0.1 },
+  { row: "boughtCar", value: 10000 },
+];
+// 15,000 x 90% on the van bought. At 14%, 4,000 + 10,000 + (3,000 - 1,000) and 7,000 x 75%; at 6%, 5,000.
+const ALLOWANCES = { I1: 13500, J1: 16000 * 0.14 + 7000 * 0.14 * 0.75 + 5000 * 0.06, P1: 0, Q1: 0 };
+
+async function workbookOfVehicles() {
+  const { book, lines } = traderBook("taxi", VEHICLES);
+  const templates = path.join(ROOT, "app/templates/taxi");
+  const { sheets } = parseTOML(fs.readFileSync(path.join(templates, "meta.toml"), "utf8"));
+  const taxData = parseTOML(fs.readFileSync(path.join(ROOT, "app/data/se-2026-2027.toml"), "utf8"));
+  const blank = await generateSpreadsheet(fs.readFileSync(path.join(templates, "taxi-excel.xlsx")), taxData, sheets);
+  return Buffer.from(await applyCellWrites(blank, cellWrites(diyaGlToScenario(book, lines, "taxi"), 2026)));
+}
+
+async function openWorkbook(page, bytes) {
+  await page.goto(taxiUrl(), { waitUntil: "domcontentloaded" });
+  await dropFile(page, bytes, "taxi.xlsx");
+  await waitForLoaded(page);
+  return page.evaluate(() => {
+    const { book, lines, bookValidation, results } = window.DIYA_GL_SNAPSHOT;
+    return JSON.parse(JSON.stringify({ book, lines, errors: bookValidation.errors, sheet: results["Fixed Assets"] }));
+  });
+}
+
+async function savedWorkbook(page) {
+  const zip = await JSZip.loadAsync((await triggerSaveDownload(page, "Spreadsheet package (.zip)")).bytes);
+  const [name] = Object.keys(zip.files).filter((entry) => entry.endsWith(".xlsx"));
+  return zip.file(name).async("nodebuffer");
+}
+
+test.describe("DIYA-GL Taxi books page — the vehicles of a workbook", () => {
+  test("a vehicle bought in the year keeps its name when the page saves the workbook and opens it again", async ({ page }) => {
+    const first = await openWorkbook(page, FIXTURES.workbook.bytes);
+    expect(first.book.fixedAssets).toMatchObject([{ description: "Taxi vehicle", cost: 8000 }]);
+    expect(await openWorkbook(page, await savedWorkbook(page))).toEqual(first);
+  });
+
+  test("a workbook's held vehicles, vans, personal use and sales claim what the workbook claims, and a saved workbook opens as the same book", async ({
+    page,
+  }) => {
+    const first = await openWorkbook(page, await workbookOfVehicles());
+    expect(first.errors).toEqual([]);
+    for (const [cell, value] of Object.entries(ALLOWANCES)) expect(first.sheet[cell], `Fixed Assets!${cell}`).toBeCloseTo(value, 2);
+    expect(first.book.entityInformation["diya-gl:vatRegistered"]).toBe(false);
+    expect(first.book.fixedAssets.map(({ description }) => description)).toEqual([
+      "Asset 1",
+      "Asset 2",
+      "Asset 3",
+      "Asset 4",
+      "Vehicle",
+      "Vehicle",
+    ]);
+
+    const second = await openWorkbook(page, await savedWorkbook(page));
+    expect(second).toEqual(first);
+
+    await openView(page, "fixed-assets");
+    await expect(page.locator("#view-root table.vehicle-register tbody tr[data-asset]")).toHaveCount(VEHICLES.length);
   });
 });

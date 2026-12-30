@@ -234,12 +234,12 @@ describe("each Ltd rule is breakable by one crafted change, and only that rule f
     assertOnlyTheseRulesFlip(fixture, ["book-ltd-bank-line-has-side"], "fail");
   });
 
-  it("ltd-bank-code-analysed: a cash receipt coded RV, which only the statement books analyse", () => {
+  it("ltd-bank-code-analysed: a cash receipt coded X, which only the statement books analyse", () => {
     const fixture = baseline();
     const line = lineIn(fixture, "TXN-0026");
     line.accountMainID = "cash-account";
     line["diya-gl:bankAccountID"] = "cash-account";
-    line["diya-gl:bankCode"] = "RV";
+    line["diya-gl:bankCode"] = "X";
     line.debitCreditCode = "D";
     assertOnlyTheseRulesFlip(fixture, ["book-ltd-bank-code-analysed"], "fail");
   });
@@ -415,13 +415,13 @@ describe("the bank code rule and the writer agree", () => {
     const line = lineIn(fixture, "TXN-0026");
     line.accountMainID = "cash-account";
     line["diya-gl:bankAccountID"] = "cash-account";
-    line["diya-gl:bankCode"] = "RV";
+    line["diya-gl:bankCode"] = "X";
     line.debitCreditCode = "D";
 
     expect(resultFor(runBookChecks(fixture).results, "book-ltd-bank-code-analysed").result).toBe("fail");
 
     const scenario = diyaGlToScenario(fixture.book, fixture.lines, "ltd");
-    expect(() => ltdProduct.cellWrites(scenario, 2025, 3)).toThrow("Cashaccount.xlsx analyses no receipt under code RV");
+    expect(() => ltdProduct.cellWrites(scenario, 2025, 3)).toThrow("Cashaccount.xlsx analyses no receipt under code X");
   });
 });
 

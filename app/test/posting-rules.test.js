@@ -119,8 +119,8 @@ describe("postingsOf", () => {
     expect(() => postingsOf(book, line, lines)).toThrow(/ODD-2/);
   });
 
-  it("throws, naming the line, on a bank code the workbook has no column for on its side", () => {
-    const line = { ...lines.find((entry) => entry.sourceJournalID === "bank" && entry.debitCreditCode === "C"), "diya-gl:bankCode": "K" };
+  it("throws, naming the line, on a bank code the workbook has no column for", () => {
+    const line = { ...lines.find((entry) => entry.sourceJournalID === "bank" && entry.debitCreditCode === "C"), "diya-gl:bankCode": "Q" };
     expect(() => postingsOf(book, line, lines)).toThrow(new RegExp(line.entryNumber));
   });
 

@@ -546,7 +546,9 @@
   }
 
   // One workbook's own analysis columns, month by month: the code letters
-  // its month tabs carry as headings, with the month's total under each.
+  // its month tabs carry as headings, with the month's total under each. Money
+  // back under a code of the other block comes off that block's column, as in
+  // the workbook.
   function analysisByCode(ctx, id, file) {
     var layout = ctx.productMod.BANK_LAYOUTS[file];
     var receiptCodes = Array.from(layout.receiptCodes);
@@ -557,9 +559,9 @@
       if (String(line["diya-gl:bankAccountID"]) !== id) return;
       var monthKey = line.postingDate.slice(0, 7);
       if (!byMonth[monthKey]) byMonth[monthKey] = { receipts: {}, payments: {} };
-      var side = line.debitCreditCode === "D" ? "receipts" : "payments";
-      var code = line["diya-gl:bankCode"];
-      byMonth[monthKey][side][code] = num(byMonth[monthKey][side][code]) + line.amount;
+      var placed = ctx.engine.seBankPlacement(file, line.debitCreditCode === "D", line["diya-gl:bankCode"], line.amount);
+      var side = placed.receipt ? "receipts" : "payments";
+      byMonth[monthKey][side][placed.code] = num(byMonth[monthKey][side][placed.code]) + placed.amount;
     });
     return { receiptCodes: receiptCodes, paymentCodes: paymentCodes, byMonth: byMonth };
   }

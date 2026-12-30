@@ -236,7 +236,7 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
     expect(result.offenders.map((o) => o.entryNumber)).toEqual(["BREAK-BANK-CODE"]);
     expect(result.consequence).toBe(
       "Bank.xlsx analyses receipts under BC, DR, CR, K, RV, DL, X and payments under BC, CR, DR, W, B, J, RP, DL, X." +
-        " An entry coded outside its own workbook's list has no column to land in, and the package cannot be written at all.",
+        " Money back under a code of the other list, such as a refund of bank charges, lands there as a negative entry. An entry coded outside both lists has no column to land in, and the package cannot be written at all.",
     );
   });
 

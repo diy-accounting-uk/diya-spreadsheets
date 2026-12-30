@@ -182,7 +182,8 @@ const failingPoolChecks = (cells, scenario) =>
 
 function calculated(assets, finalTradingDate) {
   const { book, lines } = bookOf(assets);
-  const scenario = { ...diyaGlToScenario(book, lines, "se"), ...(finalTradingDate && { final_trading_date: finalTradingDate }) };
+  if (finalTradingDate) book.entityInformation["diya-gl:finalTradingDate"] = finalTradingDate;
+  const scenario = diyaGlToScenario(book, lines, "se");
   return { book, lines, scenario, cells: calculateFromDiyaGl(book, lines, "se", TAX_DATA, scenario) };
 }
 

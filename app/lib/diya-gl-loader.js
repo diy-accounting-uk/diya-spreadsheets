@@ -38,6 +38,7 @@ import {
   payslipFiguresOf,
   netOfLineVat,
 } from "./scenario-extractor.js";
+import { FINAL_TRADING_DATE_FIELD } from "./final-trading-date.js";
 import { propertyAccount } from "./property-accounts.js";
 import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { totalBusinessMiles, calculateMileageAllowance, FIXTURE_CAR_MILEAGE_RATES } from "./tax/mileage.js";
@@ -142,6 +143,15 @@ function statedAssetsByID(fixedAssets) {
       )
       .map((asset) => [asset.assetID, asset]),
   );
+}
+
+// The sale a Basic Sole Trader or Taxi Driver book's register states, for the
+// Fixed Assets sheet's date and price columns.
+function saleOf(asset) {
+  const sale = {};
+  if (asset?.disposedDate) sale.disposed = asset.disposedDate;
+  if (asset?.disposalProceeds !== undefined) sale.proceeds = asset.disposalProceeds;
+  return sale;
 }
 
 function markStatedPurchases(purchasesByMonth, lines, fixedAssets, product) {
@@ -739,6 +749,8 @@ export function diyaGlToScenario(book, everyLine, product) {
     purchases: grouped.purchases,
     expected,
   };
+  const finalTradingDate = product === "ltd" ? undefined : entity[FINAL_TRADING_DATE_FIELD];
+  if (finalTradingDate) scenario.final_trading_date = finalTradingDate;
 
   // Stock, and the named debtor and creditor ledgers, straight off the
   // book's own tables -- cellWrites' opening/closing blocks have nowhere
@@ -978,6 +990,7 @@ export function diyaGlToScenario(book, everyLine, product) {
         if (asset.purposeBuiltTaxi) opening.purpose_built_taxi = true;
         if (asset.capitalAllowancePool === "special") opening.special_rate = true;
         if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+        Object.assign(opening, saleOf(asset));
         BOOK_ASSET_OF.set(opening, asset);
         return opening;
       });
@@ -1134,6 +1147,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   // its additions from the purchase journal.
   if (product === "bst" || product === "taxi") {
     const statedAssets = statedAssetsByID(book.fixedAssets);
+    const register = new Map((book.fixedAssets || []).map((asset) => [asset.assetID, asset]));
     const additions = purchaseLines
       .filter((l) => purchaseCodeMap[l.accountMainID] === "f")
       .map((l) => {
@@ -1150,6 +1164,7 @@ export function diyaGlToScenario(book, everyLine, product) {
         if (stated?.van) addition.van = true;
         if (stated?.purposeBuiltTaxi) addition.purpose_built_taxi = true;
         if (stated && stated.privateUseProportion > 0) addition.private_use = stated.privateUseProportion;
+        Object.assign(addition, saleOf(register.get(l["diya-gl:assetID"])));
         return tagEntry(addition, l.entryNumber);
       });
     if (additions.length > 0) {

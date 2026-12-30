@@ -113,6 +113,8 @@ function productsIn(path) {
 const BROWSER_TESTS = "web/browser-tests/";
 const SPREADSHEETS_PUBLIC = "web/spreadsheets.diyaccounting.co.uk/public/";
 const DIYA_GL_PUBLIC = "web/diya-gl.co.uk/public/";
+const DONATE_TEMPLATE = "web/spreadsheets.diyaccounting.co.uk/donate.template.html";
+const DONATE_PAGE = `${SPREADSHEETS_PUBLIC}donate.html`;
 
 // Each row names the changed paths it claims and what they add. `calc` and
 // `browser` take "all", "product" or a list of product tokens; "product" narrows to the product tokens
@@ -669,8 +671,7 @@ function browserTexts() {
   for (const dir of [SPREADSHEETS_PUBLIC, DIYA_GL_PUBLIC]) {
     for (const p of presentFiles(dir)) if (p.endsWith(".html")) pages.set(p, read(p));
   }
-  for (const p of presentFiles("web/spreadsheets.diyaccounting.co.uk/donate.template.html"))
-    pages.set(`${SPREADSHEETS_PUBLIC}donate.html`, read(p));
+  for (const p of presentFiles(DONATE_TEMPLATE)) pages.set(DONATE_PAGE, read(p));
   const tests = new Map();
   for (const p of presentFiles(BROWSER_TESTS)) if (p.endsWith(".js")) tests.set(p, read(p));
   return { pages, tests };
@@ -692,6 +693,7 @@ function select(changed) {
     browserPages: new Set(),
     browserPageDirs: new Set(),
     browserAssets: new Set(),
+    browserHtml: new Set(),
     browserTestFiles: new Set(),
     infra: false,
     extras: new Set(),
@@ -731,8 +733,10 @@ function select(changed) {
         if (Array.isArray(adds.browser)) for (const p of adds.browser) sel.browserProducts.add(p);
         else if (adds.browser === "all") sel.browserAll = true;
         else if (adds.browser === "diya-gl") sel.browserDiyaGl = true;
-        else if (adds.browser === "content") sel.browserContent = true;
-        else if (adds.browser === "test") sel.browserTestFiles.add(path);
+        else if (adds.browser === "content") {
+          sel.browserContent = true;
+          if (path.endsWith(".html")) sel.browserHtml.add(path === DONATE_TEMPLATE ? DONATE_PAGE : path);
+        } else if (adds.browser === "test") sel.browserTestFiles.add(path);
         else if (adds.browser === "page") {
           // The "diya-gl site" rows already choose that site's specs for its own files.
           if (path.startsWith(SPREADSHEETS_PUBLIC)) sel.browserAssets.add(path);
@@ -821,15 +825,18 @@ function pagesNamedIn(text, pagePaths) {
   return named;
 }
 
+// The specs that open one of the wanted pages. A deleted page is in no site's files, and the specs
+// that open it still name it.
+function specsOpening(wanted, specs, { pages, tests }) {
+  const pagePaths = [...new Set([...pages.keys(), ...wanted])];
+  return specs.filter((spec) => [...pagesNamedIn(tests.get(spec), pagePaths)].some((page) => wanted.has(page)));
+}
+
 // The specs that open a page which loads the asset, or that name the asset.
-function specsOfAsset(asset, specs, { pages, tests }) {
-  const loading = pagesLoading(asset, pages);
-  const pagePaths = [...pages.keys()];
+function specsOfAsset(asset, specs, texts) {
+  const opening = new Set(specsOpening(pagesLoading(asset, texts.pages), specs, texts));
   const named = new RegExp(`(?<!app/)(?<![\\w-])${escapeRegExp(asset.slice(SPREADSHEETS_PUBLIC.length))}(?!\\w)`);
-  return specs.filter((spec) => {
-    const text = tests.get(spec);
-    return named.test(text) || [...pagesNamedIn(text, pagePaths)].some((page) => loading.has(page));
-  });
+  return specs.filter((spec) => opening.has(spec) || named.test(texts.tests.get(spec)));
 }
 
 // A spec is its own reach. A helper's is the specs that import it, through other helpers too, and
@@ -883,6 +890,7 @@ function chooseBrowserSpecs(sel, specs, texts) {
     for (const spec of specs) if (spec.includes("spreadsheets-content")) chosen.add(spec);
   }
   for (const asset of sel.browserAssets) for (const spec of specsOfAsset(asset, specs, texts)) chosen.add(spec);
+  if (sel.browserHtml.size) for (const spec of specsOpening(sel.browserHtml, specs, texts)) chosen.add(spec);
   for (const file of sel.browserTestFiles) for (const spec of specsOfTestFile(file, specs, texts)) chosen.add(spec);
   return [...chosen].sort();
 }

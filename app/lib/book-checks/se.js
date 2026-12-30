@@ -31,6 +31,7 @@ import {
 } from "../calculators/partnership.js";
 import { isLtdBookOpeningBankLine } from "../ltd-layout.js";
 import { isOpeningBankLine, isSeOpeningBankLine, openingBankBalance } from "../opening-bank-line.js";
+import { seBankPlacement } from "../se-bank-placement.js";
 import {
   EXISTING_ASSET_ROWS,
   HP_AGREEMENT_ROWS,
@@ -66,17 +67,6 @@ const ANALYSED_CODES = {
     payments: ["BB", "CR", "DR", "W", "J", "RP", "DL"],
   },
 };
-
-// A Company book splits its HMRC payments four ways; both Self Employed
-// workbooks carry a single HMRC Payments column, so a payment coded for
-// VAT, CIS or corporation tax lands under RP (app/products/se.js
-// paymentCodeFor).
-const SE_HMRC_PAYMENT_CODE = "RP";
-const COMPANY_TAX_PAYMENT_CODES = ["RV", "RC", "RT"];
-
-function paymentCodeFor(code) {
-  return COMPANY_TAX_PAYMENT_CODES.includes(code) ? SE_HMRC_PAYMENT_CODE : code;
-}
 
 // An asset bought in the year goes on the New Plant & Machinery block unless
 // the book says it is land, a car or a van.
@@ -256,10 +246,7 @@ function unanalysedBankLines(ctx) {
     const fileName = bankFileOf(line);
     if (!fileName) return false;
     if (!hasSide(line)) return false;
-    const isReceipt = line.debitCreditCode === "D";
-    const analysed = isReceipt ? ANALYSED_CODES[fileName].receipts : ANALYSED_CODES[fileName].payments;
-    const code = isReceipt ? line["diya-gl:bankCode"] : paymentCodeFor(line["diya-gl:bankCode"]);
-    return !analysed.includes(code);
+    return !seBankPlacement(fileName, line.debitCreditCode === "D", line["diya-gl:bankCode"], line.amount).analysed;
   });
 }
 
@@ -397,7 +384,7 @@ export const SE_CHECK_SPECS = [
       });
       return (
         lists.join(" ") +
-        " An entry coded outside its own workbook's list has no column to land in, and the package cannot be written at all."
+        " Money back under a code of the other list, such as a refund of bank charges, lands there as a negative entry. An entry coded outside both lists has no column to land in, and the package cannot be written at all."
       );
     },
     buildHelper: null,

@@ -254,15 +254,15 @@ test.describe("DIYA-GL Ltd page — E2: each of T5's Ltd rules flips on its own 
     expect(flippedIds(before, await bookCheckStates(page))).toEqual([]);
   });
 
-  test("book-ltd-bank-code-analysed: a cash receipt coded RV, which only the statement books analyse", async ({ page }) => {
+  test("book-ltd-bank-code-analysed: a cash receipt coded X, which only the statement books analyse", async ({ page }) => {
     await openBaseline(page);
     const before = await bookCheckStates(page);
 
     await patchLine(
       page,
       "TXN-0026",
-      { "accountMainID": "cash-account", "diya-gl:bankAccountID": "cash-account", "diya-gl:bankCode": "RV", "debitCreditCode": "D" },
-      "test: recode TXN-0026 to RV on Cash",
+      { "accountMainID": "cash-account", "diya-gl:bankAccountID": "cash-account", "diya-gl:bankCode": "X", "debitCreditCode": "D" },
+      "test: recode TXN-0026 to X on Cash",
     );
 
     const after = await bookCheckStates(page);

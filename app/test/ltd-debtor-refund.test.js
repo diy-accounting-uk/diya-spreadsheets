@@ -22,7 +22,7 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { calculateLtdCells } from "../lib/calculators/ltd.js";
 import { addSaleLine, addBankLine } from "../lib/diya-gl-edits.js";
 import { runBookChecks, settlementSuggestions } from "../lib/book-checks.js";
-import { BANK_ACCOUNT_FILES, BANK_LAYOUTS, ltdBankPlacement, ltdBankEntryOfRow } from "../lib/ltd-layout.js";
+import { BANK_ACCOUNT_FILES, BANK_LAYOUTS, ltdBankPlacement } from "../lib/ltd-layout.js";
 import { runMultiFileSpreadsheet, hasLibreOffice } from "../lib/spreadsheet-runner.js";
 import { generateSpreadsheet } from "../lib/generator.js";
 import { calculateExpectedTax } from "../lib/tax/income-tax.js";
@@ -94,17 +94,12 @@ describe("where a refund lands in each Company bank workbook", () => {
     }
   });
 
-  it("leaves every other code on its own side, and an unanalysed one unanalysed", () => {
+  it("puts money back under a code of the other block there, negated, and leaves a code that neither block takes unanalysed", () => {
     expect(ltdBankPlacement("Currentaccount.xlsx", true, "DR", REFUND)).toEqual({ receipt: true, amount: REFUND, analysed: true });
     expect(ltdBankPlacement("Currentaccount.xlsx", false, "CR", REFUND)).toEqual({ receipt: false, amount: REFUND, analysed: true });
-    expect(ltdBankPlacement("Cashaccount.xlsx", true, "RV", REFUND).analysed).toBe(false);
-  });
-
-  it("reads a negative DR receipt row back as the refund, and a positive one as a receipt", () => {
-    expect(ltdBankEntryOfRow(true, "DR", -REFUND)).toEqual({ debitCreditCode: "C", amount: REFUND });
-    expect(ltdBankEntryOfRow(false, "CR", -REFUND)).toEqual({ debitCreditCode: "D", amount: REFUND });
-    expect(ltdBankEntryOfRow(true, "DR", REFUND)).toEqual({ debitCreditCode: "D", amount: REFUND });
-    expect(ltdBankEntryOfRow(true, "K", -REFUND)).toEqual({ debitCreditCode: "D", amount: -REFUND });
+    expect(ltdBankPlacement("Cashaccount.xlsx", true, "RV", REFUND)).toEqual({ receipt: false, amount: -REFUND, analysed: true });
+    expect(ltdBankPlacement("Currentaccount.xlsx", false, "K", REFUND)).toEqual({ receipt: true, amount: -REFUND, analysed: true });
+    expect(ltdBankPlacement("Cashaccount.xlsx", true, "X", REFUND)).toEqual({ receipt: true, amount: REFUND, analysed: false });
   });
 });
 
@@ -115,7 +110,7 @@ describe("a debtor refund on the BrickWork Pro Company book", () => {
   });
 
   it("fails book-ltd-bank-code-analysed when a payment carries a code neither block analyses", () => {
-    const unanalysed = refunded.map((line) => (line.entryNumber === "REFUND-1" ? { ...line, "diya-gl:bankCode": "K" } : line));
+    const unanalysed = refunded.map((line) => (line.entryNumber === "REFUND-1" ? { ...line, "diya-gl:bankCode": "Q" } : line));
     const result = runBookChecks({ book, lines: unanalysed }).results.find((check) => check.id === "book-ltd-bank-code-analysed");
     expect(result.result).toBe("fail");
   });

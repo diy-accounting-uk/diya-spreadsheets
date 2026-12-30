@@ -18,6 +18,8 @@ import path from "node:path";
 import { submitTakes } from "./submit-answer.js";
 import { startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
+import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { BANK_LAYOUTS } from "../../app/products/se.js";
 import { openView } from "./diya-gl-views.js";
 
@@ -291,6 +293,52 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
 
     await page.locator('[data-account="cash-account"]').click();
     await expect(page.locator(`#view-root [data-r-key*="cell/Cash.xlsx!Mar!A2"]`)).toHaveCount(1);
+  });
+
+  test("the tables by code take money paid back off the column of its code, as the workbook does", async ({ page }) => {
+    const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/cheese-shop/l2"));
+    const entry = (debitCreditCode, bankCode, amount, index) => ({
+      "entryNumber": `BACK-${index}`,
+      "sourceJournalID": "bank",
+      "postingDate": "2026-07-10",
+      "accountMainID": "current-account",
+      debitCreditCode,
+      amount,
+      "documentType": "bank-statement",
+      "documentReference": `BACK-${index}`,
+      "detailComment": "Barrowford Bank",
+      "taxCode": "OS",
+      "taxRate": 0,
+      "diya-gl:bankCode": bankCode,
+      "diya-gl:bankAccountID": "current-account",
+    });
+    const moved = [
+      ["C", "B", 24.5],
+      ["D", "B", 12],
+      ["D", "J", 18.4],
+      ["D", "K", 3.15],
+      ["C", "K", 0.85],
+      ["C", "RV", 40],
+    ].map(([side, code, amount], index) => entry(side, code, amount, index));
+    await page.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".empty-state")).toBeVisible();
+    await page.locator("#file-picker").setInputFiles({
+      name: "book.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(writeBookJson(book, [...lines, ...moved])),
+    });
+    await openView(page, "bank");
+
+    const inJuly = async (table, code) => {
+      const heads = await table.locator("thead th").allTextContents();
+      const july = table.locator("tbody tr", { has: page.getByRole("rowheader", { name: "Jul", exact: true }) });
+      return july.locator("th, td").nth(heads.findIndex((head) => head.endsWith(`(${code})`)));
+    };
+    const [receipts, payments] = [0, 1].map((index) => page.locator(".bank-codes table").nth(index));
+    await expect(await inJuly(receipts, "K")).toHaveText("£2.30");
+    await expect(await inJuly(payments, "B")).toHaveText("£12.50");
+    await expect(await inJuly(payments, "J")).toHaveText("-£18.40");
+    await expect(await inJuly(payments, "RP")).toHaveText("£40.00");
   });
 
   test("the bank book's opening balances are the month tabs' own cells", async ({ page }) => {

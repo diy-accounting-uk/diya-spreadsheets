@@ -736,6 +736,7 @@
       linkCells: linkCells,
       hubFile: hubFile,
     });
+    snapshot.statesFinalTradingDate = await engine.statesFinalTradingDate(set, manifest.id);
     snapshot.bookValidation = bookValidation;
     snapshot.linesValidation = linesValidation;
     return snapshot;

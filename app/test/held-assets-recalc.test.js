@@ -419,7 +419,7 @@ describe("the value a roll carries", () => {
     }
   });
 
-  it("leaves out an asset disposed of in the year, and keeps a value the register does not state unstated", async () => {
+  it("leaves out an asset disposed of in the year but not what its pool still holds, and keeps a value the register does not state unstated", async () => {
     const assets = [
       held("sold", 4000, { car: true, disposedDate: "2026-09-01" }),
       held("kept", 6000, { car: true }),
@@ -429,6 +429,7 @@ describe("the value a roll carries", () => {
     expect(book.fixedAssets.map((asset) => [asset.assetID, asset.taxWrittenDownValue])).toEqual([
       ["kept", 5160],
       ["unstated", undefined],
+      ["FA-MAIN-POOL", 3440],
     ]);
     expect(rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
   });

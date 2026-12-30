@@ -30,6 +30,9 @@ import { payslipLineOf } from "./product-sheets/payslips.js";
 import { accountNameOf } from "./book-checks/account-names.js";
 import { refuseUnlisted } from "./closed-lists.js";
 import { UnknownAccountError, refuseUnknownAccounts } from "./unknown-account.js";
+import { BANK_ACCOUNT_FILES as LTD_BANK_ACCOUNT_FILES, ltdBankPlacement } from "./ltd-layout.js";
+import { BANK_ACCOUNT_FILES as SE_BANK_ACCOUNT_FILES } from "../products/se/layout.js";
+import { seBankPlacement } from "./se-bank-placement.js";
 
 const COMPANY_PRODUCT = "Company";
 
@@ -665,11 +668,17 @@ const ENTRY_TYPES = new Set(["standard", "adjusting", "recurring", "reclassifyin
 // restate: the balance sheet's.
 const BALANCE_SHEET_CLASSES = new Set(["asset", "liability", "equity"]);
 
-// The bank codes a reversal can move to the opposite block: a payment coded
-// DR refunds a customer and a receipt coded CR is a refund from a supplier
-// (ltdBankPlacement, ltd-layout.js). Any other code lands unanalysed there.
 const OPPOSITE_DOCUMENT_TYPE = { "invoice": "credit-note", "credit-note": "invoice" };
-const REVERSIBLE_BANK_CODES = new Set(["DR", "CR"]);
+
+// Whether the workbook that takes a bank line has a column for its code.
+function isAnalysedBankLine(book, line) {
+  const [files, placementOf] =
+    book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT
+      ? [LTD_BANK_ACCOUNT_FILES, ltdBankPlacement]
+      : [SE_BANK_ACCOUNT_FILES, seBankPlacement];
+  const file = files[line["diya-gl:bankAccountID"]];
+  return file !== undefined && placementOf(file, line.debitCreditCode === "D", line["diya-gl:bankCode"], line.amount).analysed;
+}
 
 // A sale written off as a bad debt is a credit note on this account, so its
 // mirror, an invoice there, has no meaning to the sheets.
@@ -861,11 +870,11 @@ function mirrorOf(book, line) {
       if (!documentType) refuse(`a ${line.sourceJournalID} line of documentType "${line.documentType}" has no opposite form`);
       return { ...line, documentType };
     }
-    case "bank":
-      if (!REVERSIBLE_BANK_CODES.has(line["diya-gl:bankCode"])) {
-        refuse(`bank code ${line["diya-gl:bankCode"]} is not analysed in the opposite block, only DR and CR are`);
-      }
-      return { ...line, debitCreditCode: OPPOSITE_DEBIT_CREDIT[line.debitCreditCode] };
+    case "bank": {
+      const mirror = { ...line, debitCreditCode: OPPOSITE_DEBIT_CREDIT[line.debitCreditCode] };
+      if (!isAnalysedBankLine(book, mirror)) refuse(`no column of its bank sheet takes the code ${line["diya-gl:bankCode"]}`);
+      return mirror;
+    }
     case "journal":
       return { ...line, debitCreditCode: OPPOSITE_DEBIT_CREDIT[line.debitCreditCode] };
     default:

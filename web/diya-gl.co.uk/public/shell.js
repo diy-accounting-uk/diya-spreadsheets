@@ -111,6 +111,7 @@
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
     fromWorkbook: false,
+    workbookStatesFinalDate: false,
     autosaveDone: null, // the last autosave, resolved once the browser has answered
     // The download being made, { format, startedAt }, which its button shows until it ends.
     makingDownload: null,
@@ -1888,12 +1889,13 @@
       renderReturnBand() +
       renderSummaryBookBand() +
       renderWorkbookNote() +
+      renderFinalDateNote() +
       renderView(view) +
       renderViewSheets(view) +
       renderLineSheet(view) +
       renderPastePreview(view);
     bindReturnBand();
-    bindWorkbookNote();
+    bindWorkbookNotes();
     applyDriftMarks(els.viewRoot);
     if (window.DiyaGlSubmitHandoff) mountFilingSlots(view);
     window.DiyaGlFigureLines.enhance(els.viewRoot, view.id, SNAPSHOT, helpers);
@@ -2257,12 +2259,26 @@
     );
   }
 
-  function bindWorkbookNote() {
-    var close = document.getElementById("workbook-note-close");
+  function renderFinalDateNote() {
+    if (!state.workbookStatesFinalDate) return "";
+    return (
+      '<p class="workbook-note" id="final-date-note"><span>This workbook has a final date of trading. This page works the year out as a trade ' +
+      "that goes on, so its figures for assets sold or kept can differ from the workbook's. Use the workbook's figures for those.</span> " +
+      '<button type="button" class="btn" id="final-date-note-close">Close this note</button></p>'
+    );
+  }
+
+  function bindWorkbookNotes() {
+    bindNote("workbook-note", "fromWorkbook");
+    bindNote("final-date-note", "workbookStatesFinalDate");
+  }
+
+  function bindNote(id, flag) {
+    var close = document.getElementById(id + "-close");
     if (!close) return;
     close.addEventListener("click", function () {
-      state.fromWorkbook = false;
-      document.getElementById("workbook-note").remove();
+      state[flag] = false;
+      document.getElementById(id).remove();
       els.appBody.focus();
     });
   }
@@ -3569,6 +3585,7 @@
     state.autosavedAt = null;
     state.autosaveFailed = false;
     state.fromWorkbook = false;
+    state.workbookStatesFinalDate = false;
     state.book = null;
     state.lines = null;
     state.context = null;
@@ -3631,6 +3648,7 @@
     state.autosaveFailed = false;
     // Only the book data.js builds from a spreadsheet's cells arrives with no source.
     state.fromWorkbook = !snapshot.source;
+    state.workbookStatesFinalDate = snapshot.statesFinalTradingDate === true;
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();
     state.loaded = true;

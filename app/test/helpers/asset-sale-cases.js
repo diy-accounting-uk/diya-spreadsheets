@@ -181,6 +181,17 @@ export const SALE_CASES = [
   { name: "no asset", assets: [], shows: boxes(0, 0, 0), law: law(0, 0) },
 ];
 
+// Sales with no box to hold them to, for a comparison of a book with its workbook.
+export const VAN_CASES = [
+  {
+    name: "a van bought for £6,000 and sold for £2,000 with 25% private use",
+    assets: [bought(6000, { van: true, soldFor: 2000, share: 0.25 })],
+  },
+  { name: "a van held at £3,000 and sold for £1,000", assets: [heldCar(3000, { van: true, soldFor: 1000 })] },
+  { name: "a van held at £3,000 and sold for £4,500", assets: [heldCar(3000, { van: true, soldFor: 4500 })] },
+];
+export const LAND_CASE = { name: "land sold", assets: [held(5000, { land: true, soldFor: 7000 }), held(900)] };
+
 // The cells of a workbook that hold a case. The layout names its columns and
 // the rows an asset of each kind can go on, first row first.
 export function saleCaseWrites({ assets, ended: tradeEnded }, layout, { heldSince, boughtOn, soldOn, tradeEndedOn }) {

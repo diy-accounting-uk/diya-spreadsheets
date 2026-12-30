@@ -20,6 +20,7 @@ import { SE_YEAR_END_MONTH, SBA_CLAIM_ROWS } from "../../products/se.js";
 import { extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { isSeOpeningBankLine } from "../opening-bank-line.js";
+import { seBankPlacement } from "../se-bank-placement.js";
 import { splitVat } from "../tax/vat.js";
 import { transactionVatRate } from "../product-sheets/vat-rate.js";
 import { calculateMileageAllowance } from "../tax/mileage.js";
@@ -430,10 +431,12 @@ function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, milea
     const quarter = quarterOf(tx.date);
     if (quarter === null) continue;
     const isCash = tx.account === CASH_ACCOUNT;
-    if (!isCash && tx.direction === "out" && tx.code === "J") rows[30][quarter] += tx.amount;
-    if (!isCash && tx.direction === "out" && tx.code === "B") rows[31][quarter] += tx.amount;
-    if (isCash && tx.direction === "out" && tx.code === "J") rows[31][quarter] += tx.amount;
-    if (!isCash && tx.direction === "in" && tx.code === "K") rows[38][quarter] += tx.amount;
+    const { amount, analysed } = seBankPlacement(isCash ? "Cash.xlsx" : "Bank.xlsx", tx.direction === "in", tx.code, tx.amount);
+    if (!analysed) continue;
+    if (!isCash && tx.code === "J") rows[30][quarter] += amount;
+    if (!isCash && tx.code === "B") rows[31][quarter] += amount;
+    if (isCash && tx.code === "J") rows[31][quarter] += amount;
+    if (!isCash && tx.code === "K") rows[38][quarter] += amount;
   }
 
   // The month tabs claim a month's miles at once, and a standard quarter cuts
@@ -498,8 +501,8 @@ export function mileageClaims(milesByQuarter, rates) {
 
 const LOAN_INTEREST_ACCOUNT = accountOfLongCode("se", "interest-payable");
 // What the workbook leaves out of an expense or puts in another one, as the
-// amount that each entry adds to a quarter's figure: money paid back, a charge
-// on the cash account, and loan interest posted to its own account.
+// amount that each entry adds to a quarter's figure: a charge on the cash
+// account, and loan interest posted to its own account.
 function correctionsOf(scenario, rate, quarterOf, shares) {
   const corrections = [];
   const correct = (tx, key, amount, reason) => {
@@ -507,12 +510,9 @@ function correctionsOf(scenario, rate, quarterOf, shares) {
     if (quarter !== null) corrections.push({ entry: entryOf(tx) ?? null, key, quarter, amount, reason });
   };
   for (const tx of flatten(scenario.bank)) {
-    const isCash = tx.account === CASH_ACCOUNT;
-    if (tx.code !== "B" && tx.code !== "J") continue;
-    const key = tx.code === "J" && !isCash ? "interestOnBankOtherLoans" : "financeCharges";
-    if (tx.direction === "in") {
-      correct(tx, key, -tx.amount, "interest or a charge paid back, which the workbook takes off no expense");
-    } else if (tx.code === "B" && isCash) correct(tx, key, tx.amount, "a charge on the cash account, which the workbook does not count");
+    if (tx.code !== "B" || tx.account !== CASH_ACCOUNT) continue;
+    const charge = tx.direction === "in" ? -tx.amount : tx.amount;
+    correct(tx, "financeCharges", charge, "a charge on the cash account, which the workbook does not count");
   }
   for (const tx of flatten(scenario.purchases)) {
     if (tx.account !== LOAN_INTEREST_ACCOUNT) continue;

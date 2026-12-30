@@ -28,9 +28,9 @@ import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV5 } from "./diya-gl-v5.js";
 import { asReadFromWorkbook } from "./year-lines.js";
+import { FINAL_TRADING_DATE_CELLS } from "./final-trading-date.js";
 import { NoEntriesError } from "./no-entries-error.js";
-import { BANK_LAYOUTS as LTD_BANK_LAYOUTS, PRIOR_YEAR_PROFIT_AND_LOSS_ROWS, ltdBankEntryOfRow } from "./ltd-layout.js";
-import { BANK_LAYOUTS as SE_BANK_LAYOUTS } from "../products/se/layout.js";
+import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "./ltd-layout.js";
 import {
   JOURNALS_COLUMNS,
   JOURNALS_FIRST_ROW,
@@ -102,10 +102,32 @@ function asCreditNoteWhenNegative(line) {
 const OTHER_SIDE = { D: "C", C: "D" };
 
 // The schema keeps an amount at zero or more, so a figure below nil is its
-// size on the other side.
+// size on the other side: an overdrawn balance, or a bank row that enters a
+// refund.
 function onItsSide(figure, side) {
   return figure < 0 ? { amount: -figure, debitCreditCode: OTHER_SIDE[side] } : { amount: figure, debitCreditCode: side };
 }
+
+// A payroll figure or a CIS deduction below nil has no form in a book: unlike
+// a sale or a bank row, no field of the line says which way it points.
+function refuseBelowNil(figure, name, place) {
+  if (typeof figure !== "number" || Math.round(figure * 100) >= 0) return;
+  const size = (-figure).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  throw new Error(
+    `${place}: the ${name} is -£${size}, and a DIYA-GL book cannot hold this figure below nil. ` +
+      "Change the figure in the workbook, then open the workbook again.",
+  );
+}
+
+const PAYSLIP_FIGURE_NAMES = {
+  [PAYSLIPS_ENTRY_COLUMNS.grossPay]: "gross pay",
+  [PAYSLIPS_ENTRY_COLUMNS.incomeTax]: "income tax",
+  [PAYSLIPS_ENTRY_COLUMNS.employeeNI]: "employee's National Insurance",
+  [PAYSLIPS_ENTRY_COLUMNS.employerNI]: "employer's National Insurance",
+  [PAYSLIPS_ENTRY_COLUMNS.netPay]: "net pay",
+  [PAYSLIPS_DEDUCTION_COLUMNS.studentLoan]: "student loan repayment",
+  [PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay]: "statutory pay",
+};
 
 export function buildReverseCodeMap(forwardMap) {
   const reverse = {};
@@ -434,6 +456,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
       const settlement = settlementMethod(textAt(xml, `${column.settlement}${row}`, sharedStrings));
       if (settlement) line.paymentMethod = settlement;
       const cisSuffered = numberAt(xml, `${column.cisDeduction}${row}`, sharedStrings);
+      refuseBelowNil(cisSuffered, "CIS deduction", `Sheet ${region.sheet}, row ${row}`);
       if (cisSuffered) line["diya-gl:cisDeduction"] = cisSuffered;
       push(line, region, row);
     }
@@ -912,6 +935,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
         }
       }
       const cisSuffered = numberAt(xml, `${salesCisColumn}${row}`, salesStrings);
+      refuseBelowNil(cisSuffered, "CIS deduction", `Sales.xlsx, sheet ${sheetName}, row ${row}`);
       if (cisSuffered) line["diya-gl:cisDeduction"] = cisSuffered;
       readTypedVat(line, xml, row, salesStrings, isMarkerSet(flatRateMarkers[monthIndex]));
       lines.push(asCreditNoteWhenNegative(line));
@@ -987,6 +1011,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const description = textAt(xml, `${purchasesDescriptionCol}${row}`, purchasesStrings);
       if (description) line.lineItemComment = description;
       const cisWithheld = numberAt(xml, `${purchasesCisColumn}${row}`, purchasesStrings);
+      refuseBelowNil(cisWithheld, "CIS deduction", `Purchases.xlsx, sheet ${sheetName}, row ${row}`);
       if (cisWithheld) line["diya-gl:cisDeduction"] = cisWithheld;
       if (!claimsMileage) readTypedVat(line, xml, row, purchasesStrings, isMarkerSet(flatRateMarkers[monthIndex]));
       lines.push(asCreditNoteWhenNegative(line));
@@ -1046,20 +1071,6 @@ async function statementBalancesFrom(set, product, period) {
     }
   }
   return balances;
-}
-
-// The entry a bank row stands for. A row below nil is money moved the other
-// way, so it reads on the other side where the sheet has an analysis column for
-// its code there. Under a code that the sheet analyses on one side alone, such
-// as a refund of bank charges, the other side would take the money out of the
-// accounts it is analysed to, so the row keeps its side and its sign.
-function bankEntryOfRow(product, file, inReceiptBlock, code, amount) {
-  const side = inReceiptBlock ? "D" : "C";
-  const entry = product === "ltd" ? ltdBankEntryOfRow(inReceiptBlock, code, amount) : { debitCreditCode: side, amount };
-  if (entry.amount >= 0) return entry;
-  const { receiptCodes, paymentCodes } = (product === "ltd" ? LTD_BANK_LAYOUTS : SE_BANK_LAYOUTS)[file];
-  const isAnalysedOnOtherSide = new Set(inReceiptBlock ? paymentCodes : receiptCodes).has(code);
-  return isAnalysedOnOtherSide ? onItsSide(amount, side) : entry;
 }
 
 /**
@@ -1150,7 +1161,7 @@ export async function extractBankTransactions(set, product, period, extractionMa
         const code = readCellValue(xml, `E${row}`, sharedStrings) || "";
         const codeStr = typeof code === "string" ? code : String(code);
 
-        const entry = bankEntryOfRow(product, file, true, codeStr, amount);
+        const entry = onItsSide(amount, "D");
         const line = {
           "sourceJournalID": "bank",
           "postingDate": excelSerialToDate(dateVal),
@@ -1181,7 +1192,7 @@ export async function extractBankTransactions(set, product, period, extractionMa
         const code = readCellValue(xml, `${payment.code}${row}`, sharedStrings) || "";
         const codeStr = typeof code === "string" ? code : String(code);
 
-        const entry = bankEntryOfRow(product, file, false, codeStr, amount);
+        const entry = onItsSide(amount, "C");
         const line = {
           "sourceJournalID": "bank",
           "postingDate": excelSerialToDate(dateVal),
@@ -1253,6 +1264,9 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
     const region = { sheet: sheetName, sourceJournalID: "payroll", columns: payrollRegionColumns };
 
     for (const row of payslipsMonthEntryRows(monthIndex)) {
+      for (const [column, figureName] of Object.entries(PAYSLIP_FIGURE_NAMES)) {
+        refuseBelowNil(numberAt(xml, `${column}${row}`, sharedStrings), figureName, `Payslips.xlsx, sheet ${sheetName}, row ${row}`);
+      }
       const grossPay = readCellValue(xml, `${columns.grossPay}${row}`, sharedStrings);
       if (grossPay === null || typeof grossPay !== "number" || grossPay === 0) continue;
 
@@ -1519,8 +1533,10 @@ async function singleFileAssetRegisterFrom(set, product) {
     ...(layout.purposeBuiltTaxiRows || []).map((row) => ({ row, purposeBuiltTaxi: true })),
   ];
   for (const { row, land, car, van, purposeBuiltTaxi, existing } of rows) {
-    const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings);
-    if (cost === undefined || cost === 0) continue;
+    const cost = numberAt(xml, `${layout.cost}${row}`, sharedStrings) ?? 0;
+    // A row of no cost with a value brought forward is what a pool still holds of assets sold.
+    const holdsPool = existing && numberAt(xml, `${layout.writtenDownValue}${row}`, sharedStrings) > 0;
+    if (cost === 0 && !holdsPool) continue;
     const asset = { cost };
     if (existing) {
       if (existing.class) asset.class = existing.class;
@@ -2145,7 +2161,9 @@ export async function extractLines(set, product, extractionMap) {
     const lines = await (product === "taxi"
       ? extractTaxiTransactions(workbook, extractionMap)
       : extractBstTransactions(workbook, extractionMap));
-    nameStatedAssetPurchases(lines, (await fixedAssetRegisterFrom(set, product)).bought);
+    const { bought } = await fixedAssetRegisterFrom(set, product);
+    nameStatedAssetPurchases(lines, bought);
+    describeAssetPurchases(lines, bought);
     return lines;
   }
 
@@ -2178,16 +2196,32 @@ function nameStatedAssetPurchases(lines, fixedAssets) {
       asset.capitalAllowancePool === "special" ||
       asset.privateUseProportion > 0,
   );
-  const costs = (line) => [line.amount, line.amount / (1 + (line.taxRate || 0)), line.amount - (line.taxAmount || 0)];
   for (const asset of stated) {
-    const line = lines.find(
-      (candidate) =>
-        candidate.sourceJournalID === "purchases" &&
-        candidate["diya-gl:assetID"] === undefined &&
-        String(candidate.postingDate).slice(0, 10) === String(asset.acquiredDate).slice(0, 10) &&
-        costs(candidate).some((cost) => Math.abs(cost - asset.cost) < 0.01),
-    );
+    const line = lines.find((candidate) => candidate["diya-gl:assetID"] === undefined && isPurchaseOf(candidate, asset));
     if (line) line["diya-gl:assetID"] = asset.assetID;
+  }
+}
+
+function isPurchaseOf(line, asset) {
+  if (line.sourceJournalID !== "purchases") return false;
+  if (String(line.postingDate).slice(0, 10) !== String(asset.acquiredDate).slice(0, 10)) return false;
+  const costs = [line.amount, line.amount / (1 + (line.taxRate || 0)), line.amount - (line.taxAmount || 0)];
+  return costs.some((cost) => Math.abs(cost - asset.cost) < 0.01);
+}
+
+// The single-file Purchases sheets have no description column, and their
+// writer takes what an asset's row says was bought from the purchase line, so
+// the line takes it from the row: the purchase that names the asset, or the
+// earliest of its date and cost that names none.
+function describeAssetPurchases(lines, fixedAssets) {
+  const described = new Set();
+  for (const asset of fixedAssets) {
+    const line =
+      lines.find((candidate) => candidate["diya-gl:assetID"] === asset.assetID) ??
+      lines.find((candidate) => candidate["diya-gl:assetID"] === undefined && !described.has(candidate) && isPurchaseOf(candidate, asset));
+    if (!line) continue;
+    described.add(line);
+    if (asset.description) line.lineItemComment = asset.description;
   }
 }
 
@@ -3697,6 +3731,22 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
 //
 // Internal to the pipeline: the overtype sidecar and this module's tests are
 // the readers. Nothing here is a promise to a caller outside the repo.
+
+/**
+ * Whether a workbook states a final date of trading, by the test its own
+ * capital allowance formulas make of the cell. extractBook() leaves the date
+ * out of the book, so a caller says so beside the book's figures.
+ * @param {Object} set - the package's workbooks
+ * @param {string} product - bst, taxi, se or ltd
+ * @returns {Promise<boolean>}
+ */
+export async function statesFinalTradingDate(set, product) {
+  const cell = FINAL_TRADING_DATE_CELLS[product];
+  if (!cell) return false;
+  const hubZip = await openWorkbook(set, product === "se" ? "Financialaccounts.xlsx" : singleWorkbookName(set));
+  const sheet = hubZip ? await openSheet(hubZip, "Business Details") : null;
+  return Boolean(sheet) && numberAt(sheet.xml, cell, sheet.sharedStrings) > 0;
+}
 
 /**
  * Every cell a product's book field is read from, and the dotted path in
