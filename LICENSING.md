@@ -165,7 +165,7 @@ The root `package.json`:
 
 | Package | Version range | Licence |
 | --- | --- | --- |
-| @aws-sdk/client-bedrock-runtime | `^3.1198.0` | Apache-2.0 |
+| @aws-sdk/client-bedrock-runtime | `^3.1199.0` | Apache-2.0 |
 | @xmldom/xmldom | `^0.9.12` | MIT |
 | ajv | `^8.21.0` | MIT |
 | ajv-formats | `^3.0.1` | MIT |
