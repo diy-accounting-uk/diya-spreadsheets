@@ -92,10 +92,10 @@ describe("download page step by product", () => {
     [
       "SelfEmployed",
       "vat-from-excel-self-employed",
-      "7UVVMSwuTyE",
+      "AaWO9Z0gdCE",
       "File a VAT return from an Excel spreadsheet with DIY Accounting Submit",
     ],
-    ["TaxiDriver", "vat-from-excel-self-employed", "7UVVMSwuTyE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
+    ["TaxiDriver", "vat-from-excel-self-employed", "AaWO9Z0gdCE", "File a VAT return from an Excel spreadsheet with DIY Accounting Submit"],
   ])("gives %s the Submit video of its filing, on the no-cookie host", (productId, id, youtubeId, title) => {
     expect({ ...stepFor(productId, "download").video }).toEqual({ id, title });
     const src = runInContext(`embedAddress(${read("guides/help-videos.json")}, ${JSON.stringify(id)})`, context);
