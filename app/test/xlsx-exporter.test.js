@@ -505,18 +505,14 @@ describe("extractBankTransactions — figures below nil", () => {
     expect(lines[0]).toMatchObject({ "diya-gl:bankCode": "BC", "postingDate": "2025-04-01", "debitCreditCode": "C", "amount": 500 });
   });
 
-  // DR and CR name a debtor's and a creditor's money, so a Company's sheet
-  // enters their refunds below nil on the code's own side.
-  const readsOnTheOtherSide = (product, code, opposite) => opposite.has(code) || (product === "ltd" && ["DR", "CR"].includes(code));
-
   it.each(
     BOOKS.flatMap(([product, file, layout]) => [
-      [product, file, "receipt", layout.receipt, layout.receiptCodes, new Set(layout.paymentCodes), "D", "C"],
-      [product, file, "payment", layout.payment, layout.paymentCodes, new Set(layout.receiptCodes), "C", "D"],
+      [product, file, "receipt", layout.receipt, layout.receiptCodes, "C"],
+      [product, file, "payment", layout.payment, layout.paymentCodes, "D"],
     ]),
   )(
-    "%s %s: a %s below nil reads on the other side under each code the sheet analyses there, and else as entered",
-    async (product, file, _block, columns, codes, opposite, side, otherSide) => {
+    "%s %s: a %s below nil reads at its size on the other side, under every code",
+    async (product, file, _block, columns, codes, otherSide) => {
       const tab = {};
       for (const [index, code] of [...codes].entries()) {
         const row = 6 + index;
@@ -530,7 +526,7 @@ describe("extractBankTransactions — figures below nil", () => {
       const dir = await writePackage({ [file]: { Apr: tab } });
       const lines = await extractBankTransactions(await workbookSetFromDirectory(dir), product, LTD_PERIOD);
       expect(lines.map((line) => [line["diya-gl:bankCode"], line.debitCreditCode, line.amount])).toEqual(
-        [...codes].map((code) => (readsOnTheOtherSide(product, code, opposite) ? [code, otherSide, 40] : [code, side, -40])),
+        [...codes].map((code) => [code, otherSide, 40]),
       );
     },
   );
@@ -1145,6 +1141,58 @@ async function exportedPayroll(blocksByTab) {
   writeFileSync(join(dir, "Payslips.xlsx"), await buildWorkbook(sheets));
   return extractPayrollTransactions(await workbookSetFromDirectory(dir), "ltd");
 }
+
+describe("a payroll figure below nil", () => {
+  const paid = { paidOn: 45838, name: "Alice Johnson", grossPay: 3500, incomeTax: 530, employeeNI: 200, netPay: 2770, employerNI: 382.5 };
+
+  it.each([
+    ["grossPay", "gross pay"],
+    ["incomeTax", "income tax"],
+    ["employeeNI", "employee's National Insurance"],
+    ["employerNI", "employer's National Insurance"],
+    ["netPay", "net pay"],
+  ])("is refused for %s, with its name, its sheet and its row", async (field, name) => {
+    await expect(exportedPayroll({ Jun: payslipBlock(58, { ...paid, [field]: -20 }) })).rejects.toThrow(
+      `Payslips.xlsx, sheet Jun, row 61: the ${name} is -20.00, and a book takes no ${name} below nil. ` +
+        "Change the figure in the workbook, then import the workbook again.",
+    );
+  });
+
+  it.each([
+    ["P", "student loan repayment"],
+    ["H", "statutory pay"],
+  ])("is refused in column %s, the %s", async (column, name) => {
+    const block = { ...payslipBlock(58, paid), [`${column}61`]: -5.5 };
+    await expect(exportedPayroll({ Jun: block })).rejects.toThrow(`Payslips.xlsx, sheet Jun, row 61: the ${name} is -5.50`);
+  });
+
+  it("is refused on a row with no gross pay, which would otherwise go unread", async () => {
+    const taxBack = { ...paid, grossPay: 0, incomeTax: -40, employeeNI: 0, employerNI: 0, netPay: 40 };
+    await expect(exportedPayroll({ Jun: payslipBlock(58, taxBack) })).rejects.toThrow("the income tax is -40.00");
+  });
+});
+
+describe("a CIS deduction below nil", () => {
+  it.each([
+    ["ltd", "Sales.xlsx", { E5: "a", F5: 100, V5: -20 }],
+    ["ltd", "Purchases.xlsx", { E5: "s", F5: 100, AK5: -20 }],
+    ["se", "Sales.xlsx", { F5: "a", G5: 100, W5: -20 }],
+    ["se", "Purchases.xlsx", { F5: "s", G5: 100, AD5: -20 }],
+  ])("is refused on the %s %s, with its sheet and its row", async (product, file, cells) => {
+    const workbooks = { "Sales.xlsx": { Apr: {} }, "Purchases.xlsx": { Apr: {} } };
+    if (product === "se") workbooks["Financialaccounts.xlsx"] = { Admin: {} };
+    workbooks[file] = { Apr: { A5: APRIL_TWENTY_SECOND, B5: "Hill Builders", ...cells } };
+    const set = await workbookSetFromDirectory(await writePackage(workbooks));
+    await expect(extractMultiFileTransactions(set, product)).rejects.toThrow(
+      `${file}, sheet Apr, row 5: the CIS deduction is -20.00, and a book takes no CIS deduction below nil.`,
+    );
+  });
+
+  it("is refused on a Basic Sole Trader's sales sheet", async () => {
+    const workbook = await buildWorkbook(bstSheets({ salesRows: { J4: -20 } }));
+    await expect(extractBstTransactions(workbook)).rejects.toThrow(/^Sheet Sales[A-Z][a-z]{2}, row 4: the CIS deduction is -20\.00/);
+  });
+});
 
 describe("extractPayrollTransactions — the month's own block row", () => {
   const employee = {

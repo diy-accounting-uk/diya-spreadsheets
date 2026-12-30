@@ -261,13 +261,16 @@ describe("what the workbook leaves out of an expense or puts in another", () => 
       bank("2025-05-03", "B", "out", 5, "cash-account"),
       bank("2025-05-04", "J", "out", 40),
       bank("2025-05-05", "J", "in", 4),
+      bank("2025-05-06", "K", "in", 9),
+      bank("2025-05-07", "K", "out", 2),
     ];
     for (const quarterlyPeriodType of ["standard", "calendar"]) {
       const { periods } = await update(bookOf("se"), lines, { quarterlyPeriodType });
       for (const period of periods) expect(spent(period.periodExpenses)).toEqual({ financeCharges: 15, interestOnBankOtherLoans: 36 });
       const [charges] = periods[0].workbookDifferences.filter(({ field }) => field === "periodExpenses.financeCharges");
-      expect(charges).toMatchObject({ workbookFigure: 13 });
-      expect(charges.causes.flatMap(({ entries }) => entries).sort()).toEqual(["T-2", "T-3"]);
+      expect(charges).toMatchObject({ workbookFigure: 10 });
+      expect(charges.causes.flatMap(({ entries }) => entries).sort()).toEqual(["T-3"]);
+      expect(periods.map(({ periodIncome }) => periodIncome.other)).toEqual(periods.map(() => 7));
     }
   });
 

@@ -18,6 +18,7 @@ import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
+import { seBankPlacement } from "../../lib/se-bank-placement.js";
 import { writeStraddlingPeriod, writeVatRateCell } from "../../lib/product-sheets/vat-chain.js";
 import {
   VAT_RATE,
@@ -74,20 +75,6 @@ import {
   STRADDLING_SALES_COLUMNS,
   VAT_RATE_CELL,
 } from "./layout.js";
-
-// A Company book splits its HMRC payments four ways: PAYE under "RP", VAT
-// under "RV", CIS under "RC" and corporation tax under "RT". Both Self
-// Employed workbooks carry a single "HMRC Payments" column instead
-// (Bank.xlsx AA, Cash.xlsx W), analysed under "RP", so a payment coded for
-// any of the other three lands in that one column. Receipts keep their own
-// letters -- Bank.xlsx has an "HMRC Refunded" column under "RV".
-export const SE_HMRC_PAYMENT_CODE = "RP";
-
-export const COMPANY_TAX_PAYMENT_CODES = new Set(["RV", "RC", "RT"]);
-
-export function paymentCodeFor(code) {
-  return COMPANY_TAX_PAYMENT_CODES.has(code) ? SE_HMRC_PAYMENT_CODE : code;
-}
 
 // One entry the writer left out of the package, named the way a check names
 // its offender: what it was, when, under which code, for how much, and why
@@ -254,15 +241,13 @@ export function composeWrites(scenario, targetStartYear) {
           skips.push(skipped("bank", tx, "the entry is neither a receipt nor a payment"));
           continue;
         }
-        const layout = BANK_LAYOUTS[fileName];
-        const isReceipt = tx.direction === "in";
-        const block = isReceipt ? layout.receipt : layout.payment;
-        const analysedCodes = isReceipt ? layout.receiptCodes : layout.paymentCodes;
-        const code = isReceipt ? tx.code : paymentCodeFor(tx.code);
-        if (!analysedCodes.has(code)) {
+        const placement = seBankPlacement(fileName, tx.direction === "in", tx.code, tx.amount);
+        const isReceipt = placement.receipt;
+        if (!placement.analysed) {
           skips.push(skipped("bank", tx, `${fileName} analyses no ${isReceipt ? "receipt" : "payment"} under this code`));
           continue;
         }
+        const block = isReceipt ? BANK_LAYOUTS[fileName].receipt : BANK_LAYOUTS[fileName].payment;
 
         const rowKey = `${fileName}:${sheetName}`;
         const rows = isReceipt ? receiptRows : paymentRows;
@@ -274,8 +259,8 @@ export function composeWrites(scenario, targetStartYear) {
         if (tx.source) sheet[`${block.source}${row}`] = tx.source;
         if (tx.reference) sheet[`${block.reference}${row}`] = tx.reference;
         if (tx.description) sheet[`${block.comment}${row}`] = tx.description;
-        sheet[`${block.code}${row}`] = code;
-        sheet[`${block.amount}${row}`] = tx.amount;
+        sheet[`${block.code}${row}`] = placement.code;
+        sheet[`${block.amount}${row}`] = placement.amount;
       }
     }
     refuseFullBankSheets(receiptRows, "receipts");

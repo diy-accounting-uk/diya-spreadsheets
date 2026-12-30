@@ -193,7 +193,7 @@ export const LTD_CHECK_SPECS = [
       });
     },
     consequence: function () {
-      return "Each bank workbook analyses its own list of codes, and the four workbooks do not share one list -- the cash book has no receipt column for RV, RC or X. A refund coded DR on a payment or CR on a receipt lands in the opposite block as a negative entry under its own code. Any other entry coded outside its workbook's list has no column to land in, and the package cannot be written at all.";
+      return "Each bank workbook analyses its own list of codes, and the four workbooks do not share one list -- the cash book has no column for X. Money back under a code that has a column on the other side alone, such as a refund to a customer (DR) or a refund of bank charges (B), lands there as a negative entry under its own code. An entry coded outside its workbook's list has no column to land in, and the package cannot be written at all.";
     },
     buildHelper: null,
     apply: null,

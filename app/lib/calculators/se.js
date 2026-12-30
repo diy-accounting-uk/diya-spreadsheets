@@ -18,6 +18,7 @@ import { accountOfLongCode } from "../account-codes.js";
 import { MONTH_SHEETS, extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../opening-bank-line.js";
+import { seBankPlacement } from "../se-bank-placement.js";
 import { taxYearFileName } from "../tax-year.js";
 import {
   standardReads,
@@ -132,12 +133,8 @@ const BANK_LAYOUTS = {
   },
 };
 
-// Both Self Employed bank books carry one HMRC payments column, so a payment
-// coded for VAT, CIS or corporation tax lands in it beside the PAYE payments.
 const CURRENT_ACCOUNT = accountOfLongCode("se", "current-account");
 const CASH_ACCOUNT = accountOfLongCode("se", "cash-account");
-const SE_HMRC_PAYMENT_CODE = "RP";
-const COMPANY_TAX_PAYMENT_CODES = new Set(["RV", "RC", "RT"]);
 
 // The Schedule rows each kind of asset lands on, and the Admin depreciation
 // rate the block's own header cell reads.
@@ -176,10 +173,6 @@ const HP_AGREEMENT_ROWS = [8, 10];
  */
 function vatRateFor(scenario) {
   return scenario?.metadata?.vat_registered === false ? 0 : VAT_RATE;
-}
-
-function paymentCodeFor(code) {
-  return COMPANY_TAX_PAYMENT_CODES.has(code) ? SE_HMRC_PAYMENT_CODE : code;
 }
 
 function businessName(scenario) {
@@ -320,7 +313,6 @@ function runningTotals(months, code) {
  * opening balance.
  */
 function bankBook(scenario, fileName, entries) {
-  const layout = BANK_LAYOUTS[fileName];
   const months = MONTH_KEYS.map(() => ({
     receipts: 0,
     payments: 0,
@@ -350,21 +342,15 @@ function bankBook(scenario, fileName, entries) {
       }
       const month = months[index];
       const monthEntries = entries?.[index];
-      if (tx.direction === "in") {
-        month.receipts += tx.amount;
-        addEntry(monthEntries, "receipts", tx);
-        if (layout.receiptColumns[tx.code]) {
-          month.receiptsByCode[tx.code] = (month.receiptsByCode[tx.code] || 0) + tx.amount;
-          addEntry(monthEntries?.receiptsByCode, tx.code, tx);
-        }
-      } else if (tx.direction === "out") {
-        const code = paymentCodeFor(tx.code);
-        month.payments += tx.amount;
-        addEntry(monthEntries, "payments", tx);
-        if (layout.paymentColumns[code]) {
-          month.paymentsByCode[code] = (month.paymentsByCode[code] || 0) + tx.amount;
-          addEntry(monthEntries?.paymentsByCode, code, tx);
-        }
+      if (tx.direction !== "in" && tx.direction !== "out") continue;
+      const { receipt, code, amount, analysed } = seBankPlacement(fileName, tx.direction === "in", tx.code, tx.amount);
+      const block = receipt ? "receipts" : "payments";
+      month[block] += amount;
+      addEntry(monthEntries, block, tx);
+      if (analysed) {
+        const byCode = receipt ? "receiptsByCode" : "paymentsByCode";
+        month[byCode][code] = (month[byCode][code] || 0) + amount;
+        addEntry(monthEntries?.[byCode], code, tx);
       }
     }
   }

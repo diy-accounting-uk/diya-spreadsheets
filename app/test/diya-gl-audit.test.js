@@ -214,17 +214,23 @@ describe("reverseEntry", () => {
     const receipt = lineOf((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "DR");
     const [bankMirror] = reverseEntry(book, lines, { entryNumber: receipt.entryNumber, reason }).slice(lines.length);
     expect(bankMirror.debitCreditCode).toBe(receipt.debitCreditCode === "D" ? "C" : "D");
+    const wages = lineOf((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "W");
+    const [wagesMirror] = reverseEntry(book, lines, { entryNumber: wages.entryNumber, reason }).slice(lines.length);
+    expect([wages.debitCreditCode, wagesMirror.debitCreditCode]).toEqual(["C", "D"]);
   });
 
-  it("refuses an opening line, a sale on bad-debts-written-off, a bank code the opposite block does not analyse, a payroll line, a reversal and a second reversal", () => {
+  it("refuses an opening line, a sale on bad-debts-written-off, a bank code the sheet does not analyse, a payroll line, a reversal and a second reversal", () => {
     const opening = lineOf((line) => String(line.documentReference).startsWith("OB-"));
     expect(() => reverseEntry(book, lines, { entryNumber: opening.entryNumber, reason })).toThrow(/opening journal line/);
     const writtenOff = lineOf((line) => line.sourceJournalID === "sales" && line.accountMainID === "bad-debts-written-off");
     expect(() => reverseEntry(book, lines, { entryNumber: writtenOff.entryNumber, reason })).toThrow(
       /a sale on Bad debts written off is a debt written off/,
     );
-    const unanalysed = lineOf((line) => line.sourceJournalID === "bank" && !["DR", "CR", "BC"].includes(line["diya-gl:bankCode"]));
-    expect(() => reverseEntry(book, lines, { entryNumber: unanalysed.entryNumber, reason })).toThrow(/only DR and CR/);
+    const banked = lineOf((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "DR");
+    const unanalysed = lines.map((line) => (line === banked ? { ...line, "diya-gl:bankCode": "Q" } : line));
+    expect(() => reverseEntry(book, unanalysed, { entryNumber: banked.entryNumber, reason })).toThrow(
+      /no column of its bank sheet takes the code Q/,
+    );
     const payroll = lineOf((line) => line.sourceJournalID === "payroll");
     expect(() => reverseEntry(book, lines, { entryNumber: payroll.entryNumber, reason })).toThrow(/payroll line has no opposite form/);
     const sale = lineOf(
