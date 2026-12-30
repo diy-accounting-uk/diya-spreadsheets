@@ -8,15 +8,15 @@ Try this example (entering it into the Year End 2012 accounts):
 A machine was bought in 10th April 2010 for £1000 and has deprecated by £100 before the April 2011. It continues to depreciate at 10% per year. The written down value on 6th April 2011 is £900 (matching the depreciation)
 Enter:
     1. B14: 10/04/2010
-    2. V14: A Machine
+    2. C14: A Machine
     3. E14: 1000
-    4. F10: 100
+    4. F14: 100
     5. O14: 900
 A written down value of £720 is calculated for the end of 2012,
 Columns W through Z remain blank.
-The machine is sold on the 1st August 2012 for £500.
+The machine is sold on the 1st August 2011 for £500.
 Enter:
-    6. U14: 01/08/2010
+    6. U14: 01/08/2011
     7. V14: 500  
 As soon as the 500 is entered columns W through Z, including Y are calculated.
 Selling below the written down value is a loss, £220 in this case. The £220 is a balancing allowance. It is due when the machine has a pool of its own, because it is also used privately, and is then reduced for the private use ([HMRC manual CA27005](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca27005)), or when the trade ends ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). In the main pool or the special rate pool, while the trade goes on, the £500 comes off the pool and the rest of the pool goes on with writing down allowances.
