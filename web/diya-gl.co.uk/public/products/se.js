@@ -1889,6 +1889,7 @@
         periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
+      helpers.finalTradingDateField(snap.book) +
       helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(details.basisOfAccounting), {
         hint: helpers.basisOfAccountingHint(details.basisOfAccounting),
       }) +
@@ -1922,7 +1923,7 @@
       },
     });
     book.documentInfo.entriesComment = "Uploaded from " + ctx.fileName;
-    return book;
+    return global.DiyaGlPage.withFinalTradingDate(book, set, ctx.engine.HUB_FILE, ctx.productMod.FINAL_TRADING_DATE_CELL);
   }
 
   function buildNewBook(values, ctx) {

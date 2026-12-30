@@ -19,13 +19,13 @@ export const SOLE_TRADER_WORKBOOKS = {
 
 /**
  * @param {"bst"|"taxi"|"se"} product
- * @param {{stated: boolean}} options
+ * @param {{stated: boolean, on: number}} options - on is the Excel serial of the date typed
  * @returns {Promise<{name: string, bytes: Buffer}>} one workbook, or the Self Employed package's zip
  */
-export async function workbookToOpen(product, { stated }) {
+export async function workbookToOpen(product, { stated, on = toExcelSerial(2025, 12, 31) }) {
   const { dir, hub, cell } = SOLE_TRADER_WORKBOOKS[product];
   const read = (name) => readFileSync(resolve(EXAMPLES, dir, name));
-  const typed = { "Business Details": { [cell]: toExcelSerial(2025, 12, 31) } };
+  const typed = { "Business Details": { [cell]: on } };
   const hubBytes = stated ? await applyCellWrites(read(hub), typed, { refreshFormulaResults: false }) : read(hub);
   if (product !== "se") return { name: hub, bytes: Buffer.from(hubBytes) };
   const zip = new JSZip();
