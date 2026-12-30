@@ -17,7 +17,7 @@
 import { accountOfLongCode } from "../account-codes.js";
 import { MONTH_SHEETS, extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
-import { isSeOpeningBankLine, seOpeningMonthKey, seScenarioFirstDay } from "../opening-bank-line.js";
+import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../opening-bank-line.js";
 import { taxYearFileName } from "../tax-year.js";
 import {
   standardReads,
@@ -343,7 +343,7 @@ function bankBook(scenario, fileName, entries) {
       if (file !== fileName) continue;
       if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) {
         const opened = months[openingIndex];
-        opened.openingWritten = (opened.openingWritten || 0) + tx.amount;
+        opened.openingWritten = (opened.openingWritten || 0) + openingBankBalance(tx);
         if (entries) entries[openingIndex].openingWritten = unionOf(entries[openingIndex].openingWritten, [tx]);
         continue;
       }

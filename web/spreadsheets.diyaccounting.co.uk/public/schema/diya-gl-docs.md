@@ -2628,8 +2628,9 @@ The MCP `pack` tool takes the pack's `name`.
 The MCP server's `ledger` tool answers three management reports, each a function in
 `app/lib/ledger-reports.js` that an engine caller runs the same way. `cashFlow` gives the receipts,
 payments and closing balance of the bank accounts month by month (both sides of a transfer between the
-book's own bank accounts, bank code `X`, `BB`, `BC`, `BS` or `BD`, are shown apart) and the runway: the closing balance over the average
-monthly fall in cash across the last months, or nothing when cash did not fall. `keyFigures` (Company
+book's own bank accounts, bank code `X`, `BB`, `BC`, `BS` or `BD`, are shown apart) and the runway: the
+closing balance over the average monthly fall in cash across the last months, or nothing when cash did
+not fall. `keyFigures` (Company
 books) gives turnover, cost of sales, gross profit and margin, overheads, and debtor and creditor days:
 the aged balance at the end of the range over the gross invoiced in it, times the days. `budget`
 (Company books) sets the book's `budget` rows against what the lines posted.

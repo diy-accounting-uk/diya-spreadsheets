@@ -30,7 +30,7 @@ import {
   sa800TaxYears,
 } from "../calculators/partnership.js";
 import { isLtdBookOpeningBankLine } from "../ltd-layout.js";
-import { isOpeningBankLine, isSeOpeningBankLine } from "../opening-bank-line.js";
+import { isOpeningBankLine, isSeOpeningBankLine, openingBankBalance } from "../opening-bank-line.js";
 import {
   EXISTING_ASSET_ROWS,
   HP_AGREEMENT_ROWS,
@@ -210,7 +210,7 @@ export function bankBalancesByMonth(lines, accountID, period, { product = "se" }
     const movement = movements.get(isOpening && product === "se" ? months[0] : monthKeyOf(line.postingDate));
     if (!movement) continue;
     if (isOpening) {
-      movement.openingWritten = (movement.openingWritten || 0) + line.amount;
+      movement.openingWritten = (movement.openingWritten || 0) + openingBankBalance(line);
       continue;
     }
     if (line.debitCreditCode === "D") movement.receipts += line.amount;

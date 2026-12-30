@@ -69,6 +69,16 @@ export function isOpeningBankLine(book, line) {
 }
 
 /**
+ * The balance that an opening bank entry opens its account at: below nil for
+ * an account that opens overdrawn, which states its amount on the payment side.
+ * @param {Object} entry - a scenario's bank entry (direction) or a book's bank line (debitCreditCode)
+ * @returns {number}
+ */
+export function openingBankBalance({ amount, direction, debitCreditCode }) {
+  return direction === "out" || debitCreditCode === "C" ? -amount : amount;
+}
+
+/**
  * Whether a line of a book is one side of a movement between the book's own
  * bank accounts: a contra (X), or a line under another bank account's code
  * that is not an opening balance.

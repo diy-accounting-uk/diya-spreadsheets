@@ -5,6 +5,9 @@
 // the period, a BC line is its account's opening balance and goes in A1. On
 // any later day it is cash paid into the bank or withdrawn from it, a receipt
 // or a payment on a statement row like every other line.
+//
+// An account that opens overdrawn states its balance on the payment side, in a
+// Company book as well, and opens and closes below nil everywhere.
 
 import { describe, it, expect } from "vitest";
 import { resolve, dirname } from "path";
@@ -13,7 +16,7 @@ import JSZip from "jszip";
 
 import { TOOLS, createSession, loadIntoSession } from "../lib/mcp/diya-gl-tools.js";
 import { diyaGlToScenario, loadDiyaGlData } from "../lib/diya-gl-loader.js";
-import { calculateLinkCells } from "../lib/diya-gl-calculator.js";
+import { calculateFromDiyaGl, calculateLinkCells } from "../lib/diya-gl-calculator.js";
 import { loadTaxDataForBook, productModule } from "../lib/diya-gl-engine.js";
 import { bankBalancesByMonth } from "../lib/book-checks/se.js";
 import { runBookChecks } from "../lib/book-checks.js";
@@ -21,7 +24,9 @@ import { bankLedgerBalance, bankReconciliation } from "../lib/diya-gl-reconcile.
 import { changeLineBankCode, changeLinePostingDate } from "../lib/diya-gl-edits.js";
 import { cashFlow, dayBook } from "../lib/ledger-reports.js";
 import { figureLines, reportWithEntries } from "../lib/figure-lines.js";
-import { isSeOpeningBankLine, seScenarioFirstDay } from "../lib/opening-bank-line.js";
+import { isSeOpeningBankLine, openingBankBalance, seScenarioFirstDay } from "../lib/opening-bank-line.js";
+import { isOpeningBalanceLine } from "../lib/scenario-extractor.js";
+import { calculateExpectedTax } from "../lib/tax/income-tax.js";
 import { reasonApart } from "../lib/posting-rules.js";
 import { outsideTheYear } from "../lib/calculators/se-derivations.js";
 import { composeWrites, writerSkips } from "../products/se/writes.js";
@@ -230,14 +235,114 @@ describe("a later BC line on the cash account", () => {
   });
 });
 
+const COMPANY_SHOP = loadDiyaGlData(resolve(ROOT, "examples", "cheese-shop", "l5"));
+const OVERDRAWN_ACCOUNTS = [
+  ["Bank.xlsx", "current-account", "se", shop],
+  ["Cash.xlsx", "cash-account", "se", shop],
+  ["Currentaccount.xlsx", "current-account", "ltd", COMPANY_SHOP],
+  ["Cashaccount.xlsx", "cash-account", "ltd", COMPANY_SHOP],
+];
+
+// The account opens 500 overdrawn and takes one receipt of 200. A Company's
+// opening journal states the same balance as its bank line.
+function overdrawnLines(source, account) {
+  const kept = source.lines
+    .filter((line) => line.sourceJournalID !== "bank")
+    .map((line) => (isOpeningBalanceLine(line) && line.accountMainID === account ? { ...line, debitCreditCode: "C", amount: 500 } : line));
+  return [
+    ...kept,
+    bankLine("OVERDRAWN", "2026-04-01", "C", "BC", 500, account),
+    bankLine("RECEIPT", "2026-05-05", "D", "DR", 200, account),
+  ];
+}
+
+async function savedWorkbook(book, lines, file) {
+  const session = createSession();
+  loadIntoSession(session, book, lines);
+  const saved = await TOOLS.save_workbook.handler(session, { format: "zip" });
+  const outer = await JSZip.loadAsync(Buffer.from(saved.base64, "base64"));
+  return outer.file(Object.keys(outer.files).find((entry) => entry.split("/").at(-1) === file)).async("nodebuffer");
+}
+
+describe.each(OVERDRAWN_ACCOUNTS)("%s, which opens overdrawn", (file, account, product, source) => {
+  const { book } = source;
+  const lines = overdrawnLines(source, account);
+
+  it("closes at its receipts less the overdraft in the engine, the book checks, the cash book, the cash flow and the reconciliation", async () => {
+    const scenario = diyaGlToScenario(book, lines, product);
+    const rates = await loadTaxDataForBook(book);
+    expect(calculateLinkCells(book, lines, product, rates, scenario)[`${file}!Mar`].A2).toBe(-300);
+    const months = bankBalancesByMonth(lines, account, periodOf(book), { product });
+    expect([months[0].opening, months.at(-1).closing]).toEqual([-500, -300]);
+    expect(dayBook(book, lines, "bank", { bankAccountID: account }).accounts.map((one) => one.closingBalance)).toEqual([-300]);
+    const flow = cashFlow(book, lines, { bankAccountID: account });
+    expect([flow.openingBalance, flow.closingBalance]).toEqual([-500, -300]);
+    expect(bankLedgerBalance(book, lines, account, "2027-03-31")).toBe(-300);
+  });
+
+  it("passes the reconciliation's check of its closing balance, which fails once that balance changes sign", async () => {
+    const scenario = diyaGlToScenario(book, lines, product);
+    const rates = await loadTaxDataForBook(book);
+    const results = calculateFromDiyaGl(book, lines, product, rates, scenario);
+    const closingCheck = (cells) =>
+      productModule(product)
+        .checkCompliance(cells, { ...scenario, ...scenario.expected }, rates, calculateExpectedTax)
+        .find(({ name }) => name.startsWith(file) && name.includes("closing balance"));
+    expect(closingCheck(results)).toMatchObject({ actual: -300, expected: -300, pass: true });
+    const turned = { ...results, [`${file}!Mar`]: { ...results[`${file}!Mar`], A2: 300 } };
+    expect(closingCheck(turned).pass).toBe(false);
+  });
+
+  it("is written overdrawn in A1", () => {
+    const { cellWrites } = productModule(product);
+    expect(cellWrites(diyaGlToScenario(book, lines, product), 2026, 3)[file].Apr.A1).toBe(-500);
+  });
+});
+
+describe("a year that closes overdrawn", () => {
+  it.each(OVERDRAWN_ACCOUNTS)("%s opens the next year on the same overdraft", async (file, account, product, source) => {
+    const spent = bankLine("SPENT", "2027-03-20", "C", product === "se" ? "W" : "DL", 90000, account);
+    const lines = [...source.lines, spent];
+    const closing = bankLedgerBalance(source.book, lines, account, "2027-03-31");
+    expect(closing).toBeLessThan(0);
+    const rolled = await TOOLS.roll_forward.handler(createSession(), { book: source.book, lines });
+    expect(rolled.lines.filter((line) => line.sourceJournalID === "bank" && line.accountMainID === account)).toMatchObject([
+      { debitCreditCode: "C", amount: -closing },
+    ]);
+    expect(rolled.rollChecks.filter((check) => check.result !== "pass")).toEqual([]);
+    const nextTaxData = await loadTaxDataForBook(rolled.book);
+    const cells = calculateLinkCells(rolled.book, rolled.lines, product, nextTaxData, diyaGlToScenario(rolled.book, rolled.lines, product));
+    expect(cells[`${file}!Mar`]).toMatchObject({ A1: closing, A2: closing });
+  });
+});
+
+describe("the balance an opening entry states", () => {
+  it.each([
+    [{ amount: 500, direction: "in" }, 500],
+    [{ amount: 500, direction: "out" }, -500],
+    [{ amount: 500, debitCreditCode: "D" }, 500],
+    [{ amount: 500, debitCreditCode: "C" }, -500],
+    [{ amount: 500 }, 500],
+  ])("%o opens at %d", (entry, balance) => {
+    expect(openingBankBalance(entry)).toBe(balance);
+  });
+});
+
 describeCalc("the written workbook, recalculated", () => {
+  it.each(OVERDRAWN_ACCOUNTS)(
+    "%s opens overdrawn and closes at its receipts less the overdraft",
+    async (file, account, _product, source) => {
+      const workbook = await savedWorkbook(source.book, overdrawnLines(source, account), file);
+      const results = await runSpreadsheet(workbook, {}, { Apr: ["A1"], Mar: ["A2"] });
+      expect(results.Apr.A1).toBeCloseTo(-500, 2);
+      expect(results.Mar.A2).toBeCloseTo(-300, 2);
+    },
+    600000,
+  );
+
   it("closes each month at the engine's balance", async () => {
     const book = bookFrom("2026-04-06", "2027-04-05");
-    const session = createSession();
-    loadIntoSession(session, book, [...withoutBank, ...bankLinesFrom("2026-04-06")]);
-    const saved = await TOOLS.save_workbook.handler(session, { format: "zip" });
-    const outer = await JSZip.loadAsync(Buffer.from(saved.base64, "base64"));
-    const bank = await outer.file(Object.keys(outer.files).find((entry) => entry.endsWith("Bank.xlsx"))).async("nodebuffer");
+    const bank = await savedWorkbook(book, [...withoutBank, ...bankLinesFrom("2026-04-06")], "Bank.xlsx");
     const zip = await JSZip.loadAsync(bank);
     const april = await zip.file((await buildSheetMap(zip)).get("Apr")).async("string");
     expect(readCellValue(april, "A1", await loadSharedStrings(zip))).toBe(1000);

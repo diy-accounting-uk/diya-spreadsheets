@@ -1085,9 +1085,10 @@ function assertCompany(book, name) {
  * at the start. Both sides of a movement between the book's own bank accounts
  * (bank code X, or another bank account's code: BB, BC, BS, BD) are transfers
  * and neither receipts nor payments: over every account they come to nil, and
- * for one account they are the money moved in less the money moved out. The average monthly change of cash over the last `months`
- * months of the range gives the runway: the closing balance over the monthly
- * burn, in months, or null when cash did not fall.
+ * for one account they are the money moved in less the money moved out. The
+ * average monthly change of cash over the last `months` months of the range
+ * gives the runway: the closing balance over the monthly burn, in months, or
+ * null when cash did not fall.
  * @param {Object} book
  * @param {Array} lines
  * @param {Object} [options]

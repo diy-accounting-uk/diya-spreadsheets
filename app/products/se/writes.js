@@ -13,7 +13,7 @@ import {
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
 import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
-import { isSeOpeningBankLine, seOpeningMonthKey, seScenarioFirstDay } from "../../lib/opening-bank-line.js";
+import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../../lib/opening-bank-line.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
@@ -243,7 +243,7 @@ export function composeWrites(scenario, targetStartYear) {
           // Opening balance goes in A1, not a receipt row.
           if (!targetWrites[openingSheetName]) targetWrites[openingSheetName] = {};
           const openingSheet = targetWrites[openingSheetName];
-          openingSheet.A1 = (openingSheet.A1 || 0) + tx.amount;
+          openingSheet.A1 = (openingSheet.A1 || 0) + openingBankBalance(tx);
           continue;
         }
         if (!targetWrites[sheetName]) targetWrites[sheetName] = {};

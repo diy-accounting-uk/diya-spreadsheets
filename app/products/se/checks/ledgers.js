@@ -2,7 +2,7 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
 import { transactionVatRate } from "../../../lib/product-sheets/vat-rate.js";
-import { isSeOpeningBankLine, seScenarioFirstDay } from "../../../lib/opening-bank-line.js";
+import { isSeOpeningBankLine, openingBankBalance, seScenarioFirstDay } from "../../../lib/opening-bank-line.js";
 import { MONTH_SHEETS } from "../../../lib/scenario-loader.js";
 import { TAX_SHEET } from "../cell-map.js";
 import { CASH_ACCOUNT, CURRENT_ACCOUNT, MONTH_KEYS } from "../layout.js";
@@ -28,7 +28,7 @@ export function checkLedgers(ctx) {
       for (const transactions of Object.values(expected.bank)) {
         for (const tx of transactions) {
           if ((tx.account || CURRENT_ACCOUNT) !== account) continue;
-          if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) opening += tx.amount;
+          if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) opening += openingBankBalance(tx);
           else if (tx.direction === "in") receipts += tx.amount;
           else if (tx.direction === "out") payments += tx.amount;
         }

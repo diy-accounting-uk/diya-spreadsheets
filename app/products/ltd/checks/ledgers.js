@@ -4,6 +4,7 @@
 import { accountOfLongCode } from "../../../lib/account-codes.js";
 import { journalAnalysisAmounts } from "../../../lib/journal-accounts.js";
 import { BANK_ACCOUNT_FILES } from "../../../lib/ltd-layout.js";
+import { openingBankBalance } from "../../../lib/opening-bank-line.js";
 import { loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
 import { payrollStartYearOfDay, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
 import { shiftMonths } from "../../../lib/period-shift.js";
@@ -369,7 +370,7 @@ export function checkLedgers(ctx) {
         const fileName = BANK_ACCOUNT_FILES[tx.account || accountOfLongCode("ltd", "current-account")];
         if (!fileName) continue;
         const movement = movements[fileName];
-        if (tx.code === "BC" && dateKey(tx.date) === firstDayOf[fileName]) movement.opening += tx.amount;
+        if (tx.code === "BC" && dateKey(tx.date) === firstDayOf[fileName]) movement.opening += openingBankBalance(tx);
         else if (tx.direction === "in") movement.receipts += tx.amount;
         else if (tx.direction === "out") movement.payments += tx.amount;
       }
