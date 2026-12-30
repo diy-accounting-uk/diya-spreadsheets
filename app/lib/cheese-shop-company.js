@@ -59,11 +59,6 @@ export const DIRECTOR = {
   nationalInsuranceNumber: SHOP.nino,
 };
 
-// A transfer from the till to the current account carries the other book's
-// code: BB (the current account) on Cashaccount, BC (the cash account) on
-// Currentaccount.
-const COMPANY_TRANSFER_CODES = { cashOut: "BB", bankIn: "BC" };
-
 const CURRENT_ACCOUNT = accountOfLongCode("ltd", "current-account");
 const CASH_ACCOUNT = accountOfLongCode("ltd", "cash-account");
 
@@ -365,7 +360,7 @@ export async function l5({ seRates, seNextRates, ltdRates, deriveVatReturn, payr
   lines.push(
     ...openingJournal(book.openingBalances, "L5"),
     ...openingBankLines(book.openingBalances.bankAccounts, book.debtors, book.creditors, "L5"),
-    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0, COMPANY_TRANSFER_CODES),
+    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0),
     ...payrollLines(
       DIRECTOR,
       payDays.map((day) => ({ day, ...slip })),
@@ -482,7 +477,7 @@ export async function l6(deps) {
   lines.push(
     ...carried.lines,
     ...openingBankLines({}, book.debtors, book.creditors, "L6"),
-    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0, COMPANY_TRANSFER_CODES),
+    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0),
     ...payrollLines(
       DIRECTOR,
       payDays.map((day) => ({ day, ...slip })),
@@ -860,7 +855,7 @@ export async function l7(deps) {
   lines.push(
     ...carried.lines,
     ...openingBankLines({}, book.debtors, book.creditors, "L7"),
-    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0, COMPANY_TRANSFER_CODES),
+    ...settlementLines(lines, book.openingBalances.bankAccounts[CASH_ACCOUNT] || 0),
     ...payrollLines(DIRECTOR, rosa),
     ...payrollLines(SECOND_DIRECTOR, owen),
     ...payrollLines(COMPANY_ASSISTANT, megan),

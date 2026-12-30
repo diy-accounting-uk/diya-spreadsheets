@@ -135,8 +135,9 @@ describe.each([
 
   it("totals receipts and payments from the bank lines, leaving out the transfers between accounts and the opening balances the opening journal carries", () => {
     const opening = new Set(flow.apart.map((entry) => entry.entryNumber));
+    const transferCodes = new Set(["X", "BB", "BC", "BS", "BD"]);
     const counted = lines.filter(
-      (line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] !== "X" && !opening.has(line.entryNumber),
+      (line) => line.sourceJournalID === "bank" && !transferCodes.has(line["diya-gl:bankCode"]) && !opening.has(line.entryNumber),
     );
     const receipts = counted.filter((line) => line.debitCreditCode === "D").reduce((sum, line) => sum + line.amount, 0);
     const payments = counted.filter((line) => line.debitCreditCode === "C").reduce((sum, line) => sum + line.amount, 0);
@@ -175,6 +176,56 @@ describe("cash flow of a sole trader's book", () => {
       .reduce((sum, line) => sum + (line.debitCreditCode === "C" ? -line.amount : line.amount), 0);
     expect(near(flow.closingBalance, moved)).toBe(true);
     expect(flow.closingBalance).toBe(23600.7);
+  });
+});
+
+describe("cash flow over the book's own transfers", () => {
+  const shop = (step) => loadDiyaGlData(resolve(ROOT, "examples", "cheese-shop", step));
+
+  it.each([
+    ["l2", 89810, 15454],
+    ["l3", 120810, 20143.2],
+    ["l4", 134160.8, 19576.36],
+  ])("sole trader %s: the till's banking is no receipt and no payment", (step, receipts, net) => {
+    const { book, lines } = shop(step);
+    expect(cashFlow(book, lines).totals).toMatchObject({ receipts, transfers: 0, net });
+  });
+
+  it("Company l5: the till's banking is no receipt and no payment, and the balances stand", () => {
+    const { book, lines } = shop("l5");
+    const flow = cashFlow(book, lines);
+    expect(flow.totals).toEqual({ receipts: 89950, payments: 147092.71, net: -57142.71, transfers: 0 });
+    expect(flow.months.every((month) => month.transfers === 0)).toBe(true);
+    expect([flow.closingBalance, flow.averageMonthlyNet, flow.runwayMonths]).toEqual([5680.85, -4939.84, 1.2]);
+  });
+
+  it.each(["l2", "l5"])("%s: one account alone shows the money moved in or out", (step) => {
+    const { book, lines } = shop(step);
+    const [bank, cash] = ["current-account", "cash-account"].map((bankAccountID) => cashFlow(book, lines, { bankAccountID }));
+    const banked = lines
+      .filter((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === "BB")
+      .reduce((sum, line) => sum + line.amount, 0);
+    expect(banked).toBeGreaterThan(0);
+    expect(bank.totals.transfers).toBe(banked);
+    expect(cash.totals.transfers).toBe(-banked);
+    for (const flow of [bank, cash]) {
+      const { receipts, payments, transfers } = flow.totals;
+      expect(near(flow.openingBalance + receipts - payments + transfers, flow.closingBalance)).toBe(true);
+    }
+  });
+
+  it.each([
+    ["X", "SelfEmployed", -800],
+    ["BB", "SelfEmployed", -800],
+    ["BC", "SelfEmployed", -800],
+    ["BS", "Company", -800],
+    ["BD", "Company", -800],
+    ["DR", "SelfEmployed", 0],
+  ])("a payment coded %s in a %s book moves %s", (code, product, transfers) => {
+    const book = { ...SMALL_BOOK, entityInformation: { "diya-gl:product": product } };
+    const flow = cashFlow(book, [bankLine("T1", "2026-02-20", "C", 800, code)]);
+    expect(flow.totals.transfers).toBe(transfers);
+    expect(flow.totals.payments).toBe(800 + transfers);
   });
 });
 

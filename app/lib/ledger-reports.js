@@ -24,7 +24,7 @@ import { isOpeningBalanceLine, isStraddlingLine } from "./scenario-extractor.js"
 import { takesOff } from "./line-direction.js";
 import { isPosted } from "./posting-status.js";
 import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
-import { isOpeningBankLine } from "./opening-bank-line.js";
+import { isOpeningBankLine, isOwnAccountTransfer } from "./opening-bank-line.js";
 import { postingAccountNames, postingsOf, reasonApart, yearEndPostings } from "./posting-rules.js";
 import { accountClasses } from "./account-classes.js";
 import { accountOrderOf } from "./account-codes.js";
@@ -1047,14 +1047,11 @@ export function projectCosts(book, lines, { projectID, from, to } = {}) {
   };
 }
 
-const BANK_TRANSFER_CODE = "X";
-
 // A sole trader's book carries each bank account's opening balance as a bank
 // line coded BC on or before the period's first day; a Company book's opening journal
 // carries it, and the cash book has already set that line apart.
-const isBroughtForwardRow = (book, row) =>
-  !isCompany(book) &&
-  isOpeningBankLine(book, { "sourceJournalID": "bank", "diya-gl:bankCode": row.bankCode, "postingDate": row.postingDate });
+const isBroughtForwardRow = (book, row) => !isCompany(book) && isOpeningBankLine(book, bankLineOfRow(row));
+const bankLineOfRow = (row) => ({ "sourceJournalID": "bank", "diya-gl:bankCode": row.bankCode, "postingDate": row.postingDate });
 const DEFAULT_RUNWAY_MONTHS = 3;
 const monthOf = (iso) => iso.slice(0, 7);
 const lastDayOfMonth = (month) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
@@ -1083,10 +1080,12 @@ function assertCompany(book, name) {
 
 /**
  * Cash flow by month, and the runway the cash gives: for each month of the
- * range the receipts and payments through the bank accounts (a transfer
- * between the book's own bank accounts, bank code X, is shown apart), the
- * net, and the closing balance, from the balance the bank accounts held at
- * the start. The average monthly change of cash over the last `months`
+ * range the receipts and payments through the bank accounts, the net, the
+ * transfers, and the closing balance, from the balance the bank accounts held
+ * at the start. Both sides of a movement between the book's own bank accounts
+ * (bank code X, or another bank account's code: BB, BC, BS, BD) are transfers
+ * and neither receipts nor payments: over every account they come to nil, and
+ * for one account they are the money moved in less the money moved out. The average monthly change of cash over the last `months`
  * months of the range gives the runway: the closing balance over the monthly
  * burn, in months, or null when cash did not fall.
  * @param {Object} book
@@ -1108,7 +1107,7 @@ export function cashFlow(book, lines, { from, to, bankAccountID, months = DEFAUL
     const slot = byMonth.get(monthOf(row.postingDate));
     const moved = Math.round((row.receipt - row.payment) * 100);
     if (isBroughtForwardRow(book, row)) opening += moved;
-    else if (row.bankCode === BANK_TRANSFER_CODE) slot.transfers += moved;
+    else if (isOwnAccountTransfer(book, bankLineOfRow(row))) slot.transfers += moved;
     else if (row.receipt) slot.receipts += Math.round(row.receipt * 100);
     else slot.payments += Math.round(row.payment * 100);
   }

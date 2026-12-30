@@ -6,14 +6,16 @@
 // carries as well, so the line's own day tells the two apart. A Company
 // book's first day comes from its month tabs (ltd-layout.js). A Self Employed
 // year can open on 6 April, after its April tab does, so its first day is the
-// one the book states.
+// one the book states. Which lines are transfers follows from it.
 
-import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
+import { BANK_TRANSFER_CODES, isLtdBookOpeningBankLine } from "./ltd-layout.js";
 import { postingPeriodStartYear } from "./period-shift.js";
 import { MONTH_KEYS } from "../products/se/layout.js";
 
 const COMPANY_PRODUCT = "Company";
 const APRIL = 3;
+const CONTRA_CODE = "X";
+const OWN_ACCOUNT_CODES = new Set([CONTRA_CODE, ...Object.values(BANK_TRANSFER_CODES)]);
 
 const isoDay = (value) => (value instanceof Date ? value.toISOString() : String(value ?? "")).slice(0, 10);
 
@@ -64,4 +66,16 @@ export function isOpeningBankLine(book, line) {
   if (line.sourceJournalID !== "bank") return false;
   if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) return isLtdBookOpeningBankLine(book, line);
   return isSeOpeningBankLine(line["diya-gl:bankCode"], line.postingDate, book?.documentInfo?.periodCoveredStart);
+}
+
+/**
+ * Whether a line of a book is one side of a movement between the book's own
+ * bank accounts: a contra (X), or a line under another bank account's code
+ * that is not an opening balance.
+ * @param {Object} book
+ * @param {Object} line
+ * @returns {boolean}
+ */
+export function isOwnAccountTransfer(book, line) {
+  return line.sourceJournalID === "bank" && OWN_ACCOUNT_CODES.has(line["diya-gl:bankCode"]) && !isOpeningBankLine(book, line);
 }
