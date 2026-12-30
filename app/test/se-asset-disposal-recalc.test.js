@@ -5,8 +5,8 @@
 // of the asset it sells. The advanced book brings a van and two cars forward
 // on the motor rows, and gains a lathe on the plant rows whose sale line
 // names it. Written to a package and recalculated in LibreOffice: the lathe's
-// own row carries the sale and works its balancing allowance out on the
-// lathe's cost, no car row shows a sale, the engine agrees on the Schedule's
+// own row carries the sale and takes its proceeds off the lathe's tax written
+// down value, no car row shows a sale, the engine agrees on the Schedule's
 // totals, and the package reads back as a book that puts the sale on the
 // lathe's row again. Where two assets are sold on one day, the read-back sale
 // lines name their assets.
@@ -133,12 +133,12 @@ describeCalc("a Self Employed plant disposal beside motor assets, recalculated b
   it("puts the lathe's sale on the lathe's own row", () => {
     expect(schedule[`V${PLANT_ROW}`]).toBeCloseTo(LATHE_PROCEEDS, 2);
     expect(schedule[`W${PLANT_ROW}`]).toBeCloseTo(LATHE.cost, 2);
-    // A balancing allowance on the lathe's own pool value: the Schedule
-    // takes the year's writing-down allowance off the value brought forward
-    // (S = O - R) before it sets the proceeds against what is left.
-    const poolLeft = LATHE.taxWrittenDownValue * (1 - writingDownRate);
-    expect(schedule[`S${PLANT_ROW}`]).toBeCloseTo(poolLeft, 2);
-    expect(schedule[`Y${PLANT_ROW}`]).toBeCloseTo(poolLeft - LATHE_PROCEEDS, 2);
+    // The proceeds come off the main pool before the year's writing-down
+    // allowance (CAA 2001 s.55, s.56), and a trade that goes on gives no
+    // balancing allowance on a pooled asset (s.55(4)).
+    const leftInPool = LATHE.taxWrittenDownValue - LATHE_PROCEEDS;
+    expect(schedule[`S${PLANT_ROW}`]).toBeCloseTo(leftInPool * (1 - writingDownRate), 2);
+    expect(Number(schedule[`Y${PLANT_ROW}`]) || 0).toBe(0);
   });
 
   it("leaves the van's own sale on the van's row and no sale on either car's", () => {

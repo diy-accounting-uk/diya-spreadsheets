@@ -118,7 +118,6 @@ const SA103F_BOXES_WITH_A_FIGURE = [
   "D139",
   "D144",
   "D147",
-  "O149",
   "O154",
   "D152",
   "D156",
@@ -178,13 +177,13 @@ const SINGLE_ASSET_SPECIAL =
 const SINGLE_ASSET_WRITTEN_DOWN =
   "Fixed assets: Schedule single asset pool written down value (AG1) = the scenario's single asset pool assets' tax written-down values less this year's allowance";
 const MAIN_POOL_WRITTEN_DOWN =
-  "Fixed assets: Schedule main pool written down value (AH1) = the scenario's pooled main rate assets' tax written-down values less this year's allowance, plus additions less their annual investment allowance";
+  "Fixed assets: Schedule main pool written down value (AH1) = the scenario's pooled main rate assets' tax written-down values less the prices of the ones sold and this year's allowance, plus additions less their annual investment allowance";
 const SPECIAL_POOL_WRITTEN_DOWN =
-  "Fixed assets: Schedule special rate pool written down value (AI1) = the scenario's pooled special rate assets' tax written-down values less this year's allowance";
+  "Fixed assets: Schedule special rate pool written down value (AI1) = the scenario's pooled special rate assets' tax written-down values less the prices of the ones sold and this year's allowance";
 const MAIN_POOL_BALANCE =
-  "Fixed assets: main pool balance before this year's allowance (R1 - AE1 + AH1) = the scenario's pooled main rate assets' tax written-down values plus additions less their annual investment allowance";
+  "Fixed assets: main pool balance before this year's allowance (R1 - AE1 + AH1) = the scenario's pooled main rate assets' tax written-down values less the prices of the ones sold, plus additions less their annual investment allowance";
 const SPECIAL_POOL_BALANCE =
-  "Fixed assets: special rate pool balance before this year's allowance (AC1 - AF1 + AI1) = the scenario's pooled special rate assets' tax written-down values";
+  "Fixed assets: special rate pool balance before this year's allowance (AC1 - AF1 + AI1) = the scenario's pooled special rate assets' tax written-down values less the prices of the ones sold";
 // A cell the trader states on SE Full alone reaches the full return's
 // totals, the short-return relations that subtract it, the tax profit the
 // Income Tax sheet reads and the bridge onto it.
@@ -354,7 +353,7 @@ const SA103F_CORRUPTIONS = [
     [
       TOTAL_CAPITAL_ALLOWANCES,
       "SA103F box 50 capital allowances at 18% (D144) = Schedule R1",
-      "SA103F box 50 capital allowances at 18% (D144) = the scenario's opening tax written-down values at the year's writing down rate, less private use",
+      "SA103F box 50 capital allowances at 18% (D144) = the scenario's opening tax written-down values less the prices of the assets sold, at the year's writing down rate, less private use",
       STATED_ALLOWANCES,
     ],
   ],
@@ -364,7 +363,7 @@ const SA103F_CORRUPTIONS = [
     [
       TOTAL_CAPITAL_ALLOWANCES,
       "SA103F box 51 capital allowances at 6% (D147) = Schedule AC1",
-      "SA103F box 51 capital allowances at 6% (D147) = the scenario's special rate pool tax written-down values at the year's special rate, less private use",
+      "SA103F box 51 capital allowances at 6% (D147) = the scenario's special rate pool tax written-down values less the prices of the assets sold, at the year's special rate, less private use",
       STATED_ALLOWANCES,
     ],
   ],
@@ -441,7 +440,7 @@ const SA103F_CORRUPTIONS = [
       TRANSITION_PROFIT_TAX,
       NI_CLASS4_UPPER,
       TOTAL_TAX_AND_NI,
-      "Forecast: tax at higher rate",
+      "Forecast: tax at additional rate",
       "Forecast: National Insurance",
       "Forecast: tax and NI liability",
       TRANSITION_PROFIT_SPREAD,
@@ -670,17 +669,17 @@ describeCalc("SA103F checks catch a broken full return", () => {
   );
 
   // The pool columns on the fixed asset schedule, corrupted in
-  // Fixedassets.xlsx itself. A single asset pool total large enough, or a
-  // pool's written-down value negative enough, to pull that pool's balance
-  // under £1,000 flips the small pools rule as well as its own anchors; the
-  // marked row's own cells flip their own anchors alone, because box 50 on
+  // Fixedassets.xlsx itself. A single asset pool total large enough to pull a
+  // pool's balance under £1,000 flips the small pools rule as well as its own
+  // anchors; a pool below nil writes nothing off, so it leaves the rule
+  // passing; the marked row's own cells flip their own anchors alone, because box 50 on
   // the hub is already recalculated from them.
   const SCHEDULE_CORRUPTIONS = [
     ["AE1", 100000, [SMALL_POOLS_RULE, MAIN_POOL_BALANCE, SINGLE_ASSET_MAIN]],
     ["AF1", 100000, [SMALL_POOLS_RULE, SPECIAL_POOL_BALANCE, SINGLE_ASSET_SPECIAL]],
     ["AG1", 100000, [SINGLE_ASSET_WRITTEN_DOWN]],
-    ["AH1", -25000, [SMALL_POOLS_RULE, MAIN_POOL_WRITTEN_DOWN, MAIN_POOL_BALANCE]],
-    ["AI1", -9000, [SMALL_POOLS_RULE, SPECIAL_POOL_WRITTEN_DOWN, SPECIAL_POOL_BALANCE]],
+    ["AH1", -25000, [MAIN_POOL_WRITTEN_DOWN, MAIN_POOL_BALANCE]],
+    ["AI1", -9000, [SPECIAL_POOL_WRITTEN_DOWN, SPECIAL_POOL_BALANCE]],
     ["M40", 0.5, ["Fixed assets: Schedule private use share (M40) = the scenario's motor asset 3 private use"]],
     ["AD40", "S", ["Fixed assets: Schedule single asset pool marker (AD40) = P for the scenario's motor asset 3"]],
   ];
@@ -694,10 +693,10 @@ describeCalc("SA103F checks catch a broken full return", () => {
     expect(schedule.AE1).toBeCloseTo(1008, 6);
     expect(schedule.AF1).toBe(0);
     expect(schedule.AG1).toBeCloseTo(6560, 6);
-    // The van's 24,000 less its 4,320 main pool allowance; the estate car's
-    // 9,000 less its 540 special rate allowance, each pool over the £1,000
-    // test on its own.
-    expect(schedule.AH1).toBeCloseTo(19680, 6);
+    // The van's 24,000 less the 12,500 it sold for and the 2,070 main pool
+    // allowance on the 11,500 left; the estate car's 9,000 less its 540
+    // special rate allowance, each pool over the £1,000 test on its own.
+    expect(schedule.AH1).toBeCloseTo(9430, 6);
     expect(schedule.AI1).toBeCloseTo(8460, 6);
     expect(results["SE Full"].O144).toBe(0);
   });

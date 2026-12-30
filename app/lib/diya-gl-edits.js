@@ -21,7 +21,7 @@ import { accountOfLongCode } from "./account-codes.js";
 import { validateBook, validateLines } from "./diya-gl-schema.js";
 import { hasUnclearSide } from "./line-direction.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
-import { isLtdBookOpeningBankLine } from "./ltd-layout.js";
+import { isOpeningBankLine } from "./opening-bank-line.js";
 import { accountClasses } from "./account-classes.js";
 import { refuseLockedLine, refuseLockedAddition, revisedFilingOf, isoDay } from "./diya-gl-filings.js";
 import { REGISTER_OWNED_ACCOUNTS } from "./journal-accounts.js";
@@ -36,17 +36,14 @@ const COMPANY_PRODUCT = "Company";
 const PRODUCT_ID_BY_SCHEMA_NAME = { BasicSoleTrader: "bst", TaxiDriver: "taxi", SelfEmployed: "se", Company: "ltd" };
 
 // The opening lines: the opening journal (a journal line whose document
-// reference starts "OB-") and, in a Company book, the bank account opening
-// balance lines (coded BC on the first day of the year). The roll forward
-// writes both. The engine reads an opening journal line only by its
+// reference starts "OB-") and the bank accounts' opening balance lines (coded
+// BC on the first day of the year). The roll forward writes both. The engine reads an opening journal line only by its
 // reference, and an opening bank line only by its code and its day, so an
 // edit that changes either one, or that changes one leg of the opening
 // journal alone, leaves the trial balance out by the line's amount.
 function openingLineKind(book, line) {
   if (isOpeningBalanceLine(line)) return "opening journal line";
-  if (book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT && isLtdBookOpeningBankLine(book, line)) {
-    return "opening bank balance line";
-  }
+  if (isOpeningBankLine(book, line)) return "opening bank balance line";
   return undefined;
 }
 
@@ -399,7 +396,7 @@ function declaredAccountCodes(book) {
  * Every other field on the line, including its position in the array, is
  * carried over unchanged -- unlike removing and re-adding the line, which
  * moves it to the end, this keeps the in-memory order the page renders from.
- * Refuses an opening line (an opening journal line, or a Company book's
+ * Refuses an opening line (an opening journal line, or an
  * opening bank balance line): an opening balance stays on the first day of
  * the year.
  * @param {Object} book - parsed book.toml, for its product and period

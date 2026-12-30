@@ -52,7 +52,6 @@ export default defineConfig({
         "**/diya-gl-left-out-of-workbook.browser.test.js",
         "**/diya-gl-donation.browser.test.js",
         "**/diya-gl-cloud.browser.test.js",
-        "**/diya-gl-drive.browser.test.js",
         "**/diya-gl-measurement.browser.test.js",
         "**/diya-gl-empty-state.browser.test.js",
         "**/diya-gl-deep-links.browser.test.js",
@@ -142,18 +141,15 @@ export default defineConfig({
   preserveOutput: "always",
 
   use: {
-    // Save a video for every test
+    // Keep a video of a failed test only
     video: {
-      mode: "on",
+      mode: "retain-on-failure",
       size: { width: 1280, height: 1446 },
     },
     // Match viewport to video size so screenshots and recordings align
     viewport: { width: 1280, height: 1446 },
-    // Screenshot options
-    screenshot: "on",
-
-    // Enable detailed logging
-    trace: "on",
+    screenshot: "only-on-failure",
+    trace: "retain-on-failure",
   },
 
   reporter: [

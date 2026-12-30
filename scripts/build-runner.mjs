@@ -280,8 +280,8 @@ function rewriteSiteLinks(bodyHtml, product) {
 }
 
 function collectTemplateFiles(product) {
-  const dir = resolve(ASSETS_DIR, "4", "templates", product);
-  return walkFiles(dir).map((path) => ({ path, resourcePath: `4/templates/${product}/${path.slice(dir.length + 1)}` }));
+  const dir = resolve(ASSETS_DIR, "5", "templates", product);
+  return walkFiles(dir).map((path) => ({ path, resourcePath: `5/templates/${product}/${path.slice(dir.length + 1)}` }));
 }
 
 function collectExampleFiles(product) {
@@ -333,7 +333,7 @@ function buildResourceMap(product) {
     }
   }
 
-  resources.set(`${BASE_HREF}assets/4/templates/meta.toml`, resourceEntry(resolve(ASSETS_DIR, "4", "templates", "meta.toml")));
+  resources.set(`${BASE_HREF}assets/5/templates/meta.toml`, resourceEntry(resolve(ASSETS_DIR, "5", "templates", "meta.toml")));
   for (const { path, resourcePath } of collectTemplateFiles(product)) {
     resources.set(`${BASE_HREF}assets/${resourcePath}`, resourceEntry(path));
   }

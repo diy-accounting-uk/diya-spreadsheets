@@ -667,10 +667,11 @@ export function drawingsLines(monthly, step) {
 // banked at the month end, leaving the till's float. Each month is one
 // receipt and one payment line a book, as a bank statement summarises them.
 // The codes a transfer from the till to the current account carries on each
-// book: the Self Employed Bank workbook's X and Cash workbook's BB.
-export const SE_TRANSFER_CODES = { cashOut: "BB", bankIn: "X" };
+// account's workbook, which is the other account's code: BB (the bank) on the
+// cash workbook, BC (the cash) on the bank workbook.
+const TILL_TRANSFER_CODES = { cashOut: "BB", bankIn: "BC" };
 
-export function settlementLines(lines, float, transferCodes = SE_TRANSFER_CODES) {
+export function settlementLines(lines, float) {
   const months = new Map();
   const monthOf = (line) => line.postingDate.slice(0, 7);
   for (const line of lines) {
@@ -710,8 +711,8 @@ export function settlementLines(lines, float, transferCodes = SE_TRANSFER_CODES)
     till += month.cashIn - month.cashOut;
     const banked = pence(till - float);
     if (banked > 0) {
-      out.push(entry(CASH_ACCOUNT, "C", banked, transferCodes.cashOut, "Bank", "Cash takings paid into the bank", "CB"));
-      out.push(entry(CURRENT_ACCOUNT, "D", banked, transferCodes.bankIn, "Cash", "Cash takings paid in from the till", "XB"));
+      out.push(entry(CASH_ACCOUNT, "C", banked, TILL_TRANSFER_CODES.cashOut, "Bank", "Cash takings paid into the bank", "CB"));
+      out.push(entry(CURRENT_ACCOUNT, "D", banked, TILL_TRANSFER_CODES.bankIn, "Cash", "Cash takings paid in from the till", "XB"));
       till = float;
     }
   }

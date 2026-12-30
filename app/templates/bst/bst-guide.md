@@ -93,6 +93,8 @@ The job: give the business details that the tax return pages print.
 
 The start and end dates of the year and the date the accounts are made up to come from the Admin sheet.
 
+When the trade ends in the year, enter the final date of trading in `Business Details!N21`. The sale of each asset then gives a balancing allowance or a balancing charge ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). Give each asset that you keep its market value on that date, as in [Entering an Asset on the Fixed Assets Sheet](#bst-fixed-assets-sheet-entry).
+
 ![Business Details sheet of the Curdwell Cheese Shop: its name, its tax reference, the description of the business and the postcode BD24 9ZZ](screenshots/business-details.png)
 
 ### Money Owed at the Start of the Year {#bst-opening-debtors-and-creditors}
@@ -114,6 +116,13 @@ The job: bring forward the assets on which capital allowances were claimed in ea
 - Check: `Fixed Assets!I57` shows the total written down value brought forward, and column L shows this year's writing down allowance on each row.
 
 The written down value is the cost less the capital allowances already claimed. It is not the value after depreciation in the accounts.
+
+Look at boxes 24 and 26 of last year's **SE Short** before you type a value from column M:
+
+- When `SE Short!D85` shows an amount, box 24 has claimed the whole of a pool. The amount is the total of column M for the assets of that pool. Enter 0 as the value of each of them.
+- When the sale prices took a pool below 0, box 26 (`SE Short!O85`) has charged the difference. Enter 0 as the value of each asset of that pool.
+- In every other case, carry the value in column M of an asset that you sold too. It is a part of the pool that still claims allowances. Leave the asset out when its column M shows 0.
+- When column M of a sold asset is below 0, take that amount off the value of another asset in the same pool, and leave the sold asset out. The sheet ignores a value below 0 in column I.
 
 ## Protection and Parameters {#bst-protection-and-parameters}
 
@@ -310,13 +319,16 @@ The job: put the asset on the row that claims the right allowance.
 
 When an asset is sold or scrapped, enter the money received on the sales sheet. On the asset's row of the Fixed Assets sheet, enter the date sold in column O and the amount received in column P.
 
+When the trade ends, make the same two entries for each asset that you keep: the final date of trading in column O and the asset's market value on that day in column P ([HMRC manual CA23250](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23250)). Enter the final date of trading in `Business Details!N21` too.
+
 #### What the Fixed Assets Sheet Fills In {#bst-fixed-assets-formula-columns}
 
 - **Column J** shows the Annual Investment Allowance share, from `Admin!G4`.
 - **Column K** works out the Annual Investment Allowance on an asset bought in the year.
-- **Column L** works out the writing down allowance on a car, and on the written down value brought forward, at the main rate from `Admin!G5`. On a Cars row, and on a vehicle's row in the existing section, an S in column S changes the rate to the 6% in `Admin!G6`.
-- **Column M** works out the written down value carried to next year.
-- **Column Q** works out a balancing allowance when an asset is sold for less than its written down value, and **column R** a balancing charge when it is sold for more.[^REF017][^REF264]
+- **Column L** works out the writing down allowance on a car, and on the written down value brought forward, at the main rate from `Admin!G5`. In the year of a sale it works on the value less the sale price. On a Cars row, and on a vehicle's row in the existing section, an S in column S changes the rate to the 6% in `Admin!G6`.
+- **Column M** works out the written down value carried to next year. It falls by the sale price as well as by the allowance, and it is 0 after a sale that fills in column Q or R.
+- **Column Q** works out a balancing allowance when an asset is sold for less than its written down value, and **column R** a balancing charge when it is sold for more. They fill in for an asset with a private use share in column G, which has a pool of its own, and for every asset in the year the trade ends.[^REF017]
+- **Any other sale** comes off the main pool, or off the special rate pool with an S in column S. The rest of the pool goes on with writing down allowances ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). When the sale prices are more than the pool holds, the total in `Fixed Assets!R1` includes the difference as a balancing charge.[^REF264]
 - Row 1 totals each column for the whole sheet, and **SE Short** reads the totals into the capital allowance boxes.
 
 ### Profit and Loss Account {#bst-profit-and-loss-account}
@@ -365,6 +377,7 @@ No entries. **SE Short** lays out the figures for the self-employment (short) pa
 | 21 | Net profit | `SE Short!D71` |
 | 22 | Net loss | `SE Short!O71` |
 | 23 | Annual Investment Allowance | `SE Short!D80` |
+| 24 | The whole of a small pool: what is left in the main pool or the special rate pool when that is under £1,000 ([HMRC manual CA23225](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23225)) | `SE Short!D85` |
 | 25 | Other capital allowances | `SE Short!O80` |
 | 26 | Balancing charges | `SE Short!O85` |
 | 28 | Net business profit for tax purposes | `SE Short!D99` |
@@ -403,7 +416,7 @@ At the end of the tax year:
 4. Bring the Fixed Assets sheet up to date: every purchase with code F is on a row, and no purchase sheet shows the message in cell X2.
 5. Read the year's figures on **Profit & Loss Acc** column C, the boxes on **SE Short** and the estimate on **Income Tax**.
 6. Send the Self Assessment return online by 31 January after the end of the tax year, and pay the balance of the tax and the first payment on account by the same day.[^REF020][^REF022][^REF023]
-7. Download next year's Basic Sole Trader workbook. Enter this year's closing stock as next year's opening stock in `PurchasesStock!D5`, this year's unpaid sales and purchases in `Debtors & Creditors!C3` and `Debtors & Creditors!F3`, and each asset's written down value from column M in the existing section of next year's Fixed Assets sheet.
+7. Download next year's Basic Sole Trader workbook. Enter this year's closing stock as next year's opening stock in `PurchasesStock!D5`, this year's unpaid sales and purchases in `Debtors & Creditors!C3` and `Debtors & Creditors!F3`, and each asset's written down value from column M in the existing section of next year's Fixed Assets sheet, as [Fixed Assets](#bst-opening-fixed-assets) says.
 
 ## Taxation {#bst-taxation}
 
@@ -465,6 +478,7 @@ Records kept in a spreadsheet can be sent with bridging software.[^REF613] The w
 | Sheet | Cells | What to enter | Shows it worked |
 |-------|-------|---------------|-----------------|
 | Business Details | `Business Details!C5`, `Business Details!C8`, `Business Details!C10`, `Business Details!C12`, `Business Details!C17` | Name, the description (three lines), postcode | `SE Short!C8`, `SE Short!C13`, `SE Short!C22` |
+| Business Details | `Business Details!N21` | The final date of trading, only when the trade ended in the year | `SE Short!N26` |
 | PurchasesStock | `PurchasesStock!D5` | Stock at the start of the year | `Profit & Loss Acc!C6` |
 | PurchasesStock | `PurchasesStock!D30` | Stock at the end of the year | `Profit & Loss Acc!C6` |
 | Debtors & Creditors | `Debtors & Creditors!C3`, `Debtors & Creditors!F3` | Owed by customers and to suppliers at the start | `Debtors & Creditors!C29`, `Debtors & Creditors!F29` |
@@ -473,7 +487,7 @@ Records kept in a spreadsheet can be sent with bridging software.[^REF613] The w
 | Fixed Assets | Columns B to D, G and I of the existing rows 6 to 57 | Assets brought forward, with the written down value in column I | `Fixed Assets!I57` |
 | Fixed Assets | Columns B to E and G of the new rows 59 to 110 | Assets bought in the year | `Fixed Assets!E110`, cell X2 on the purchase sheets |
 | Fixed Assets | Column S of a car's row: 38 to 42 and 44 to 48 of the existing rows, 91 to 95 and 97 to 101 of the new rows | S for a car in the special rate pool | Column L shows 6% of the value, less private use |
-| Fixed Assets | Columns O and P of an asset's row | The date sold and the money received | Columns Q and R |
+| Fixed Assets | Columns O and P of an asset's row | The date sold and the money received | Column M, or columns Q and R |
 
 ## Contact Information {#bst-contact-information}
 

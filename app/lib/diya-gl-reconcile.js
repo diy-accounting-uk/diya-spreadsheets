@@ -21,6 +21,7 @@ import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { closePeriod, periodClosesOf, isoDay, filingsOf } from "./diya-gl-filings.js";
 import { validateBook } from "./diya-gl-schema.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { isOpeningBankLine } from "./opening-bank-line.js";
 import { UnknownAccountError } from "./unknown-account.js";
 
 export const CLEARED_FIELD = "diya-gl:clearedDate";
@@ -30,7 +31,7 @@ export const RECONCILIATIONS_FIELD = "diya-gl:bankReconciliations";
 export const BOOK_BANK_ACCOUNT = "bank";
 
 const COMPANY_PRODUCT = "Company";
-const OPENING_BANK_CODE = "BC";
+const COMPANY_CASH_TRANSFER_CODE = "BC";
 const pence = (amount) => Math.round((Number(amount) || 0) * 100);
 const pounds = (p) => p / 100;
 const dayOf = (value) => isoDay(value) ?? "";
@@ -71,7 +72,10 @@ function movementPence(book, line, account) {
   return 0;
 }
 
-const isOpeningLine = (line) => line["diya-gl:bankCode"] === OPENING_BANK_CODE;
+// The lines that are never open items: the opening balance, and in a Company
+// book every line coded BC, a later transfer from the Cash account with it.
+const isNoOpenItem = (book, line) =>
+  isCompany(book) ? line["diya-gl:bankCode"] === COMPANY_CASH_TRANSFER_CODE : isOpeningBankLine(book, line);
 
 /**
  * The lines that move a bank account, each with its movement, oldest first.
@@ -147,7 +151,7 @@ export function bankReconciliation(book, lines, { account, date, statementBalanc
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw new Error(`bankReconciliation expects date as YYYY-MM-DD, got "${date}"`);
   const ledgerBalance = bankLedgerBalance(book, lines, account, date);
   const openItems = bankMovements(book, lines, account)
-    .filter(({ line }) => !isOpeningLine(line) && dayOf(line.postingDate) <= date)
+    .filter(({ line }) => !isNoOpenItem(book, line) && dayOf(line.postingDate) <= date)
     .filter(({ line }) => {
       const cleared = dayOf(line[CLEARED_FIELD]);
       return cleared === "" || cleared > date;

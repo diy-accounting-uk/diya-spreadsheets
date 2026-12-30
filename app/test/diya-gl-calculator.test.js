@@ -292,7 +292,7 @@ describe("calculateFromDiyaGl — SE", () => {
 
   it("E5: the tax sheet charges the full return's taxable profit", () => {
     const results = seResults();
-    // 128,795.98 before the book's own SA103F statements: plus 640 own use,
+    // 138,225.98 before the book's own SA103F statements: plus 640 own use,
     // less the 2,500 stated zero-emission car allowance, the Schedule's own
     // Structures and Buildings Allowance (1,800 standard, box 53, plus
     // 1,024.66 Freeport, box 53.1), 350 non-taxable income, the 540 special
@@ -300,17 +300,18 @@ describe("calculateFromDiyaGl — SE", () => {
     // allowance (8,000 at 18% on its 70% business share), plus the 90
     // adjustment for change of accounting practice (box 71) that box 73
     // adds to box 64. The 172 loss on the van sold is in box 44, so it takes
-    // nothing off.
-    expect(results["Income Tax"].E5).toBeCloseTo(122303.32, 2);
+    // nothing off. The van's 12,500 comes off the 24,000 in the main pool,
+    // which claims 2,070 at 18% of the 11,500 left.
+    expect(results["Income Tax"].E5).toBeCloseTo(131733.32, 2);
     expect(results["Income Tax"].E5).toBe(results["SE Full"].O210);
   });
 
-  it("E11: income tax is charged across the bands with the allowance all but tapered away", () => {
+  it("E11: income tax is charged across the bands with the allowance tapered away", () => {
     const tax = seResults()["Income Tax"];
-    // Half the 22,303.32 over the taper threshold is 11,151.66, so 1,418.34
-    // of the 12,570 allowance survives.
-    expect(tax.E6).toBeCloseTo(1418.34, 2);
-    expect(tax.E11).toBeCloseTo(40813.99, 2);
+    // Half the 31,733.32 over the taper threshold is 15,866.66, more than the
+    // whole 12,570 allowance.
+    expect(tax.E6).toBe(0);
+    expect(tax.E11).toBeCloseTo(45482.99, 2);
     expect(tax.E11).toBeCloseTo(tax.E8 + tax.E9 + tax.E10, 6);
   });
 

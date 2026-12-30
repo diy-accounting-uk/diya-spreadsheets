@@ -527,6 +527,11 @@ describe("buildSelfEmploymentQuarterlyUpdates — obligations periods override t
   });
 });
 
+// The van that the advanced book holds in the main pool and sells for 15,000
+// with its VAT.
+const VAN_VALUE = 24000;
+const VAN_PRICE = 12500;
+
 describe("buildSelfEmploymentAnnualSubmission — allowances against the schedule", () => {
   it("se-scenario-advanced: matches boxes 49, 50, 55, 56 and 59, and capitalAllowanceMainPool independently against the opening tax written down value", () => {
     const { annual } = derive("se-scenario-advanced", TAX_PINNED);
@@ -551,12 +556,12 @@ describe("buildSelfEmploymentAnnualSubmission — allowances against the schedul
     );
     expect(annual.adjustments.balancingChargeOther).toBeCloseTo(value(rpt, "Self Assessment (SA103F)", "Balancing charge (box 59)"), 2);
 
-    // Independent of the schedule cell: the opening tax written down value
+    // Independent of the schedule cell: the main pool's opening tax written
+    // down value less the price of the van sold out of it (CAA 2001 s.55),
     // times the year's own writing down rate, so a main pool figure that
     // merely echoes the cell it was read from cannot pass this half.
-    const openingTaxWdv = 24000; // examples/.../se-scenario-advanced.toml's one asset carrying a tax_wdv
     const rate = TAX_PINNED.capital_allowances.writing_down_allowance;
-    expect(annual.allowances.capitalAllowanceMainPool).toBeCloseTo(round2(openingTaxWdv * rate), 2);
+    expect(annual.allowances.capitalAllowanceMainPool).toBeCloseTo(round2((VAN_VALUE - VAN_PRICE) * rate), 2);
   });
 });
 
@@ -824,7 +829,10 @@ describe("the derivations — unsourced fields are absent, not nil, and each car
     const mainWdv = scenario.opening_fixed_assets
       .filter((asset) => asset.pool !== "special" && !asset.single_asset_pool)
       .reduce((t, a) => t + (a.tax_wdv || 0), 0);
-    expect(annual.allowances.capitalAllowanceMainPool).toBeCloseTo(mainWdv * TAX_PINNED.capital_allowances.writing_down_allowance, 2);
+    expect(annual.allowances.capitalAllowanceMainPool).toBeCloseTo(
+      (mainWdv - VAN_PRICE) * TAX_PINNED.capital_allowances.writing_down_allowance,
+      2,
+    );
     expect(annual.warnings.map((w) => w.field)).not.toContain("allowances.capitalAllowanceSpecialRatePool");
   });
 
@@ -843,7 +851,7 @@ describe("the derivations — unsourced fields are absent, not nil, and each car
     // The printed box 50 still carries it beside the main pool.
     const seFull = calculateSeCells(book, lines, TAX_PINNED, scenario)["SE Full"];
     expect(seFull.D144).toBeCloseTo(annual.allowances.capitalAllowanceMainPool + expected, 2);
-    expect(annual.allowances.capitalAllowanceMainPool).toBeCloseTo(24000 * wda, 2);
+    expect(annual.allowances.capitalAllowanceMainPool).toBeCloseTo((VAN_VALUE - VAN_PRICE) * wda, 2);
     expect(annual.allowances.capitalAllowanceSpecialRatePool).toBe(540);
     expect(annual.warnings.map((w) => w.field)).not.toContain("allowances.capitalAllowanceSingleAssetPool");
   });
@@ -1039,9 +1047,7 @@ describe("breakability — every check above can fail", () => {
 
   it("halving an isolated opening asset's tax_wdv flips exactly capitalAllowanceMainPool", () => {
     // Added beside the fixture's own Van, which is the asset the year's
-    // disposal is attached to -- halving that one would also move the
-    // balancing allowance, which is a fact about this fixture's own asset
-    // order, not something this check is about.
+    // disposal is attached to, so the pool stays above nil when it is halved.
     const withExtra = clone(base);
     withExtra.opening_fixed_assets.push({ category: "motor", cost: 5000, acc_dep: 500, tax_wdv: 4000 });
     const withExtraAnnual = buildSelfEmploymentAnnualSubmission(book, [], TAX_PINNED, { scenario: withExtra });
@@ -1065,13 +1071,13 @@ describe("breakability — every check above can fail", () => {
     );
   });
 
-  it("raising the disposal's proceeds above the asset's pool value swaps allowanceOnSales and balancingChargeOther", () => {
+  it("raising the disposal's proceeds above the main pool swaps its writing down allowance for balancingChargeOther", () => {
     const mutated = clone(base);
     let moved = false;
     for (const month of Object.keys(mutated.sales)) {
       const tx = mutated.sales[month].find((t) => t.code === "fs");
       if (tx) {
-        tx.amount = 30000; // net 25000 at 20% VAT, above the pool's 20,640
+        tx.amount = 30000; // net 25,000 at 20% VAT, above the pool's 24,000
         moved = true;
         break;
       }
@@ -1079,11 +1085,13 @@ describe("breakability — every check above can fail", () => {
     expect(moved).toBe(true);
     const baseAnnual = buildSelfEmploymentAnnualSubmission(book, [], TAX_PINNED, { scenario: base });
     const mutatedAnnual = buildSelfEmploymentAnnualSubmission(book, [], TAX_PINNED, { scenario: mutated });
-    expect(baseAnnual.allowances.allowanceOnSales).toBeCloseTo(8140, 2);
-    expect(mutatedAnnual.allowances.allowanceOnSales).toBe(0);
+    // 11,500 left in the pool at 14%, and no balancing allowance while the
+    // trade goes on (CAA 2001 s.55(4)).
+    expect(baseAnnual.allowances.capitalAllowanceMainPool).toBeCloseTo(1610, 2);
+    expect(mutatedAnnual.allowances.capitalAllowanceMainPool).toBe(0);
     expect(baseAnnual.adjustments.balancingChargeOther).toBe(0);
-    expect(mutatedAnnual.adjustments.balancingChargeOther).toBeCloseTo(4360, 2);
-    const otherAllowanceKeys = Object.keys(baseAnnual.allowances).filter((key) => key !== "allowanceOnSales");
+    expect(mutatedAnnual.adjustments.balancingChargeOther).toBeCloseTo(1000, 2);
+    const otherAllowanceKeys = Object.keys(baseAnnual.allowances).filter((key) => key !== "capitalAllowanceMainPool");
     for (const key of otherAllowanceKeys) {
       // The SBA claim arrays are unaffected by the disposal, so they compare
       // by content rather than as a number toBeCloseTo expects.

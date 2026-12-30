@@ -562,9 +562,21 @@ Do:
 1. On Sales.xlsx, enter the sale proceeds with code FS.
 2. On Fixedassets.xlsx tab `Schedule`, on the asset's row, type the date of sale in column U and the proceeds in column V.
 
-Check: the asset's balancing allowance shows in column Y, or its balancing charge in column Z. `FAreconciliation!G15` reads "Sales reconcile with Fixed asset Schedule".
+Check: column S of the row falls by the proceeds. `FAreconciliation!G15` reads "Sales reconcile with Fixed asset Schedule".
 
-The rule: proceeds below the tax written down value give a balancing allowance; proceeds above it give a balancing charge.[^REF017][^REF264]
+What the sale does to the capital allowances depends on the asset:
+
+| The asset | What the workbook does |
+|-----------|------------------------|
+| Used only for the business | The proceeds come off the main pool, or off the special rate pool for a row with S in column AB. `Schedule!R1` and `Schedule!AC1` claim the writing down allowance on what is left in the pool. When the proceeds are more than the whole pool, `Schedule!Z1` shows the rest as a balancing charge.[^REF264] |
+| Also used privately, with a share in column M | The asset has a pool of its own, and the sale ends it. Proceeds below the tax written down value give a balancing allowance in column Y. Proceeds above it give a balancing charge in column Z. Both fall by the private share ([HMRC manual CA27005](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca27005)). |
+
+The rule: while the business goes on, the main pool and the special rate pool give no balancing allowance ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)). A pool of £1,000 or less can be written off in the year ([HMRC manual CA23225](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23225)). The workbook writes off a pool under £1,000, in `SE Full!O144` and `SE Short!D85`.
+
+When you stop trading:
+
+1. On Financialaccounts.xlsx tab `Business Details`, type the final date of trading in `Business Details!N24`. The proceeds on each row then give a balancing allowance in column Y or a balancing charge in column Z.
+2. For each asset that you keep, type the final date of trading in column U of its row, and what the asset is worth on that date in column V. The rule counts a kept asset at its market value ([HMRC manual CA23250](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23250)). `FAreconciliation!K15` then shows the total of these values, because they are not on Sales.xlsx.
 
 ### Hire Purchase Agreements {#se-hire-purchase}
 
@@ -990,7 +1002,9 @@ For each fixed asset, take the cost from column E, the depreciation to date from
 | Cars | 38 to 42 and 44 to 48 |
 | Vans and lorries | 50 to 54 |
 
-Leave out an asset that you sold. Type the private share of an asset in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, the balancing charge in column Z shows the sale price.
+Leave out the cost and the depreciation of an asset that you sold. If its row shows a value in column S, type that value in column O of an empty row of the existing section, with S in column AB when the row had it, because the value is still in the pool. If column S is below 0, take the figure off the value of another asset of the same pool. When `Schedule!Z1` shows a charge on a pool, or `SE Full!O144` writes a pool off, type 0 for each asset of that pool.
+
+Type the private share of an asset in column M again, and S in column AB for a car in the special rate pool. Enter an asset that is fully written off for tax too, with 0 in column O. In the year you sell it, the sale price comes off the pool, and `Schedule!Z1` shows a balancing charge for what the pool does not cover.
 
 Copy a hire purchase agreement that still runs to the existing agreements on tab `HPfinance`, from row 22.
 

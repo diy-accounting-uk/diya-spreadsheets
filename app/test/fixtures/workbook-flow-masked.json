@@ -2,13 +2,13 @@
   {
     "product": "se",
     "target": "Financialaccounts.xlsx!SE Short!D85",
-    "formula": "IF(([1]Schedule!$R$1-[1]Schedule!$AE$1+[1]Schedule!$AH$1)<1000,[1]Schedule!$AH$1,0)+IF(([1]Schedule!$AC$1-[1]Schedule!$AF$1+[1]Schedule!$AI$1)<1000,[1]Schedule!$AI$1,0)",
+    "formula": "IF(([1]Schedule!$R$1-[1]Schedule!$AE$1+[1]Schedule!$AH$1)<1000,MAX(0,[1]Schedule!$AH$1),0)+IF(([1]Schedule!$AC$1-[1]Schedule!$AF$1+[1]Schedule!$AI$1)<1000,MAX(0,[1]Schedule!$AI$1),0)",
     "reason": "The small pool guard: a main or special rate pool under 1000 is written off, so moving the pool and its additions by 1000 or more takes it over the limit and the write-off stays 0."
   },
   {
     "product": "se",
     "target": "Financialaccounts.xlsx!SE Full!O144",
-    "formula": "IF(([1]Schedule!$R$1-[1]Schedule!$AE$1+[1]Schedule!$AH$1)<1000,[1]Schedule!$AH$1,0)+IF(([1]Schedule!$AC$1-[1]Schedule!$AF$1+[1]Schedule!$AI$1)<1000,[1]Schedule!$AI$1,0)",
+    "formula": "IF(([1]Schedule!$R$1-[1]Schedule!$AE$1+[1]Schedule!$AH$1)<1000,MAX(0,[1]Schedule!$AH$1),0)+IF(([1]Schedule!$AC$1-[1]Schedule!$AF$1+[1]Schedule!$AI$1)<1000,MAX(0,[1]Schedule!$AI$1),0)",
     "reason": "The small pool guard: a main or special rate pool under 1000 is written off, so moving the pool and its additions by 1000 or more takes it over the limit and the write-off stays 0."
   },
   {

@@ -13,6 +13,7 @@ import { buildReportDocument } from "./report-serializer.js";
 import { signedAmount } from "./scenario-extractor.js";
 import { accountOfLongCode } from "./account-codes.js";
 import { isMileageLog, vatInSheetOf } from "./sheet-vat.js";
+import { isOpeningBankLine, isOwnAccountTransfer } from "./opening-bank-line.js";
 
 const ASSET_PURCHASE_CODES = { bst: "f", taxi: "f", se: "fa", ltd: "fa" };
 const ASSET_SALE_ACCOUNT = accountOfLongCode("ltd", "fixed-asset-sales");
@@ -71,13 +72,10 @@ function profitOf(book, product, vatIn) {
     if (line.sourceJournalID === "sales") return signedAmount(line) - vatIn(line);
     if (line.sourceJournalID === "purchases") return vatIn(line) - signedAmount(line);
     if (line.sourceJournalID === "payroll") return -(grossPay(line) + employerCost(line) + employerPension(line));
-    if (isTransfer(line)) return 0;
+    if (isOwnAccountTransfer(book, line) || isOpeningBankLine(book, line)) return 0;
     return line.debitCreditCode === "C" ? (line.sourceJournalID === "journal" ? line.amount : -line.amount) : bankOrJournalDebit(line);
   };
 }
-
-// Money moved between the business's own accounts.
-const isTransfer = (line) => line.sourceJournalID === "bank" && String(line["diya-gl:bankCode"] || "").startsWith("X");
 
 function bankOrJournalDebit(line) {
   return line.sourceJournalID === "journal" ? -line.amount : line.amount;

@@ -31,6 +31,7 @@ import { workbookSetFromDirectory } from "../lib/workbook-set.js";
 import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { BANK_ACCOUNT_FILES, BANK_LAYOUTS } from "../lib/ltd-layout.js";
+import { BANK_LAYOUTS as SE_BANK_LAYOUTS } from "../products/se/layout.js";
 import { parse as parseTOML } from "smol-toml";
 import { findXlsx } from "../lib/xlsx-reader.js";
 import { lineScopeBlock } from "../bin/verify-roundtrip.js";
@@ -491,6 +492,50 @@ describe("extractBankTransactions — the opening balance in A1", () => {
   });
 });
 
+describe("extractBankTransactions — figures below nil", () => {
+  const BOOKS = [
+    ...Object.values(BANK_ACCOUNT_FILES).map((file) => ["ltd", file, BANK_LAYOUTS[file]]),
+    ...Object.entries(SE_BANK_LAYOUTS).map(([file, layout]) => ["se", file, layout]),
+  ];
+
+  it.each(BOOKS)("%s %s: an overdrawn opening balance is its size on the payment side", async (product, file) => {
+    const dir = await writePackage({ [file]: { Apr: { A1: -500 }, May: { A1: { formula: "Apr!A2", value: -500 } } } });
+    const lines = await extractBankTransactions(await workbookSetFromDirectory(dir), product, LTD_PERIOD);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ "diya-gl:bankCode": "BC", "postingDate": "2025-04-01", "debitCreditCode": "C", "amount": 500 });
+  });
+
+  // DR and CR name a debtor's and a creditor's money, so a Company's sheet
+  // enters their refunds below nil on the code's own side.
+  const readsOnTheOtherSide = (product, code, opposite) => opposite.has(code) || (product === "ltd" && ["DR", "CR"].includes(code));
+
+  it.each(
+    BOOKS.flatMap(([product, file, layout]) => [
+      [product, file, "receipt", layout.receipt, layout.receiptCodes, new Set(layout.paymentCodes), "D", "C"],
+      [product, file, "payment", layout.payment, layout.paymentCodes, new Set(layout.receiptCodes), "C", "D"],
+    ]),
+  )(
+    "%s %s: a %s below nil reads on the other side under each code the sheet analyses there, and else as entered",
+    async (product, file, _block, columns, codes, opposite, side, otherSide) => {
+      const tab = {};
+      for (const [index, code] of [...codes].entries()) {
+        const row = 6 + index;
+        Object.assign(tab, {
+          [`${columns.date}${row}`]: APRIL_TWENTY_SECOND,
+          [`${columns.source}${row}`]: code,
+          [`${columns.code}${row}`]: code,
+          [`${columns.amount}${row}`]: -40,
+        });
+      }
+      const dir = await writePackage({ [file]: { Apr: tab } });
+      const lines = await extractBankTransactions(await workbookSetFromDirectory(dir), product, LTD_PERIOD);
+      expect(lines.map((line) => [line["diya-gl:bankCode"], line.debitCreditCode, line.amount])).toEqual(
+        [...codes].map((code) => (readsOnTheOtherSide(product, code, opposite) ? [code, otherSide, 40] : [code, side, -40])),
+      );
+    },
+  );
+});
+
 describe("extractBankTransactions — every analysed bank code, side by side", () => {
   const SPREAD = Object.entries(BANK_ACCOUNT_FILES).map(([accountID, file]) => ({ accountID, file, layout: BANK_LAYOUTS[file] }));
   const OPENING = 1000;
@@ -637,6 +682,17 @@ describe("extractJournalEntries — the Ltd opening balance sheet's land and bui
 // (or the bank account's own "A1") goes back to returning undefined, and
 // extractionMap.lines().length drops below the sum of what the extractors
 // return.
+describe("extractJournalEntries — the Self Employed schedule", () => {
+  it("reads a cost or a depreciation below nil as its size on the other side", async () => {
+    const dir = await writePackage({ "Fixedassets.xlsx": { Schedule: { C15: "Van", E15: -900, F15: -300 } } });
+    const lines = await extractJournalEntries(await workbookSetFromDirectory(dir), "se", LTD_PERIOD);
+    expect(lines.map((line) => [line.lineItemComment, line.debitCreditCode, line.amount])).toEqual([
+      ["Van", "C", 900],
+      ["Accumulated depreciation", "D", 300],
+    ]);
+  });
+});
+
 describe("extractionMap records the opening-balance lines", () => {
   it("resolves a Ltd opening-balance cell and a bank opening balance by lineForCell", async () => {
     const dir = await writePackage({
@@ -876,6 +932,21 @@ describe("extractTaxiTransactions — the Sales week", () => {
     const grant = sales.find((line) => line.detailComment === "Daily fares; Grant" && line.accountMainID === "other-business-income");
     expect(fare.accountMainID).toBe("bad-debts-written-off");
     expect(grant.accountMainID).toBe("other-business-income");
+  });
+});
+
+describe("extractTaxiTransactions — figures below nil", () => {
+  it("reads a refund in each column as a credit note", async () => {
+    const refunds = taxiSheets({ salesRows: { E5: -20, E7: -30, F8: -5 }, purchaseRows: { F5: -12 } });
+    const lines = await extractTaxiTransactions(await buildWorkbook(refunds));
+    expect(lines.every((line) => line.amount >= 0)).toBe(true);
+    const creditNotes = lines.filter((line) => line.documentType === "credit-note");
+    expect(creditNotes.map((line) => [line.sourceJournalID, line.accountMainID, line.amount])).toEqual([
+      ["sales", "fares", 20],
+      ["sales", "fares", 30],
+      ["sales", "other-business-income", 5],
+      ["purchases", "fuel", 12],
+    ]);
   });
 });
 

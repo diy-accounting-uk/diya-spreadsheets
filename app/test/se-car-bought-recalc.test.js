@@ -107,16 +107,20 @@ describeCalc("a car bought in the year, in a Self Employed book", () => {
   });
 
   // The press writes down by 3,000 x 18% = 540 and the car by 10,000 x 18% =
-  // 1,800, of which a quarter is private in a car's own pool.
+  // 1,800, of which a quarter is private in a car's own pool. Sold for 6,000,
+  // the pooled car leaves 3,000 + 10,000 - 6,000 = 7,000 in the pool, which
+  // writes down by 1,260 (CAA 2001 s.55). A car's own pool ends with its sale:
+  // 4,000 of balancing allowance, less the private quarter (s.65, s.207).
   const pooled = { R1: 2340, AE1: 0, AG1: 0, AH1: 2460 + 8200 };
+  const pooledAndSold = { R1: 1260, AE1: 0, AG1: 0, AH1: 5740, V1: 6000, Y1: 0, Z1: 0 };
   const ownPool = { R1: 540 + 1350, AE1: 1350, AG1: 8200, AH1: 2460 };
   describe.each([
     ["kept", {}, pooled],
-    ["sold", { proceeds: 6000 }, { ...pooled, V1: 6000, Y1: 2200 }],
+    ["sold", { proceeds: 6000 }, pooledAndSold],
     ["used privately", { kind: PRIVATE }, ownPool],
-    ["used privately and sold", { kind: PRIVATE, proceeds: 6000 }, { ...ownPool, V1: 6000, Y1: 1650 }],
-    // Two rows of 7,000 and 3,000: the sale is a charge of 260 on the first.
-    ["bought on two lines and sold", { paid: [7000, 3000], proceeds: 6000 }, { ...pooled, V1: 6000, Z1: 260 }],
+    ["used privately and sold", { kind: PRIVATE, proceeds: 6000 }, { R1: 540, AE1: 0, AG1: 0, AH1: 2460, V1: 6000, Y1: 3000 }],
+    // Two rows of 7,000 and 3,000: the sale is on the first, and off the one pool.
+    ["bought on two lines and sold", { paid: [7000, 3000], proceeds: 6000 }, pooledAndSold],
   ])("%s", (_, options, figures) => {
     let page;
     let workbook;
@@ -154,14 +158,15 @@ describeCalc("a car bought in the year, in a Self Employed book", () => {
     });
   });
 
-  // At the special rate the car writes down by 10,000 x 6% = 600.
+  // At the special rate the car writes down by 10,000 x 6% = 600, and by
+  // 4,000 x 6% = 240 when its sale takes 6,000 off the pool.
   const specialPooled = { R1: 540, AC1: 600, AF1: 0, AG1: 0, AH1: 2460, AI1: 9400 };
   const specialOwnPool = { R1: 540, AC1: 450, AF1: 450, AG1: 9400, AH1: 2460, AI1: 0 };
   describe.each([
     ["kept", SPECIAL, undefined, specialPooled],
-    ["sold", SPECIAL, 6000, { ...specialPooled, V1: 6000, Y1: 3400 }],
+    ["sold", SPECIAL, 6000, { ...specialPooled, AC1: 240, AI1: 3760, V1: 6000, Y1: 0 }],
     ["used privately", { ...SPECIAL, ...PRIVATE }, undefined, specialOwnPool],
-    ["used privately and sold", { ...SPECIAL, ...PRIVATE }, 6000, { ...specialOwnPool, V1: 6000, Y1: 2550 }],
+    ["used privately and sold", { ...SPECIAL, ...PRIVATE }, 6000, { ...specialOwnPool, AC1: 0, AF1: 0, AG1: 0, V1: 6000, Y1: 3000 }],
   ])("marked for the special rate pool, %s", (_, kind, proceeds, figures) => {
     let page;
     let workbook;
@@ -200,10 +205,11 @@ describeCalc("a car bought in the year, in a Self Employed book", () => {
     });
   });
 
-  // The sale is of the 8,836 left after next year's 9,400 x 6% = 564.
+  // The sale takes 6,000 off the 9,400 brought forward: 3,400 x 6% = 204, or
+  // a balancing allowance of the 3,400 less its private quarter.
   it.each([
-    ["in the pool", SPECIAL, { AC1: 564, AI1: 8836, Y1: 2836 }],
-    ["used privately", { ...SPECIAL, ...PRIVATE }, { AC1: 423, AG1: 8836, Y1: 2127 }],
+    ["in the pool", SPECIAL, { AC1: 204, AI1: 3196, Y1: 0 }],
+    ["used privately", { ...SPECIAL, ...PRIVATE }, { AC1: 0, AG1: 0, Y1: 2550 }],
   ])(
     "marked for the special rate pool and sold in the next year, %s",
     async (_, kind, figures) => {

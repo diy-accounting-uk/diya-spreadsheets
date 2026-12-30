@@ -45,7 +45,7 @@ const SCHEMA_ROOT_FROM_APP = ["..", "web", "spreadsheets.diyaccounting.co.uk", "
 // template, and the new bytes for a changed one. When the site cannot be
 // reached, the cached copy serves, and the run asks no more for its length.
 //
-// The source is the canonical host, https://diya-gl.co.uk/assets/4/. The
+// The source is the canonical host, https://diya-gl.co.uk/assets/5/. The
 // number moves when a template changes so that a published engine refuses it,
 // or can report figures that its formulas do not give. An address that a published engine asks keeps serving the
 // templates that engine reads. With no cached copy, a network failure is retried once, because a fresh runner has
@@ -53,7 +53,7 @@ const SCHEMA_ROOT_FROM_APP = ["..", "web", "spreadsheets.diyaccounting.co.uk", "
 // whole run.
 const TEMPLATE_PREFIX = "templates/";
 const NETWORK_RETRY_DELAY_MS = 1000;
-const DEFAULT_TEMPLATE_SOURCE = "https://diya-gl.co.uk/assets/4/";
+const DEFAULT_TEMPLATE_SOURCE = "https://diya-gl.co.uk/assets/5/";
 
 let templateTermsAnnounced = false;
 let templateSourceUnreachable = false;

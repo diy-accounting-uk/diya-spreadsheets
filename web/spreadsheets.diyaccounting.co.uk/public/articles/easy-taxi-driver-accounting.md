@@ -18,7 +18,7 @@ Keep a record of each business journey: the date, the miles and the reason.
 
 A purpose-built taxi of the hackney carriage type is not a car for capital allowances ([HMRC manual CA23510](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23510)). A van, lorry or truck is not a car either. Each can take the annual investment allowance of up to £1 million in the year of purchase. Any other taxi is a car. A car takes the writing down allowance at the main rate of 14% of the balance each year (18% before April 2026) or the special rate of 6% ([GOV.UK: business cars](https://www.gov.uk/capital-allowances/business-cars)).
 
-When you sell the vehicle, a sale for less than its tax written down value gives a further allowance, and a sale for more gives a balancing charge that adds to the profit.
+When you sell the vehicle, a sale for less than its tax written down value can give a balancing allowance, and a sale for more gives a balancing charge that adds to the profit. A vehicle that you also use privately has a pool of its own, so its sale gives the balancing allowance, reduced for the private use ([HMRC manual CA27005](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca27005)). A vehicle used only for the business is in the main pool or, for a car with high CO2 emissions, the special rate pool: the sale price comes off the pool, and the rest of the pool goes on with writing down allowances until the business ends ([HMRC manual CA23210](https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210)).
 
 ## A vehicle on hire purchase
 

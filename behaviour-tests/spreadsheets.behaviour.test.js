@@ -287,9 +287,9 @@ test.describe("Spreadsheets Site - spreadsheets.diyaccounting.co.uk", () => {
     await expect(productSelect).toBeVisible();
 
     const productOptions = page.locator("#product-select option");
-    const optionCount = await productOptions.count();
-    console.log(` Product dropdown has ${optionCount} options`);
-    expect(optionCount).toBeGreaterThanOrEqual(5);
+    // The form shows a moment before the catalogue fills its list.
+    await expect.poll(() => productOptions.count(), { timeout: 15000 }).toBeGreaterThanOrEqual(5);
+    console.log(` Product dropdown has ${await productOptions.count()} options`);
     console.log(" Product dropdown is populated with products");
 
     // ============================================================

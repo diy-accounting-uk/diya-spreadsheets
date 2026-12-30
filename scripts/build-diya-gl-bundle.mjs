@@ -337,6 +337,7 @@ const TEMPLATES_DIR = resolve(ROOT, "app", "templates");
 export const PUBLISHED_ENGINES = [
   { version: "1.2.126", address: "2" },
   { version: "1.2.127", address: "3" },
+  { version: "1.2.129", address: "4" },
 ];
 
 // The files of each product, off its own meta.toml, so that the two cannot drift apart.
@@ -395,7 +396,7 @@ function copyRuntimeAssets() {
 
   const yearFiles = copyEngineData(resolve(ASSETS_DIR, "data"));
 
-  const templates = writeTemplates(resolve(ASSETS_DIR, "4", "templates"));
+  const templates = writeTemplates(resolve(ASSETS_DIR, "5", "templates"));
   for (const { address } of PUBLISHED_ENGINES) writePublishedEngineTemplates(resolve(ASSETS_DIR, address, "templates"), address);
 
   // Example books, copied under the path the resource loader names them by:

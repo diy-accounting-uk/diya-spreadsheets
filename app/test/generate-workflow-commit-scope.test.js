@@ -284,12 +284,15 @@ describe.each(PRODUCTS)("generate-%s.yml", (product) => {
       const setup = params.steps.filter((s) => typeof s.uses === "string" || /npm ci/.test(s.run ?? ""));
       expect(setup.map((s) => s.uses ?? "npm ci").map((u) => u.split("@")[0])).toEqual([
         "actions/checkout",
+        "actions/checkout",
         "actions/setup-node",
         "npm ci",
       ]);
-      for (const step of setup) {
+      const [checkout, secondTry, ...rest] = setup;
+      for (const step of [checkout, ...rest]) {
         expect(step.if).toBe("${{ steps.normalise.outputs.commit-scope == 'new-folders' }}");
       }
+      expect(secondTry.if).toBe("${{ steps.normalise.outputs.commit-scope == 'new-folders' && steps.checkout.outcome == 'failure' }}");
     });
 
     it("lists the window for this product and compares it with the tree of HEAD", () => {

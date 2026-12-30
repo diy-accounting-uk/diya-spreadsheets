@@ -205,7 +205,10 @@ export { recordChange, recordedEdit, historyOf, yearEndAdjustments, HISTORY_FIEL
 
 // The Ltd bank workbook's own analysis-column list, for a bank add row's
 // code-letter picker.
-export { bankLayout, isLtdBookOpeningBankLine, BANK_SHEET_LINES } from "./ltd-layout.js";
+export { bankLayout, BANK_SHEET_LINES } from "./ltd-layout.js";
+
+// Which bank line is an account's opening balance, by the product's own rule.
+export { isOpeningBankLine } from "./opening-bank-line.js";
 
 // The book checks and warnings over D itself, and their fix-it helpers.
 export {

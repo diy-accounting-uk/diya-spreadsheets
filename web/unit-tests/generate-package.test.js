@@ -9,6 +9,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
+import { descendants, fakeDocument, siteTextFrom } from "./fake-document.js";
 
 const context = createContext({});
 for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
@@ -139,5 +140,68 @@ describe("the entry an amount saves for the return from Stripe or PayPal", () =>
 
   it("names the package by the company and the year end as the page shows it", () => {
     expect(run(`generatedPackageWords(${JSON.stringify(company)})`)).toBe("DIY ACCOUNTING LIMITED 31 March 2027");
+  });
+});
+
+describe("the download button of a built package", () => {
+  async function downloadButtonText(skipDonation, siteText) {
+    const document = fakeDocument();
+    const page = createContext({
+      document,
+      siteText,
+      Blob,
+      URL: { createObjectURL: () => "blob:package", revokeObjectURL: () => {} },
+      fetch: async () => ({ ok: true }),
+    });
+    for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
+      runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
+    }
+    page.GENERATE_SKIP_DONATION = skipDonation;
+    page.generatePackageFromRegister = async () => ({
+      kind: "package",
+      zip: new Uint8Array(),
+      filename: "package.zip",
+      yearEnd: "2027-03-31",
+      book: {},
+      filed: { status: "none" },
+      differences: [],
+    });
+    const generate = runInContext("initGeneratePackage()", page);
+    generate.choose({ companyNumber: "06846849", companyName: "EXAMPLE LIMITED" }, "2027-03-31");
+    document.getElementById("company-generate-btn").click();
+    const result = document.getElementById("company-generate-result");
+    if (!skipDonation) {
+      descendants(result)
+        .find((element) => element.id === "company-generate-skip")
+        .click();
+    }
+    await new Promise((done) => setImmediate(done));
+    return descendants(result).find((element) => element.id === "company-generate-download").textContent;
+  }
+
+  it("is in English on a page with no siteText", async () => {
+    expect(await downloadButtonText(true)).toBe("Download again");
+    expect(await downloadButtonText(false)).toBe("Download EXAMPLE LIMITED 31 March 2027");
+  });
+
+  it("is in the reader's language", async () => {
+    const welsh = siteTextFrom({
+      "spreadsheets.generate.download-again": "Lawrlwytho eto",
+      "spreadsheets.generate.download": "Lawrlwytho {package}",
+      "spreadsheets.register.month-march": "Mawrth",
+    });
+    expect(await downloadButtonText(true, welsh)).toBe("Lawrlwytho eto");
+    expect(await downloadButtonText(false, welsh)).toBe("Lawrlwytho EXAMPLE LIMITED 31 Mawrth 2027");
+  });
+});
+
+describe("the analytics item", () => {
+  it("stays in English in every language", () => {
+    context.siteText = () => "Cymraeg";
+    try {
+      expect(run("generatedDownloadEvent(0)").items[0].item_name).toBe("Company filled in from Companies House");
+    } finally {
+      delete context.siteText;
+    }
   });
 });

@@ -31,6 +31,9 @@ import { FIXTURE_BOOKS, RUN_PRODUCTS } from "./helpers/workbook-recalc-books.js"
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const OUT = join(ROOT, "target", "workbook-recalc");
 const MASKED = JSON.parse(readFileSync(join(ROOT, "app", "test", "fixtures", "workbook-flow-masked.json"), "utf8"));
+// Every row of the Self Employed schedule reads the final date of trading, and it changes only a row whose asset is
+// sold. So one of its readers has to move, and the rows with no sale stay.
+const READ_FOR_A_SALE = new Set([`${HUB_WORKBOOK}!Business Details!N24`]);
 const TOLERANCE = 0.005;
 const MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -436,6 +439,7 @@ describe.each(RUN_PRODUCTS)("the %s workbooks written from a fixture book", (pro
         );
         const stuck = [];
         const stuckReaders = new Set();
+        const unusedForASale = new Set(graph.edges.map((edge) => edge.source).filter((source) => READ_FOR_A_SALE.has(source)));
         const formulaChanged = [];
         for (const readerFile of [...new Set(graph.edges.map((edge) => edge.readerFile))].sort()) {
           const control = await sheetCells(await recalculateOneHop(recalculated, readerFile, stored[readerFile]));
@@ -444,7 +448,11 @@ describe.each(RUN_PRODUCTS)("the %s workbooks written from a fixture book", (pro
             const cell = edge.reader.slice(readerFile.length + 1);
             const before = control.get(cell)?.value ?? null;
             const after = moved.get(cell)?.value ?? null;
-            if (!sameValue(before, after)) continue;
+            if (!sameValue(before, after)) {
+              unusedForASale.delete(edge.source);
+              continue;
+            }
+            if (READ_FOR_A_SALE.has(edge.source)) continue;
             stuckReaders.add(edge.reader);
             const mask = masked.find((entry) => entry.target === edge.reader);
             if (mask) {
@@ -455,6 +463,7 @@ describe.each(RUN_PRODUCTS)("the %s workbooks written from a fixture book", (pro
             stuck.push(`edge ${edge.source} -> ${edge.reader} moved nothing (control ${show(before)}, perturbed ${show(after)})`);
           }
         }
+        for (const source of unusedForASale) stuck.push(`no reader of ${source} moved`);
         const fixed = masked.filter((entry) => !stuckReaders.has(entry.target)).map((entry) => `${entry.target} moves now`);
         if (stuck.length > 0) console.log(`${stuck.length} stuck edge(s):\n${stuck.slice(0, 60).join("\n")}`);
         expect({ stuck, formulaChanged, fixed }).toEqual({ stuck: [], formulaChanged: [], fixed: [] });

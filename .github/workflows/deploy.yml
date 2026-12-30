@@ -144,6 +144,13 @@ jobs:
     permissions: {}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 3
+      - name: Checkout, second try
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
       - name: Check all reports are RECONCILES
         run: |
           if [ ! -d reports ] || [ -z "$(ls reports/*.md 2>/dev/null)" ]; then
@@ -192,6 +199,14 @@ jobs:
           retry-max-attempts: 3
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 3
+
+      - name: Checkout, second try
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -254,7 +269,17 @@ jobs:
           retry-max-attempts: 3
 
       - name: Checkout
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          fetch-depth: 0
+
+      - name: Checkout, second try
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
         with:
           fetch-depth: 0
 
@@ -323,16 +348,18 @@ jobs:
         run: |
           STACK_NAME="${{ needs.params.outputs.environment-name }}-spreadsheets-SpreadsheetsStack"
           echo "Deploying stack: $STACK_NAME"
-          cd cdk-spreadsheets \
-            && npx cdk deploy \
+          cd cdk-spreadsheets
+          deploy() {
+            timeout --kill-after=30s 15m npx cdk deploy \
               "$STACK_NAME" \
               --require-approval never \
               --ci true \
               --no-notices \
               --concurrency 4 \
               --asset-parallelism \
-              --outputs-file ../cdk-spreadsheets.out/cdk-outputs-spreadsheets.json \
-          ;
+              --outputs-file ../cdk-spreadsheets.out/cdk-outputs-spreadsheets.json
+          }
+          deploy || { echo "::warning::The first deploy of $STACK_NAME ended with exit code $?; trying once more"; deploy; }
         env:
           ENVIRONMENT_NAME: ${{ needs.params.outputs.environment-name }}
           CERTIFICATE_ARN: ${{ vars.SPREADSHEETS_CERTIFICATE_ARN }}
@@ -343,16 +370,18 @@ jobs:
         run: |
           STACK_NAME="${{ needs.params.outputs.environment-name }}-spreadsheets-HoldingStack"
           echo "Deploying stack: $STACK_NAME"
-          cd cdk-spreadsheets \
-            && npx cdk deploy \
+          cd cdk-spreadsheets
+          deploy() {
+            timeout --kill-after=30s 15m npx cdk deploy \
               "$STACK_NAME" \
               --require-approval never \
               --ci true \
               --no-notices \
               --concurrency 4 \
               --asset-parallelism \
-              --outputs-file ../cdk-spreadsheets.out/cdk-outputs-holding.json \
-          ;
+              --outputs-file ../cdk-spreadsheets.out/cdk-outputs-holding.json
+          }
+          deploy || { echo "::warning::The first deploy of $STACK_NAME ended with exit code $?; trying once more"; deploy; }
         env:
           ENVIRONMENT_NAME: ${{ needs.params.outputs.environment-name }}
           HOLDING_CERTIFICATE_ARN: ${{ vars.SPREADSHEETS_HOLDING_CERTIFICATE_ARN }}
@@ -363,16 +392,18 @@ jobs:
         run: |
           STACK_NAME="${{ needs.params.outputs.environment-name }}-spreadsheets-DiyaGlSiteStack"
           echo "Deploying stack: $STACK_NAME"
-          cd cdk-spreadsheets \
-            && npx cdk deploy \
+          cd cdk-spreadsheets
+          deploy() {
+            timeout --kill-after=30s 15m npx cdk deploy \
               "$STACK_NAME" \
               --require-approval never \
               --ci true \
               --no-notices \
               --concurrency 4 \
               --asset-parallelism \
-              --outputs-file ../cdk-spreadsheets.out/cdk-outputs-diya-gl.json \
-          ;
+              --outputs-file ../cdk-spreadsheets.out/cdk-outputs-diya-gl.json
+          }
+          deploy || { echo "::warning::The first deploy of $STACK_NAME ended with exit code $?; trying once more"; deploy; }
         env:
           ENVIRONMENT_NAME: ${{ needs.params.outputs.environment-name }}
           DIYA_GL_CERTIFICATE_ARN: ${{ vars.DIYA_GL_CERTIFICATE_ARN }}
@@ -451,7 +482,15 @@ jobs:
     environment: ${{ needs.params.outputs.github-environment }}
     steps:
       - name: Checkout
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        continue-on-error: true
+        timeout-minutes: 3
+
+      - name: Checkout, second try
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -478,7 +517,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: spreadsheets-behaviour-test
-          retention-days: 7
+          retention-days: 3
           path: target/behaviour-test-results/
 
   set-last-known-good-deployment:

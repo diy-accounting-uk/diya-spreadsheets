@@ -10,6 +10,7 @@ import {
   ltdBankPlacement,
   refuseFullBankSheets,
 } from "../../lib/ltd-layout.js";
+import { openingBankBalance } from "../../lib/opening-bank-line.js";
 import {
   PAYROLL_WEEKS_PER_MONTH,
   PAYSLIP_PRINT_CELLS,
@@ -971,7 +972,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         // ordinary transfer to or from the Cash account, analysed like any
         // other code below.
         if (isLtdOpeningBankLine(tx.code, d, periodStart)) {
-          sheet.A1 = tx.amount;
+          sheet.A1 = openingBankBalance(tx);
           continue;
         }
 

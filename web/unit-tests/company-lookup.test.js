@@ -3,12 +3,13 @@
 
 // web/unit-tests/company-lookup.test.js
 //
-// The date rules of the company lookup on the download page.
+// The date rules of the company lookup on the download page, and the messages it shows.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
+import { fakeDocument, siteTextFrom } from "./fake-document.js";
 
 const context = createContext({});
 for (const file of ["company-register.js", "company-lookup.js"]) {
@@ -71,5 +72,37 @@ describe("packageIndexForYearEnd", () => {
     const periods = '[{ "date": "2026-03-31" }, { "date": "2025-03-31" }]';
     expect(run(`packageIndexForYearEnd(${periods}, "2025-03-31")`)).toBe(1);
     expect(run(`packageIndexForYearEnd(${periods}, "2027-03-31")`)).toBe(-1);
+  });
+});
+
+describe("the messages of the lookup", () => {
+  async function statusAfterSearch(items, siteText) {
+    const document = fakeDocument();
+    const page = createContext({ document, fetch: async () => ({ ok: true, json: async () => ({ items }) }), siteText });
+    for (const file of ["company-register.js", "company-lookup.js"]) {
+      runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
+    }
+    document.getElementById("company-query").value = "example";
+    runInContext("initCompanyLookup(function () { return []; }, function () {}, function () {})", page);
+    document.getElementById("company-search-btn").click();
+    await new Promise((done) => setImmediate(done));
+    return document.getElementById("company-status").textContent;
+  }
+  const one = [{ companyName: "EXAMPLE LIMITED", companyNumber: "06846849" }];
+  const two = [...one, { companyName: "EXAMPLE TWO LIMITED", companyNumber: "06846850" }];
+
+  it("counts one match and many in English on a page with no siteText", async () => {
+    expect(await statusAfterSearch(one)).toBe("1 company matches. Choose one.");
+    expect(await statusAfterSearch(two)).toBe("2 companies match. Choose one.");
+    expect(await statusAfterSearch([])).toBe("No company matches that name or number.");
+  });
+
+  it("counts one match and many in the reader's language", async () => {
+    const welsh = siteTextFrom({
+      "spreadsheets.lookup.match-count-one": "Dewiswch: {count} cwmni.",
+      "spreadsheets.lookup.match-count-many": "Dewiswch: {count} o gwmnïau.",
+    });
+    expect(await statusAfterSearch(one, welsh)).toBe("Dewiswch: 1 cwmni.");
+    expect(await statusAfterSearch(two, welsh)).toBe("Dewiswch: 2 o gwmnïau.");
   });
 });

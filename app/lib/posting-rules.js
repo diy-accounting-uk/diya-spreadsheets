@@ -52,7 +52,8 @@
 // does not know throws.
 
 import { accountOfLongCode } from "./account-codes.js";
-import { BANK_ACCOUNT_FILES, isLtdBookOpeningBankLine, ltdBankPlacement } from "./ltd-layout.js";
+import { BANK_ACCOUNT_FILES, ltdBankPlacement } from "./ltd-layout.js";
+import { isOpeningBankLine } from "./opening-bank-line.js";
 import {
   LTD_PURCHASE_CODE_MAP,
   LTD_SALES_CODE_MAP,
@@ -452,7 +453,11 @@ export function reasonApart(book, line, lines) {
       ? `An in-year journal line on account ${accountNameOf(book, owned.account)}: ${owned.register} gives that account its figure`
       : `An in-year journal line whose entry posts to account ${accountNameOf(book, owned.account)}: ${owned.register} gives that account its figure`;
   }
-  if (isLtdBookOpeningBankLine(book, line)) return "The bank account's opening balance: the opening journal carries it";
+  if (isOpeningBankLine(book, line)) {
+    return book?.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT
+      ? "The bank account's opening balance: the opening journal carries it"
+      : "The bank account's opening balance";
+  }
   return undefined;
 }
 

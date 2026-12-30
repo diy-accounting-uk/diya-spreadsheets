@@ -156,7 +156,7 @@ describe("a template the installed engine has no local copy of", () => {
     const asked = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("current"));
     try {
       expect(await nodeResourceLoader(appDir).readText("templates/ltd/Journals.xlsx")).toBe("current");
-      expect(asked.mock.calls.map(([url]) => String(url))).toEqual(["https://diya-gl.co.uk/assets/4/templates/ltd/Journals.xlsx"]);
+      expect(asked.mock.calls.map(([url]) => String(url))).toEqual(["https://diya-gl.co.uk/assets/5/templates/ltd/Journals.xlsx"]);
     } finally {
       asked.mockRestore();
       terms.mockRestore();

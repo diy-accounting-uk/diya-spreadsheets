@@ -5506,12 +5506,12 @@
     );
   }
 
-  // A company's bank account opens with a line on the year's first day under a transfer's code, and
-  // the workbook reads that line as the balance brought forward. Its direction and code stay.
+  // A bank account opens with a line on the year's first day under a transfer's code, and the
+  // workbook reads that line as the balance brought forward. Its direction and code stay.
   function isOpeningBankBalance(r) {
-    if (active.id !== "ltd" || r.own.code !== "BC") return false;
+    if (r.own.code !== "BC") return false;
     var line = lineByNumber(r.entryNumber);
-    return !!line && SNAPSHOT.context.engine.isLtdBookOpeningBankLine(state.book, line);
+    return !!line && SNAPSHOT.context.engine.isOpeningBankLine(state.book, line);
   }
 
   // The choices of a column the journal's manifest names. A bank code depends on the line's

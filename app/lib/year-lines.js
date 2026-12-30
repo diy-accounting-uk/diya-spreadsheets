@@ -8,6 +8,7 @@
 // a workbook or a package are the workbook's own, which counts it.
 
 import { leftOutLine, linesOfTheYear } from "./calculators/itsa-records.js";
+import { isOpeningBankLine } from "./opening-bank-line.js";
 import { postedLines } from "./posting-status.js";
 import { isOpeningBalanceLine, signedAmount } from "./scenario-extractor.js";
 
@@ -34,7 +35,11 @@ function datedOutside(book, lines) {
   if (!from || !to) return [];
   const counted = new Set(linesOfTheYear(lines, { from: isoDay(from), to: isoDay(to) }).counted);
   return postedLines(lines).filter(
-    (line) => !counted.has(line) && JOURNALS_HELD_TO_THE_YEAR.has(line.sourceJournalID) && !isOpeningBalanceLine(line),
+    (line) =>
+      !counted.has(line) &&
+      JOURNALS_HELD_TO_THE_YEAR.has(line.sourceJournalID) &&
+      !isOpeningBalanceLine(line) &&
+      !isOpeningBankLine(book, line),
   );
 }
 

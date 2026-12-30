@@ -107,10 +107,12 @@ describe("an asset bought and sold in one year", () => {
     const { book, lines } = booksOf("se");
     const sold = await deriveItsaAnnualSubmission(book, lines);
     const kept = await deriveItsaAnnualSubmission(book, lines.slice(0, 2));
-    // The press writes down by £540 and the lathe by all it cost, sold or kept.
-    expect(sold.allowances).toEqual(kept.allowances);
-    expect(sold.allowances).toMatchObject({ annualInvestmentAllowance: 10000, capitalAllowanceMainPool: 540 });
-    expect([kept, sold].map((answer) => answer.adjustments.balancingChargeOther)).toEqual([0, 8000]);
+    // The lathe claims all it cost, sold or kept. Its £8,000 comes off the pool
+    // that holds the press's £3,000, so the pool writes nothing down and bears a
+    // charge of £5,000, as the Company's does.
+    expect(kept.allowances).toMatchObject({ annualInvestmentAllowance: 10000, capitalAllowanceMainPool: 540 });
+    expect(sold.allowances).toEqual({ ...kept.allowances, capitalAllowanceMainPool: 0 });
+    expect([kept, sold].map((answer) => answer.adjustments.balancingChargeOther)).toEqual([0, 5000]);
   });
 
   it.each(["ltd", "se"])(

@@ -13,6 +13,7 @@ import {
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
 import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
+import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../../lib/opening-bank-line.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
 import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
@@ -33,6 +34,7 @@ import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
 import { WAGES_MONTH_ROWS } from "./reads.js";
 import {
   ACCOUNTING_PERIOD_END_CELL,
+  FINAL_TRADING_DATE_CELL,
   ACCOUNTING_PERIOD_START_CELL,
   ANNUAL_ADJUSTMENT_CELLS,
   ANNUAL_ALLOWANCE_CELLS,
@@ -224,6 +226,8 @@ export function composeWrites(scenario, targetStartYear) {
     // Track receipt row and payment row per month per file
     const receiptRows = {};
     const paymentRows = {};
+    const firstDay = seScenarioFirstDay(scenario);
+    const openingSheetName = MONTH_SHEETS[seOpeningMonthKey(firstDay)];
 
     for (const [monthKey, transactions] of Object.entries(scenario.bank)) {
       const sheetName = MONTH_SHEETS[monthKey];
@@ -236,14 +240,15 @@ export function composeWrites(scenario, targetStartYear) {
           continue;
         }
         const targetWrites = fileName === "Cash.xlsx" ? cashWrites : bankWrites;
-        if (!targetWrites[sheetName]) targetWrites[sheetName] = {};
-        const sheet = targetWrites[sheetName];
-
-        if (tx.code === "BC") {
+        if (isSeOpeningBankLine(tx.code, tx.date, firstDay)) {
           // Opening balance goes in A1, not a receipt row.
-          sheet.A1 = tx.amount;
+          if (!targetWrites[openingSheetName]) targetWrites[openingSheetName] = {};
+          const openingSheet = targetWrites[openingSheetName];
+          openingSheet.A1 = (openingSheet.A1 || 0) + openingBankBalance(tx);
           continue;
         }
+        if (!targetWrites[sheetName]) targetWrites[sheetName] = {};
+        const sheet = targetWrites[sheetName];
 
         if (tx.direction !== "in" && tx.direction !== "out") {
           skips.push(skipped("bank", tx, "the entry is neither a receipt nor a payment"));
@@ -376,6 +381,15 @@ export function composeWrites(scenario, targetStartYear) {
       periodEndShifted.getUTCFullYear(),
       periodEndShifted.getUTCMonth() + 1,
       periodEndShifted.getUTCDate(),
+    );
+  }
+  if (scenario.final_trading_date) {
+    const finalDate = shiftDate(parseDate(scenario.final_trading_date));
+    hubWrites["Business Details"] = hubWrites["Business Details"] || {};
+    hubWrites["Business Details"][FINAL_TRADING_DATE_CELL] = toExcelSerial(
+      finalDate.getUTCFullYear(),
+      finalDate.getUTCMonth() + 1,
+      finalDate.getUTCDate(),
     );
   }
 

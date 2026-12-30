@@ -8,14 +8,14 @@
 // a URL:
 //
 //   schema/<file>    -> /schema/<file>       the site already publishes these
-//   templates/<file> -> /assets/4/templates/<file>
+//   templates/<file> -> /assets/5/templates/<file>
 //   <anything else>  -> /assets/<path>       copied there by the bundle build
 //
 // The layout under assets mirrors app/, with the templates one level down:
 //
 //   assets/data/se-2025-2026.toml            app/data/
-//   assets/4/templates/meta.toml             app/templates/
-//   assets/4/templates/bst/bst-excel.xlsx    app/templates/bst/
+//   assets/5/templates/meta.toml             app/templates/
+//   assets/5/templates/bst/bst-excel.xlsx    app/templates/bst/
 //   assets/examples/<name>/bst/book.toml     examples/<name>/bst/
 //   assets/examples/<name>/bst/lines.jsonl
 //
@@ -94,7 +94,7 @@ export function browserResourceLoader(options = {}) {
 
   function urlFor(path) {
     if (path.startsWith(SCHEMA_PREFIX)) return `${schemaRoot}/${path.slice(SCHEMA_PREFIX.length)}`;
-    return path.startsWith(TEMPLATE_PREFIX) ? `${assetRoot}/4/${path}` : `${assetRoot}/${path}`;
+    return path.startsWith(TEMPLATE_PREFIX) ? `${assetRoot}/5/${path}` : `${assetRoot}/${path}`;
   }
 
   async function get(path) {

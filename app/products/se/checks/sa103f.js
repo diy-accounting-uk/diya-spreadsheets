@@ -302,7 +302,7 @@ export function checkSa103f(ctx) {
       check("SA103F box 51 capital allowances at 6% (D147) = Schedule AC1", num(seFull.D147), num(returnSchedule.AC1));
       // The small pools write-off runs per rate pool over the pooled balance
       // alone, the single asset pool rows (AE1, AF1) left out:
-      // O144 = IF((R1-AE1+AH1)<1000,AH1,0)+IF((AC1-AF1+AI1)<1000,AI1,0).
+      // O144 = IF((R1-AE1+AH1)<1000,MAX(0,AH1),0)+IF((AC1-AF1+AI1)<1000,MAX(0,AI1),0).
       check(
         "SA103F box 55 100% and other enhanced capital allowances (O144) = each pool's Schedule written-down value (AH1, AI1) while that pool's balance is under £1,000",
         num(seFull.O144),
@@ -324,7 +324,8 @@ export function checkSa103f(ctx) {
     // brought forward at, whatever it cost, and every car bought in the year
     // claims it on its cost, so a car whose allowance is capped
     // again, or diverted into another allowance box, leaves box 50 short of
-    // what the scenario's assets are entitled to.
+    // what the scenario's assets are entitled to. The price of an asset sold
+    // comes off its pool first (CAA 2001 s.55), so a sale lowers the box.
     // Each pool against the scenario's own assets: the main pool's boxes 50
     // and the special rate pool's box 51, each at its own year's rate, so an
     // asset marked for one pool that lands in the other moves both boxes.
@@ -333,14 +334,14 @@ export function checkSa103f(ctx) {
     // that factor row by row.
     if (taxData?.capital_allowances && expected.opening_fixed_assets) {
       check(
-        "SA103F box 50 capital allowances at 18% (D144) = the scenario's opening tax written-down values at the year's writing down rate, less private use",
+        "SA103F box 50 capital allowances at 18% (D144) = the scenario's opening tax written-down values less the prices of the assets sold, at the year's writing down rate, less private use",
         num(seFull.D144),
-        writingDownAllowanceBase(expected, "main", rate) * taxData.capital_allowances.writing_down_allowance,
+        writingDownAllowanceBase(expected, "main", taxData, rate) * taxData.capital_allowances.writing_down_allowance,
       );
       check(
-        "SA103F box 51 capital allowances at 6% (D147) = the scenario's special rate pool tax written-down values at the year's special rate, less private use",
+        "SA103F box 51 capital allowances at 6% (D147) = the scenario's special rate pool tax written-down values less the prices of the assets sold, at the year's special rate, less private use",
         num(seFull.D147),
-        writingDownAllowanceBase(expected, "special", rate) * (taxData.capital_allowances.writing_down_allowance_special || 0),
+        writingDownAllowanceBase(expected, "special", taxData, rate) * (taxData.capital_allowances.writing_down_allowance_special || 0),
       );
       // The same rule the sheet applies, run over the fixture's own pools:
       // a sheet whose R1, AC1, AE1, AF1, AH1 and AI1 agree with each other

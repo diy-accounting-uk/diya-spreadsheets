@@ -69,7 +69,7 @@ The engine layer is drawn by the code, not by directory. The diya-gl package has
 `diya-gl/scripts/engine-closure.mjs`). The browser engine, which the package and diya-gl.co.uk ship as
 one compiled file, has one more: `app/lib/diya-gl-engine.js` (`BROWSER_ENGINE_ENTRY_POINT` in the same
 file). Everything those 15 import, directly or through another module, is Apache-2.0. That closure is
-168 of the 200 modules in `app/lib` and its folders, all 32 modules in `app/products` (the four product
+169 of the 201 modules in `app/lib` and its folders, all 32 modules in `app/products` (the four product
 facades and the modules under them), the runtime data in `app/data` and the published schemas.
 
 The 32 `app/lib` modules outside the closure are PolyForm:
@@ -94,7 +94,7 @@ The 28 `app/bin` build scripts outside the closure are PolyForm:
 
 The workbook templates under `app/templates/` and each `app/templates-<number>/` stay PolyForm and do not ship in the npm package or
 the image. The package fetches the template it needs from
-`https://diya-gl.co.uk/assets/4/templates/`, prints the PolyForm terms once,
+`https://diya-gl.co.uk/assets/5/templates/`, prints the PolyForm terms once,
 and caches it. Holding a template that way is the same permitted use as downloading a package from
 the site.
 

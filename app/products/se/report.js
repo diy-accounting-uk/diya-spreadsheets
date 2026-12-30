@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
+import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
 import { entryOf, unionOf } from "../../lib/entry-attribution.js";
 import { shiftMonths } from "../../lib/period-shift.js";
 import { fmt } from "../../lib/product-sheets/format.js";
@@ -19,7 +20,17 @@ import {
   sa800TaxYears,
 } from "../../lib/calculators/partnership.js";
 import { CELL_MAP, FORECAST_SHEET, TAX_SHEET } from "./cell-map.js";
-import { ACCOUNTING_PERIOD_END_CELL, ACCOUNTING_PERIOD_START_CELL, MONTH_KEYS, SE_VAT_LAYOUT, VAT_RATE_CELL } from "./layout.js";
+import {
+  ACCOUNTING_PERIOD_END_CELL,
+  ACCOUNTING_PERIOD_START_CELL,
+  DISPOSAL_CATEGORY_ORDER,
+  EXISTING_ASSET_ROWS,
+  existingAssetBlock,
+  MONTH_KEYS,
+  NO_CAPITAL_ALLOWANCE_CATEGORY,
+  SE_VAT_LAYOUT,
+  VAT_RATE_CELL,
+} from "./layout.js";
 import {
   PL_ROW_CAPTIONS,
   PURCHASES_MONTHLY_TIE_ROWS,
@@ -563,73 +574,102 @@ export function profitBridge(results) {
 
 // ── The Schedule's capital allowance pools, from the fixture ───────────────
 
-// The assets that claim a writing down allowance: each one brought forward, on
-// its tax written-down value, and each car bought in the year, on its cost,
-// because a car never takes the annual investment allowance.
-export function fixtureWrittenDownAssets(expected, rate) {
-  const cars = Object.values(expected.purchases || {})
+// Each asset that claims capital allowances and has a row on the Schedule, with
+// what it brings to its pool before the year's allowance: the tax written-down
+// value brought forward, a car's cost, or what the annual investment allowance
+// leaves of any other purchase. price is what it sold for in the year, paired
+// with it as the writer pairs them. settles marks a sale that ends the asset's
+// pool, which its own row takes: a single asset pool, or any once the trade ends.
+export function fixturePoolAssets(expected, taxData, rate) {
+  const aia = taxData.capital_allowances.annual_investment_allowance ?? 0;
+  const claims = (category) => category !== NO_CAPITAL_ALLOWANCE_CATEGORY;
+  const held = (expected.opening_fixed_assets || []).map((asset) => ({ source: asset, value: asset.tax_wdv || 0, invested: false }));
+  const bought = Object.values(expected.purchases || {})
     .flat()
-    .filter((tx) => tx.code === "fa" && tx.asset_class === "car");
-  return [
-    ...(expected.opening_fixed_assets || []),
-    ...cars.map((tx) => ({
-      tax_wdv: netOfVat(tx.amount, transactionVatRate(tx, rate)),
-      pool: tx.pool,
-      private_use: tx.private_use,
-      single_asset_pool: tx.single_asset_pool,
-    })),
+    .filter((tx) => tx.code === "fa")
+    .map((tx) => {
+      const cost = netOfVat(tx.amount, transactionVatRate(tx, rate));
+      const invested = tx.asset_class !== "car";
+      return { source: tx, value: invested ? cost - cost * aia : cost, invested };
+    });
+
+  const sales = Object.values(expected.sales || {})
+    .flat()
+    .filter((tx) => tx.code === "fs");
+  const seated = [
+    ...DISPOSAL_CATEGORY_ORDER.flatMap((category) =>
+      held
+        .map(({ source }) => source)
+        .filter((asset) => existingAssetBlock(asset) === category)
+        .slice(0, EXISTING_ASSET_ROWS[category].length),
+    ),
+    ...bought.map(({ source }) => source).filter((tx) => tx.asset_id !== undefined),
   ];
+  const priceOf = new Map(
+    [...pairDisposalsWithAssets(sales, seated).assetOf].map(([sale, asset]) => [
+      asset,
+      netOfVat(sale.amount, transactionVatRate(sale, rate)),
+    ]),
+  );
+
+  return [...held, ...bought]
+    .filter(({ source }) => claims(source.category) && claims(source.asset_class))
+    .map(({ source, value, invested }) => {
+      const privateUse = source.private_use || 0;
+      const ownPool = source.single_asset_pool === true || privateUse > 0;
+      const price = priceOf.get(source);
+      const settles = price !== undefined && (ownPool || expected.final_trading_date !== undefined);
+      return { value, invested, special: source.pool === "special", ownPool, privateUse, price, settles };
+    });
 }
 
-// The values that claim a writing down allowance in one rate pool, each
-// reduced to its business share: a privately used car claims on (1 - M), which
-// the Schedule applies on the car rows.
-export function writingDownAllowanceBase(expected, pool, rate) {
-  return fixtureWrittenDownAssets(expected, rate)
-    .filter((asset) => (asset.pool === "special") === (pool === "special"))
-    .reduce((total, asset) => total + (asset.tax_wdv || 0) * (1 - (asset.private_use || 0)), 0);
+// What one rate pool holds before the year's allowance: its assets' values less
+// the prices of the ones sold. A pool is one sum (CAA 2001 s.55), so a price
+// above its own asset's value comes off the others.
+function pooledValue(assets, special) {
+  return assets
+    .filter((asset) => asset.special === special && !asset.ownPool && !asset.settles)
+    .reduce((total, asset) => total + asset.value - (asset.price ?? 0), 0);
+}
+
+// The values that claim a writing down allowance at one pool's rate: the pool
+// itself, nothing when its sales exceed it, and each single asset pool still
+// held, on its business share (1 - M).
+export function writingDownAllowanceBase(expected, pool, taxData, rate) {
+  const assets = fixturePoolAssets(expected, taxData, rate);
+  const special = pool === "special";
+  return assets
+    .filter((asset) => asset.special === special && asset.ownPool && !asset.settles && !asset.invested)
+    .reduce((total, asset) => total + asset.value * (1 - asset.privateUse), Math.max(0, pooledValue(assets, special)));
 }
 
 // The small pools write-off the way SE Full!O144 and SE Short!D85 state it:
-// IF((R1-AE1+AH1)<1000,AH1,0)+IF((AC1-AF1+AI1)<1000,AI1,0). Each rate pool
-// takes the £1,000 test on its own balance before this year's allowance, the
-// single asset pool rows left out, and writes off its own written-down value
-// when it passes.
+// IF((R1-AE1+AH1)<1000,MAX(0,AH1),0)+IF((AC1-AF1+AI1)<1000,MAX(0,AI1),0). Each
+// rate pool takes the £1,000 test on its own balance before this year's
+// allowance, the single asset pool rows left out, and writes off its own
+// written-down value when it passes.
 export function smallPoolsWriteOff(schedule) {
   const num = (v) => (typeof v === "number" ? v : 0);
   const mainBalance = num(schedule.R1) - num(schedule.AE1) + num(schedule.AH1);
   const specialBalance = num(schedule.AC1) - num(schedule.AF1) + num(schedule.AI1);
-  return (mainBalance < 1000 ? num(schedule.AH1) : 0) + (specialBalance < 1000 ? num(schedule.AI1) : 0);
+  return (mainBalance < 1000 ? Math.max(0, num(schedule.AH1)) : 0) + (specialBalance < 1000 ? Math.max(0, num(schedule.AI1)) : 0);
 }
 
-// The same figures from the fixture's own assets, pool by pool. A pooled asset
-// that is written down puts the whole value it is written down from into its
-// pool's test (allowance plus written-down value) and its written-down balance
-// after this year's allowance into the write-off; a single asset pool row puts
-// nothing into either; any other asset bought in the year puts its cost less
-// the annual investment allowance into the main pool's both.
+// The same figures from the fixture's own assets, pool by pool: what the pool
+// holds after the year's sales, and what this year's allowance leaves of it. A
+// pool that its sales take below nil claims no allowance, so its balance reads
+// the same as its written-down value.
 export function fixtureSmallPools(expected, taxData, rate) {
   const wda = taxData.capital_allowances.writing_down_allowance;
   const specialWda = taxData.capital_allowances.writing_down_allowance_special || 0;
-  const aia = taxData.capital_allowances.annual_investment_allowance ?? 0;
-  const pools = { main: { balance: 0, writtenDown: 0 }, special: { balance: 0, writtenDown: 0 } };
-  for (const asset of fixtureWrittenDownAssets(expected, rate)) {
-    if (asset.single_asset_pool || !(asset.tax_wdv > 0)) continue;
-    const pool = asset.pool === "special" ? pools.special : pools.main;
-    const share = 1 - (asset.private_use || 0);
-    const allowance = asset.tax_wdv * (asset.pool === "special" ? specialWda : wda) * share;
-    pool.balance += asset.tax_wdv;
-    pool.writtenDown += asset.tax_wdv - allowance;
-  }
-  for (const transactions of Object.values(expected.purchases || {})) {
-    for (const tx of transactions) {
-      if (tx.code !== "fa" || tx.asset_class === "car") continue;
-      const cost = netOfVat(tx.amount, transactionVatRate(tx, rate));
-      pools.main.balance += cost - cost * aia;
-      pools.main.writtenDown += cost - cost * aia;
-    }
-  }
-  const writeOff = (pool) => (pool.balance < 1000 ? pool.writtenDown : 0);
+  const assets = fixturePoolAssets(expected, taxData, rate);
+  const poolOf = (special, poolRate) => {
+    const value = pooledValue(assets, special);
+    const writtenDown = value * (1 - poolRate);
+    return { balance: value > 0 ? value : writtenDown, writtenDown };
+  };
+  const pools = { main: poolOf(false, wda), special: poolOf(true, specialWda) };
+  const writeOff = (pool) => (pool.balance < 1000 ? Math.max(0, pool.writtenDown) : 0);
   return { ...pools, writeOff: writeOff(pools.main) + writeOff(pools.special) };
 }
 

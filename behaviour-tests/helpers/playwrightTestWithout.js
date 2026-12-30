@@ -22,6 +22,8 @@ export const test = base.extend({
   context: async ({ browser, contextOptions }, use, testInfo) => {
     const recordVideo = { dir: testInfo.outputPath(""), size: { width: 1280, height: 1024 } };
     const context = await browser.newContext({ ...contextOptions, recordVideo });
+    const pages = [];
+    context.on("page", (page) => pages.push(page));
     await context.route("**/*", (route) => {
       const url = route.request().url();
       // block RUM/ GA / gtag / GTM endpoints
@@ -52,5 +54,7 @@ export const test = base.extend({
     } catch (e) {
       console.warn("Error closing context:", e);
     }
+    const failed = testInfo.status !== "skipped" && testInfo.status !== testInfo.expectedStatus;
+    if (!failed) await Promise.all(pages.map((page) => page.video().delete()));
   },
 });

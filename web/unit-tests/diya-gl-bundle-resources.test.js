@@ -37,7 +37,7 @@ describe("the address of a file", () => {
   };
 
   it("is the current templates' own for a template, and the assets' or the schemas' for the rest", async () => {
-    expect(await addressOf("templates/ltd/Fixedassets.xlsx")).toEqual(["/assets/4/templates/ltd/Fixedassets.xlsx"]);
+    expect(await addressOf("templates/ltd/Fixedassets.xlsx")).toEqual(["/assets/5/templates/ltd/Fixedassets.xlsx"]);
     expect(await addressOf("data/ltd-2026.toml")).toEqual(["/assets/data/ltd-2026.toml"]);
     expect(await addressOf("schema/diya-gl-book-v4.schema.json")).toEqual(["/schema/diya-gl-book-v4.schema.json"]);
   });

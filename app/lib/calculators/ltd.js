@@ -34,6 +34,7 @@ import {
   isLtdOpeningBankLine,
   ltdBankPlacement,
 } from "../ltd-layout.js";
+import { openingBankBalance } from "../opening-bank-line.js";
 import { apportionCorporationTax, financialYearsInPeriod, financialYearNumber, financialYearRatesFor } from "../tax/corporation-tax.js";
 import { assetCapitalAllowance, mainWritingDownPercent } from "../tax/capital-allowances.js";
 import {
@@ -608,7 +609,7 @@ function bankMonthTotals(scenario, tabs, periodStart, entries) {
       if (!fileName) continue;
       const file = files[fileName];
       if (isLtdOpeningBankLine(transaction.code, parseDate(transaction.date), periodStart)) {
-        file.opening = transaction.amount;
+        file.opening = openingBankBalance(transaction);
         if (entries) entries[fileName].opening = entriesOf([transaction]);
         continue;
       }

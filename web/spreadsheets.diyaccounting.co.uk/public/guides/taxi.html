@@ -254,11 +254,16 @@
 <td><span class="nobr">2</span></td>
 </tr>
 <tr class="odd">
+<td><code>Business <span class="nobr">Details!N21</span></code></td>
+<td>The final date of <span class="nobr">trading,</span> only when your trade ended in the year</td>
+<td></td>
+</tr>
+<tr class="even">
 <td><code>Business <span class="nobr">Details!D29</span></code></td>
 <td>Losses brought forward from earlier years</td>
 <td><span class="nobr">29</span></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>Business <span class="nobr">Details!O29</span></code></td>
 <td>Goods and services you took for your own use</td>
 <td><span class="nobr">27</span></td>
@@ -266,6 +271,7 @@
 </tbody>
 </table></div>
 <p><code>Business Details!N25</code>, the date your accounts are made up to, is a formula. It shows the last day of the workbook’s tax year. Do not type over it.</p>
+<p>When your trade ends, the final date of trading also changes the capital allowances of each vehicle you sell: its sale gives a balancing allowance or a balancing charge (<a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210">HMRC manual CA23210</a>). Give each vehicle that you keep its market value on that date, as <a href="#taxi-fixed-assets-entry">Data Entry</a> says.</p>
 <h4 id="taxi-existing-vehicles">Vehicles You Already Own</h4>
 <p>Enter each vehicle you owned at the start of the tax year in the “bought before” rows of the <strong>Fixed Assets</strong> sheet. <a href="#taxi-which-block">Which Block a Vehicle Goes In</a> says which rows.</p>
 <ol type="1">
@@ -649,6 +655,7 @@
 </tr>
 </tbody>
 </table></div>
+<p>When your trade ends, make the same two entries for each vehicle that you keep: the final date of trading in column M and the vehicle’s market value on that day in column N (<a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23250">HMRC manual CA23250</a>). Enter the final date of trading in <code>Business Details!N21</code> too.</p>
 <p>The other columns hold formulas:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Table"><table>
 <thead>
@@ -667,25 +674,26 @@
 <tr class="even">
 <td>J</td>
 <td>W Down Allowance</td>
-<td>The writing down allowance</td>
+<td>The writing down <span class="nobr">allowance,</span> on the value less the sale price</td>
 </tr>
 <tr class="odd">
 <td>K</td>
 <td>W Down Net Value</td>
-<td>The value carried to next <span class="nobr">year.</span> It falls by the whole <span class="nobr">allowance,</span> before the private use share</td>
+<td>The value carried to next <span class="nobr">year.</span> It falls by the sale price and by the whole <span class="nobr">allowance,</span> before the private use <span class="nobr">share.</span> It is <span class="nobr">0</span> after a sale that fills in column P or Q</td>
 </tr>
 <tr class="even">
 <td>P</td>
 <td>Capital Allowance</td>
-<td>The extra allowance when you sell for less than the written down value</td>
+<td>The balancing allowance when you sell for less than the written down <span class="nobr">value,</span> for a vehicle with private use or in the year your trade ends</td>
 </tr>
 <tr class="odd">
 <td>Q</td>
 <td>Balancing Charge</td>
-<td>The allowances given back when you sell for more than the written down value</td>
+<td>The allowances given back when you sell for more than the written down <span class="nobr">value,</span> for a vehicle with private use or in the year your trade ends</td>
 </tr>
 </tbody>
 </table></div>
+<p>A vehicle with private use has a pool of its own, and its sale ends that pool.<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a> The other vehicles share the main pool, or the special rate pool with an S in column R. While your trade goes on, the sale price of such a vehicle comes off its pool, and the rest of the pool goes on with writing down allowances (<a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23210">HMRC manual CA23210</a>). Columns P and Q of its row stay blank and column K shows what is left. When the sale prices are more than the pool holds, the total in <code>Fixed Assets!Q1</code> includes the difference as a balancing charge.<a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a></p>
 <p><code>Profit &amp; Loss Acc!B10</code> adds columns I, J and P and takes off column Q.</p>
 <p class="chapter-links"><a href="#taxi-mileage-or-actual-costs">Next: Mileage or Actual Costs</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-mileage-or-actual-costs">Mileage or Actual Costs</h3>
@@ -696,9 +704,9 @@
 </ul>
 <p>You cannot claim both for one vehicle. The choice binds the vehicle:</p>
 <ul>
-<li>You cannot use the mileage rates for a vehicle that has claimed capital allowances.<a href="#fn13" class="footnote-ref" id="fnref13" role="doc-noteref"><sup>13</sup></a></li>
-<li>Once you use the mileage rates for a vehicle, you must keep to them while you use that vehicle in the business.<a href="#fn14" class="footnote-ref" id="fnref14" role="doc-noteref"><sup>14</sup></a></li>
-<li>A car designed for commercial use, such as a black cab or a hackney carriage, cannot use the mileage rates.<a href="#fn15" class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a></li>
+<li>You cannot use the mileage rates for a vehicle that has claimed capital allowances.<a href="#fn15" class="footnote-ref" id="fnref15" role="doc-noteref"><sup>15</sup></a></li>
+<li>Once you use the mileage rates for a vehicle, you must keep to them while you use that vehicle in the business.<a href="#fn16" class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a></li>
+<li>A car designed for commercial use, such as a black cab or a hackney carriage, cannot use the mileage rates.<a href="#fn17" class="footnote-ref" id="fnref17" role="doc-noteref"><sup>17</sup></a></li>
 </ul>
 <p>Make the choice for a vehicle in its first year and keep to it.</p>
 <p>The heading of the Profit &amp; Loss sheet compares the two each time the workbook calculates:</p>
@@ -914,7 +922,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Class 4 is 6% on profits between £12,570 and £50,270 and 2% above, for 2026 to 2027.<a href="#fn16" class="footnote-ref" id="fnref16" role="doc-noteref"><sup>16</sup></a> The payments on account (<code>Draft Tax calculation!B20</code>) are each half of this year’s bill, towards next year’s. You do not make them when this year’s bill is under £1,000.<a href="#fn17" class="footnote-ref" id="fnref17" role="doc-noteref"><sup>17</sup></a> <a href="#taxi-year-end">The Year End</a> gives the dates.</p>
+<p>Class 4 is 6% on profits between £12,570 and £50,270 and 2% above, for 2026 to 2027.<a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup>18</sup></a> The payments on account (<code>Draft Tax calculation!B20</code>) are each half of this year’s bill, towards next year’s. You do not make them when this year’s bill is under £1,000.<a href="#fn19" class="footnote-ref" id="fnref19" role="doc-noteref"><sup>19</sup></a> <a href="#taxi-year-end">The Year End</a> gives the dates.</p>
 <h4 id="taxi-wages-forecast">Wages Forecast</h4>
 <p>No entries. The Wages Forecast sheet takes the actual profit of each month that has entries, spreads the average over the months to come, and works out the tax and National Insurance on the forecast profit. The Profit &amp; Loss sheet’s Financial Health Check uses the forecast.</p>
 <figure>
@@ -976,36 +984,41 @@
 <td>Annual Investment Allowance</td>
 </tr>
 <tr class="even">
+<td><span class="nobr">24</span></td>
+<td><code>SE <span class="nobr">Short!D85</span></code></td>
+<td>The whole of a small <span class="nobr">pool:</span> what is left in the main pool or the special rate pool when that is under <span class="nobr">£1,000</span> <span class="nobr">(</span><a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23225">HMRC manual <span class="nobr">CA23225</span></a><span class="nobr">)</span></td>
+</tr>
+<tr class="odd">
 <td><span class="nobr">25</span></td>
 <td><code>SE <span class="nobr">Short!O80</span></code></td>
 <td>Other capital allowances</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="nobr">26</span></td>
 <td><code>SE <span class="nobr">Short!O85</span></code></td>
 <td>Balancing charges</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="nobr">27</span></td>
 <td><code>SE <span class="nobr">Short!D94</span></code></td>
 <td>Goods and services for your own <span class="nobr">use,</span> from <code>Business <span class="nobr">Details!O29</span></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="nobr">28</span></td>
 <td><code>SE <span class="nobr">Short!D99</span></code></td>
 <td>Net business profit for tax purposes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="nobr">29</span></td>
 <td><code>SE <span class="nobr">Short!O94</span></code></td>
 <td>Losses brought <span class="nobr">forward,</span> from <code>Business <span class="nobr">Details!D29</span></code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><span class="nobr">30</span></td>
 <td><code>SE <span class="nobr">Short!O99</span></code></td>
 <td>Any other business <span class="nobr">income,</span> from the Sales <span class="nobr">sheets’</span> column F</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><span class="nobr">31</span></td>
 <td><code>SE <span class="nobr">Short!D106</span></code></td>
 <td>Total taxable profits from this business</td>
@@ -1076,34 +1089,34 @@
 <tbody>
 <tr class="odd">
 <td><span class="nobr">5</span> April</td>
-<td>The tax year <span class="nobr">ends.</span><a href="#fn18" class="footnote-ref" id="fnref18" role="doc-noteref"><sup><span class="nobr">18</span></sup></a></td>
+<td>The tax year <span class="nobr">ends.</span><a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup><span class="nobr">20</span></sup></a></td>
 </tr>
 <tr class="even">
 <td><span class="nobr">31</span> October after the year</td>
-<td>The paper return is <span class="nobr">due.</span><a href="#fn19" class="footnote-ref" id="fnref19" role="doc-noteref"><sup><span class="nobr">19</span></sup></a></td>
+<td>The paper return is <span class="nobr">due.</span><a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup><span class="nobr">21</span></sup></a></td>
 </tr>
 <tr class="odd">
 <td><span class="nobr">31</span> January after the year</td>
-<td>The online return is <span class="nobr">due,</span> and the tax of the year must be <span class="nobr">paid.</span><a href="#fn20" class="footnote-ref" id="fnref20" role="doc-noteref"><sup><span class="nobr">20</span></sup></a> <a href="#fn21" class="footnote-ref" id="fnref21" role="doc-noteref"><sup><span class="nobr">21</span></sup></a></td>
+<td>The online return is <span class="nobr">due,</span> and the tax of the year must be <span class="nobr">paid.</span><a href="#fn22" class="footnote-ref" id="fnref22" role="doc-noteref"><sup><span class="nobr">22</span></sup></a> <a href="#fn23" class="footnote-ref" id="fnref23" role="doc-noteref"><sup><span class="nobr">23</span></sup></a></td>
 </tr>
 <tr class="even">
 <td><span class="nobr">31</span> January and <span class="nobr">31</span> July</td>
-<td>The two payments on account towards next <span class="nobr">year.</span><a href="#fn22" class="footnote-ref" id="fnref22" role="doc-noteref"><sup><span class="nobr">22</span></sup></a></td>
+<td>The two payments on account towards next <span class="nobr">year.</span><a href="#fn24" class="footnote-ref" id="fnref24" role="doc-noteref"><sup><span class="nobr">24</span></sup></a></td>
 </tr>
 </tbody>
 </table></div>
-<p>You do not make payments on account when last year’s bill was under £1,000.<a href="#fn23" class="footnote-ref" id="fnref23" role="doc-noteref"><sup>23</sup></a></p>
+<p>You do not make payments on account when last year’s bill was under £1,000.<a href="#fn25" class="footnote-ref" id="fnref25" role="doc-noteref"><sup>25</sup></a></p>
 <h4 id="taxi-allowances-not-applied">Allowances and Rates the Workbook Does Not Apply</h4>
 <ul>
-<li><strong>Trading allowance.</strong> You can deduct £1,000 from your takings in place of all your expenses and capital allowances.<a href="#fn24" class="footnote-ref" id="fnref24" role="doc-noteref"><sup>24</sup></a> It helps only when your costs are less than £1,000. The workbook always deducts the actual expenses.</li>
-<li><strong>Class 2 National Insurance.</strong> With profits under £7,105 you pay no Class 2, but you can choose to pay it to protect your National Insurance record.<a href="#fn25" class="footnote-ref" id="fnref25" role="doc-noteref"><sup>25</sup></a> The workbook does not work out Class 2.</li>
-<li><strong>Scottish Income Tax.</strong> The bands are different if you live in Scotland.<a href="#fn26" class="footnote-ref" id="fnref26" role="doc-noteref"><sup>26</sup></a> The Draft Tax calculation uses the bands for England, Wales and Northern Ireland.</li>
+<li><strong>Trading allowance.</strong> You can deduct £1,000 from your takings in place of all your expenses and capital allowances.<a href="#fn26" class="footnote-ref" id="fnref26" role="doc-noteref"><sup>26</sup></a> It helps only when your costs are less than £1,000. The workbook always deducts the actual expenses.</li>
+<li><strong>Class 2 National Insurance.</strong> With profits under £7,105 you pay no Class 2, but you can choose to pay it to protect your National Insurance record.<a href="#fn27" class="footnote-ref" id="fnref27" role="doc-noteref"><sup>27</sup></a> The workbook does not work out Class 2.</li>
+<li><strong>Scottish Income Tax.</strong> The bands are different if you live in Scotland.<a href="#fn28" class="footnote-ref" id="fnref28" role="doc-noteref"><sup>28</sup></a> The Draft Tax calculation uses the bands for England, Wales and Northern Ireland.</li>
 </ul>
 <h4 id="taxi-making-tax-digital">Making Tax Digital for Income Tax</h4>
-<p>Making Tax Digital for Income Tax applies to a sole trader whose qualifying income is over £50,000 from 6 April 2026, over £30,000 from 6 April 2027 and over £20,000 from 6 April 2028.<a href="#fn27" class="footnote-ref" id="fnref27" role="doc-noteref"><sup>27</sup></a> A driver in it sends quarterly updates from compatible software, and the tax return at the year end.<a href="#fn28" class="footnote-ref" id="fnref28" role="doc-noteref"><sup>28</sup></a></p>
-<p>The workbook does not send anything to HMRC. The VitalTax sheet shows the figures of each quarter for you to check. Software that connects to records kept in spreadsheets (bridging software) can send them.<a href="#fn29" class="footnote-ref" id="fnref29" role="doc-noteref"><sup>29</sup></a> <a href="https://submit.diyaccounting.co.uk/">DIY Accounting Submit</a> and the knowledge base article <a href="https://spreadsheets.diyaccounting.co.uk/articles/cumulative-quarterly-updates-making-tax-digital-income-tax.html">cumulative quarterly updates</a> say more.</p>
+<p>Making Tax Digital for Income Tax applies to a sole trader whose qualifying income is over £50,000 from 6 April 2026, over £30,000 from 6 April 2027 and over £20,000 from 6 April 2028.<a href="#fn29" class="footnote-ref" id="fnref29" role="doc-noteref"><sup>29</sup></a> A driver in it sends quarterly updates from compatible software, and the tax return at the year end.<a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a></p>
+<p>The workbook does not send anything to HMRC. The VitalTax sheet shows the figures of each quarter for you to check. Software that connects to records kept in spreadsheets (bridging software) can send them.<a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a> <a href="https://submit.diyaccounting.co.uk/">DIY Accounting Submit</a> and the knowledge base article <a href="https://spreadsheets.diyaccounting.co.uk/articles/cumulative-quarterly-updates-making-tax-digital-income-tax.html">cumulative quarterly updates</a> say more.</p>
 <h4 id="taxi-vat">VAT</h4>
-<p>You must register for VAT when your taxable turnover in the last 12 months goes over £90,000.<a href="#fn30" class="footnote-ref" id="fnref30" role="doc-noteref"><sup>30</sup></a> The workbook has no VAT columns, and the SE Short sheet fills the expense boxes 11 to 19 when turnover reaches <code>Admin!F26</code>. A driver who is registered for VAT enters each takings and each expense without its VAT, and keeps the VAT records in other software.</p>
+<p>You must register for VAT when your taxable turnover in the last 12 months goes over £90,000.<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a> The workbook has no VAT columns, and the SE Short sheet fills the expense boxes 11 to 19 when turnover reaches <code>Admin!F26</code>. A driver who is registered for VAT enters each takings and each expense without its VAT, and keeps the VAT records in other software.</p>
 <p class="chapter-links"><a href="#taxi-next-year">Next: Start Next Year's Workbook</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-next-year">Start Next Year’s Workbook</h3>
 <p>The job: open next year’s workbook on this year’s closing figures. The workbook keeps no bank balance, stock or unpaid invoices, so only your details, your vehicles and any losses carry.</p>
@@ -1156,27 +1169,34 @@
 </tr>
 </tbody>
 </table></div>
-<p>Each vehicle moves from the “bought in the year” rows to the “bought before” rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a “bought before” row stays in that block. Type the private use share in column F again. Leave out a vehicle that you sold.</p>
-<p>Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.<a href="#fn31" class="footnote-ref" id="fnref31" role="doc-noteref"><sup>31</sup></a> In the year you sell it, the balancing charge in column Q shows the sale price.</p>
-<p>Check: <code>Fixed Assets!D62</code> reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles’ rows. <code>Fixed Assets!H33</code> shows this year’s <code>Fixed Assets!K1</code>, less any vehicle sold. Example: 0.</p>
+<p>Each vehicle moves from the “bought in the year” rows to the “bought before” rows of its block: a van or a purpose-built taxi to rows 7 to 14, a car to rows 18 to 22 or 26 to 30. A vehicle that was on a “bought before” row stays in that block. Type the private use share in column F again.</p>
+<p>Look at boxes 24 and 26 before you type a value from column K:</p>
+<ul>
+<li>When <code>SE Short!D85</code> shows an amount, box 24 has claimed the whole of a pool. The amount is the total of column K for the vehicles of that pool. Enter 0 as the value of each of them.</li>
+<li>When the sale prices took a pool below 0, box 26 (<code>SE Short!O85</code>) has charged the difference. Enter 0 as the value of each vehicle of that pool.</li>
+<li>In every other case, carry the value in column K of a vehicle that you sold too. It is a part of the pool that still claims allowances. Leave the vehicle out when its column K shows 0.</li>
+<li>When column K of a sold vehicle is below 0, take that amount off the value of another vehicle in the same pool, and leave the sold vehicle out. The sheet ignores a value below 0 in column H.</li>
+</ul>
+<p>Enter the van although its written down value is 0. Its T keeps the accounts on the actual costs, as the rule asks.<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a> In the year you sell it, the sale price comes off the main pool, and <code>Fixed Assets!Q1</code> shows a balancing charge for the part that the pool does not hold.</p>
+<p>Check: <code>Fixed Assets!D62</code> reads 0 until you buy a vehicle in the new year. Another figure means that an old vehicle is on the new vehicles’ rows. <code>Fixed Assets!H33</code> shows this year’s <code>Fixed Assets!K1</code>, less the value of a pool that box 24 or box 26 has closed. Example: 0.</p>
 <p>The business miles start again at 0 in <code>PurchasesApr!A1</code>, so the first 10,000 miles of the new year take the higher rate again.</p>
 <p class="chapter-links"><a href="#taxi-allowable-expenses">Next: Allowable Expenses</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-allowable-expenses">Allowable Expenses</h3>
 <h4 id="taxi-records-to-keep">Records to Keep</h4>
 <ul>
-<li>Keep a receipt or an invoice for each expense, and a record of all your takings.<a href="#fn32" class="footnote-ref" id="fnref32" role="doc-noteref"><sup>32</sup></a></li>
+<li>Keep a receipt or an invoice for each expense, and a record of all your takings.<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a></li>
 <li>Keep a mileage log: the date, the purpose and the miles of each business journey.</li>
-<li>Keep your records for at least 5 years after the 31 January deadline of the year.<a href="#fn33" class="footnote-ref" id="fnref33" role="doc-noteref"><sup>33</sup></a></li>
+<li>Keep your records for at least 5 years after the 31 January deadline of the year.<a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a></li>
 </ul>
 <h4 id="taxi-what-you-can-claim">What You Can Claim</h4>
-<p>For a vehicle, the allowable costs include fuel, servicing, insurance, the vehicle licence fee and breakdown cover.<a href="#fn34" class="footnote-ref" id="fnref34" role="doc-noteref"><sup>34</sup></a> A taxi or private hire licence fee goes under code L. You cannot claim:</p>
+<p>For a vehicle, the allowable costs include fuel, servicing, insurance, the vehicle licence fee and breakdown cover.<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a> A taxi or private hire licence fee goes under code L. You cannot claim:</p>
 <ul>
-<li>the private share of a cost that is partly private, for example a phone you also use at home;<a href="#fn35" class="footnote-ref" id="fnref35" role="doc-noteref"><sup>35</sup></a></li>
-<li>fines and penalty charges, parking and speeding fines included;<a href="#fn36" class="footnote-ref" id="fnref36" role="doc-noteref"><sup>36</sup></a></li>
-<li>your own drawings or wages.<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a></li>
+<li>the private share of a cost that is partly private, for example a phone you also use at home;<a href="#fn37" class="footnote-ref" id="fnref37" role="doc-noteref"><sup>37</sup></a></li>
+<li>fines and penalty charges, parking and speeding fines included;<a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a></li>
+<li>your own drawings or wages.<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a></li>
 </ul>
 <h4 id="taxi-meals">Meals and Overnight Stays</h4>
-<p>Your own food and drink is not an allowable expense in general. Everyone must eat.<a href="#fn38" class="footnote-ref" id="fnref38" role="doc-noteref"><sup>38</sup></a> Reasonable costs are allowable when:</p>
+<p>Your own food and drink is not an allowable expense in general. Everyone must eat.<a href="#fn40" class="footnote-ref" id="fnref40" role="doc-noteref"><sup>40</sup></a> Reasonable costs are allowable when:</p>
 <ul>
 <li>your trade is itinerant: you travel to different places as your work, with no fixed base;</li>
 <li>you make an occasional journey outside your normal pattern of work; or</li>
@@ -1186,8 +1206,8 @@
 <h4 id="taxi-working-from-home">Working From Home</h4>
 <p>If you do the business’s work at home, for example your bookings and your records, you can claim in one of two ways:</p>
 <ul>
-<li>a flat rate a month for 25 hours or more of business use: £10, £18 or £26 by the hours;<a href="#fn39" class="footnote-ref" id="fnref39" role="doc-noteref"><sup>39</sup></a> or</li>
-<li>a part of the home’s costs, when part of the home is set aside for the business only: the costs shared by area and by time.<a href="#fn40" class="footnote-ref" id="fnref40" role="doc-noteref"><sup>40</sup></a></li>
+<li>a flat rate a month for 25 hours or more of business use: £10, £18 or £26 by the hours;<a href="#fn41" class="footnote-ref" id="fnref41" role="doc-noteref"><sup>41</sup></a> or</li>
+<li>a part of the home’s costs, when part of the home is set aside for the business only: the costs shared by area and by time.<a href="#fn42" class="footnote-ref" id="fnref42" role="doc-noteref"><sup>42</sup></a></li>
 </ul>
 <p>Enter the claim with code P.</p>
 <p class="chapter-links"><a href="#taxi-delivery-drivers">Next: Delivery and Courier Drivers</a> <a href="#taxi-contents">Contents</a></p>
@@ -1229,13 +1249,13 @@
 </table></div>
 <h4 id="taxi-delivery-van">Your Van</h4>
 <ul>
-<li>A van is a goods vehicle. It goes on the commercial block, rows 36 to 43 for a van bought in the year, and takes the Annual Investment Allowance.<a href="#fn41" class="footnote-ref" id="fnref41" role="doc-noteref"><sup>41</sup></a> <a href="#fn42" class="footnote-ref" id="fnref42" role="doc-noteref"><sup>42</sup></a></li>
-<li>A double cab pick-up bought from 6 April 2025 is most often a car.<a href="#fn43" class="footnote-ref" id="fnref43" role="doc-noteref"><sup>43</sup></a> It goes on the Cars blocks.</li>
+<li>A van is a goods vehicle. It goes on the commercial block, rows 36 to 43 for a van bought in the year, and takes the Annual Investment Allowance.<a href="#fn43" class="footnote-ref" id="fnref43" role="doc-noteref"><sup>43</sup></a> <a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a></li>
+<li>A double cab pick-up bought from 6 April 2025 is most often a car.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a> It goes on the Cars blocks.</li>
 <li>Enter the private use share of the van in column F. The allowance is reduced by it.</li>
-<li>Mark the van’s row with T in column R when you claim the capital allowance. The accounts then stay on the actual costs for as long as you use the van.<a href="#fn44" class="footnote-ref" id="fnref44" role="doc-noteref"><sup>44</sup></a></li>
+<li>Mark the van’s row with T in column R when you claim the capital allowance. The accounts then stay on the actual costs for as long as you use the van.<a href="#fn46" class="footnote-ref" id="fnref46" role="doc-noteref"><sup>46</sup></a></li>
 </ul>
 <h4 id="taxi-delivery-mileage">Mileage or Actual Costs for a Van</h4>
-<p>The mileage rates are the same for a van as for a car.<a href="#fn45" class="footnote-ref" id="fnref45" role="doc-noteref"><sup>45</sup></a> The choice binds the van, as it binds a car (<a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a>). Parking is allowed on either route, on top of the vehicle costs.<a href="#fn46" class="footnote-ref" id="fnref46" role="doc-noteref"><sup>46</sup></a> Enter it with code O, so that the comparison leaves it out.</p>
+<p>The mileage rates are the same for a van as for a car.<a href="#fn47" class="footnote-ref" id="fnref47" role="doc-noteref"><sup>47</sup></a> The choice binds the van, as it binds a car (<a href="#taxi-mileage-or-actual-costs">Mileage or Actual Costs</a>). Parking is allowed on either route, on top of the vehicle costs.<a href="#fn48" class="footnote-ref" id="fnref48" role="doc-noteref"><sup>48</sup></a> Enter it with code O, so that the comparison leaves it out.</p>
 <h4 id="taxi-employment-status">Employment Status</h4>
 <p>A driver who works for one business can be its employee for tax, whatever the contract says. Answer these questions before your first entry:</p>
 <ol type="1">
@@ -1245,7 +1265,7 @@
 <li>Do you invoice for the work and carry the risk of a loss?</li>
 <li>Can you work for other customers?</li>
 </ol>
-<p>Answers of “no” point towards employment. Self-employment indicators include no direct supervision, invoices for the work and your own responsibility for tax and National Insurance.<a href="#fn47" class="footnote-ref" id="fnref47" role="doc-noteref"><sup>47</sup></a> HMRC’s Check Employment Status for Tax (CEST) tool gives HMRC’s view.<a href="#fn48" class="footnote-ref" id="fnref48" role="doc-noteref"><sup>48</sup></a> This guide does not decide your status. When you work through your own limited company, the off-payroll working rules (IR35) apply,<a href="#fn49" class="footnote-ref" id="fnref49" role="doc-noteref"><sup>49</sup></a> and this workbook is not for that case.</p>
+<p>Answers of “no” point towards employment. Self-employment indicators include no direct supervision, invoices for the work and your own responsibility for tax and National Insurance.<a href="#fn49" class="footnote-ref" id="fnref49" role="doc-noteref"><sup>49</sup></a> HMRC’s Check Employment Status for Tax (CEST) tool gives HMRC’s view.<a href="#fn50" class="footnote-ref" id="fnref50" role="doc-noteref"><sup>50</sup></a> This guide does not decide your status. When you work through your own limited company, the off-payroll working rules (IR35) apply,<a href="#fn51" class="footnote-ref" id="fnref51" role="doc-noteref"><sup>51</sup></a> and this workbook is not for that case.</p>
 <h4 id="taxi-one-customer">One Customer</h4>
 <ul>
 <li>Send one invoice for each period, for example each week.</li>
@@ -1343,7 +1363,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>The mileage claim (5,395.50) is more than the running costs alone (4,735). The van claims the Annual Investment Allowance, so the T in column R keeps the accounts on the actual costs, and the rule keeps the van there in later years. The profit is under the Personal Allowance and under the Class 2 small profits threshold, so Class 2 is voluntary for him.<a href="#fn50" class="footnote-ref" id="fnref50" role="doc-noteref"><sup>50</sup></a></p>
+<p>The mileage claim (5,395.50) is more than the running costs alone (4,735). The van claims the Annual Investment Allowance, so the T in column R keeps the accounts on the actual costs, and the rule keeps the van there in later years. The profit is under the Personal Allowance and under the Class 2 small profits threshold, so Class 2 is voluntary for him.<a href="#fn52" class="footnote-ref" id="fnref52" role="doc-noteref"><sup>52</sup></a></p>
 <p class="chapter-links"><a href="#taxi-scope">Next: What the Workbook Does Not Do</a> <a href="#taxi-contents">Contents</a></p>
 <h3 id="taxi-scope">What the Workbook Does Not Do</h3>
 <ul>
@@ -1469,44 +1489,46 @@
 <li id="fn10"><p>From April 2021 a car with CO2 emissions of 50g/km or less gets the main rate and a car over 50g/km gets the special rate. Claim capital allowances: business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-11-13.<a href="#fnref10" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn11"><p>The special rate of writing down allowance for a car is 6% of the car’s value each year. Claim capital allowances: business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-11-13.<a href="#fnref11" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn12"><p>A new and unused electric car or car with zero CO2 emissions bought before April 2027 can claim a 100% first-year allowance. Claim capital allowances: 100% first-year allowances, <a href="https://www.gov.uk/capital-allowances/first-year-allowances" class="uri">https://www.gov.uk/capital-allowances/first-year-allowances</a>, accessed 2026-11-13.<a href="#fnref12" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn13"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref13" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn14"><p>Once a sole trader uses the flat rates for a vehicle, they must continue to do so as long as they use that vehicle for the business, and cannot use them for a vehicle already claimed under capital allowances. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref14" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn15"><p>Simplified expenses cannot be used for cars designed for commercial use such as black cabs and hackney carriages. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref15" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn16"><p>Self-employed people pay Class 4 National Insurance at 6% on profits between £12,570 and £50,270, and 2% on profits above £50,270. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-02-06.<a href="#fnref16" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn17"><p>Payments on account are not required when last year’s tax bill was less than £1,000, or when more than 80% of last year’s tax was paid outside Self Assessment. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-12-14.<a href="#fnref17" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn18"><p>The UK tax year runs from 6 April to 5 April. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-06.<a href="#fnref18" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn19"><p>Paper Self Assessment tax returns must be submitted by 31 October. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref19" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn20"><p>Online Self Assessment tax returns must be submitted by 31 January. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref20" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn21"><p>Self Assessment tax must be paid in full by 31 January following the end of the tax year. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref21" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn22"><p>Payments on account are each half the previous year’s tax bill, due 31 January and 31 July. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-02-05.<a href="#fnref22" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn23"><p>Payments on account are not required when last year’s tax bill was less than £1,000, or when more than 80% of last year’s tax was paid outside Self Assessment. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-12-14.<a href="#fnref23" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn24"><p>The trading allowance lets an individual deduct up to £1,000 from trading income in place of expenses and other allowances. Tax-free allowances on property and trading income, <a href="https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income" class="uri">https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income</a>, accessed 2026-12-14.<a href="#fnref24" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn25"><p>With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-12-14.<a href="#fnref25" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn26"><p>Income Tax bands are different for a taxpayer who lives in Scotland. Income Tax rates and Personal Allowances, <a href="https://www.gov.uk/income-tax-rates" class="uri">https://www.gov.uk/income-tax-rates</a>, accessed 2026-12-14.<a href="#fnref26" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn27"><p>Making Tax Digital for Income Tax applies over 50,000 pounds from 6 April 2026, over 30,000 pounds from 6 April 2027 and over 20,000 pounds from 6 April 2028. Find out if and when you need to use Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref27" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn28"><p>MTD for ITSA requires use of compatible software to keep digital records of income and expenses. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-02-05.<a href="#fnref28" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn29"><p>Bridging software connects to records kept in spreadsheets. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref29" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn30"><p>A business must register for VAT when taxable turnover for the last 12 months goes over 90,000 pounds. Register for VAT: When to register, <a href="https://www.gov.uk/vat-registration/when-to-register" class="uri">https://www.gov.uk/vat-registration/when-to-register</a>, accessed 2026-11-13.<a href="#fnref30" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn31"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref31" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn32"><p>Self-employed must keep records of all business income and expenses including receipts. Self-employed records, <a href="https://www.gov.uk/self-employed-records" class="uri">https://www.gov.uk/self-employed-records</a>, accessed 2026-02-06.<a href="#fnref32" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn33"><p>Self-employed people must keep records for at least 5 years after the 31 January submission deadline. Self-employed records: How long to keep your records, <a href="https://www.gov.uk/self-employed-records/how-long-to-keep-your-records" class="uri">https://www.gov.uk/self-employed-records/how-long-to-keep-your-records</a>, accessed 2026-02-06.<a href="#fnref33" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn34"><p>Travel expenses including vehicle running costs, fuel, servicing, insurance, vehicle licence fees, breakdown cover, public transport fares, hotel rooms, and meals on overnight business trips are allowable. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref34" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn35"><p>Private use expenses are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref35" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn36"><p>Fines for breaking the law including motoring fines are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref36" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn37"><p>Self-employed proprietor’s own wages and drawings are not allowable business expenses. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref37" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn38"><p>A trader’s own food, drink and accommodation are not in general allowable, except reasonable costs in an itinerant trade, on an occasional journey outside the normal pattern, or on a business trip with a night away from home. BIM47705 - Specific deductions - travel and subsistence: expenditure on meals and accommodation, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705</a>, accessed 2026-12-14.<a href="#fnref38" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn39"><p>A self-employed person working from home 25 hours or more a month can claim a flat £10, £18 or £26 a month by hours worked. Simplified expenses if you’re self-employed: Working from home, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home</a>, accessed 2026-12-13.<a href="#fnref39" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn40"><p>When part of the home is set aside solely for the trade, a part of the fixed costs of the home is allowable, normally apportioned by area and time. BIM47820 - Specific deductions: use of home: specific expenses, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820</a>, accessed 2026-12-14.<a href="#fnref40" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn41"><p>Vans, lorries and trucks do not count as cars, so they qualify for the annual investment allowance of £1 million. Claim capital allowances: Business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-12-13.<a href="#fnref41" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn42"><p>Lorries, vans, trucks and motorcycles bought from 6 April 2009 do not count as cars. Claim capital allowances: business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-11-13.<a href="#fnref42" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn43"><p>Most double cab pick-ups bought on or after 6 April 2025 (1 April 2025 for Corporation Tax) are cars for capital allowances. CA23511 - Plant and Machinery Allowances (PMA): cars: double cab pick-ups, <a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511" class="uri">https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511</a>, accessed 2026-12-13.<a href="#fnref43" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn44"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref44" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn45"><p>A sole trader’s flat rate for cars and goods vehicles is 55p a mile for the first 10,000 business miles from 6 April 2026 (45p before) and 25p after. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref45" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn46"><p>A self-employed person who uses the mileage flat rates can claim parking and other travel expenses on top of the vehicle expenses. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-14.<a href="#fnref46" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn47"><p>Self-employment indicators include not being under direct supervision, submitting invoices, being responsible for own tax and NI, and not receiving holiday or sick pay. Employment status: Self-employed and contractor, <a href="https://www.gov.uk/employment-status/selfemployed-contractor" class="uri">https://www.gov.uk/employment-status/selfemployed-contractor</a>, accessed 2026-02-06.<a href="#fnref47" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn48"><p>HMRC provides a Check Employment Status for Tax (CEST) tool to determine if a worker should be classed as employed or self-employed. Check employment status for tax, <a href="https://www.gov.uk/guidance/check-employment-status-for-tax" class="uri">https://www.gov.uk/guidance/check-employment-status-for-tax</a>, accessed 2026-02-06.<a href="#fnref48" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn49"><p>Under IR35 off-payroll working rules, the deemed employer must deduct Income Tax and employee National Insurance from fees paid to the worker’s intermediary. Understanding off-payroll working (IR35), <a href="https://www.gov.uk/guidance/understanding-off-payroll-working-ir35" class="uri">https://www.gov.uk/guidance/understanding-off-payroll-working-ir35</a>, accessed 2026-02-06.<a href="#fnref49" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn50"><p>With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-12-14.<a href="#fnref50" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn13"><p>Selling an asset below its written down value creates a balancing allowance that can be claimed as a capital allowance when the asset is in a pool of its own, or in the period in which the trade ends. Capital allowances when you sell an asset, <a href="https://www.gov.uk/capital-allowances-sell-asset" class="uri">https://www.gov.uk/capital-allowances-sell-asset</a>, accessed 2026-02-05.<a href="#fnref13" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn14"><p>Balancing charges arise when disposal proceeds from selling an asset exceed the remaining capital allowance pool balance. Capital allowances when you sell an asset, <a href="https://www.gov.uk/capital-allowances-sell-asset" class="uri">https://www.gov.uk/capital-allowances-sell-asset</a>, accessed 2026-02-06.<a href="#fnref14" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn15"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref15" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn16"><p>Once a sole trader uses the flat rates for a vehicle, they must continue to do so as long as they use that vehicle for the business, and cannot use them for a vehicle already claimed under capital allowances. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref16" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn17"><p>Simplified expenses cannot be used for cars designed for commercial use such as black cabs and hackney carriages. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref17" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn18"><p>Self-employed people pay Class 4 National Insurance at 6% on profits between £12,570 and £50,270, and 2% on profits above £50,270. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-02-06.<a href="#fnref18" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn19"><p>Payments on account are not required when last year’s tax bill was less than £1,000, or when more than 80% of last year’s tax was paid outside Self Assessment. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-12-14.<a href="#fnref19" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn20"><p>The UK tax year runs from 6 April to 5 April. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-06.<a href="#fnref20" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn21"><p>Paper Self Assessment tax returns must be submitted by 31 October. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref21" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn22"><p>Online Self Assessment tax returns must be submitted by 31 January. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref22" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn23"><p>Self Assessment tax must be paid in full by 31 January following the end of the tax year. Self Assessment tax returns: Deadlines, <a href="https://www.gov.uk/self-assessment-tax-returns/deadlines" class="uri">https://www.gov.uk/self-assessment-tax-returns/deadlines</a>, accessed 2026-02-05.<a href="#fnref23" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn24"><p>Payments on account are each half the previous year’s tax bill, due 31 January and 31 July. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-02-05.<a href="#fnref24" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn25"><p>Payments on account are not required when last year’s tax bill was less than £1,000, or when more than 80% of last year’s tax was paid outside Self Assessment. Understand your Self Assessment tax bill: Payments on account, <a href="https://www.gov.uk/understand-self-assessment-bill/payments-on-account" class="uri">https://www.gov.uk/understand-self-assessment-bill/payments-on-account</a>, accessed 2026-12-14.<a href="#fnref25" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn26"><p>The trading allowance lets an individual deduct up to £1,000 from trading income in place of expenses and other allowances. Tax-free allowances on property and trading income, <a href="https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income" class="uri">https://www.gov.uk/guidance/tax-free-allowances-on-property-and-trading-income</a>, accessed 2026-12-14.<a href="#fnref26" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn27"><p>With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-12-14.<a href="#fnref27" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn28"><p>Income Tax bands are different for a taxpayer who lives in Scotland. Income Tax rates and Personal Allowances, <a href="https://www.gov.uk/income-tax-rates" class="uri">https://www.gov.uk/income-tax-rates</a>, accessed 2026-12-14.<a href="#fnref28" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn29"><p>Making Tax Digital for Income Tax applies over 50,000 pounds from 6 April 2026, over 30,000 pounds from 6 April 2027 and over 20,000 pounds from 6 April 2028. Find out if and when you need to use Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-out-if-and-when-you-need-to-use-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref29" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn30"><p>MTD for ITSA requires use of compatible software to keep digital records of income and expenses. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-02-05.<a href="#fnref30" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn31"><p>Bridging software connects to records kept in spreadsheets. Find software that’s compatible with Making Tax Digital for Income Tax, <a href="https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax" class="uri">https://www.gov.uk/guidance/find-software-thats-compatible-with-making-tax-digital-for-income-tax</a>, accessed 2026-11-13.<a href="#fnref31" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn32"><p>A business must register for VAT when taxable turnover for the last 12 months goes over 90,000 pounds. Register for VAT: When to register, <a href="https://www.gov.uk/vat-registration/when-to-register" class="uri">https://www.gov.uk/vat-registration/when-to-register</a>, accessed 2026-11-13.<a href="#fnref32" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn33"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref33" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn34"><p>Self-employed must keep records of all business income and expenses including receipts. Self-employed records, <a href="https://www.gov.uk/self-employed-records" class="uri">https://www.gov.uk/self-employed-records</a>, accessed 2026-02-06.<a href="#fnref34" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn35"><p>Self-employed people must keep records for at least 5 years after the 31 January submission deadline. Self-employed records: How long to keep your records, <a href="https://www.gov.uk/self-employed-records/how-long-to-keep-your-records" class="uri">https://www.gov.uk/self-employed-records/how-long-to-keep-your-records</a>, accessed 2026-02-06.<a href="#fnref35" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn36"><p>Travel expenses including vehicle running costs, fuel, servicing, insurance, vehicle licence fees, breakdown cover, public transport fares, hotel rooms, and meals on overnight business trips are allowable. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref36" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn37"><p>Private use expenses are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref37" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn38"><p>Fines for breaking the law including motoring fines are not allowable for tax purposes. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref38" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn39"><p>Self-employed proprietor’s own wages and drawings are not allowable business expenses. Expenses if you’re self-employed, <a href="https://www.gov.uk/expenses-if-youre-self-employed" class="uri">https://www.gov.uk/expenses-if-youre-self-employed</a>, accessed 2026-02-06.<a href="#fnref39" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn40"><p>A trader’s own food, drink and accommodation are not in general allowable, except reasonable costs in an itinerant trade, on an occasional journey outside the normal pattern, or on a business trip with a night away from home. BIM47705 - Specific deductions - travel and subsistence: expenditure on meals and accommodation, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47705</a>, accessed 2026-12-14.<a href="#fnref40" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn41"><p>A self-employed person working from home 25 hours or more a month can claim a flat £10, £18 or £26 a month by hours worked. Simplified expenses if you’re self-employed: Working from home, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/working-from-home</a>, accessed 2026-12-13.<a href="#fnref41" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn42"><p>When part of the home is set aside solely for the trade, a part of the fixed costs of the home is allowable, normally apportioned by area and time. BIM47820 - Specific deductions: use of home: specific expenses, <a href="https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820" class="uri">https://www.gov.uk/hmrc-internal-manuals/business-income-manual/bim47820</a>, accessed 2026-12-14.<a href="#fnref42" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn43"><p>Vans, lorries and trucks do not count as cars, so they qualify for the annual investment allowance of £1 million. Claim capital allowances: Business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-12-13.<a href="#fnref43" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn44"><p>Lorries, vans, trucks and motorcycles bought from 6 April 2009 do not count as cars. Claim capital allowances: business cars, <a href="https://www.gov.uk/capital-allowances/business-cars" class="uri">https://www.gov.uk/capital-allowances/business-cars</a>, accessed 2026-11-13.<a href="#fnref44" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn45"><p>Most double cab pick-ups bought on or after 6 April 2025 (1 April 2025 for Corporation Tax) are cars for capital allowances. CA23511 - Plant and Machinery Allowances (PMA): cars: double cab pick-ups, <a href="https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511" class="uri">https://www.gov.uk/hmrc-internal-manuals/capital-allowances-manual/ca23511</a>, accessed 2026-12-13.<a href="#fnref45" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn46"><p>You cannot claim simplified mileage expenses for a vehicle whose actual running costs or capital allowances are already being claimed. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles-</a>, accessed 2026-02-06.<a href="#fnref46" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn47"><p>A sole trader’s flat rate for cars and goods vehicles is 55p a mile for the first 10,000 business miles from 6 April 2026 (45p before) and 25p after. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-13.<a href="#fnref47" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn48"><p>A self-employed person who uses the mileage flat rates can claim parking and other travel expenses on top of the vehicle expenses. Simplified expenses if you’re self-employed: Vehicles, <a href="https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles" class="uri">https://www.gov.uk/simpler-income-tax-simplified-expenses/vehicles</a>, accessed 2026-12-14.<a href="#fnref48" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn49"><p>Self-employment indicators include not being under direct supervision, submitting invoices, being responsible for own tax and NI, and not receiving holiday or sick pay. Employment status: Self-employed and contractor, <a href="https://www.gov.uk/employment-status/selfemployed-contractor" class="uri">https://www.gov.uk/employment-status/selfemployed-contractor</a>, accessed 2026-02-06.<a href="#fnref49" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn50"><p>HMRC provides a Check Employment Status for Tax (CEST) tool to determine if a worker should be classed as employed or self-employed. Check employment status for tax, <a href="https://www.gov.uk/guidance/check-employment-status-for-tax" class="uri">https://www.gov.uk/guidance/check-employment-status-for-tax</a>, accessed 2026-02-06.<a href="#fnref50" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn51"><p>Under IR35 off-payroll working rules, the deemed employer must deduct Income Tax and employee National Insurance from fees paid to the worker’s intermediary. Understanding off-payroll working (IR35), <a href="https://www.gov.uk/guidance/understanding-off-payroll-working-ir35" class="uri">https://www.gov.uk/guidance/understanding-off-payroll-working-ir35</a>, accessed 2026-02-06.<a href="#fnref51" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn52"><p>With profits under £7,105 a year a self-employed person pays no Class 2 National Insurance but can choose to pay it voluntarily, at £3.65 a week for 2026 to 2027. Self-employed National Insurance rates, <a href="https://www.gov.uk/self-employed-national-insurance-rates" class="uri">https://www.gov.uk/self-employed-national-insurance-rates</a>, accessed 2026-12-14.<a href="#fnref52" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </aside>
       </article>
