@@ -9223,7 +9223,7 @@
       "tolerance": "1"
     },
     {
-      "key": "check/P&L: PBT = Operating",
+      "key": "check/P&L: PBT = Operating + Interest",
       "unit": "verdict",
       "value": "pass",
       "expected": "162061.516666667",

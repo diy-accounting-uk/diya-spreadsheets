@@ -490,15 +490,27 @@
   }
 
   // The register: the assets the book brought into the year, then the ones
-  // the purchase journal bought during it.
+  // the purchase journal bought during it, each at the year end. Which asset a
+  // sale takes is the engine's own pairing, because a sale need not name one.
   function buildFixedAssets(ctx) {
-    var broughtForward = window.DiyaGlEntryForms.assetsHeldAtStart(ctx.book, ctx.lines).map(function (asset) {
+    var scenario = ctx.engine.diyaGlToScenario(ctx.book, ctx.lines, PRODUCT_ID);
+    var scheduleRows = ctx.engine.seScheduleRegister(scenario, ctx.taxData).register;
+    function rowOf(matches) {
+      return (scheduleRows.filter(matches)[0] || {}).row;
+    }
+    function named(description, row) {
+      return description + (row && typeof row.V === "number" ? " (sold)" : "");
+    }
+    var broughtForward = (scenario.opening_fixed_assets || []).map(function (asset) {
+      var row = rowOf(function (entry) {
+        return entry.openingAsset === asset;
+      });
       return {
-        description: asset.description || asset.assetID || "Fixed asset",
+        description: named(asset.description || "Fixed asset", row),
         cost: num(asset.cost),
-        accumulatedDepreciation: num(asset.accumulatedDepreciation),
-        writtenDownValue: num(asset.cost) - num(asset.accumulatedDepreciation),
-        pool: asset.capitalAllowancePool === "special" ? "special" : "main",
+        accumulatedDepreciation: row ? num(row.J) : null,
+        writtenDownValue: row ? num(row.K) : null,
+        pool: asset.pool === "special" ? "special" : "main",
       };
     });
     // A bought asset costs the business what it paid less the VAT it takes back, which on the
@@ -510,7 +522,12 @@
       })
       .map(function (line) {
         return {
-          description: line.detailComment || "Fixed asset",
+          description: named(
+            line.detailComment || "Fixed asset",
+            rowOf(function (entry) {
+              return entry.entryNumber !== undefined && entry.entryNumber === line.entryNumber;
+            }),
+          ),
           said: window.DiyaGlEntryForms.boughtAssetSaid(ctx.book, line),
           cost: line.amount - Math.abs(vatIn(line)),
           postingDate: line.postingDate,
@@ -548,7 +565,8 @@
   // One workbook's own analysis columns, month by month: the code letters
   // its month tabs carry as headings, with the month's total under each. Money
   // back under a code of the other block comes off that block's column, as in
-  // the workbook.
+  // the workbook. An opening balance has the code of cash paid in, and the
+  // workbook keeps it apart, as the first month's opening balance.
   function analysisByCode(ctx, id, file) {
     var layout = ctx.productMod.BANK_LAYOUTS[file];
     var receiptCodes = Array.from(layout.receiptCodes);
@@ -557,6 +575,7 @@
     ctx.lines.forEach(function (line) {
       if (line.sourceJournalID !== "bank") return;
       if (String(line["diya-gl:bankAccountID"]) !== id) return;
+      if (ctx.engine.isOpeningBankLine(ctx.book, line)) return;
       var monthKey = line.postingDate.slice(0, 7);
       if (!byMonth[monthKey]) byMonth[monthKey] = { receipts: {}, payments: {} };
       var placed = ctx.engine.seBankPlacement(file, line.debitCreditCode === "D", line["diya-gl:bankCode"], line.amount);
@@ -1102,6 +1121,10 @@
     // AB marks an asset "S" for the special rate pool (higher-emission cars
     // among them), AC2 pairs it with this rate rather than the main pool's.
     var specialRateWDA = cellValue(snap.results, SCHEDULE_SHEET, "AC4");
+    // An asset past the last row of its block has no figures on the sheet.
+    function yearEndMoney(value) {
+      return value === null ? "—" : helpers.fmtMoney(value);
+    }
     var broughtForward = assets.broughtForward.length
       ? assets.broughtForward
           .map(function (asset) {
@@ -1112,9 +1135,9 @@
               '</td><td class="num">' +
               helpers.fmtMoney(asset.cost) +
               '</td><td class="num">' +
-              helpers.fmtMoney(asset.accumulatedDepreciation) +
+              yearEndMoney(asset.accumulatedDepreciation) +
               '</td><td class="num">' +
-              helpers.fmtMoney(asset.writtenDownValue) +
+              yearEndMoney(asset.writtenDownValue) +
               '</td><td class="num">' +
               (isSpecial ? "S" : "") +
               '</td><td class="num">' +
