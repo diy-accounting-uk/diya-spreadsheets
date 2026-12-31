@@ -132,7 +132,6 @@ describe("export.js --file mode: a Company package", () => {
     const err = runExpectingFailure(["app/bin/export.js", "--package", "ltd", "--file", zipPath]);
 
     expect(err.status).toBe(1);
-    expect(err.stderr).toContain("This file does not match the current Limited Company template");
-    expect(err.stderr).toContain('file "Payslips.xlsx" not found in the package');
+    expect(err.stderr).toContain("Payslips.xlsx is not in this zip. Put all the workbooks of the package in one zip and open it again.");
   }, 30000);
 });

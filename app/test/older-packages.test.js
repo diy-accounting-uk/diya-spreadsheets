@@ -24,21 +24,21 @@ const PACKAGES = [
     fixture: ["precision-code-ltd", "full"],
     older: OLDER_COMPANY,
     renamedTab: { "Purchases.xlsx": { renamed: { Jul: "July" } } },
-    refusal: /Purchases\.xlsx: sheet "Jul" not found/,
+    refusal: /the sheet "Jul" is not in Purchases\.xlsx/,
   },
   {
     name: "Self Employed",
     fixture: ["brickwork-pro", "se-vat"],
     older: OLDER_SELF_EMPLOYED,
     renamedTab: { "Sales.xlsx": { renamed: { Jul: "July" } } },
-    refusal: /Sales\.xlsx: sheet "Jul" not found/,
+    refusal: /the sheet "Jul" is not in Sales\.xlsx/,
   },
   {
     name: "Taxi Driver",
     fixture: ["basic-taxi-driver", "taxi"],
     older: OLDER_TAXI,
     renamedTab: { "*": { renamed: { SalesJul: "SalesJuly" } } },
-    refusal: /sheet "SalesJul" not found/,
+    refusal: /the sheet "SalesJul" is not in it/,
   },
 ];
 
@@ -83,7 +83,7 @@ describe("a heading that the template has changed or added", () => {
       const { zip, filename } = await savePackageZip(book, lines);
       const changed = await rewrittenPackage(zip, { "*": { sheets: { "Fixed Assets": withCell("A46", { text: "Vans" }) } } });
       await expect(readBookSource(changed, filename, { products: PRODUCTS })).rejects.toThrow(
-        'sheet "Fixed Assets" cell A46: expected header "Cars bought in the year" or "Vehicles under £12,000 bought after", found "Vans"',
+        'cell A46 of the sheet "Fixed Assets" is not ours: expected header "Cars bought in the year" or "Vehicles under £12,000 bought after", found "Vans"',
       );
     },
     TIMEOUT,

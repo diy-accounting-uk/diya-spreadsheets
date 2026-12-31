@@ -266,7 +266,7 @@ describe("readBookSource: every kind reaches the same D", () => {
   it("refuses anything else, naming the accepted kinds", async () => {
     const bytes = new TextEncoder().encode("hello");
     await expect(readBookSource(bytes, "not-a-book.txt")).rejects.toThrow(UnknownBookSourceError);
-    await expect(readBookSource(bytes, "not-a-book.txt")).rejects.toThrow(/not one of the kinds diya-gl reads/);
+    await expect(readBookSource(bytes, "not-a-book.txt")).rejects.toThrow(/not one of our spreadsheets/);
   });
 
   it("propagates AnchorError, by name, for a workbook that fails the anchor guard", async () => {
@@ -278,7 +278,7 @@ describe("readBookSource: every kind reaches the same D", () => {
     const badBytes = await zip.generateAsync({ type: "uint8array" });
 
     await expect(readBookSource(badBytes, "renamed.xlsx")).rejects.toThrow(AnchorError);
-    await expect(readBookSource(badBytes, "renamed.xlsx")).rejects.toThrow(/sheet "SalesApr" not found/);
+    await expect(readBookSource(badBytes, "renamed.xlsx")).rejects.toThrow(/the sheet "SalesApr" is not in it/);
   });
 });
 
@@ -353,7 +353,7 @@ describe("a multi-file package, sniffed by the files and sheets it carries", () 
     for (const sheet of ["Business Details", "SE Full", "Profit & Loss Account", "Wagesinterface", "StockControl"]) {
       const patched = await withSheetRenamed(hub, sheet, `${sheet}x`);
       const read = readBookSource(patched, "Financialaccounts.xlsx", { products: EVERY_PRODUCT });
-      await expect(read, `renaming "${sheet}" takes the hub out of the package-part list`).rejects.toThrow(AnchorError);
+      await expect(read, `renaming "${sheet}" takes the hub out of the package-part list`).rejects.toThrow(UnknownBookSourceError);
     }
 
     // Every sheet left alone, the same bytes are still refused as the hub.
@@ -370,9 +370,7 @@ describe("the SE anchor table", () => {
       entries[name] = readFileSync(resolve(SE_PACKAGE_DIR, name));
     }
     const bytes = await zipOf(entries);
-    await expect(readBookSource(bytes, "se-no-bank.zip", { products: EVERY_PRODUCT })).rejects.toThrow(
-      'file "Bank.xlsx" not found in the package',
-    );
+    await expect(readBookSource(bytes, "se-no-bank.zip", { products: EVERY_PRODUCT })).rejects.toThrow("Bank.xlsx is not in this zip.");
   });
 
   it("a set with a retyped Sales header is refused naming file, sheet and cell", async () => {
@@ -415,7 +413,7 @@ describe("the SE anchor table", () => {
     expect(caught).toBeInstanceOf(AnchorError);
     expect(caught.findings.length).toBe(1);
     expect(caught.message).toContain("Sales.xlsx");
-    expect(caught.message).toContain('sheet "Apr" cell B2');
+    expect(caught.message).toContain('heading in cell B2 of the sheet "Apr"');
   });
 });
 
@@ -497,9 +495,9 @@ describe("the Taxi anchor table", () => {
       caught = err;
     }
     expect(caught).toBeInstanceOf(AnchorError);
-    expect(caught.message).toContain("Taxi Driver template");
+    expect(caught.message).toContain("This is our Taxi Driver package for the year to");
     expect(caught.message).toContain(
-      'sheet "Fixed Assets" cell A46: expected header "Cars bought in the year" or "Vehicles under £12,000 bought after", found "Vans bought in the year"',
+      'the heading in cell A46 of the sheet "Fixed Assets" is not ours: expected header "Cars bought in the year" or "Vehicles under £12,000 bought after", found "Vans bought in the year"',
     );
     expect(caught.findings.length).toBe(1);
     expect(caught.message).not.toContain("Basic Sole Trader");

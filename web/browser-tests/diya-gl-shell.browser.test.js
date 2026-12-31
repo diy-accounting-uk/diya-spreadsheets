@@ -20,6 +20,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
+import JSZip from "jszip";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
 import { signInToSubmit } from "./submit-session.js";
@@ -33,6 +34,7 @@ import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { applyCellWrites, toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
 import { exampleFiles, openable, withCostTypedOver, withSaleChangedLater } from "../../app/test/helpers/typed-over-accounts.js";
+import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -988,6 +990,84 @@ for (const product of ["bst", "taxi", "se", "ltd"]) {
     await expect(note).toHaveCount(0);
   });
 }
+
+// ── The package that a workbook is ──
+
+const OCTOBER = "2026-10-31";
+const anyYearPackage = async (typed) => asAnyYearPackage(await todaysPackage(OCTOBER, entriesOfYear(OCTOBER)), OCTOBER, { typed });
+
+async function chooseFiles(page, product, files) {
+  const { name, bytes } = await openable(files);
+  await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".empty-state")).toBeVisible();
+  await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/zip", buffer: bytes });
+}
+
+test("a Company package for any year end opens, and the page says which package it is", async ({ page }) => {
+  await openPackage(page, "ltd", await anyYearPackage(OCTOBER));
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("Company package, year to 31 October 2026, opened as company-any.");
+  const { period, sales, cellsRead } = await page.evaluate(() => {
+    const { book, lines, context } = window.DIYA_GL_SNAPSHOT;
+    return {
+      period: book.documentInfo.periodCoveredEnd,
+      sales: lines.filter((line) => line.sourceJournalID === "sales").length,
+      cellsRead: context.linkLayer.length,
+    };
+  });
+  expect(new Date(period).toISOString().slice(0, 10)).toBe(OCTOBER);
+  expect(sales).toBe(3);
+  expect(cellsRead).toBeGreaterThan(0);
+});
+
+test("a year end that is not the one of the entries is asked about, and the answer opens the package", async ({ page }) => {
+  const files = await anyYearPackage("2026-04-30");
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await chooseFiles(page, "ltd", files);
+    const dialog = page.locator("#year-end-dialog");
+    await expect(dialog).toContainText("This workbook has a year end of 30 April 2026", { timeout: 60_000 });
+    await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toHaveValue("31 October 2026");
+    expect((await new AxeBuilder({ page }).include("#year-end-dialog").analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.locator("#year-end-answer").fill("winter");
+  await page.locator("#year-end-go").click();
+  await expect(page.locator("#year-end-message")).toContainText("Type the year end as a day, a month and a year");
+  await page.locator("#year-end-answer").fill("31 October 2026");
+  await page.locator("#year-end-go").click();
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("year to 31 October 2026");
+
+  await chooseFiles(page, "ltd", files);
+  await page.locator("#year-end-cancel").click({ timeout: 60_000 });
+  await expect(page.locator("#empty-state-message")).toHaveText(
+    "package.zip is not open, because it needs a year end. Open it again to give one.",
+  );
+});
+
+test("a Company package with a tab renamed is refused by that tab, and many missing tabs are listed behind Details", async ({ page }) => {
+  const files = exampleFiles("ltd");
+  const renamed = async (name, from, to) => {
+    const zip = await JSZip.loadAsync(files[name]);
+    const xml = await zip.file("xl/workbook.xml").async("string");
+    zip.file("xl/workbook.xml", xml.replace(from, to));
+    return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+  };
+  const message = page.locator("#empty-state-message");
+  await chooseFiles(page, "ltd", { ...files, "Sales.xlsx": await renamed("Sales.xlsx", 'name="May"', 'name="May sales"') });
+  await expect(message).toContainText('but the sheet "May" is not in Sales.xlsx. If you renamed it, name it "May" again', {
+    timeout: 60_000,
+  });
+  await expect(message).toHaveClass(/upload-error/);
+  await expect(page.locator("#empty-state-details details")).toHaveCount(0);
+
+  await chooseFiles(page, "ltd", { ...files, "Purchases.xlsx": await renamed("Purchases.xlsx", /(<sheet [^>]*name=")/g, "$1Old ") });
+  await expect(message).toContainText("is not in Purchases.xlsx", { timeout: 60_000 });
+  await page.locator("#empty-state-details summary").click();
+  await expect(page.locator("#empty-state-details li")).toHaveCount(11);
+  await expect(page.locator("#empty-state-details li").last()).toHaveText(/^and \d+ more$/);
+});
 
 test("a workbook whose rows are all read has no note of rows left out", async ({ page }) => {
   await openPackage(page, "bst", exampleFiles("bst"));

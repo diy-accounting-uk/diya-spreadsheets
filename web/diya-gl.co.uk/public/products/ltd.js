@@ -760,17 +760,6 @@
     });
   }
 
-  // A package carries no anchor table of its own yet (Ltd:T2), so the only
-  // check made before extraction is that the hub workbook the multi-file
-  // extractor requires is actually in the set -- extraction itself already
-  // throws its own clear error on a missing sheet or cell.
-  function validateUpload(engine, set) {
-    if (!set.has(HUB_FILE)) {
-      throw new Error('This does not look like a Limited Company package: no "' + HUB_FILE + '".');
-    }
-    return Promise.resolve();
-  }
-
   // ============================== shared surface for ltd-ledger.js ==============================
 
   global.DiyaGlLtdShared = {
@@ -1054,7 +1043,9 @@
       },
     },
     upload: {
-      validate: validateUpload,
+      validate: function (engine, opened) {
+        return engine.guardWorkbookPackage(opened);
+      },
       extract: function (engine, set, leftOut) {
         return engine.extractLines(set, PRODUCT_ID, undefined, leftOut);
       },

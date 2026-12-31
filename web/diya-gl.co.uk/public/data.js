@@ -297,15 +297,16 @@
    * workbook or a package opens as a workbook set and keeps it for the
    * manifest's own upload path, which carries the as-read layer and reads
    * book fields off cells a diya-gl source has none of; the engine's own
-   * sniffProduct names the product from that set, and refuses one workbook
-   * of a package by the part it is. A diya-gl zip, a diya-gl JSON file or
+   * openWorkbookPackage names the product and the layout of that set, and
+   * refuses one workbook of a package by the part it is. A diya-gl zip, a diya-gl JSON file or
    * that JSON zipped are read here through the engine's own readBookSource.
    * The legacy .xls and anything unrecognised reach readBookSource too,
    * purely to raise its own named refusal.
    * @param {File} file
-   * @returns {Promise<{kind: string, name: string, productId: string, set?: Object, book?: Object, lines?: Array}>}
+   * @param {string} [yearEnd] - the year end that the person gave, where the first open asked for it
+   * @returns {Promise<{kind: string, name: string, productId: string, opened?: Object, book?: Object, lines?: Array}>}
    */
-  async function sniff(file) {
+  async function sniff(file, yearEnd) {
     var engine = await loadEngine();
     var fileBytes = new Uint8Array(await file.arrayBuffer());
     assertWithinUploadLimit(fileBytes);
@@ -316,7 +317,9 @@
         kind === "workbook"
           ? await global.DiyaGlXlsxCells.openWorkbookSetFromWorkbook(file.name, fileBytes)
           : await global.DiyaGlXlsxCells.openWorkbookSet(fileBytes);
-      return { kind: kind, name: file.name, productId: await engine.sniffProduct(set, file.name), set: set };
+      var opened = await engine.openWorkbookPackage(set, { yearEnd: yearEnd });
+      opened.set = global.DiyaGlXlsxCells.withCellReaders(opened.set);
+      return { kind: kind, name: file.name, productId: opened.product, opened: opened };
     }
     // readBookSource validates a diya-gl zip/JSON's book and lines against
     // the published schemas as it reads them, so the schemas have to be in
@@ -685,12 +688,12 @@
     var loaded = await loadEngineAndResources();
     var engine = loaded.engine;
     var productMod = engine.productModule(manifest.id);
-    var set = sniffed.set;
+    var set = sniffed.opened.set;
 
-    // validate throws the product's own anchor error, named by file, sheet
-    // and header -- never a silent short read. Let it propagate; the shell
+    // validate throws the engine's own refusal, named by file, sheet
+    // and heading -- never a silent short read. Let it propagate; the shell
     // shows it.
-    await manifest.upload.validate(engine, set);
+    await manifest.upload.validate(engine, sniffed.opened);
 
     var leftOut = [];
     var lines = await manifest.upload.extract(engine, set, leftOut);
@@ -737,6 +740,10 @@
       linkCells: linkCells,
       hubFile: hubFile,
     });
+    snapshot.openedAs = {
+      package: engine.packageInWords(sniffed.productId, new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10)),
+      layout: sniffed.opened.layout,
+    };
     snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
     snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);

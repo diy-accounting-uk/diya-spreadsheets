@@ -36,10 +36,17 @@ if (subcommand === "--version" || subcommand === "-v") {
   process.exit(0);
 }
 
+if (subcommand === "--versions") {
+  const { supportedVersionsInWords } = await import("../dist/app/lib/workbook-layouts.js");
+  for (const line of supportedVersionsInWords()) console.log(line);
+  process.exit(0);
+}
+
 const USAGE = [
   `Usage: diya-gl <${Object.keys(SUBCOMMANDS).join("|")}> [args]`,
   "       diya-gl <command> --help",
   "       diya-gl --version",
+  "       diya-gl --versions   the packages and DIYA-GL books that it reads",
 ].join("\n");
 
 if (subcommand === "--help" || subcommand === "-h") {

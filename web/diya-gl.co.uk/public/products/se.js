@@ -2056,8 +2056,8 @@
       },
     },
     upload: {
-      validate: function (engine, set) {
-        return engine.validateAnchors(set, engine.SE_ANCHORS, "Self Employed");
+      validate: function (engine, opened) {
+        return engine.guardWorkbookPackage(opened);
       },
       extract: function (engine, set, leftOut) {
         return engine.extractLines(set, PRODUCT_ID, undefined, leftOut);

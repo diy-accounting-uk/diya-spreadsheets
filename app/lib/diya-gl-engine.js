@@ -85,16 +85,29 @@ export { canonicalForUnit } from "./canonical-report-value.js";
 // writing D back out as a diya-gl zip or a single JSON file.
 export {
   detectBookSource,
-  sniffProduct,
+  openWorkbookPackage,
+  guardWorkbookPackage,
   readBookSource,
   writeBookJson,
   writeDiyaGlZip,
   UnknownBookSourceError,
+  ChangedPackageError,
   PackagePartError,
   XlsBookSourceError,
   InvalidDiyaGlBookError,
   InvalidDiyaGlJsonError,
 } from "./diya-gl-interchange.js";
+
+// The packages and book formats that this version reads, and the refusals of a package that it knows.
+export {
+  SUPPORTED_BOOK_FORMATS,
+  SUPPORTED_WORKBOOK_LAYOUTS,
+  packageInWords,
+  dateInWords,
+  OlderPackageError,
+  YearEndQuestionError,
+  YearEndNotUsableError,
+} from "./workbook-layouts.js";
 
 // The accounts a workbook was saved with, against the figures worked out from its entries.
 export { workbookAgreement, differingFigures, agreementInWords } from "./workbook-agreement.js";

@@ -1150,8 +1150,8 @@
       },
     },
     upload: {
-      validate: function (engine, set) {
-        return engine.validateAnchors(set, engine.TAXI_ANCHORS, "Taxi Driver");
+      validate: function (engine, opened) {
+        return engine.guardWorkbookPackage(opened);
       },
       extract: function (engine, set, leftOut) {
         return engine.extractLines(set, "taxi", undefined, leftOut);

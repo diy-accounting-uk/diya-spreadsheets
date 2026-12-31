@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+
+// app/test/workbook-layouts.test.js — the list of our packages, the package for
+// any year end, and what a person reads when a package does not open.
+
+import { describe, it, expect } from "vitest";
+import { execFileSync } from "child_process";
+import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { resolve } from "path";
+import JSZip from "jszip";
+import { readBookSource, openWorkbookPackage, ChangedPackageError, UnknownBookSourceError } from "../lib/diya-gl-interchange.js";
+import {
+  SUPPORTED_BOOK_FORMATS,
+  SUPPORTED_WORKBOOK_LAYOUTS,
+  OlderPackageError,
+  YearEndQuestionError,
+  YearEndNotUsableError,
+  layoutOfFileNames,
+  supportedVersionsInWords,
+} from "../lib/workbook-layouts.js";
+import { SCHEMA_VERSIONS } from "../lib/app-resources.js";
+import { workbookSetFromZipBytes, workbookSetFromDirectory, workbookSetFromWorkbook } from "../lib/workbook-set.js";
+import { applyCellWrites } from "../lib/spreadsheet-runner.js";
+import { PRODUCTS } from "../lib/products.js";
+import { asAnyYearPackage, entriesOfYear, serialOf, todaysPackage, zipOfPackage } from "./helpers/any-year-package.js";
+
+const ROOT = process.cwd();
+const read = async (files, options = {}) => readBookSource(await zipOfPackage(files), "package.zip", { products: PRODUCTS, ...options });
+const refusalOf = async (reading) =>
+  reading.then(
+    () => null,
+    (error) => error,
+  );
+
+async function withParts(bytes, pattern, edit) {
+  const zip = await JSZip.loadAsync(bytes);
+  for (const path of Object.keys(zip.files).filter((name) => pattern.test(name)))
+    zip.file(path, edit(await zip.file(path).async("string"), path));
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+const withTabs = (bytes, rename) =>
+  withParts(bytes, /^xl\/workbook\.xml$/, (xml) =>
+    xml.replace(/(<sheet\b[^>]*?\bname=)"([^"]*)"/g, (all, before, tab) => `${before}"${rename(tab)}"`),
+  );
+
+describe("the list of supported versions", () => {
+  it("has each book format that has a schema, and writes the newest", () => {
+    expect(SUPPORTED_BOOK_FORMATS.map(({ schema }) => schema)).toEqual(SCHEMA_VERSIONS);
+    expect(SUPPORTED_BOOK_FORMATS.filter(({ writes }) => writes).map(({ schema }) => schema)).toEqual([SCHEMA_VERSIONS.at(-1)]);
+  });
+
+  it("names each layout once and says of each whether it is read", () => {
+    const ids = SUPPORTED_WORKBOOK_LAYOUTS.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(
+      SUPPORTED_WORKBOOK_LAYOUTS.filter(({ reads, knownBy }) => typeof reads !== "boolean" || !(knownBy.tabs || knownBy.file)),
+    ).toEqual([]);
+    const words = supportedVersionsInWords().join("\n");
+    for (const id of ids) expect(words).toContain(`  ${id}: `);
+  });
+
+  it("knows every package in packages/ as the newest layout of its product", async () => {
+    const newest = {
+      "Company": "company-2026-12",
+      "Self Employed": "se-2026-09",
+      "Basic Sole Trader": "bst-2024",
+      "Taxi Driver": "taxi-2026-12",
+    };
+    const found = {};
+    for (const name of readdirSync(resolve(ROOT, "packages"))) {
+      const kind = Object.keys(newest).find((product) => name.startsWith(`GB Accounts ${product} `));
+      if (!kind) continue;
+      const { layout } = await openWorkbookPackage(await workbookSetFromDirectory(resolve(ROOT, "packages", name)));
+      (found[kind] ??= new Set()).add(layout);
+    }
+    expect(Object.fromEntries(Object.entries(found).map(([kind, layouts]) => [kind, [...layouts]]))).toEqual(
+      Object.fromEntries(Object.entries(newest).map(([kind, layout]) => [kind, [layout]])),
+    );
+  }, 300000);
+});
+
+describe("the Company package for any year end", () => {
+  it.each(["2026-04-30", "2026-10-31", "2026-12-31"])(
+    "gives the lines and the book of today's package for the year to %s",
+    async (yearEnd) => {
+      const files = await todaysPackage(yearEnd, entriesOfYear(yearEnd));
+      const today = await read(files);
+      const any = await read(await asAnyYearPackage(files, yearEnd));
+      expect(any.layout).toBe("company-any");
+      expect(today.layout).toBe("company-2026-12");
+      expect(any.lines).toEqual(today.lines);
+      expect(any.lines.length).toBeGreaterThanOrEqual(9);
+      expect(any.book).toEqual(today.book);
+      expect(any.book.documentInfo.periodCoveredEnd).toBe(yearEnd);
+      expect(any.agreement.figures).toEqual(today.agreement.figures);
+      expect(any.overtyped).toEqual(today.overtyped);
+    },
+    120000,
+  );
+
+  it("asks which year end is right where the sheet and the entries differ, and takes the answer", async () => {
+    const files = await todaysPackage("2026-10-31", entriesOfYear("2026-10-31"));
+    const any = await asAnyYearPackage(files, "2026-10-31", { typed: "2026-04-30" });
+    const question = await refusalOf(read(any));
+    expect(question).toBeInstanceOf(YearEndQuestionError);
+    expect(question).toMatchObject({ stated: "2026-04-30", suggested: "2026-10-31" });
+    expect(question.message).toContain("30 April 2026");
+    expect(question.message).toContain("31 October 2026");
+
+    const answered = await read(any, { yearEnd: "2026-10-31" });
+    const today = await read(files);
+    expect(answered.lines).toEqual(today.lines);
+    expect(answered.book).toEqual(today.book);
+  }, 120000);
+
+  it("asks for the year end where the sheet has none, and says where to type it where no entry gives one", async () => {
+    const files = await todaysPackage("2026-10-31", entriesOfYear("2026-10-31"));
+    const question = await refusalOf(read(await asAnyYearPackage(files, "2026-10-31", { typed: null })));
+    expect(question).toMatchObject({ name: "YearEndQuestionError", stated: null, suggested: "2026-10-31" });
+
+    const empty = await asAnyYearPackage(await todaysPackage("2026-10-31"), "2026-10-31", { typed: null });
+    await expect(read(empty)).rejects.toThrow('Type it in cell M30 of the sheet "OpenAccounts" in Financialaccounts.xlsx');
+  }, 120000);
+
+  it("does not ask because of one entry with a wrong date", async () => {
+    const entries = entriesOfYear("2026-04-30");
+    entries["Sales.xlsx"][3] = { ...entries["Sales.xlsx"][1], A5: serialOf("2024-07-09") };
+    const any = await asAnyYearPackage(await todaysPackage("2026-04-30", entries), "2026-04-30");
+    expect((await read(any)).book.documentInfo.periodCoveredEnd).toBe("2026-04-30");
+  }, 120000);
+
+  it("names a tab as the person sees it, in the rows left out and in a refusal", async () => {
+    const entries = entriesOfYear("2026-04-30");
+    entries["Purchases.xlsx"][2] = { B9: "Example Seller", E9: "o", F9: 40 };
+    const any = await asAnyYearPackage(await todaysPackage("2026-04-30", entries), "2026-04-30");
+    expect((await read(any)).leftOut).toMatchObject([{ file: "Purchases.xlsx", sheet: "Month 02", row: 9, amount: 40 }]);
+
+    const renamed = { ...any, "Sales.xlsx": await withTabs(any["Sales.xlsx"], (tab) => (tab === "Month 02" ? "June" : tab)) };
+    await expect(read(renamed)).rejects.toThrow(
+      'This is our Company package for the year to 30 April 2026, but the sheet "Month 02" is not in Sales.xlsx.',
+    );
+  }, 120000);
+
+  it("lists nothing as typed over in a package that nobody changed, and a changed formula by the tab it is on", async () => {
+    const any = await asAnyYearPackage(await todaysPackage("2026-04-30", entriesOfYear("2026-04-30")), "2026-04-30");
+    expect((await read(any)).overtyped).toEqual({});
+    const total = {
+      ...any,
+      "Sales.xlsx": await applyCellWrites(any["Sales.xlsx"], { "Month 02": { F1: 5 } }, { refreshFormulaResults: false }),
+    };
+    expect(Object.keys((await read(total)).overtyped)).toEqual(["Sales.xlsx!Month 02!F1"]);
+  }, 120000);
+});
+
+describe("a year end given with a file", () => {
+  it("is refused where it is no date, and where the package has its own", async () => {
+    const files = await todaysPackage("2026-04-30");
+    await expect(read(files, { yearEnd: "2026-02-30" })).rejects.toThrow(YearEndNotUsableError);
+    await expect(read(files, { yearEnd: "2026-04-30" })).rejects.toThrow("This file has its own year end");
+  }, 60000);
+});
+
+describe("a package that a person changed", () => {
+  it("is refused by the sheet that is missing, with no list for a single one", async () => {
+    const files = await todaysPackage("2026-04-30");
+    const renamed = { ...files, "Sales.xlsx": await withTabs(files["Sales.xlsx"], (tab) => (tab === "May" ? "May sales" : tab)) };
+    const refusal = await refusalOf(read(renamed));
+    expect(refusal).toBeInstanceOf(ChangedPackageError);
+    expect(refusal.message).toBe(
+      'This is our Company package for the year to 30 April 2026, but the sheet "May" is not in Sales.xlsx. ' +
+        'If you renamed it, name it "May" again, save, and open the zip again.',
+    );
+    expect(refusal.details).toEqual([]);
+  }, 60000);
+
+  it("is refused by the file that is missing, the accounts file too", async () => {
+    const files = await todaysPackage("2026-04-30");
+    for (const without of ["Purchases.xlsx", "Financialaccounts.xlsx"]) {
+      const reading = readBookSource(await zipOfPackage(files, { without: [without] }), "package.zip", { products: PRODUCTS });
+      await expect(reading).rejects.toThrow(
+        `${without} is not in this zip. Put all the workbooks of the package in one zip and open it again.`,
+      );
+    }
+  }, 60000);
+
+  it("lists ten lines and a count where many sheets are missing", async () => {
+    const files = await todaysPackage("2026-04-30");
+    const changed = { ...files };
+    for (const name of ["Purchases.xlsx", "Currentaccount.xlsx"]) changed[name] = await withTabs(files[name], (tab) => `${tab} old`);
+    const { details } = await refusalOf(read(changed));
+    expect(details).toHaveLength(11);
+    expect(details[0]).toMatch(/^Purchases\.xlsx, sheet "\w+" is missing$/);
+    expect(details[10]).toMatch(/^and \d+ more$/);
+  }, 60000);
+});
+
+describe("a package that we know and do not read yet", () => {
+  const withYears = (firstYear, tab) => {
+    const months = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+    const place = months.findIndex((month) => tab.endsWith(month));
+    return place === -1 ? tab : `${tab}${String(firstYear + (place > 8 ? 1 : 0)).padStart(2, "0")}`;
+  };
+
+  it("is named by its year end: a Company package with the year in each tab name", async () => {
+    const files = await todaysPackage("2026-03-31");
+    const datedFrom = async (firstYear) =>
+      Object.fromEntries(
+        await Promise.all(
+          Object.entries(files).map(async ([name, bytes]) => [name, await withTabs(bytes, (tab) => withYears(firstYear, tab))]),
+        ),
+      );
+    const refusal = await refusalOf(read(await datedFrom(23)));
+    expect(refusal).toBeInstanceOf(OlderPackageError);
+    expect(refusal).toMatchObject({ layout: "company-years", yearEnd: "2024-03-31" });
+    expect(refusal.message).toMatch(/^This is one of our older packages: Company, year to 31 March 2024\. Your file is fine\./);
+
+    expect(await refusalOf(read(await datedFrom(8)))).toMatchObject({ layout: "company-2009", yearEnd: "2009-03-31" });
+  }, 60000);
+
+  it.each([
+    ["bst-latest", "bst-years"],
+    ["taxi-latest", "taxi-years"],
+  ])("is named by its tabs: %s with the year in each tab name", async (example, layout) => {
+    const directory = resolve(ROOT, "examples", example);
+    const name = readdirSync(directory).find((file) => file.endsWith(".xlsx"));
+    const bytes = await withTabs(readFileSync(resolve(directory, name)), (tab) => withYears(22, tab));
+    expect(await refusalOf(readBookSource(bytes, name, { products: PRODUCTS }))).toMatchObject({ layout, yearEnd: "2023-04-05" });
+  });
+
+  it("is named by its file names: a Self Employed package with a date in each", async () => {
+    const dated = (files, date) => Object.fromEntries(files.map((file) => [`${file}${date}.xlsx`, Buffer.from("PK")]));
+    const files = dated(["Financialaccounts", "Sales", "Purchases"], "050423");
+    expect(await refusalOf(read(files))).toMatchObject({ layout: "se-years", yearEnd: "2023-04-05" });
+    expect(layoutOfFileNames(["Sales050411.xlsx", "Purchases050411.xlsx"])).toMatchObject({
+      layout: { id: "se-2008" },
+      yearEnd: "2011-04-05",
+    });
+    expect(layoutOfFileNames(["Sales.xlsx", "Purchases.xlsx"])).toBeNull();
+  });
+});
+
+describe("the layouts before today's, made from today's package", () => {
+  const layoutOf = async (files) => (await openWorkbookPackage(await workbookSetFromZipBytes(await zipOfPackage(files)))).layout;
+  const withoutSheet = (bytes, name) => withTabs(bytes, (tab) => (tab === name ? "Other" : tab));
+
+  it("tells the Company packages apart", async () => {
+    const files = await todaysPackage("2026-04-30");
+    files["Financialaccounts.xlsx"] = await withoutSheet(files["Financialaccounts.xlsx"], "Journals");
+    expect(await layoutOf(files)).toBe("company-2026-09");
+    files["Purchases.xlsx"] = await withParts(files["Purchases.xlsx"], /^xl\/worksheets\/[^/]+\.xml$/, (xml) =>
+      xml.replace(/<c r="AJ4"[^>]*>(?:(?!<\/c>)[\s\S])*<\/c>/, ""),
+    );
+    expect(await layoutOf(files)).toBe("company-2026-08");
+    files["Vatreturns.xlsx"] = await withoutSheet(files["Vatreturns.xlsx"], "S06Y2");
+    expect(await layoutOf(files)).toBe("company-2025");
+  }, 60000);
+
+  it("tells the Taxi Driver packages apart", async () => {
+    const directory = resolve(ROOT, "examples/taxi-latest");
+    const name = readdirSync(directory).find((file) => file.endsWith(".xlsx"));
+    const taxiLayout = async (bytes) => (await openWorkbookPackage(await workbookSetFromWorkbook(name, bytes))).layout;
+    const before = await applyCellWrites(
+      readFileSync(resolve(directory, name)),
+      { "Fixed Assets": { A46: "Vehicles under £12,000 bought after" } },
+      { refreshFormulaResults: false },
+    );
+    expect(await taxiLayout(before)).toBe("taxi-2026-03");
+    const worked = await withParts(before, /^xl\/worksheets\/[^/]+\.xml$/, (xml) =>
+      xml.replace(/(<c r="A5"[^>]*>)(<v>)/, "$1<f>Admin!B5+1</f>$2"),
+    );
+    expect(await taxiLayout(worked)).toBe("taxi-2024");
+  });
+});
+
+describe("a workbook that is none of ours", () => {
+  it("is refused with the list of what we read", async () => {
+    const directory = resolve(ROOT, "examples/bst-latest");
+    const name = readdirSync(directory).find((file) => file.endsWith(".xlsx"));
+    const other = await withTabs(readFileSync(resolve(directory, name)), (tab) => `${tab} 1`);
+    const refusal = await refusalOf(readBookSource(other, "budget.xlsx", { products: PRODUCTS }));
+    expect(refusal).toBeInstanceOf(UnknownBookSourceError);
+    expect(refusal.message).toBe(
+      "This is not one of our spreadsheets. We read our Basic Sole Trader, Self Employed, Taxi Driver and Company packages, and DIYA-GL books. " +
+        "We also read an iXBRL accounts file.",
+    );
+  });
+});
+
+describe("the read-workbook command", () => {
+  it("says to run again with --year-end, and opens the package with it", async () => {
+    const files = await todaysPackage("2026-10-31", entriesOfYear("2026-10-31"));
+    const directory = mkdtempSync(resolve(tmpdir(), "year-end-"));
+    const zip = resolve(directory, "package.zip");
+    writeFileSync(zip, await zipOfPackage(await asAnyYearPackage(files, "2026-10-31", { typed: "2026-04-30" })));
+    const run = (...args) => {
+      try {
+        return {
+          status: 0,
+          stdout: execFileSync("node", ["app/bin/export.js", "--file", zip, ...args], { encoding: "utf8", stdio: "pipe" }),
+        };
+      } catch ({ status, stdout, stderr }) {
+        return { status, stdout, stderr };
+      }
+    };
+    const asked = run();
+    expect(asked.status).toBe(1);
+    expect(asked.stderr).toContain(
+      "Run the command again with --year-end 2026-10-31, or with --year-end 2026-04-30 to keep the year end of the workbook.",
+    );
+    expect(run("--year-end", "2026-10-31").stdout).toContain("Opened:     Company package, year to 31 October 2026, as company-any");
+  }, 120000);
+});

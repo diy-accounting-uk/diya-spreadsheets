@@ -1041,8 +1041,8 @@
       },
     },
     upload: {
-      validate: function (engine, set) {
-        return engine.validateAnchors(set, engine.BST_ANCHORS, "Basic Sole Trader");
+      validate: function (engine, opened) {
+        return engine.guardWorkbookPackage(opened);
       },
       extract: function (engine, set, leftOut) {
         return engine.extractLines(set, "bst", engine.bstExtractionMap(), leftOut);

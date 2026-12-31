@@ -57,6 +57,7 @@ import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 import { chartNamedBy, chartOfLetters } from "./workbook-chart.js";
+import { shownTab } from "./workbook-layouts.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
 
@@ -1042,7 +1043,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap, 
     const xml = await salesZip.file(sheetPath).async("string");
     const region = { sheet: sheetName, sourceJournalID: "sales", columns: salesRegionColumns };
 
-    const leaveOut = (left) => leftOut.push({ file: "Sales.xlsx", sheet: sheetName, ...left });
+    const leaveOut = (left) => leftOut.push({ file: "Sales.xlsx", sheet: shownTab(set, "Sales.xlsx", sheetName), ...left });
     const block = { date: "A", amount: amountCol, firstRow: JOURNAL_FIRST_ROW, lastRow: JOURNAL_LAST_ROW };
     for (const { row, dateVal, amount } of entriesOf(xml, salesStrings, block, leaveOut)) {
       const customer = readCellValue(xml, `B${row}`, salesStrings) || "";
@@ -1115,7 +1116,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap, 
     // towards the claim ahead of every mileage-log row on this tab.
     milesToDate += salesMilesByMonth.get(sheetName) || 0;
 
-    const leaveOut = (left) => leftOut.push({ file: "Purchases.xlsx", sheet: sheetName, ...left });
+    const leaveOut = (left) => leftOut.push({ file: "Purchases.xlsx", sheet: shownTab(set, "Purchases.xlsx", sheetName), ...left });
     const block = { date: "A", amount: amountCol, miles: purchasesMileageCol, firstRow: JOURNAL_FIRST_ROW, lastRow: JOURNAL_LAST_ROW };
     for (const { row, dateVal, amount, miles } of entriesOf(xml, purchasesStrings, block, leaveOut)) {
       const claimsMileage = miles !== undefined;
@@ -1303,7 +1304,7 @@ export async function extractBankTransactions(set, product, period, extractionMa
       // Receipts: rows 6+, A=date, B=source, E=code, F=amount. A bank book lists receipts and
       // payments side by side in statement order, so a row with a payment and no receipt is a
       // gap on this side, not the end of the list.
-      const leaveOut = (left) => leftOut.push({ file, sheet: sheetName, ...left });
+      const leaveOut = (left) => leftOut.push({ file, sheet: shownTab(set, file, sheetName), ...left });
       const receipts = { date: "A", amount: "F", firstRow: BANK_FIRST_ROW, lastRow: BANK_LAST_ROW };
       for (const { row, dateVal, amount } of entriesOf(xml, sharedStrings, receipts, leaveOut)) {
         const source = readCellValue(xml, `B${row}`, sharedStrings) || "";
@@ -1618,7 +1619,9 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
       // row without it has no posting date to export.
       const wageDate = readCellValue(xml, wagesPaidCell, sharedStrings);
       if (typeof wageDate !== "number" || wageDate <= 1) {
-        throw new Error(`Payslips.xlsx ${sheetName} row ${row} has pay but no wages-paid date in ${wagesPaidCell}`);
+        throw new Error(
+          `Payslips.xlsx ${shownTab(set, "Payslips.xlsx", sheetName)} row ${row} has pay but no wages-paid date in ${wagesPaidCell}`,
+        );
       }
       const postingDate = excelSerialToDate(wageDate);
 

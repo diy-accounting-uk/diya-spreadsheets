@@ -43,8 +43,8 @@ import {
   statedFinalTradingDate,
 } from "./xlsx-exporter.js";
 import { finalTradingDateLeftOut } from "./left-out-rows.js";
-import { validateBstAnchors } from "./anchors/bst.js";
-import { validateTaxiAnchors, isTaxiInputCell } from "./anchors/taxi.js";
+import { BST_ANCHORS } from "./anchors/bst.js";
+import { TAXI_ANCHORS, isTaxiInputCell } from "./anchors/taxi.js";
 import { SE_ANCHORS, isSeInputCell, seTemplatePaths } from "./anchors/se.js";
 import { validateLtdAnchors } from "./anchors/ltd.js";
 import { AnchorError, validateAnchors } from "./anchors/run.js";
@@ -59,6 +59,15 @@ import { sniffIxbrl, readIxbrlSet, checkSameReport, IxbrlError } from "./ixbrl-r
 import { mapIxbrlAccounts } from "./ixbrl-accounts.js";
 import { buildIxbrlSummaryBooks } from "./ixbrl-summary-book.js";
 import { workbookAgreement } from "./workbook-agreement.js";
+import {
+  typedCellsOf,
+  layoutOfPackage,
+  layoutOfFileNames,
+  setAsRead,
+  shownTab,
+  changedPackageInWords,
+  WHAT_WE_READ,
+} from "./workbook-layouts.js";
 import * as bst from "../products/bst.js";
 
 export { AnchorError };
@@ -76,17 +85,31 @@ const LEGACY_JSON_FORMATS = ["diya-gl-books"];
 // which product the package is.
 const PACKAGE_HUB = "Financialaccounts.xlsx";
 
+// The files that every multi-file package has, so that one which has lost its hub is still known.
+const PACKAGE_FILES = [PACKAGE_HUB, "Sales.xlsx", "Purchases.xlsx"].map((file) => file.toLowerCase());
+
 // What each product is called where a customer reads the message.
 const PRODUCT_LABELS = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Limited Company" };
 
 /** A byte array that sniffs as none of the six kinds this module reads. */
 export class UnknownBookSourceError extends Error {
-  constructor(name) {
-    super(
-      `${name ? `"${name}"` : "This file"} is not one of the kinds diya-gl reads: a Basic Sole Trader workbook (.xlsx), ` +
-        `its package zip, a diya-gl zip, a diya-gl JSON file, that JSON zipped, or an iXBRL accounts file.`,
-    );
+  constructor() {
+    super(`This is not one of our spreadsheets. ${WHAT_WE_READ} We also read an iXBRL accounts file.`);
     this.name = "UnknownBookSourceError";
+  }
+}
+
+/**
+ * One of our packages with a file, a sheet or a heading that is not where we
+ * put it. The findings are the guard's, and details lists them for a person
+ * where there is more than one.
+ */
+export class ChangedPackageError extends AnchorError {
+  constructor(guardError, { message, details }) {
+    super(guardError.productName, guardError.findings);
+    this.name = "ChangedPackageError";
+    this.message = message;
+    this.details = details;
   }
 }
 
@@ -195,7 +218,8 @@ async function zipKind(bytes) {
   if (
     !hasLines &&
     workbookEntries.length > 1 &&
-    workbookEntries.some((entry) => workbookBaseName(entry).toLowerCase() === PACKAGE_HUB.toLowerCase())
+    (workbookEntries.some((entry) => PACKAGE_FILES.includes(workbookBaseName(entry).toLowerCase())) ||
+      layoutOfFileNames(workbookEntries.map(workbookBaseName)))
   ) {
     return "package-set";
   }
@@ -272,43 +296,71 @@ function packagePartOf(sheetNames) {
 }
 
 // Which product a set of workbooks came from, read from the files it carries
-// and the sheets on them. The package-part check runs ahead of the anchor
-// guard because the Self Employed hub carries a Business Details and an SE
-// Short sheet of its own: what tells it apart is SE Full, Wagesinterface and
-// StockControl, which the single-file templates have not got.
+// and the sheets on them. The package-part check runs first because the Self
+// Employed hub carries a Business Details and an SE Short sheet of its own.
 //
 // A set of one workbook is either Basic Sole Trader or Taxi Driver, told
-// apart by the sheets only the Taxi template carries, and then held to that
-// product's anchor table alone: a Taxi workbook whose template has drifted
-// is refused against the Taxi table, naming the drift, and a workbook with
-// none of the Taxi sheets is held to the Basic Sole Trader table. A hub carried alongside at least one sibling file is a package:
-// Ltd's own hub keeps Currentaccount.xlsx beside it, so a package that isn't
-// Ltd is read as Self Employed here, missing or renamed sibling included --
-// the anchor guard (readWorkbookSource, over SE_ANCHORS) is what actually
-// names a missing or swapped file, this sniff only picks which table to run.
-//
-// The books page calls this through the engine bundle, over the set its own
-// xlsx-cells.js opened, so the page and the CLI pick the same product from
-// the same bytes. name is the name the upload arrived under, for messages
-// only; the answer is bst, taxi, se or ltd.
-export async function sniffProduct(set, name) {
-  if (set.has(PACKAGE_HUB) && set.names().length > 1) {
-    return set.has("Currentaccount.xlsx") ? "ltd" : "se";
+// apart by the sheets only the Taxi template carries. A set of several is a
+// Company package when it holds Currentaccount.xlsx, and Self Employed when it
+// does not. The guard is what names a missing or changed file.
+async function packageOf(set) {
+  if (set.names().length > 1) {
+    const dated = layoutOfFileNames(set.names());
+    if (dated) return { product: dated.layout.product, known: dated };
+    if (!PACKAGE_FILES.some((file) => set.has(file))) throw new UnknownBookSourceError();
+    const product = set.has("Currentaccount.xlsx") ? "ltd" : "se";
+    return { product, known: await layoutOfPackage(set, product) };
   }
-  if (set.names().length !== 1) throw new UnknownBookSourceError(name);
+  if (set.names().length !== 1) throw new UnknownBookSourceError();
 
   const workbookName = set.names()[0];
   const sheetNames = new Set((await buildSheetMap(await set.zip(workbookName))).keys());
   const part = packagePartOf(sheetNames);
   if (part) throw new PackagePartError(workbookName, part);
 
-  const bytes = await set.bytes(workbookName);
-  if (TAXI_ONLY_SHEETS.some((sheet) => sheetNames.has(sheet))) {
-    await validateTaxiAnchors(bytes);
-    return "taxi";
+  const product = TAXI_ONLY_SHEETS.some((sheet) => sheetNames.has(sheet)) ? "taxi" : "bst";
+  const known = await layoutOfPackage(set, product);
+  if (!known) throw new UnknownBookSourceError();
+  return { product, known };
+}
+
+/**
+ * A set of workbooks as every reader takes it: which product and layout it is,
+ * with today's tab names. The books page calls this through the engine bundle,
+ * over the set its own xlsx-cells.js opened, so the page and the commands
+ * open the same bytes the same way.
+ * @param {Object} set - a workbook set
+ * @param {Object} [options]
+ * @param {string} [options.yearEnd] - the year end that the person confirmed, as YYYY-MM-DD
+ * @returns {Promise<{product: "bst"|"taxi"|"se"|"ltd", layout: string|null, yearEnd: string|null, set: Object}>}
+ *   throws OlderPackageError, YearEndQuestionError and the other named refusals
+ */
+export async function openWorkbookPackage(set, { yearEnd } = {}) {
+  const { product, known } = await packageOf(set);
+  const read = await setAsRead(set, known, yearEnd);
+  return { product, layout: known?.layout.id ?? null, yearEnd: yearEnd ?? known?.yearEnd ?? null, set: read };
+}
+
+const GUARDS = {
+  bst: (set) => validateAnchors(set, BST_ANCHORS, PRODUCT_LABELS.bst),
+  taxi: (set) => validateAnchors(set, TAXI_ANCHORS, PRODUCT_LABELS.taxi),
+  se: (set) => validateAnchors(set, SE_ANCHORS, PRODUCT_LABELS.se),
+  ltd: validateLtdAnchors,
+};
+
+/**
+ * Confirm that every file, sheet and heading that the readers of a product
+ * use is there, before any of them runs. Every way of opening a workbook calls this one.
+ * @param {{product: string, yearEnd: string|null, set: Object}} opened - from openWorkbookPackage
+ * @returns {Promise<void>} throws ChangedPackageError
+ */
+export async function guardWorkbookPackage({ product, yearEnd, set }) {
+  try {
+    await GUARDS[product](set);
+  } catch (error) {
+    if (!(error instanceof AnchorError)) throw error;
+    throw new ChangedPackageError(error, changedPackageInWords(set, product, yearEnd, error.findings));
   }
-  await validateBstAnchors(bytes);
-  return "bst";
 }
 
 // A workbook uploaded on its own is addressed by the name it arrived under,
@@ -348,16 +400,30 @@ async function taxiOvertypeTemplate(book) {
   };
 }
 
+// The cells typed over, each on the tab that the person sees, without the ones that the layout has typed.
+async function withShownTabs(set, layoutId, overtyped) {
+  const typedCells = await typedCellsOf(set, layoutId);
+  return Object.fromEntries(
+    Object.entries(overtyped)
+      .filter(([address]) => !typedCells.includes(address))
+      .map(([address, cell]) => {
+        const [file, sheet, cellRef] = address.split("!");
+        return [cellRef ? `${file}!${shownTab(set, file, sheet)}!${cellRef}` : address, cell];
+      }),
+  );
+}
+
 async function readWorkbookSource(kind, bytes, name, deps) {
   const products = deps.products ?? { bst };
-  const set = kind === "workbook" ? await workbookSetFromWorkbook(uploadedWorkbookName(name), bytes) : await workbookSetFromZipBytes(bytes);
+  const uploaded =
+    kind === "workbook" ? await workbookSetFromWorkbook(uploadedWorkbookName(name), bytes) : await workbookSetFromZipBytes(bytes);
 
-  const product = await sniffProduct(set, name);
+  const opened = await openWorkbookPackage(uploaded, { yearEnd: deps.yearEnd });
+  const { product, layout, set } = opened;
   const productMod = products[product];
   if (!productMod) throw new ProductNotAvailableError(name, product, Object.keys(products));
 
-  if (product === "se") await validateAnchors(set, SE_ANCHORS, PRODUCT_LABELS.se);
-  else if (product === "ltd") await validateLtdAnchors(set);
+  await guardWorkbookPackage(opened);
 
   const extractionMap = product === "bst" || product === "taxi" ? bstExtractionMap(product) : undefined;
   const leftOut = [];
@@ -367,7 +433,7 @@ async function readWorkbookSource(kind, bytes, name, deps) {
   const book = await extractBook(set, product, lines, productMod.CELL_MAP);
 
   const agreement = await workbookAgreement(set, product, book, lines, { resources: deps.resources });
-  const source = { kind, product, book, lines, workbookSet: set, agreement, leftOut };
+  const source = { kind, product, layout, book, lines, workbookSet: set, agreement, leftOut };
   if (product === "ltd") {
     const { trialBalance } = await import("./book-queries.js");
     source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
@@ -392,7 +458,8 @@ async function readWorkbookSource(kind, bytes, name, deps) {
     });
   } else if (product === "ltd") {
     const { overtypedCells, ltdOvertypeBaseline } = await import("./overtype-sidecar.js");
-    source.overtyped = await overtypedCells(set, { ...(await ltdOvertypeBaseline(book)), reportLabels: productMod.cellLabels() });
+    const overtyped = await overtypedCells(set, { ...(await ltdOvertypeBaseline(book)), reportLabels: productMod.cellLabels() });
+    source.overtyped = await withShownTabs(set, layout, overtyped);
   }
   return source;
 }
@@ -599,8 +666,9 @@ export async function readBookSources(files, deps = {}) {
  *   defaults to app/products/bst.js alone. {expect, resources} serve an
  *   iXBRL accounts file: what the page expects of the file (company number,
  *   period, regime), and the loader of the tax year's data. A workbook's own
- *   accounts are compared through that loader too.
- * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
+ *   accounts are compared through that loader too. {yearEnd} is the year end, as
+ *   YYYY-MM-DD, that a person confirmed after a YearEndQuestionError.
+ * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, layout?: string|null, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
  */
 export async function readBookSource(bytes, name, deps = {}) {
   const kind = await detectBookSource(bytes, name);
@@ -623,7 +691,7 @@ export async function readBookSource(bytes, name, deps = {}) {
     case "xls":
       throw new XlsBookSourceError(name);
     default:
-      throw new UnknownBookSourceError(name);
+      throw new UnknownBookSourceError();
   }
 }
 
