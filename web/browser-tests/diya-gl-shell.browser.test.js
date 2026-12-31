@@ -938,7 +938,7 @@ test("the comparison goes with an edit, comes back with undo, and stays closed o
   await expect(agreementNote(page)).toHaveCount(0);
   await page.locator("#undo-btn").click();
   await expect(agreementNote(page)).toBeVisible();
-  await page.locator("#agreement-note-close").click();
+  await page.getByRole("button", { name: "Close the comparison" }).click();
   await expect(agreementNote(page)).toHaveCount(0);
   await openView(page, "year");
   await expect(agreementNote(page)).toHaveCount(0);

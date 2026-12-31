@@ -2271,7 +2271,7 @@
       "</span>" +
       // The saved figures of a workbook that was not worked out say nothing of its accounts.
       (state.agreement.state === "not-worked-out" ? "" : renderAgreementTable(state.agreement.figures)) +
-      '</div><button type="button" class="btn" id="agreement-note-close">Close this note</button></div>'
+      '</div><button type="button" class="btn" id="agreement-note-close">Close the comparison</button></div>'
     );
   }
 
