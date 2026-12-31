@@ -236,7 +236,8 @@ describe("isLtdInputCell against the writer's own output", () => {
   // column, the first Sales tab's VAT-rate
   // default, the Payslips monthly block's own per-row defaults, the
   // straddling VAT sheets' VAT formula that a zero-rated or exempt line
-  // overwrites with nil, or the Stock sheet's own physical-count formula)
+  // overwrites with nil, the Stock sheet's own physical-count formula, or the
+  // wages that the WagesInterface notes tell a person to type)
   // -- never anything else. Proved
   // against both year ends, since the exception set is the same set of
   // columns whichever month starts the book's tabs.
@@ -257,6 +258,7 @@ describe("isLtdInputCell against the writer's own output", () => {
     "Payslips.xlsx!month!M",
     "Payslips.xlsx!month!R",
     "Financialaccounts.xlsx!Stock!AB",
+    ...["C", "D", "E", "F", "H"].map((column) => `Financialaccounts.xlsx!WagesInterface!${column}`),
     ...["S02Y1", "S03Y1", "S04Y2", "S05Y2", "S06Y2", "P02Y1", "P03Y1", "P04Y2", "P05Y2", "P06Y2"].map(
       (sheet) => `Vatreturns.xlsx!${sheet}!G`,
     ),

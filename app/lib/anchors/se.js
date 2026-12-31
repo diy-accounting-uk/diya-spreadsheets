@@ -54,6 +54,7 @@ import {
   SBA_CLAIM_ROWS,
   SBA_CLAIM_COLUMNS,
 } from "../../products/se.js";
+import { WAGES_INTERFACE_TYPED_COLUMNS, WAGES_INTERFACE_TYPED_ROWS } from "../../products/se/layout.js";
 import { SALES_ANALYSIS_COLUMNS, PURCHASES_ANALYSIS_COLUMNS } from "../calculators/se.js";
 import {
   monthlyPayrollBlockRow,
@@ -446,8 +447,9 @@ function isVatInputCell(sheet, cellRef) {
 }
 
 // The hub's own business name, description and goods for own use, the two
-// stock counts, the disallowable percentages and the SA103F boxes the book
-// states by hand.
+// stock counts, the disallowable percentages, the SA103F boxes the book
+// states by hand and the wages that the sheet's notes tell a person to type.
+const TYPED_WAGES_COLUMNS = new Set(Object.values(WAGES_INTERFACE_TYPED_COLUMNS));
 const SE_FULL_STATED_CELLS = new Set([...Object.values(ANNUAL_ALLOWANCE_CELLS), ...Object.values(ANNUAL_ADJUSTMENT_CELLS)]);
 const BUSINESS_DETAILS_BASIS_PERIOD_CELLS = new Set([
   ...Object.values(BASIS_PERIOD_CELLS),
@@ -469,6 +471,10 @@ function isHubInputCell(sheet, cellRef) {
   if (sheet === "StockControl") return cellRef === STOCK_OPENING_COUNT_CELL || cellRef === STOCK_CLOSING_COUNT_CELL;
   if (sheet === "VitalTax") return Object.values(DISALLOWABLE_PERCENT_CELLS).includes(cellRef);
   if (sheet === "SE Full") return SE_FULL_STATED_CELLS.has(cellRef);
+  if (sheet === "Wagesinterface") {
+    const ref = parseCellRef(cellRef);
+    return !!ref && TYPED_WAGES_COLUMNS.has(ref.col) && WAGES_INTERFACE_TYPED_ROWS.employees.includes(ref.row);
+  }
   return false;
 }
 

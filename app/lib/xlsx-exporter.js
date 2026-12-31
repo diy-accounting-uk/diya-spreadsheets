@@ -37,7 +37,10 @@ import {
   JOURNALS_LAST_ROW,
   JOURNALS_SHEET,
   OPENING_LOANS_WITHIN_ONE_YEAR_CELL,
+  WAGES_INTERFACE_TYPED_COLUMNS as LTD_WAGES_COLUMNS,
+  WAGES_INTERFACE_TYPED_ROWS as LTD_WAGES_ROWS,
 } from "../products/ltd/layout.js";
+import { WAGES_INTERFACE_TYPED_COLUMNS as SE_WAGES_COLUMNS, WAGES_INTERFACE_TYPED_ROWS as SE_WAGES_ROWS } from "../products/se/layout.js";
 import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_DEDUCTION_COLUMNS,
@@ -126,6 +129,7 @@ const PAYSLIP_FIGURE_NAMES = {
   [PAYSLIPS_ENTRY_COLUMNS.employerNI]: "employer's National Insurance",
   [PAYSLIPS_ENTRY_COLUMNS.netPay]: "net pay",
   [PAYSLIPS_DEDUCTION_COLUMNS.studentLoan]: "student loan repayment",
+  [PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions]: "other deductions",
   [PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay]: "statutory pay",
 };
 
@@ -1225,8 +1229,169 @@ export async function extractBankTransactions(set, product, period, extractionMa
 // The account a payslip row posts to when it states none.
 const UNNAMED_WAGES_ACCOUNTS = { ltd: company("casual-wages"), se: selfEmployed("wages-and-salaries") };
 
+// The sheet of the accounts workbook that adds up the year's wages. The Company
+// keeps the student loans in a column beside the ones a person types over.
+const WAGES_SHEETS = {
+  se: { sheet: "Wagesinterface", rows: SE_WAGES_ROWS, columns: SE_WAGES_COLUMNS },
+  ltd: { sheet: "WagesInterface", rows: LTD_WAGES_ROWS, columns: LTD_WAGES_COLUMNS, studentLoan: "M" },
+};
+const WAGES_MONTH_END_COLUMN = "B";
+const WAGES_FIGURE_NAMES = {
+  grossPay: "gross pay",
+  incomeTax: "income tax",
+  employeeNI: "employee's National Insurance",
+  otherDeductions: "other deductions",
+  employerNI: "employer's National Insurance",
+};
+
 /**
- * Extract payroll transactions from Payslips.xlsx monthly tabs.
+ * The name that a month's wages carry when a person typed them in the accounts
+ * workbook, for each block of its wages sheet. Each stands for a total and not
+ * for a person.
+ */
+export const TYPED_WAGES_NAMES = {
+  employees: "Total of the employees' wages typed in the accounts",
+  directors: "Total of the directors' wages typed in the accounts",
+};
+
+const toPence = (figure) => Math.round(figure * 100) / 100;
+const nilOrMore = (figure) => Math.max(0, figure);
+
+// One term of a wages formula: a total on a Payslips month tab, whose row 1 is
+// everybody and row 2 the directors, or a cell of the wages sheet itself.
+const WAGES_FORMULA_TERM = /([+-]?)(?:'?\[\d+\]([A-Za-z]+)'?!\$([A-Z]+)\$([12])|([A-Z]+\d+))/y;
+
+/**
+ * The terms of the formula that takes a month's wages from its Payslips tab, or
+ * null where the cell holds anything else, which a person put there.
+ */
+function payslipTermsOf(xml, cellRef, tab) {
+  const content = new RegExp(`<c\\s+r="${cellRef}"[^>]*?(?:/>|>([\\s\\S]*?)</c>)`).exec(xml)?.[1] ?? "";
+  const formula = /<f[^>]*>([^<]*)<\/f>/.exec(content)?.[1].replace(/\s+/g, "");
+  if (!formula) return null;
+  const terms = [];
+  let at = 0;
+  while (at < formula.length) {
+    WAGES_FORMULA_TERM.lastIndex = at;
+    const match = WAGES_FORMULA_TERM.exec(formula);
+    if (!match) return null;
+    const [text, sign, ofTab, column, row, ownCell] = match;
+    if (ofTab && ofTab !== tab) return null;
+    terms.push({ sign: sign === "-" ? -1 : 1, column, directorsAlone: row === "2", ownCell });
+    at += text.length;
+  }
+  return terms.some(({ column }) => column) ? terms : null;
+}
+
+async function wagesSheetOf(set, product) {
+  const hubZip = await openWorkbook(set, "Financialaccounts.xlsx");
+  return hubZip ? openSheet(hubZip, WAGES_SHEETS[product].sheet) : null;
+}
+
+/**
+ * A month's wages as the accounts workbook holds them, one entry for each block
+ * that has pay, or null where the month's formulas are all still there and the
+ * payslips say it all. A cell with its formula is worked out from the payslips
+ * read: its saved figure is as old as the last time its link was refreshed.
+ * @param {{xml: string, sharedStrings: Array}} wagesSheet
+ * @param {string} product - se or ltd
+ * @param {number} monthIndex - the month's place in the package's year
+ * @param {string} tab - the month's Payslips tab
+ * @param {Array<{director: boolean, figures: Object}>} payslips - the tab's payslips, their figures by column
+ */
+function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips) {
+  const { sheet, rows, columns, studentLoan: loanColumn } = WAGES_SHEETS[product];
+  const blocks = Object.entries(rows).map(([block, blockRows]) => ({ block, row: blockRows[monthIndex] }));
+  const isTyped = blocks.some(({ row }) => Object.values(columns).some((column) => !payslipTermsOf(xml, `${column}${row}`, tab)));
+  if (!isTyped) return null;
+
+  const place = (cellRef) => `Financialaccounts.xlsx, sheet ${sheet}, cell ${cellRef}`;
+  const paidIn = (column, directorsAlone) =>
+    payslips.filter(({ director }) => director || !directorsAlone).reduce((total, { figures }) => total + (figures[column] ?? 0), 0);
+  const workedOut = (terms, valueOf, isCounted = () => true) =>
+    toPence(
+      terms.reduce((total, { sign, column, directorsAlone, ownCell }) => {
+        if (ownCell) return total + sign * valueOf(ownCell);
+        return isCounted(column) ? total + sign * paidIn(column, directorsAlone) : total;
+      }, 0),
+    );
+  const figureAt = (cellRef, figureName) => {
+    const terms = payslipTermsOf(xml, cellRef, tab);
+    if (terms) return workedOut(terms, (ownCell) => figureAt(ownCell, figureName));
+    if (textAt(xml, cellRef, sharedStrings) === undefined) return 0;
+    const typed = numberAt(xml, cellRef, sharedStrings);
+    if (typed === undefined) {
+      throw new Error(
+        `${place(cellRef)}: the ${figureName} is "${textAt(xml, cellRef, sharedStrings)}", which is not a figure. ` +
+          "Change the figure in the workbook, then open the workbook again.",
+      );
+    }
+    refuseBelowNil(typed, figureName, place(cellRef));
+    return typed;
+  };
+  // The student loans inside the other deductions, on a sheet that adds the two.
+  const loansWithin = (cellRef) => {
+    const terms = payslipTermsOf(xml, cellRef, tab);
+    return terms ? workedOut(terms, loansWithin, (column) => column === PAYSLIPS_DEDUCTION_COLUMNS.studentLoan) : 0;
+  };
+
+  return blocks.flatMap(({ block, row }) => {
+    const figures = Object.fromEntries(
+      Object.entries(columns).map(([field, column]) => [field, nilOrMore(figureAt(`${column}${row}`, WAGES_FIGURE_NAMES[field]))]),
+    );
+    // The employees' formula is the payslips less the directors, so directors'
+    // pay typed with no payslips leaves the employees below nil and unpaid.
+    if (figures.grossPay === 0) return [];
+    const dateCell = `${WAGES_MONTH_END_COLUMN}${row}`;
+    const postingDate = dateAt(xml, dateCell, sharedStrings);
+    if (!postingDate) throw new Error(`${place(dateCell)}: there is no date for the wages of ${tab}`);
+    const loansInDeductions = Math.min(figures.otherDeductions, nilOrMore(loansWithin(`${columns.otherDeductions}${row}`)));
+    const loansApart = loanColumn ? nilOrMore(figureAt(`${loanColumn}${row}`, "student loan repayment")) : 0;
+    return [
+      {
+        block,
+        row,
+        postingDate,
+        ...figures,
+        otherDeductions: toPence(figures.otherDeductions - loansInDeductions),
+        studentLoan: loansInDeductions + loansApart,
+      },
+    ];
+  });
+}
+
+// A month's typed wages as payroll lines, one a block. The accounts still take
+// off the statutory pay that the month's payslips recover, so the first line
+// carries it.
+function typedWagesLines(typedWages, product, payslips, nextEntryNumber) {
+  return typedWages.map(({ block, postingDate, grossPay, incomeTax, employeeNI, employerNI, otherDeductions, studentLoan }, index) => {
+    const line = {
+      "sourceJournalID": "payroll",
+      postingDate,
+      "accountMainID": UNNAMED_WAGES_ACCOUNTS[product],
+      "amount": grossPay,
+      "detailComment": TYPED_WAGES_NAMES[block],
+      "diya-gl:grossPay": grossPay,
+      "diya-gl:incomeTax": incomeTax,
+      "diya-gl:employeeNI": employeeNI,
+      "diya-gl:employerNI": employerNI,
+      "diya-gl:netPay": nilOrMore(toPence(grossPay - incomeTax - employeeNI - otherDeductions - studentLoan)),
+      "entryNumber": nextEntryNumber("payroll"),
+    };
+    if (studentLoan !== 0) line["diya-gl:studentLoan"] = studentLoan;
+    if (otherDeductions !== 0) line["diya-gl:otherDeductions"] = otherDeductions;
+    if (index === 0) {
+      for (const { statutoryPay } of payslips) {
+        if (statutoryPay) line[statutoryPay.field] = toPence((line[statutoryPay.field] ?? 0) + statutoryPay.amount);
+      }
+    }
+    return line;
+  });
+}
+
+/**
+ * Extract payroll transactions from Payslips.xlsx monthly tabs, and from the
+ * accounts workbook's wages sheet for a month that a person typed there.
  *
  * A month tab's monthly block sits below one ten-row block per tax week, so
  * the rows move with the weeks that month holds. The rows come from the same
@@ -1246,6 +1411,8 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
   const zip = await set.zip("Payslips.xlsx");
   const sheetMap = await buildSheetMap(zip);
   const sharedStrings = await loadSharedStrings(zip);
+  const directorLines = await directorLinesOf(zip);
+  const wagesSheet = await wagesSheetOf(set, product);
   const lines = [];
   const nextEntryNumber = entryNumbering();
 
@@ -1258,6 +1425,7 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
     "diya-gl:employerNI": columns.employerNI,
     "diya-gl:netPay": columns.netPay,
     "diya-gl:studentLoan": PAYSLIPS_DEDUCTION_COLUMNS.studentLoan,
+    "diya-gl:otherDeductions": PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions,
     "documentReference": columns.reference,
     "accountMainID": ACCOUNT_ID_COLUMN,
   };
@@ -1268,21 +1436,46 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
     const wagesPaidCell = payslipsWagesPaidCell(monthIndex);
     const region = { sheet: sheetName, sourceJournalID: "payroll", columns: payrollRegionColumns };
 
-    for (const row of payslipsMonthEntryRows(monthIndex)) {
+    const payslips = [];
+    for (const [position, row] of payslipsMonthEntryRows(monthIndex).entries()) {
+      const figures = {};
       for (const [column, figureName] of Object.entries(PAYSLIP_FIGURE_NAMES)) {
-        refuseBelowNil(numberAt(xml, `${column}${row}`, sharedStrings), figureName, `Payslips.xlsx, sheet ${sheetName}, row ${row}`);
+        figures[column] = numberAt(xml, `${column}${row}`, sharedStrings);
+        refuseBelowNil(figures[column], figureName, `Payslips.xlsx, sheet ${sheetName}, row ${row}`);
       }
-      const grossPay = readCellValue(xml, `${columns.grossPay}${row}`, sharedStrings);
-      if (grossPay === null || typeof grossPay !== "number" || grossPay === 0) continue;
+      if (!figures[columns.grossPay]) continue;
+      // The statutory pay kind names the field its amount came from.
+      const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
+      const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
+      const amount = figures[PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay];
+      payslips.push({ row, figures, director: directorLines.has(position), statutoryPay: field && amount ? { field, amount } : null });
+    }
 
+    const typedWages = wagesSheet && typedWagesOf(wagesSheet, product, monthIndex, sheetName, payslips);
+    if (typedWages) {
+      const { sheet, columns: typedColumns } = WAGES_SHEETS[product];
+      const typedLines = typedWagesLines(typedWages, product, payslips, nextEntryNumber);
+      for (const [index, line] of typedLines.entries()) {
+        lines.push(line);
+        const typedRegion = {
+          sheet,
+          columns: {
+            "postingDate": WAGES_MONTH_END_COLUMN,
+            "amount": typedColumns.grossPay,
+            "diya-gl:incomeTax": typedColumns.incomeTax,
+            "diya-gl:employeeNI": typedColumns.employeeNI,
+            "diya-gl:employerNI": typedColumns.employerNI,
+            "diya-gl:otherDeductions": typedColumns.otherDeductions,
+          },
+        };
+        if (extractionMap) extractionMap.recordLine(line, typedRegion, typedWages[index].row, lines.length - 1, "Financialaccounts.xlsx");
+      }
+      continue;
+    }
+
+    for (const { row, figures, statutoryPay } of payslips) {
+      const grossPay = figures[columns.grossPay];
       const name = readCellValue(xml, `${columns.name}${row}`, sharedStrings) || "";
-      const incomeTax = readCellValue(xml, `${columns.incomeTax}${row}`, sharedStrings) || 0;
-      const employeeNI = readCellValue(xml, `${columns.employeeNI}${row}`, sharedStrings) || 0;
-      const netPay = readCellValue(xml, `${columns.netPay}${row}`, sharedStrings) || 0;
-      // Column S is a blank spacer on the payslip block, unused by any
-      // formula, so the payslip's own reference goes there; column T is the
-      // employer-NI entry cell the block's own total row sums.
-      const employerNI = readCellValue(xml, `${columns.employerNI}${row}`, sharedStrings) || 0;
 
       // The row above the block's first employee line holds the date the
       // wages were paid. It is the only date the tab carries, so a payroll
@@ -1300,21 +1493,23 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
         "amount": grossPay,
         "detailComment": typeof name === "string" ? name : "",
         "diya-gl:grossPay": grossPay,
-        "diya-gl:incomeTax": typeof incomeTax === "number" ? incomeTax : 0,
-        "diya-gl:employeeNI": typeof employeeNI === "number" ? employeeNI : 0,
-        "diya-gl:employerNI": typeof employerNI === "number" ? employerNI : 0,
-        "diya-gl:netPay": typeof netPay === "number" ? netPay : 0,
+        "diya-gl:incomeTax": figures[columns.incomeTax] ?? 0,
+        "diya-gl:employeeNI": figures[columns.employeeNI] ?? 0,
+        // Column S is a blank spacer on the payslip block, unused by any
+        // formula, so the payslip's own reference goes there; column T is the
+        // employer-NI entry cell the block's own total row sums.
+        "diya-gl:employerNI": figures[columns.employerNI] ?? 0,
+        "diya-gl:netPay": figures[columns.netPay] ?? 0,
         "entryNumber": nextEntryNumber("payroll"),
       };
       // The loans column holds the student and postgraduate loans together,
-      // and reads back as the student loan; the statutory pay kind names the
-      // field its amount came from.
-      const loans = readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`, sharedStrings);
-      if (typeof loans === "number" && loans !== 0) line["diya-gl:studentLoan"] = loans;
-      const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
-      const statutoryPay = readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`, sharedStrings);
-      const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
-      if (field && typeof statutoryPay === "number" && statutoryPay !== 0) line[field] = statutoryPay;
+      // and reads back as the student loan; the deductions column holds the
+      // employee's pension with any other deduction, and reads back as other.
+      const loans = figures[PAYSLIPS_DEDUCTION_COLUMNS.studentLoan];
+      if (loans) line["diya-gl:studentLoan"] = loans;
+      const otherDeductions = figures[PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions];
+      if (otherDeductions) line["diya-gl:otherDeductions"] = otherDeductions;
+      if (statutoryPay) line[statutoryPay.field] = statutoryPay.amount;
       const reference = textAt(xml, `${columns.reference}${row}`, sharedStrings);
       if (reference) line.documentReference = reference;
       lines.push(line);
@@ -3103,6 +3298,44 @@ async function taxCodesByEmployeeName(payslipsZip) {
   return codes;
 }
 
+// The lines of a month tab's block that the Employee sheet marks as a
+// director's, by the employee's place on that sheet.
+async function directorLinesOf(payslipsZip) {
+  const sheet = await openSheet(payslipsZip, "Employee");
+  if (!sheet) return new Set();
+  const positions = EMPLOYEE_BASE_ROWS.map((base, position) =>
+    textAt(sheet.xml, `D${base + EMPLOYEE_OFFSETS.niCategory}`, sheet.sharedStrings) === "D" ? position : undefined,
+  );
+  return new Set(positions.filter((position) => position !== undefined));
+}
+
+// The payroll line of a month typed in the accounts workbook names a total, and
+// a package holds a payroll line only on an employee's own row, so each total
+// has an entry among the employees.
+function typedWagesEmployees(employees, payrollLines) {
+  const takenIds = new Set(employees.map(({ employeeID }) => employeeID));
+  const added = [];
+  for (const [block, name] of Object.entries(TYPED_WAGES_NAMES)) {
+    const first = payrollLines.find((line) => line.detailComment === name);
+    if (!first || employees.some((employee) => employee.name === name)) continue;
+    let number = 1;
+    while (takenIds.has(String(number))) number++;
+    takenIds.add(String(number));
+    added.push({
+      employeeID: String(number),
+      name,
+      grossPay: 0,
+      payFrequency: "monthly",
+      taxCode: "",
+      isDirector: block === "directors",
+      // The month tabs show an employee, and tell a director's pay from the
+      // rest, only from the month of the start date on.
+      startDate: `${first.postingDate.slice(0, 7)}-01`,
+    });
+  }
+  return added;
+}
+
 async function employeesFrom(payslipsZip, payrollLines) {
   const sheet = await openSheet(payslipsZip, "Employee");
   if (!sheet) return [];
@@ -3142,7 +3375,7 @@ async function employeesFrom(payslipsZip, payrollLines) {
     assign(employee, "nationalInsuranceNumber", textAt(xml, `M${base + EMPLOYEE_OFFSETS.niNumber}`, sharedStrings) || undefined);
     employees.push(employee);
   }
-  return employees;
+  return [...employees, ...typedWagesEmployees(employees, payrollLines)];
 }
 
 // The employee fields a Company package's Employee block has no cell for. The

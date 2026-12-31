@@ -61,6 +61,7 @@ import {
   JOURNALS_LAST_ROW,
   JOURNALS_COLUMNS,
 } from "../../products/ltd.js";
+import { WAGES_INTERFACE_TYPED_COLUMNS, WAGES_INTERFACE_TYPED_ROWS } from "../../products/ltd/layout.js";
 import {
   monthlyPayrollBlockRow,
   PAYSLIPS_ENTRY_COLUMNS,
@@ -550,13 +551,15 @@ function isJournalsInputCell(cellRef) {
 
 // WagesInterface (Financialaccounts.xlsx): the employer's pension (N) in
 // both blocks, and Class 1A (O), the Employment Allowance used (P) and the
-// CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer.
+// CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer --
+// and the wages that the sheet's notes tell a person to type in both blocks.
+const TYPED_WAGES_COLUMNS = new Set(Object.values(WAGES_INTERFACE_TYPED_COLUMNS));
 function isWagesInterfaceInputCell(cellRef) {
   const ref = parseCellRef(cellRef);
   if (!ref) return false;
-  const employees = ref.row >= 4 && ref.row <= 15;
-  const directors = ref.row >= 17 && ref.row <= 28;
-  if (ref.col === "N") return employees || directors;
+  const employees = WAGES_INTERFACE_TYPED_ROWS.employees.includes(ref.row);
+  const directors = WAGES_INTERFACE_TYPED_ROWS.directors.includes(ref.row);
+  if (ref.col === "N" || TYPED_WAGES_COLUMNS.has(ref.col)) return employees || directors;
   return ["O", "P", "Q"].includes(ref.col) && employees;
 }
 

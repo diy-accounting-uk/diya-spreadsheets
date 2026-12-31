@@ -327,3 +327,18 @@ export const ADMIN_VAT_RATE_CELLS = ["M19", "M21"];
 // VAT and net from the gross figure in the amount column; the vat column's
 // formula is replaced with nil for a zero-rated or exempt entry.
 export const STRADDLING_COLUMNS = { date: "A", name: "B", invoice: "C", description: "D", amount: "F", vat: "G" };
+
+// WagesInterface (Financialaccounts.xlsx): a month a row in two blocks, the
+// employees' and the directors', and the columns that the sheet's own notes
+// tell a person who keeps no payslips to type over.
+export const WAGES_INTERFACE_TYPED_ROWS = {
+  employees: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+  directors: [17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+};
+export const WAGES_INTERFACE_TYPED_COLUMNS = {
+  grossPay: "C",
+  incomeTax: "D",
+  employeeNI: "E",
+  otherDeductions: "F",
+  employerNI: "H",
+};
