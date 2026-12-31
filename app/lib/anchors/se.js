@@ -58,6 +58,7 @@ import { WAGES_INTERFACE_TYPED_COLUMNS, WAGES_INTERFACE_TYPED_ROWS } from "../..
 import { SALES_ANALYSIS_COLUMNS, PURCHASES_ANALYSIS_COLUMNS } from "../calculators/se.js";
 import {
   monthlyPayrollBlockRow,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_EMPLOYEE_BASE_ROWS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
@@ -364,9 +365,13 @@ function isEmployeeInputCell(cellRef) {
 }
 
 // A month tab's monthly payroll block: the wages-paid date one row below the
-// block start, and the five employee rows below that in the entry columns
-// (PAYSLIPS_ENTRY_COLUMNS plus the account column).
-const PAYSLIPS_MONTH_TAB_COLUMNS = [...Object.values(PAYSLIPS_ENTRY_COLUMNS), ACCOUNT_ID_COLUMN];
+// block start, and the five employee rows below that in the entry columns,
+// the deductions and statutory pay beside them, and the account column.
+const PAYSLIPS_MONTH_TAB_COLUMNS = [
+  ...Object.values(PAYSLIPS_ENTRY_COLUMNS),
+  ...Object.values(PAYSLIPS_DEDUCTION_COLUMNS),
+  ACCOUNT_ID_COLUMN,
+];
 
 function isPayslipsMonthInputCell(sheet, cellRef) {
   const monthIndex = MONTH_ORDER.indexOf(sheet);

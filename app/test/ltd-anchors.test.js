@@ -195,8 +195,8 @@ describe("ltdAnchors against the shipped packages", () => {
 });
 
 describe("isLtdInputCell against the writer's own output", () => {
-  function writesFor(yearEndMonth) {
-    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"), "-P1Y");
+  function writesFor(yearEndMonth, example = ["precision-code-ltd", "full"]) {
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", ...example), "-P1Y");
     const scenario = diyaGlToScenario(book, lines, "ltd");
     return cellWrites(scenario, 2024, yearEndMonth);
   }
@@ -215,6 +215,14 @@ describe("isLtdInputCell against the writer's own output", () => {
       }
     }
     expect(total).toBeGreaterThan(0);
+  });
+
+  it("the statutory pay and the student loans on a payslip are input cells", () => {
+    const written = Object.entries(writesFor(3, ["brickwork-pro-payroll", "ltd"])["Payslips.xlsx"]).flatMap(([sheet, cells]) =>
+      Object.keys(cells).map((cellRef) => [sheet, cellRef]),
+    );
+    expect(written).toContainEqual(["Nov", "H52"]);
+    for (const [sheet, cellRef] of written) expect(isLtdInputCell("Payslips.xlsx", sheet, cellRef), `${sheet}!${cellRef}`).toBe(true);
   });
 
   it.each([
@@ -255,6 +263,7 @@ describe("isLtdInputCell against the writer's own output", () => {
     "Cashaccount.xlsx!month!E",
     "Cashaccount.xlsx!month!T",
     "Payslips.xlsx!month!F",
+    "Payslips.xlsx!month!H",
     "Payslips.xlsx!month!M",
     "Payslips.xlsx!month!R",
     "Financialaccounts.xlsx!Stock!AB",

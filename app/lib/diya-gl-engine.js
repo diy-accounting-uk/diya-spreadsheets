@@ -30,6 +30,7 @@ export {
   taxTablesForPackage,
   productIdOf,
   STOCK_CELLS,
+  TYPED_WAGES_NAMES,
 } from "./xlsx-exporter.js";
 
 // The anchor guard: the runner, BST's own table and its two-line wrapper,

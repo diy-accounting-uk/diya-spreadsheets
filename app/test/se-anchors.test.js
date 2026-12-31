@@ -21,7 +21,7 @@ import { validateAnchors, AnchorError } from "../lib/anchors/run.js";
 import { SE_ANCHORS, isSeInputCell, seTemplatePaths } from "../lib/anchors/se.js";
 import { overtypedCells } from "../lib/overtype-sidecar.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
-import { cellWrites } from "../products/se.js";
+import { cellLabels, cellWrites } from "../products/se.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -159,7 +159,7 @@ describe("a generated SE package carries no overtyped cell", () => {
     const [pkgDirName] = readdirSync(outputDir);
     const pkgDir = resolve(outputDir, pkgDirName);
 
-    const seOptions = { isInputCell: isSeInputCell, templates: await seTemplatePaths() };
+    const seOptions = { isInputCell: isSeInputCell, templates: await seTemplatePaths(), reportLabels: cellLabels() };
 
     const cleanSet = await workbookSetFromDirectory(pkgDir);
     expect(await overtypedCells(cleanSet, seOptions)).toEqual({});
@@ -175,5 +175,8 @@ describe("a generated SE package carries no overtyped cell", () => {
     const overtyped = await overtypedCells(patchedSet, seOptions);
     expect(Object.keys(overtyped)).toEqual(["Financialaccounts.xlsx!Profit & Loss Account!B9"]);
     expect(overtyped["Financialaccounts.xlsx!Profit & Loss Account!B9"].kind).toBe("literal");
+    expect(overtyped["Financialaccounts.xlsx!Profit & Loss Account!B9"].attribution.label).toBe(
+      cellLabels()["Profit & Loss Account!B9"].diyLabel,
+    );
   }, 60000);
 });

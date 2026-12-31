@@ -17,6 +17,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, readdirSy
 import { tmpdir } from "os";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -78,9 +79,7 @@ describe("export.js --file mode: a Company package", () => {
     expect(existsSync(resolve(fileOutput, "report.json"))).toBe(true);
     expect(existsSync(resolve(fileOutput, "bookchecks.json"))).toBe(true);
 
-    // The fifth file, overtyped.json, does not exist for a Company package
-    // yet -- see the test below.
-    expect(existsSync(resolve(fileOutput, "overtyped.json"))).toBe(false);
+    expect(JSON.parse(readFileSync(resolve(fileOutput, "overtyped.json"), "utf8"))).toEqual({});
 
     const document = JSON.parse(readFileSync(resolve(fileOutput, "report.json"), "utf8"));
     expect(document.package).toBe("ltd");
@@ -88,20 +87,26 @@ describe("export.js --file mode: a Company package", () => {
     expect(document.values.some((entry) => entry.key.startsWith("check/"))).toBe(true);
   }, 30000);
 
-  // The overtype sidecar (app/lib/overtype-sidecar.js) has a bst, se and
-  // taxi branch in diya-gl-interchange.js's readWorkbookSource -- no ltd
-  // branch exists yet, so source.overtyped is never set for a Company
-  // package and export.js's `if (overtyped) writeOvertypedJson(...)` never
-  // runs. This asserts that reality rather than the sidecar's eventual
-  // shape (keys of the form file!sheet!cell, empty for a pristine package),
-  // which cannot be true until diya-gl-interchange.js grows that branch.
-  it("writes no overtyped.json for a Company package, since the Ltd overtype sidecar has no branch in readWorkbookSource yet", async () => {
-    const zipPath = await packageZipOf(LTD_SOURCE_DIR, resolve(tempDir("export-file-ltd-overtyped-zip-"), "ltd-package.zip"));
+  it("writes the one formula typed over in a Company package to overtyped.json, with the figure it feeds", async () => {
+    const typedDir = tempDir("export-file-ltd-overtyped-package-");
+    cpSync(LTD_SOURCE_DIR, typedDir, { recursive: true });
+    const hub = resolve(typedDir, "Financialaccounts.xlsx");
+    writeFileSync(hub, await applyCellWrites(readFileSync(hub), { CorporationTax: { K29: 0 } }));
+    const zipPath = await packageZipOf(typedDir, resolve(tempDir("export-file-ltd-overtyped-zip-"), "ltd-package.zip"));
 
     const outputDir = tempDir("export-file-ltd-overtyped-out-");
-    run(["app/bin/export.js", "--package", "ltd", "--file", zipPath, "--output-dir", outputDir]);
+    // The typed figure moves the tax, which the command says by its exit code.
+    const told = runExpectingFailure(["app/bin/export.js", "--package", "ltd", "--file", zipPath, "--output-dir", outputDir]);
+    expect(told.status).toBe(4);
 
-    expect(existsSync(resolve(outputDir, "overtyped.json"))).toBe(false);
+    expect(JSON.parse(readFileSync(resolve(outputDir, "overtyped.json"), "utf8"))).toEqual({
+      "Financialaccounts.xlsx!CorporationTax!K29": {
+        kind: "literal",
+        templateFormula: "OpenAccounts!Q6",
+        value: 0,
+        attribution: { kind: "reportedFigure", label: "Add: franked investment income", glMapping: "gl-cor:amount (ct600.box620)" },
+      },
+    });
   }, 30000);
 
   it("rejects a lone Financialaccounts.xlsx, naming it and directing the customer to the package zip", () => {

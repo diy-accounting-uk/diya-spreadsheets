@@ -4,7 +4,7 @@
 // workbook-agreement-recalc.test.js — workbooks that LibreOffice worked out,
 // read back: one with a cost of its accounts typed over is reported, and a
 // package that was behind its sales file agrees once all its files are worked
-// out together.
+// out together. A package with wages typed in its accounts agrees with them.
 //
 // Requires: LibreOffice installed (https://www.libreoffice.org/download/)
 
@@ -17,8 +17,8 @@ import { fileURLToPath } from "node:url";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { PRODUCTS } from "../lib/products.js";
-import { hasLibreOffice } from "../lib/spreadsheet-runner.js";
-import { recalculateSet } from "../lib/workbook-recalc.js";
+import { applyCellWrites, hasLibreOffice } from "../lib/spreadsheet-runner.js";
+import { HUB_WORKBOOK as HUB, recalculateSet } from "../lib/workbook-recalc.js";
 import { exampleFiles, openable, withCostTypedOver, withSaleChangedLater } from "./helpers/typed-over-accounts.js";
 
 const EXPORT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "bin", "export.js");
@@ -59,6 +59,18 @@ describeCalc("a workbook that LibreOffice worked out", () => {
       );
     },
   );
+
+  it.concurrent.each([
+    ["se", "Wagesinterface", { C6: 9000, D6: 1200, E6: 500, F6: 40, H6: 1100 }],
+    ["ltd", "WagesInterface", { C6: 9000, D6: 1200, E6: 500, F6: 40, H6: 1100, C19: 4000, D19: 300, E19: 100, F19: 0, H19: 450 }],
+  ])("agrees with the %s accounts that a person typed wages in", { timeout: 600000 }, async (product, sheet, wages) => {
+    const files = exampleFiles(product);
+    const typed = { ...files, [HUB]: await applyCellWrites(files[HUB], { [sheet]: wages }) };
+    const agreement = await agreementOf(await recalculateSet(typed, join(dir, `wages-${product}`)));
+    expect(agreement.state).toBe("agrees");
+    const profit = ({ figures }) => figures.find(({ name }) => name === "Profit before tax").workbook;
+    expect(profit(agreement)).toBeLessThan(profit(await agreementOf(files)));
+  });
 
   it.concurrent("agrees again once a package behind its sales file is worked out", { timeout: 600000 }, async () => {
     const behind = await withSaleChangedLater("se");

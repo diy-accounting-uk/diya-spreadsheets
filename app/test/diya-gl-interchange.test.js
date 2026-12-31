@@ -41,6 +41,7 @@ import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
 import * as se from "../products/se.js";
 import * as ltd from "../products/ltd.js";
+import { TYPED_COST, openable, withCostTypedOver } from "./helpers/typed-over-accounts.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -423,6 +424,14 @@ describe("the Taxi anchor table", () => {
     const source = await readBookSource(TAXI_XLSX_BYTES, "GB_Accounts_Taxi_Driver.xlsx", { products: EVERY_PRODUCT });
     expect(source.product).toBe("taxi");
   });
+
+  it("names a Self Employed cost typed over by the caption of its own report", async () => {
+    const { name, bytes } = await openable(await withCostTypedOver("se"));
+    const source = await readBookSource(bytes, name, { products: EVERY_PRODUCT });
+    const { file, sheet, cell } = TYPED_COST.se;
+    expect(Object.keys(source.overtyped)).toEqual([`${file}!${sheet}!${cell}`]);
+    expect(source.overtyped[`${file}!${sheet}!${cell}`].attribution.label).toBe(EVERY_PRODUCT.se.cellLabels()[`${sheet}!${cell}`].diyLabel);
+  }, 30000);
 
   // The Taxi overtype baseline is a workbook generateSpreadsheet() builds
   // fresh for the book's own tax year (see taxiOvertypeTemplate() in

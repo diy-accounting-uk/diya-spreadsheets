@@ -365,7 +365,11 @@ async function readWorkbookSource(kind, bytes, name, deps) {
     source.overtyped = await overtypedCells(set, { extractionMap, reportLabels: productMod.cellLabels() });
   } else if (product === "se") {
     const { overtypedCells } = await import("./overtype-sidecar.js");
-    source.overtyped = await overtypedCells(set, { isInputCell: isSeInputCell, templates: await seTemplatePaths() });
+    source.overtyped = await overtypedCells(set, {
+      isInputCell: isSeInputCell,
+      templates: await seTemplatePaths(),
+      reportLabels: productMod.cellLabels(),
+    });
   } else if (product === "taxi") {
     const { overtypedCells } = await import("./overtype-sidecar.js");
     source.overtyped = await overtypedCells(set, {
@@ -374,6 +378,9 @@ async function readWorkbookSource(kind, bytes, name, deps) {
       templates: { "*": await taxiOvertypeTemplate(book) },
       reportLabels: productMod.cellLabels(),
     });
+  } else if (product === "ltd") {
+    const { overtypedCells, ltdOvertypeBaseline } = await import("./overtype-sidecar.js");
+    source.overtyped = await overtypedCells(set, { ...(await ltdOvertypeBaseline(book)), reportLabels: productMod.cellLabels() });
   }
   return source;
 }
