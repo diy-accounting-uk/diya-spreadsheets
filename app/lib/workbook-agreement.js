@@ -5,12 +5,12 @@
 // the workbook was saved with them, against the same figures worked out from
 // its entries.
 //
-// The two part company for one of four causes: a figure typed over in the
-// accounts, an entry the reader did not take, tax that a Company workbook adds
-// to its bank interest, or a workbook that no spreadsheet program worked out
-// since the last change. The last one says nothing of the accounts. It and the
-// tax on the interest are told apart from the others only when a figure
-// differs, because evaluating the formulas and links of a package takes longer
+// The two part company for one of five causes: a figure typed over in the
+// accounts, an entry the reader did not take, an amount that the workbook asks
+// for and a book has no place for, tax that a Company workbook adds to its bank
+// interest, or a workbook that no spreadsheet program worked out since the last
+// change. The last one says nothing of the accounts. The last three are told apart from the others only when a
+// figure differs, because evaluating the formulas and links of a package takes longer
 // than the comparison.
 
 import JSZip from "jszip";
@@ -161,32 +161,61 @@ function answerWithNoTax(question) {
   return null;
 }
 
+// The amounts that a person types and that change the workbook's accounts, with
+// no place for them in a book: the name, the sheet, the cell, and the cell and
+// words of the label beside it. An older layout can have another cell there, so
+// the label has to say the same.
+const LOSSES = "losses brought forward";
+const TRADER_ANSWERS = [
+  [LOSSES, "Business Details", "D29", "C27", /losses brought forward/i],
+  ["goods and services for your own use", "Business Details", "O29", "N27", /goods and services for your own use/i],
+  ["other business income", "SE Short", "O38", "N35", /other business income/i],
+];
+const UNREAD_ANSWERS = {
+  bst: TRADER_ANSWERS,
+  taxi: TRADER_ANSWERS,
+  se: [],
+  ltd: [[LOSSES, "OpenAccounts", "Q5", "O5", /loss brought forward/i]],
+};
+
 // The tax that a Company workbook adds to the bank interest, with the answer
 // that takes it away, or null when it adds none. A bank pays a company its
-// interest with no tax taken off. explainsAll says whether the accounts agree
-// once the workbook's own formulas run with that answer.
-async function taxAddedToInterest(set, figures) {
-  const saved = await savedCells(await set.zip(HUB_FILE));
+// interest with no tax taken off.
+async function taxAddedToInterest(saved) {
   const [sheet, cell] = INTEREST_TAX;
   const added = numberOrNull(await saved(sheet, cell));
   const type = answerWithNoTax(String((await saved(INTEREST_SHEET, INTEREST_QUESTION)) ?? ""));
   if (!added || type === null) return null;
   const holdsX = String((await saved(INTEREST_SHEET, INTEREST_ANSWER)) ?? "").toUpperCase() === "X";
   if (holdsX === (type === "X")) return null;
+  return { amount: Math.abs(added), file: HUB_FILE, sheet, cell, answer: { sheet: INTEREST_SHEET, cell: INTEREST_ANSWER, type } };
+}
 
-  const answered = await applyCellWrites(await set.bytes(HUB_FILE), { [INTEREST_SHEET]: { [INTEREST_ANSWER]: type } });
-  const then = await savedCells(await JSZip.loadAsync(answered));
-  const left = await Promise.all(
-    figures.map(async (figure) => ({ ...figure, workbook: numberOrNull(await then(figure.sheet, figure.cell)) })),
-  );
-  return {
-    amount: Math.abs(added),
-    file: HUB_FILE,
-    sheet,
-    cell,
-    answer: { sheet: INTEREST_SHEET, cell: INTEREST_ANSWER, type },
-    explainsAll: !left.some(isApart),
+// The known causes of a difference that no typed-over formula and no row left
+// out explains. explainsAll says whether the accounts agree once the workbook's
+// own formulas run without them.
+async function knownCauses(set, product, file, figures) {
+  const bytes = await set.bytes(file);
+  const saved = await savedCells(await set.zip(file));
+  const figuresWith = async (writes) => {
+    const then = await savedCells(await JSZip.loadAsync(await applyCellWrites(bytes, writes)));
+    return Promise.all(figures.map(async (figure) => ({ ...figure, workbook: numberOrNull(await then(figure.sheet, figure.cell)) })));
   };
+  const moves = (after) => after.some(({ workbook }, index) => isApart({ workbook, ours: figures[index].workbook }));
+
+  const without = {};
+  const unread = [];
+  for (const [name, sheet, cell, label, words] of UNREAD_ANSWERS[product]) {
+    const amount = numberOrNull(await saved(sheet, cell));
+    if (!amount || !words.test(String((await saved(sheet, label)) ?? ""))) continue;
+    if (!moves(await figuresWith({ [sheet]: { [cell]: 0 } }))) continue;
+    (without[sheet] ??= {})[cell] = 0;
+    unread.push({ name, amount, file, sheet, cell });
+  }
+  const interestTax = product === "ltd" ? await taxAddedToInterest(saved) : null;
+  if (interestTax) (without[INTEREST_SHEET] ??= {})[INTEREST_ANSWER] = interestTax.answer.type;
+  if (!interestTax && unread.length === 0) return null;
+  return { ...(interestTax && { interestTax }), unread, explainsAll: !(await figuresWith(without)).some(isApart) };
 }
 
 /**
@@ -198,12 +227,13 @@ async function taxAddedToInterest(set, figures) {
  * @param {Array} lines
  * @param {Object} [options]
  * @param {Object} [options.resources] - the loader of the tax year's data; a browser has to pass its own
- * @returns {Promise<{state: string, figures: Array<{name: string, workbook: number|null, ours: number|null, file: string, sheet: string, cell: string}>, reason?: string, interestTax?: {amount: number, file: string, sheet: string, cell: string, answer: {sheet: string, cell: string, type: string}, explainsAll: boolean}}>}
+ * @returns {Promise<{state: string, figures: Array<{name: string, workbook: number|null, ours: number|null, file: string, sheet: string, cell: string}>, reason?: string, causes?: {interestTax?: Object, unread: Array<{name: string, amount: number, file: string, sheet: string, cell: string}>, explainsAll: boolean}}>}
  *   state is one of AGREEMENT_STATES. workbook is null where the workbook holds no saved
  *   figure, and ours is null for a book that DIYA-GL cannot work out. reason says why
- *   a workbook is not compared. interestTax is the tax that a Company workbook adds to
- *   its bank interest, when that is a cause of the difference: answer.type is what a person
- *   types for the two to agree, empty for a cell to clear.
+ *   a workbook is not compared. causes holds the known causes of a difference:
+ *   interestTax, the tax that a Company workbook adds to its bank interest, where
+ *   answer.type is what a person types for the two to agree, empty for a cell to clear;
+ *   and unread, the amounts typed in the workbook that a book has no place for.
  */
 export async function workbookAgreement(set, product, book, lines, { resources } = {}) {
   const file = LINK_ORDER[product] ? HUB_FILE : set.names()[0];
@@ -223,8 +253,8 @@ export async function workbookAgreement(set, product, book, lines, { resources }
   if (!figures.some(isApart)) return { state: AGREEMENT_STATES.agrees, figures };
   const behind = await isNotWorkedOut(set, product, file, LINK_ORDER[product] ? linkCells() : {});
   if (behind) return { state: AGREEMENT_STATES.notWorkedOut, figures };
-  const interestTax = product === "ltd" ? await taxAddedToInterest(set, figures) : null;
-  return { state: AGREEMENT_STATES.differs, figures, ...(interestTax && { interestTax }) };
+  const causes = await knownCauses(set, product, file, figures);
+  return { state: AGREEMENT_STATES.differs, figures, ...(causes && { causes }) };
 }
 
 /** The figures that differ by more than a penny, in a workbook that was worked out. */
@@ -235,15 +265,25 @@ export function differingFigures(agreement) {
 const LOOK_FOR = "Look for an amount typed over a formula in the accounts, or a row that was left out.";
 
 // Why the figures differ and what to do about it.
-function causeInWords(interestTax) {
-  if (!interestTax) return LOOK_FOR;
-  const { amount, file, sheet, cell, answer, explainsAll } = interestTax;
+function causesInWords(causes) {
+  if (!causes) return LOOK_FOR;
+  const { interestTax, unread, explainsAll } = causes;
+  const said = unread.map(
+    ({ name, amount, sheet, cell }) =>
+      `The workbook counts ${inPounds(amount)} of ${name}, in ${sheet}!${cell}, and this book has no place for it.`,
+  );
+  if (interestTax) said.push(interestInWords(interestTax));
+  if (!explainsAll) said.push(`That is not the whole difference. ${LOOK_FOR}`);
+  else if (interestTax && unread.length === 0) said.push("Then the two agree.");
+  return said.join(" ");
+}
+
+function interestInWords({ amount, file, sheet, cell, answer }) {
   const place = `${answer.sheet}!${answer.cell}`;
   const [because, change] = answer.type ? [`is not marked ${answer.type}`, `type ${answer.type} in`] : ["is marked X", "clear"];
   return (
     `The workbook added ${inPounds(amount)} of tax to the bank interest, in ${sheet}!${cell} of ${file}, because ${place} ${because}. ` +
-    `A bank pays a company its interest with no tax taken off, so ${change} ${place} and save the workbook. ` +
-    (explainsAll ? "Then the two agree." : `That is not the whole difference. ${LOOK_FOR}`)
+    `A bank pays a company its interest with no tax taken off, so ${change} ${place} and save the workbook.`
   );
 }
 
@@ -261,7 +301,7 @@ export function agreementInWords(agreement) {
     case AGREEMENT_STATES.differs:
       return (
         `${apart} between the accounts in the workbook and the figures that DIYA-GL works out from its entries. ` +
-        `This book uses the figures worked out from the entries. ${causeInWords(agreement.interestTax)} The workbook is unchanged.`
+        `This book uses the figures worked out from the entries. ${causesInWords(agreement.causes)} The workbook is unchanged.`
       );
     case AGREEMENT_STATES.notWorkedOut: {
       const isPackage = agreement.figures[0].file === HUB_FILE;

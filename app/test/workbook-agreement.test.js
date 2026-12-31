@@ -126,12 +126,15 @@ describe("the accounts of a workbook against the figures worked out from its ent
       ["today's package with an X", { older: false, answer: "X" }, "is marked X", "clear OpenAccounts!P8"],
     ])("%s names the tax, its cell and what to type", { timeout: 60000 }, async (_, asked, because, change) => {
       const { agreement } = await read(await withInterestAnswer(asked));
-      expect(agreement.interestTax).toEqual({
-        amount: 64.51,
-        file: "Financialaccounts.xlsx",
-        sheet: "TrialBalance",
-        cell: "EH58",
-        answer: { sheet: "OpenAccounts", cell: "P8", type: asked.older ? "X" : "" },
+      expect(agreement.causes).toEqual({
+        interestTax: {
+          amount: 64.51,
+          file: "Financialaccounts.xlsx",
+          sheet: "TrialBalance",
+          cell: "EH58",
+          answer: { sheet: "OpenAccounts", cell: "P8", type: asked.older ? "X" : "" },
+        },
+        unread: [],
         explainsAll: true,
       });
       const said = agreementInWords(agreement);
@@ -151,20 +154,20 @@ describe("the accounts of a workbook against the figures worked out from its ent
     ])("%s agrees", { timeout: 60000 }, async (_, asked) => {
       const { agreement } = await read(await withInterestAnswer(asked));
       expect(agreement.state).toBe("agrees");
-      expect(agreement).not.toHaveProperty("interestTax");
+      expect(agreement).not.toHaveProperty("causes");
     });
 
     it("stands beside the general advice when a cost is typed over too", { timeout: 60000 }, async () => {
       const typed = await withCostTypedOver("ltd", await withInterestAnswer({ older: true, answer: "" }));
       const { agreement } = await read(typed);
-      expect(agreement.interestTax).toMatchObject({ amount: 64.51, explainsAll: false });
+      expect(agreement.causes).toMatchObject({ interestTax: { amount: 64.51 }, explainsAll: false });
       expect(agreementInWords(agreement)).toContain(`and save the workbook. That is not the whole difference. ${GENERAL} The workbook`);
     });
 
     it("is not named for a cost typed over in a package that adds none", { timeout: 60000 }, async () => {
       const { agreement } = await read(await withCostTypedOver("ltd", await withInterestAnswer({ older: true, answer: "X" })));
       expect(agreement.state).toBe("differs");
-      expect(agreement).not.toHaveProperty("interestTax");
+      expect(agreement).not.toHaveProperty("causes");
       expect(agreementInWords(agreement)).toContain(`entries. ${GENERAL}`);
     });
 
@@ -176,6 +179,31 @@ describe("the accounts of a workbook against the figures worked out from its ent
       const workbooks = Object.fromEntries(files.filter(({ name }) => name.endsWith(".xlsx")).map(({ name, bytes }) => [name, bytes]));
       const { agreement } = await read(await withInterestAnswer({ older: true, answer: "" }, workbooks));
       expect(agreement.state).toBe("agrees");
+    });
+  });
+
+  describe("an amount that the workbook asks for and a book has no place for", () => {
+    const withAnswer = async (product, sheet, cell, amount) => {
+      const files = exampleFiles(product);
+      const { file } = TYPED_COST[product];
+      return { ...files, [file]: await applyCellWrites(files[file], { [sheet]: { [cell]: amount } }) };
+    };
+
+    it.each([
+      ["bst", "Business Details", "D29", "losses brought forward"],
+      ["bst", "Business Details", "O29", "goods and services for your own use"],
+      ["bst", "SE Short", "O38", "other business income"],
+      ["taxi", "Business Details", "D29", "losses brought forward"],
+      ["taxi", "Business Details", "O29", "goods and services for your own use"],
+      ["taxi", "SE Short", "O38", "other business income"],
+      ["ltd", "OpenAccounts", "Q5", "losses brought forward"],
+    ])("%s %s!%s is named as %s", { timeout: 60000 }, async (product, sheet, cell, name) => {
+      const { agreement } = await read(await withAnswer(product, sheet, cell, 500));
+      const { file } = TYPED_COST[product];
+      expect(agreement.causes).toEqual({ unread: [{ name, amount: 500, file, sheet, cell }], explainsAll: true });
+      expect(agreementInWords(agreement)).toContain(
+        `worked out from the entries. The workbook counts £500.00 of ${name}, in ${sheet}!${cell}, and this book has no place for it. The workbook is unchanged.`,
+      );
     });
   });
 
