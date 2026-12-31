@@ -81,7 +81,7 @@ describe("the accounts of a workbook against the figures worked out from its ent
       );
       expect(agreement.figures.map(({ ours }) => ours)).toEqual(before.figures.map(({ ours }) => ours));
       expect(agreementInWords(agreement)).toMatch(
-        /^\d figures differ between the accounts in the workbook and .* The workbook is unchanged\.$/,
+        /^\d figures differ between the accounts in the workbook and .* This book uses the figures worked out from the entries\. Look for an amount typed over a formula in the accounts, or a row that was left out\. The workbook is unchanged\.$/,
       );
     },
   );

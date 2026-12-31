@@ -1391,6 +1391,11 @@ export const TYPED_WAGES_NAMES = {
   directors: "Total of the directors' wages typed in the accounts",
 };
 
+const TYPED_WAGES_ACCOUNTS = {
+  ltd: { employees: company("casual-wages"), directors: company("directors-wages") },
+  se: { employees: selfEmployed("wages-and-salaries") },
+};
+
 const toPence = (figure) => Math.round(figure * 100) / 100;
 const nilOrMore = (figure) => Math.max(0, figure);
 
@@ -1505,7 +1510,7 @@ function typedWagesLines(typedWages, product, payslips, nextEntryNumber) {
     const line = {
       "sourceJournalID": "payroll",
       postingDate,
-      "accountMainID": UNNAMED_WAGES_ACCOUNTS[product],
+      "accountMainID": TYPED_WAGES_ACCOUNTS[product][block],
       "amount": grossPay,
       "detailComment": TYPED_WAGES_NAMES[block],
       "diya-gl:grossPay": grossPay,

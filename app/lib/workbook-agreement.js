@@ -194,7 +194,7 @@ export function agreementInWords(agreement) {
     case AGREEMENT_STATES.agrees:
       return "The accounts in the workbook agree with the figures that DIYA-GL works out from its entries.";
     case AGREEMENT_STATES.differs:
-      return `${apart} between the accounts in the workbook and the figures that DIYA-GL works out from its entries. The workbook is unchanged.`;
+      return `${apart} between the accounts in the workbook and the figures that DIYA-GL works out from its entries. This book uses the figures worked out from the entries. Look for an amount typed over a formula in the accounts, or a row that was left out. The workbook is unchanged.`;
     case AGREEMENT_STATES.notWorkedOut: {
       const isPackage = agreement.figures[0].file === HUB_FILE;
       return (

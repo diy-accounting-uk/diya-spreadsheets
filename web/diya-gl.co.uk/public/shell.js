@@ -110,7 +110,7 @@
     autosaving: false,
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
-    openedAs: null, // the package a workbook was opened as, until its note is closed
+    openedAs: null, // the package a workbook was opened as, in words, until its note is closed
     finalDateLeftOut: false,
     // The accounts of the workbook just opened against the figures worked out here, until the reader closes the note.
     agreement: null,
@@ -2259,7 +2259,7 @@
     if (!state.openedAs) return "";
     return (
       '<p class="workbook-note" id="workbook-note"><span>' +
-      esc(state.openedAs.package + (state.openedAs.layout ? ", opened as " + state.openedAs.layout : "")) +
+      esc(state.openedAs) +
       ".</span> <span>Changes stay in this book; download a copy to get a workbook.</span> " +
       '<button type="button" class="btn" id="workbook-note-close">Close this note</button></p>'
     );
@@ -2273,9 +2273,15 @@
       esc(state.agreement.summary) +
       "</span>" +
       // The saved figures of a workbook that was not worked out say nothing of its accounts.
-      (state.agreement.state === "not-worked-out" ? "" : renderAgreementTable(state.agreement.figures)) +
+      (state.agreement.state === "not-worked-out" ? "" : agreementFigures(state.agreement)) +
       '</div><button type="button" class="btn" id="agreement-note-close">Close the comparison</button></div>'
     );
+  }
+
+  // Figures that all agree ask nothing of the reader, so they wait behind a word and leave the page in view.
+  function agreementFigures(agreement) {
+    var table = renderAgreementTable(agreement.figures);
+    return agreement.state === "agrees" ? "<details><summary>See the figures</summary>" + table + "</details>" : table;
   }
 
   function renderAgreementTable(figures) {
@@ -2314,11 +2320,19 @@
     return (
       '<div class="workbook-note" id="left-out-note"><div><span>' +
       esc(state.leftOut.summary) +
+      (state.leftOut.rows.every(isCounted)
+        ? ""
+        : " Type what is left out into this book, or put it right in the workbook and open that again.") +
       '</span><details><summary>See which</summary><table class="drift-table"><caption>Rows of this workbook to look at</caption>' +
       '<thead><tr><th scope="col">Where</th><th scope="col">Amount</th></tr></thead>' +
       state.leftOut.rows.map(leftOutRows).join("") +
       '</table></details></div><button type="button" class="btn" id="left-out-note-close">Close this note</button></div>'
     );
+  }
+
+  // A row that counts, in a general account, is in the book already.
+  function isCounted(entry) {
+    return entry.counted === true;
   }
 
   // The reason has a row of its own, so that the table keeps its width on a narrow screen.
@@ -3520,7 +3534,7 @@
       return new Promise(function (resolve) {
         var ui = window.DiyaGlFilingDialog;
         var answer = null;
-        var dialog = ui.open("year-end-dialog", "Which year end is right?", function () {
+        var dialog = ui.open("year-end-dialog", "The year end of this package", function () {
           resolve(answer);
         });
         ui.add(dialog.box, "p", question.message);
@@ -3529,11 +3543,13 @@
         input.setAttribute("aria-describedby", "year-end-message");
         var message = ui.add(dialog.box, "p", "", { id: "year-end-message", class: "filing-dialog-message", role: "status" });
         var pressed = ui.buttons(dialog.box, { id: "year-end-cancel", text: "Cancel" }, { id: "year-end-go", text: "Open the package" });
+        input.focus();
         pressed.dismiss.addEventListener("click", dialog.close);
         pressed.act.addEventListener("click", function () {
           answer = engine.parseStatementDate(input.value) || null;
-          if (answer) dialog.close();
-          else message.textContent = "Type the year end as a day, a month and a year, such as 31 March 2026.";
+          if (answer) return dialog.close();
+          message.textContent = "Type the year end as a day, a month and a year, such as 31 March 2026.";
+          input.focus();
         });
       });
     });

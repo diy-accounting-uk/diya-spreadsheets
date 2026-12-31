@@ -200,7 +200,7 @@ test.describe("DIYA-GL page — empty state", () => {
     // Exactly the named-anchor message and nothing else -- never a stack
     // trace, never a generic "something went wrong".
     await expect(message).toHaveText(
-      'This is our Basic Sole Trader package, but the sheet "Admin" is not in it. If you renamed it, name it "Admin" again, save, and open the file again.',
+      'This is our Basic Sole Trader package, but the sheet "Admin" is not in it. If you renamed it, name it "Admin" again, save, and open the file again. If you deleted it, open a copy of the file from before that.',
     );
   });
 });

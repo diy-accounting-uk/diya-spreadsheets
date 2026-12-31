@@ -740,10 +740,11 @@
       linkCells: linkCells,
       hubFile: hubFile,
     });
-    snapshot.openedAs = {
-      package: engine.packageInWords(sniffed.productId, new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10)),
-      layout: sniffed.opened.layout,
-    };
+    snapshot.openedAs = engine.openedPackageInWords(
+      sniffed.productId,
+      sniffed.opened.layout,
+      new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10),
+    );
     snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
     snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);

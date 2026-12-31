@@ -972,7 +972,8 @@ for (const product of ["bst", "taxi", "se", "ltd"]) {
     await openView(page, "year");
     const note = leftOutNote(page);
     await expect(note).toContainText(
-      "1 row of the workbook is left out. 1 row counts in a general account, because the letter is missing or unknown.",
+      "1 row of the workbook is left out. 1 row counts in a general account, because the letter is missing or unknown. " +
+        "Type what is left out into this book, or put it right in the workbook and open that again.",
     );
     await note.locator("summary").click();
     const entries = await note.locator("tbody").allTextContents();
@@ -1006,7 +1007,9 @@ async function chooseFiles(page, product, files) {
 test("a Company package for any year end opens, and the page says which package it is", async ({ page }) => {
   await openPackage(page, "ltd", await anyYearPackage(OCTOBER));
   await openView(page, "year");
-  await expect(page.locator("#workbook-note")).toContainText("Company package, year to 31 October 2026, opened as company-any.");
+  await expect(page.locator("#workbook-note")).toHaveText(
+    /^Company package with tabs Month 01 to Month 12, year to 31 October 2026\.\s*Changes stay in this book; download a copy to get a workbook\.\s*Close this note$/,
+  );
   const { period, sales, cellsRead } = await page.evaluate(() => {
     const { book, lines, context } = window.DIYA_GL_SNAPSHOT;
     return {
@@ -1028,12 +1031,15 @@ test("a year end that is not the one of the entries is asked about, and the answ
     const dialog = page.locator("#year-end-dialog");
     await expect(dialog).toContainText("This workbook has a year end of 30 April 2026", { timeout: 60_000 });
     await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toHaveValue("31 October 2026");
+    await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toBeFocused();
+    await expect(dialog.getByText("Which year end is right?")).toHaveCount(1);
     expect((await new AxeBuilder({ page }).include("#year-end-dialog").analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
   await page.locator("#year-end-answer").fill("winter");
   await page.locator("#year-end-go").click();
   await expect(page.locator("#year-end-message")).toContainText("Type the year end as a day, a month and a year");
+  await expect(page.locator("#year-end-answer")).toBeFocused();
   await page.locator("#year-end-answer").fill("31 October 2026");
   await page.locator("#year-end-go").click();
   await openView(page, "year");
@@ -1044,6 +1050,11 @@ test("a year end that is not the one of the entries is asked about, and the answ
   await expect(page.locator("#empty-state-message")).toHaveText(
     "package.zip is not open, because it needs a year end. Open it again to give one.",
   );
+
+  await chooseFiles(page, "ltd", files);
+  await page.locator("#year-end-answer").fill("31 October 2027", { timeout: 60_000 });
+  await page.locator("#year-end-go").click();
+  await expect(page.locator("#empty-state-message")).toContainText("No entry of this package is dated in the year to 31 October 2027.");
 });
 
 test("a Company package with a tab renamed is refused by that tab, and many missing tabs are listed behind Details", async ({ page }) => {
@@ -1092,7 +1103,9 @@ for (const width of [1440, 390, 320]) {
     await openView(page, "year");
     const note = agreementNote(page);
     await expect(note).toContainText("3 figures differ between the accounts in the workbook and the figures that DIYA-GL works out");
-    await expect(note).toContainText("The workbook is unchanged.");
+    await expect(note).toContainText(
+      "This book uses the figures worked out from the entries. Look for an amount typed over a formula in the accounts, or a row that was left out.",
+    );
     await expect(note.locator("thead th")).toHaveText(["In your workbook", "Worked out here"]);
     await expect(agreementRows(page)).toHaveCount(6);
     await expect(agreementRows(page).filter({ hasText: ": differs" })).toHaveText([
@@ -1133,6 +1146,8 @@ for (const [product, count] of [
     await expect(agreementNote(page)).toContainText(
       "The accounts in the workbook agree with the figures that DIYA-GL works out from its entries.",
     );
+    await expect(agreementNote(page).locator("table")).toBeHidden();
+    await agreementNote(page).locator("summary").click();
     await expect(agreementRows(page)).toHaveCount(count);
     for (const row of await agreementRows(page).all()) {
       const [workbook, ours] = await row.locator("td").allInnerTexts();
@@ -1140,6 +1155,11 @@ for (const [product, count] of [
       expect(ours).toBe(workbook);
     }
     if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `agrees-${product}.png`) });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openView(page, "year");
+    await agreementNote(page).locator("summary").click();
+    const [note, close] = [await agreementNote(page).boundingBox(), await page.locator("#agreement-note-close").boundingBox()];
+    expect(close.y - note.y).toBeLessThan(20);
   });
 }
 

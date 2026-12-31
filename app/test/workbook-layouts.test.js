@@ -18,6 +18,7 @@ import {
   YearEndQuestionError,
   YearEndNotUsableError,
   layoutOfFileNames,
+  openedPackageInWords,
   supportedVersionsInWords,
 } from "../lib/workbook-layouts.js";
 import { SCHEMA_VERSIONS } from "../lib/app-resources.js";
@@ -113,6 +114,16 @@ describe("the Company package for any year end", () => {
     const today = await read(files);
     expect(answered.lines).toEqual(today.lines);
     expect(answered.book).toEqual(today.book);
+
+    expect((await read(any, { yearEnd: "2026-04-30" })).book.documentInfo.periodCoveredEnd).toBe("2026-04-30");
+    for (const [yearEnd, words] of [
+      ["2027-10-31", "31 October 2027"],
+      ["2025-10-31", "31 October 2025"],
+    ]) {
+      const refusal = await refusalOf(read(any, { yearEnd }));
+      expect(refusal).toBeInstanceOf(YearEndNotUsableError);
+      expect(refusal.message).toContain(`No entry of this package is dated in the year to ${words}.`);
+    }
   }, 120000);
 
   it("asks for the year end where the sheet has none, and says where to type it where no entry gives one", async () => {
@@ -154,6 +165,16 @@ describe("the Company package for any year end", () => {
   }, 120000);
 });
 
+describe("the package that was opened, in words", () => {
+  it.each(SUPPORTED_WORKBOOK_LAYOUTS.filter(({ reads }) => reads))("names $id by what a person sees in it", ({ id, product, name }) => {
+    expect(openedPackageInWords(product, id, "2026-04-05")).toBe(`${name}, year to 5 April 2026`);
+  });
+
+  it("names a package of no known layout by its product", () => {
+    expect(openedPackageInWords("ltd", null, "2026-03-31")).toBe("Company package, year to 31 March 2026");
+  });
+});
+
 describe("a year end given with a file", () => {
   it("is refused where it is no date, and where the package has its own", async () => {
     const files = await todaysPackage("2026-04-30");
@@ -170,7 +191,7 @@ describe("a package that a person changed", () => {
     expect(refusal).toBeInstanceOf(ChangedPackageError);
     expect(refusal.message).toBe(
       'This is our Company package for the year to 30 April 2026, but the sheet "May" is not in Sales.xlsx. ' +
-        'If you renamed it, name it "May" again, save, and open the zip again.',
+        'If you renamed it, name it "May" again, save, and open the zip again. If you deleted it, open a copy of the file from before that.',
     );
     expect(refusal.details).toEqual([]);
   }, 60000);
@@ -203,7 +224,8 @@ describe("a package that a person changed", () => {
     const files = await todaysPackage("2026-04-30");
     const changed = { ...files };
     for (const name of ["Purchases.xlsx", "Currentaccount.xlsx"]) changed[name] = await withTabs(files[name], (tab) => `${tab} old`);
-    const { details } = await refusalOf(read(changed));
+    const { details, message, findings } = await refusalOf(read(changed));
+    expect(message).toContain(`is not in Purchases.xlsx. ${findings.length - 1} more sheets or headings are missing or changed. If you`);
     expect(details).toHaveLength(11);
     expect(details[0]).toMatch(/^Purchases\.xlsx, sheet "\w+" is missing$/);
     expect(details[10]).toMatch(/^and \d+ more$/);

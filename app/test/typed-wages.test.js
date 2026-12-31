@@ -15,6 +15,7 @@ import { workbookSetFromZipBytes } from "../lib/workbook-set.js";
 import { bstExtractionMap, extractPayrollTransactions, TYPED_WAGES_NAMES } from "../lib/xlsx-exporter.js";
 import { isLtdInputCell } from "../lib/anchors/ltd.js";
 import { isSeInputCell } from "../lib/anchors/se.js";
+import { accountOfLongCode } from "../lib/account-codes.js";
 import { PRODUCTS } from "../lib/products.js";
 import { rewrittenPackage, withCell } from "./helpers/older-packages.js";
 
@@ -57,6 +58,7 @@ describe("wages typed in the Company accounts", () => {
       const [employees, directors] = inMonth(payrollOf(source), "2025-04");
       expect(employees).toMatchObject({
         "postingDate": "2025-04-30",
+        "accountMainID": accountOfLongCode("ltd", "casual-wages"),
         "detailComment": TYPED_WAGES_NAMES.employees,
         "amount": 3000,
         "diya-gl:grossPay": 3000,
@@ -68,6 +70,7 @@ describe("wages typed in the Company accounts", () => {
       });
       expect(directors).toMatchObject({
         "postingDate": "2025-04-30",
+        "accountMainID": accountOfLongCode("ltd", "directors-wages"),
         "detailComment": TYPED_WAGES_NAMES.directors,
         "amount": 1000,
         "diya-gl:employerNI": 10,

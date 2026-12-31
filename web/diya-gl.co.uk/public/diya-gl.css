@@ -511,6 +511,9 @@ body[data-default-example] .sheet-tabs.hidden {
   border-left: 4px solid var(--rule);
   background: var(--tint);
 }
+div.workbook-note {
+  align-items: flex-start;
+}
 [data-download][aria-disabled="true"] {
   cursor: progress;
 }

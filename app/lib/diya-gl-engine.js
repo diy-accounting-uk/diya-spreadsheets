@@ -102,7 +102,7 @@ export {
 export {
   SUPPORTED_BOOK_FORMATS,
   SUPPORTED_WORKBOOK_LAYOUTS,
-  packageInWords,
+  openedPackageInWords,
   dateInWords,
   OlderPackageError,
   YearEndQuestionError,

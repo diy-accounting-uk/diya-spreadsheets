@@ -222,6 +222,12 @@ export function packageInWords(product, yearEnd) {
   return `${PRODUCT_WORDS[product]} package${yearEnd ? `, year to ${dateInWords(yearEnd)}` : ""}`;
 }
 
+/** The package that a person opened, by the name of its layout: Company package with tabs Jan to Dec, year to 31 March 2026. */
+export function openedPackageInWords(product, layoutId, yearEnd) {
+  const layout = SUPPORTED_WORKBOOK_LAYOUTS.find(({ id }) => id === layoutId);
+  return layout ? `${layout.name}, year to ${dateInWords(yearEnd)}` : packageInWords(product, yearEnd);
+}
+
 /** The list of packages and formats for a person, one a line. */
 export function supportedVersionsInWords() {
   const span = ([from, to]) => [from && `from ${dateInWords(from)}`, to && `to ${dateInWords(to)}`].filter(Boolean).join(" ");
@@ -358,11 +364,8 @@ const mostCommon = (values) => {
   return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? null;
 };
 
-/**
- * The year ends that the entries of each numbered month tab stand for: one
- * dated in June on the tab of month 2 belongs to a year to the end of April.
- */
-async function yearEndsOfEntries(set, layout) {
+/** The dates of the entries on each numbered month tab, with the place of its month in the year. */
+async function entryDatesByTab(set, layout) {
   const pattern = patternOf(layout.tabs.month);
   const byTab = [];
   for (const [file, columns] of Object.entries(ENTRY_DATE_COLUMNS)) {
@@ -371,15 +374,30 @@ async function yearEndsOfEntries(set, layout) {
     for (const [tab, path] of await buildSheetMap(zip)) {
       const place = Number(pattern.exec(tab)?.groups.nn);
       if (!place) continue;
-      const dates = typedDatesIn(await zip.file(path).async("string"), columns);
-      byTab.push(dates.map((iso) => monthEnd(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1 + 12 - place)));
+      byTab.push({ place, dates: typedDatesIn(await zip.file(path).async("string"), columns) });
     }
   }
   return byTab;
 }
 
+// The year end that an entry on a month tab stands for: one dated in June on
+// the tab of month 2 belongs to a year to the end of April.
+const yearEndOfEntry = (iso, place) => monthEnd(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1 + 12 - place);
+
+// The book takes its year from its entries, so a year with none of them would be dropped with no word.
+async function checkYearHasEntries(set, layout, yearEnd) {
+  const dates = (await entryDatesByTab(set, layout)).flatMap((tab) => tab.dates);
+  const [year, month] = yearEnd.split("-").map(Number);
+  const inYear = (iso) => iso > monthEnd(year - 1, month - 1) && iso <= monthEnd(year, month - 1);
+  if (dates.length > 0 && !dates.some(inYear)) {
+    throw new YearEndNotUsableError(
+      `No entry of this package is dated in the year to ${dateInWords(yearEnd)}. Open it again and give the year end that its entries belong to.`,
+    );
+  }
+}
+
 async function yearEndToRead(set, layout, stated) {
-  const byTab = await yearEndsOfEntries(set, layout);
+  const byTab = (await entryDatesByTab(set, layout)).map(({ place, dates }) => dates.map((iso) => yearEndOfEntry(iso, place)));
   const suggested = mostCommon(byTab.flat());
   const sameMonth = (yearEnd) => stated !== null && yearEnd.slice(0, 7) === stated.slice(0, 7);
   const mostlyElsewhere = byTab.some((yearEnds) => yearEnds.filter((yearEnd) => !sameMonth(yearEnd)).length * 2 > yearEnds.length);
@@ -415,6 +433,7 @@ export async function setAsRead(set, known, yearEnd) {
   // names what is missing, and the twelve tab names are the same for any year end.
   const [yearEndSheet] = known.layout.yearEnd.split("!");
   if (!(await tabsOf(set, HUB)).includes(yearEndSheet)) return withTodaysTabs(set, known.layout, known.layout.yearEnds[0]);
+  if (yearEnd !== undefined) await checkYearHasEntries(set, known.layout, yearEnd);
   return withTodaysTabs(set, known.layout, yearEnd ?? (await yearEndToRead(set, known.layout, known.yearEnd)));
 }
 
@@ -458,10 +477,13 @@ export function changedPackageInWords(set, product, yearEnd, findings) {
   const container = finding.file ? "zip" : "file";
   const ours = `This is our ${PRODUCT_WORDS[product]} package${forTheYear(yearEnd)}, but `;
   const tab = tabOf(finding);
+  const others = named.length - 1;
+  const more = others > 0 ? ` ${others} more ${others === 1 ? "sheet or heading is" : "sheets or headings are"} missing or changed.` : "";
   const message = finding.cell
     ? `${ours}the heading in cell ${finding.cell} of the sheet "${tab}"${finding.file ? ` in ${finding.file}` : ""} is not ours: ` +
-      `${wordsFound(finding)}. Put our words back, save, and open the ${container} again.`
-    : `${ours}the sheet "${tab}" is not in ${finding.file ?? "it"}. If you renamed it, name it "${tab}" again, save, and open the ${container} again.`;
+      `${wordsFound(finding)}.${more} Put our words back, save, and open the ${container} again.`
+    : `${ours}the sheet "${tab}" is not in ${finding.file ?? "it"}.${more} If you renamed it, name it "${tab}" again, save, and open the ${container} again. ` +
+      "If you deleted it, open a copy of the file from before that.";
   return { message, details };
 }
 
