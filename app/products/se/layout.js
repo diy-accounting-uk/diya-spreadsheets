@@ -320,3 +320,14 @@ export const SE_YEAR_END_MONTH = 3;
 // Month tab order (matches MONTH_SHEETS/scenario key order) and the P&L
 // column each occupies -- verified against the template (C=Apr .. N=Mar).
 export const MONTH_KEYS = ["apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec", "jan", "feb", "mar"];
+
+// Wagesinterface (Financialaccounts.xlsx): a month a row, and the columns that
+// the sheet's own notes tell a person who keeps no payslips to type over.
+export const WAGES_INTERFACE_TYPED_ROWS = { employees: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] };
+export const WAGES_INTERFACE_TYPED_COLUMNS = {
+  grossPay: "C",
+  incomeTax: "D",
+  employeeNI: "E",
+  otherDeductions: "F",
+  employerNI: "H",
+};

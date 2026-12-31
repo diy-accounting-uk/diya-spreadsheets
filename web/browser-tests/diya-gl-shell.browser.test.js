@@ -13,12 +13,14 @@
 // five fixes shared across every product page -- a button's hover text
 // against its tint fill, a form row at a narrow width, the toast against
 // the mobile action bar, the entries grid's column count by journal, and
-// touch targets that reach 44px only at a coarse pointer.
+// touch targets that reach 44px only at a coarse pointer. An opened workbook
+// shows the figures of its own accounts beside the ones worked out here.
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
+import JSZip from "jszip";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
 import { signInToSubmit } from "./submit-session.js";
@@ -29,8 +31,17 @@ import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { calculateFromDiyaGl } from "../../app/lib/diya-gl-calculator.js";
 import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
-import { toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
+import { applyCellWrites, toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
+import {
+  exampleFiles,
+  openable,
+  withCostTypedOver,
+  withErrorIn,
+  withInterestAnswer,
+  withSaleChangedLater,
+} from "../../app/test/helpers/typed-over-accounts.js";
+import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -676,7 +687,7 @@ test.describe("DIYA-GL books shell — the header", () => {
       timeout: 60_000,
     });
     await openView(page, "stock");
-    await page.getByRole("button", { name: "Close this note" }).click();
+    await page.locator("#workbook-note-close").click();
     await openView(page, "year");
     await expect(page.locator("#workbook-note")).toHaveCount(0);
   });
@@ -886,5 +897,356 @@ for (const product of ["se", "bst", "taxi"]) {
       await page.locator("#final-date-note-close").click();
       await expect(page.locator("#final-date-note")).toHaveCount(0);
     });
+
+    test("comes from the workbook when it is typed as words, and words that are no date are quoted in the note", async ({ page }) => {
+      const blank = await workbookToOpen(product, { stated: false });
+      await openFile(page, product, blank.name, blank.bytes);
+      const year = Number((await shown(page, RETURN_SHEET[product])).book.documentInfo.periodCoveredStart.slice(0, 4));
+
+      const { name, bytes } = await workbookToOpen(product, { stated: true, on: `31 December ${year}` });
+      await openFile(page, product, name, bytes);
+      await expect(dateField(page)).toHaveValue(`31 Dec ${year}`);
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+
+      const { bytes: unclear } = await workbookToOpen(product, { stated: true, on: "some time in winter" });
+      await openFile(page, product, name, unclear);
+      await expect(dateField(page)).toHaveValue("");
+      await expect(page.locator("#final-date-note")).toContainText('is "some time in winter", which is not a date in its accounting year');
+    });
   });
 }
+
+// ── The accounts of an opened workbook beside the figures worked out here ──
+
+const agreementNote = (page) => page.locator("#agreement-note");
+const agreementRows = (page) => agreementNote(page).locator("tbody");
+
+async function openOnSite(page, product, name, bytes) {
+  await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
+  await openView(page, "business-details");
+}
+
+async function openPackage(page, product, files) {
+  const { name, bytes } = await openable(files);
+  await openOnSite(page, product, name, bytes);
+}
+
+// ── The rows of an opened workbook that the book leaves out ──
+
+const leftOutNote = (page) => page.locator("#left-out-note");
+const JUNE = toExcelSerial(2026, 6, 9);
+
+// Rows below the example's own: one with no date, and a purchase with a letter
+// that no chart has. The Company's year of example entries ends in February.
+const UNREADABLE = {
+  bst: {
+    sheet: "PurchasesJun",
+    cells: { B250: "Hill", E250: "o", G250: 40, A252: JUNE, B252: "Dale", E252: "zz", G252: 50 },
+    rows: [250, 252],
+  },
+  taxi: {
+    sheet: "PurchasesJun",
+    cells: { B190: "Hill", D190: "o", F190: 40, A192: JUNE, B192: "Dale", D192: "zz", F192: 50 },
+    rows: [190, 192],
+  },
+  se: {
+    file: "Purchases.xlsx",
+    sheet: "Jun",
+    cells: { B250: "Hill", F250: "o", G250: 40, A252: JUNE, B252: "Dale", F252: "zz", G252: 50 },
+    rows: [250, 252],
+  },
+  ltd: {
+    file: "Purchases.xlsx",
+    sheet: "Jun",
+    cells: { B250: "Hill", E250: "o", F250: 40, A252: JUNE, B252: "Dale", E252: "zz", F252: 50 },
+    rows: [250, 252],
+  },
+};
+
+async function withUnreadableRows(product) {
+  const files = exampleFiles(product);
+  const { sheet, cells, file = Object.keys(files)[0] } = UNREADABLE[product];
+  return { file, files: { ...files, [file]: await applyCellWrites(files[file], { [sheet]: cells }) } };
+}
+
+for (const product of ["bst", "taxi", "se", "ltd"]) {
+  test(`the ${product} page names the rows of a workbook that it could not read, until the note is closed`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    const { file, files } = await withUnreadableRows(product);
+    const { sheet, rows } = UNREADABLE[product];
+    await openPackage(page, product, files);
+    await openView(page, "year");
+    const note = leftOutNote(page);
+    await expect(note).toContainText(
+      "1 row of the workbook is left out. 1 row counts in a general account, because the letter is missing or unknown. " +
+        "Type what is left out into this book, or put it right in the workbook and open that again.",
+    );
+    await note.locator("summary").click();
+    const entries = await note.locator("tbody").allTextContents();
+    expect(entries.sort()).toEqual([
+      `It has no date${file.startsWith("GB_") ? "" : `${file}, `}${sheet}, row ${rows[0]}£40.00`,
+      expect.stringMatching(
+        new RegExp(`^Its letter is "zz", which the sheet does not have, so it counts in other .*row ${rows[1]}£50\\.00$`),
+      ),
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#left-out-note").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `left-out-${product}.png`), fullPage: true });
+    await page.locator("#left-out-note-close").click();
+    await expect(note).toHaveCount(0);
+  });
+}
+
+// ── The package that a workbook is ──
+
+const OCTOBER = "2026-10-31";
+const anyYearPackage = async (typed) => asAnyYearPackage(await todaysPackage(OCTOBER, entriesOfYear(OCTOBER)), OCTOBER, { typed });
+
+async function chooseFiles(page, product, files) {
+  const { name, bytes } = await openable(files);
+  await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".empty-state")).toBeVisible();
+  await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/zip", buffer: bytes });
+}
+
+test("a Company package for any year end opens, and the page says which package it is", async ({ page }) => {
+  await openPackage(page, "ltd", await anyYearPackage(OCTOBER));
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toHaveText(
+    /^Company package with tabs Month 01 to Month 12, year to 31 October 2026\.\s*Changes stay in this book; download a copy to get a workbook\.\s*Close this note$/,
+  );
+  const { period, sales, cellsRead } = await page.evaluate(() => {
+    const { book, lines, context } = window.DIYA_GL_SNAPSHOT;
+    return {
+      period: book.documentInfo.periodCoveredEnd,
+      sales: lines.filter((line) => line.sourceJournalID === "sales").length,
+      cellsRead: context.linkLayer.length,
+    };
+  });
+  expect(new Date(period).toISOString().slice(0, 10)).toBe(OCTOBER);
+  expect(sales).toBe(3);
+  expect(cellsRead).toBeGreaterThan(0);
+});
+
+for (const [product, note] of [
+  ["bst", "Basic Sole Trader workbook with tabs SalesApr to SalesMar, year to 5 April 2027."],
+  ["taxi", "Taxi Driver workbook with the heading Cars bought in the year, year to 5 April 2027."],
+]) {
+  test(`${product}: the note names the package by the date that its sheet shows`, async ({ page }) => {
+    await openPackage(page, product, exampleFiles(product));
+    await openView(page, "year");
+    await expect(page.locator("#workbook-note")).toContainText(note);
+  });
+}
+
+test("a package whose entries have no date that can be read is asked about", async ({ page }) => {
+  const entries = entriesOfYear(OCTOBER);
+  for (const months of Object.values(entries)) {
+    for (const cells of Object.values(months)) for (const ref of Object.keys(cells)) if (/^[AS]\d/.test(ref)) cells[ref] = "3rd";
+  }
+  await chooseFiles(page, "ltd", await asAnyYearPackage(await todaysPackage(OCTOBER, entries), OCTOBER));
+  const dialog = page.locator("#year-end-dialog");
+  await expect(dialog).toContainText("none of its entries has a date that we can read. What is the year end?", { timeout: 60_000 });
+  await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toHaveValue("31 October 2026");
+});
+
+test("a year end that is not the one of the entries is asked about, and the answer opens the package", async ({ page }) => {
+  const files = await anyYearPackage("2026-04-30");
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await chooseFiles(page, "ltd", files);
+    const dialog = page.locator("#year-end-dialog");
+    await expect(dialog).toContainText("This workbook has a year end of 30 April 2026", { timeout: 60_000 });
+    await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toHaveValue("31 October 2026");
+    await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toBeFocused();
+    await expect(dialog.getByText("What is the year end?")).toHaveCount(1);
+    expect((await new AxeBuilder({ page }).include("#year-end-dialog").analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.locator("#year-end-answer").fill("winter");
+  await page.locator("#year-end-go").click();
+  await expect(page.locator("#year-end-message")).toContainText("Type the year end as a day, a month and a year");
+  await expect(page.locator("#year-end-answer")).toBeFocused();
+  await page.locator("#year-end-answer").fill("31 October 2026");
+  await page.locator("#year-end-go").click();
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("year to 31 October 2026");
+
+  await chooseFiles(page, "ltd", files);
+  await page.locator("#year-end-cancel").click({ timeout: 60_000 });
+  await expect(page.locator("#empty-state-message")).toHaveText(
+    "package.zip is not open, because it needs a year end. Open it again to give one.",
+  );
+
+  await chooseFiles(page, "ltd", files);
+  await page.locator("#year-end-answer").fill("31 October 2027", { timeout: 60_000 });
+  await page.locator("#year-end-go").click();
+  const refusal = page.locator("#year-end-message");
+  await expect(refusal).toContainText("so they do not fit a year to 31 October 2027. Choose the year end again", { timeout: 60_000 });
+  await expect(page.locator("#year-end-answer")).toHaveValue("31 October 2027");
+  await page.locator("#year-end-answer").fill("30 October 2026");
+  await page.locator("#year-end-go").click();
+  await expect(refusal).toContainText("its year does not end on 30 October 2026", { timeout: 60_000 });
+  await page.locator("#year-end-answer").fill("31 October 2026");
+  await page.locator("#year-end-go").click();
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("year to 31 October 2026");
+});
+
+test("a workbook with the entries of another year is asked about, and opens for the answer to the day", async ({ page }) => {
+  const files = exampleFiles("bst");
+  const [name] = Object.keys(files);
+  const later = { Admin: { B17: toExcelSerial(2028, 4, 5) } };
+  await chooseFiles(page, "bst", { [name]: await applyCellWrites(files[name], later, { refreshFormulaResults: false }) });
+  await expect(page.locator("#year-end-dialog")).toContainText("This workbook has a year end of 5 April 2028", { timeout: 60_000 });
+  await page.locator("#year-end-answer").fill("31 August 2027");
+  await page.locator("#year-end-go").click();
+  await expect(page.locator("#year-end-message")).toContainText("so they do not fit a year to 31 August 2027", { timeout: 60_000 });
+  await page.locator("#year-end-answer").fill("5 April 2027");
+  await page.locator("#year-end-go").click();
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("year to 5 April 2027");
+});
+
+test("a Company package with a tab renamed is refused by that tab, and many missing tabs are listed behind Details", async ({ page }) => {
+  const files = exampleFiles("ltd");
+  const renamed = async (name, from, to) => {
+    const zip = await JSZip.loadAsync(files[name]);
+    const xml = await zip.file("xl/workbook.xml").async("string");
+    zip.file("xl/workbook.xml", xml.replace(from, to));
+    return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+  };
+  const message = page.locator("#empty-state-message");
+  await chooseFiles(page, "ltd", { ...files, "Sales.xlsx": await renamed("Sales.xlsx", 'name="May"', 'name="May sales"') });
+  await expect(message).toContainText('but the sheet "May" is not in Sales.xlsx. If you renamed it, name it "May" again', {
+    timeout: 60_000,
+  });
+  await expect(message).toHaveClass(/upload-error/);
+  await expect(page.locator("#empty-state-details details")).toHaveCount(0);
+
+  await chooseFiles(page, "ltd", { ...files, "Purchases.xlsx": await renamed("Purchases.xlsx", /(<sheet [^>]*name=")/g, "$1Old ") });
+  await expect(message).toContainText("is not in Purchases.xlsx", { timeout: 60_000 });
+  await page.locator("#empty-state-details summary").click();
+  await expect(page.locator("#empty-state-details li")).toHaveCount(11);
+  await expect(page.locator("#empty-state-details li").last()).toHaveText(/^and \d+ more$/);
+});
+
+test("a file that is none of ours is refused with what the page reads", async ({ page }) => {
+  await chooseFiles(page, "ltd", { "budget.xlsx": Buffer.from("a list of names") });
+  await expect(page.locator("#empty-state-message")).toHaveText(/^This is not one of our spreadsheets\. We read our Basic Sole Trader, /);
+  const [bytes] = Object.values(exampleFiles("bst"));
+  const zip = await JSZip.loadAsync(bytes);
+  const xml = await zip.file("xl/workbook.xml").async("string");
+  zip.file("xl/workbook.xml", xml.replace(/(<sheet [^>]*name=")/g, "$1My "));
+  await chooseFiles(page, "ltd", { "budget.xlsx": await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) });
+  await expect(page.locator("#empty-state-message")).toHaveText(/^This is not one of our spreadsheets\./, { timeout: 60_000 });
+});
+
+test("a workbook whose rows are all read has no note of rows left out", async ({ page }) => {
+  await openPackage(page, "bst", exampleFiles("bst"));
+  await expect(leftOutNote(page)).toHaveCount(0);
+});
+
+for (const width of [1440, 390, 320]) {
+  test(`a cost typed over in the workbook's accounts is reported at the top of the page, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openPackage(page, "bst", await withCostTypedOver("bst"));
+    await openView(page, "year");
+    const note = agreementNote(page);
+    await expect(note).toContainText("3 figures differ between the accounts in the workbook and the figures that DIYA-GL works out");
+    await expect(note).toContainText(
+      "This book uses the figures worked out from the entries. Look for an amount typed over a formula in the accounts, or a row that was left out.",
+    );
+    await expect(note.locator("thead th")).toHaveText(["In your workbook", "Worked out here"]);
+    await expect(agreementRows(page)).toHaveCount(6);
+    await expect(agreementRows(page).filter({ hasText: ": differs" })).toHaveText([
+      /^Expenses: differs\s*Profit & Loss Acc!C22\s*£127,254\.00\s*£125,989\.00$/,
+      /^Profit before tax: differs\s*Profit & Loss Acc!C24\s*£263,386\.00\s*£264,651\.00$/,
+      /^Income tax and National Insurance: differs\s*Income Tax!E18\s*£92,921\.02\s*£93,515\.57$/,
+    ]);
+    expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("agreement-note");
+    expect(await note.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#agreement-note").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `typed-over-${width}.png`), fullPage: true });
+  });
+}
+
+test("an older Company package that adds tax to its bank interest says so, and what to type", async ({ page }) => {
+  await openPackage(page, "ltd", await withInterestAnswer({ older: true, answer: "" }));
+  await expect(agreementNote(page)).toContainText(
+    "The workbook added £64.51 of tax to the bank interest, in TrialBalance!EH58 of Financialaccounts.xlsx, because OpenAccounts!P8 is not marked X.",
+  );
+  await expect(agreementNote(page)).toContainText("so type X in OpenAccounts!P8 and save the workbook. Then the two agree.");
+  await expect(agreementNote(page)).not.toContainText("typed over a formula");
+  await expect(agreementRows(page).filter({ hasText: "Profit before tax: differs" })).toHaveCount(1);
+});
+
+test("a figure of the accounts that shows an error is named, and does not agree", async ({ page }) => {
+  await openPackage(page, "bst", await withErrorIn("bst", "Income Tax", "E18"));
+  await expect(agreementNote(page)).toContainText(
+    "The workbook shows an error in Income Tax!E18 (#DIV/0!). This book uses the figures worked out from the entries. For the error, look for words typed",
+  );
+  await expect(agreementNote(page)).not.toContainText("agree with");
+  await expect(agreementRows(page).filter({ hasText: ": error" })).toHaveText([
+    /^Income tax and National Insurance: error\s*Income Tax!E18\s*#DIV\/0!\s*£93,515\.57$/,
+  ]);
+});
+
+test("the comparison goes with an edit, comes back with undo, and stays closed once it is closed", async ({ page }) => {
+  await openPackage(page, "bst", await withCostTypedOver("bst"));
+  await expect(agreementNote(page)).toBeVisible();
+  await type(page, "2026-12-31", "Changed Final date of trading.");
+  await expect(agreementNote(page)).toHaveCount(0);
+  await page.locator("#undo-btn").click();
+  await expect(agreementNote(page)).toBeVisible();
+  await page.getByRole("button", { name: "Close the comparison" }).click();
+  await expect(agreementNote(page)).toHaveCount(0);
+  await openView(page, "year");
+  await expect(agreementNote(page)).toHaveCount(0);
+});
+
+for (const [product, count] of [
+  ["bst", 6],
+  ["taxi", 5],
+  ["se", 5],
+  ["ltd", 6],
+]) {
+  test(`the ${product} example shows the two figures side by side and they agree`, async ({ page }) => {
+    await openPackage(page, product, exampleFiles(product));
+    await expect(agreementNote(page)).toContainText(
+      "The accounts in the workbook agree with the figures that DIYA-GL works out from its entries.",
+    );
+    await expect(agreementNote(page).locator("table")).toBeHidden();
+    await agreementNote(page).locator("summary").click();
+    await expect(agreementRows(page)).toHaveCount(count);
+    for (const row of await agreementRows(page).all()) {
+      const [workbook, ours] = await row.locator("td").allInnerTexts();
+      expect(workbook).toMatch(/^-?£[\d,]+\.\d\d$/);
+      expect(ours).toBe(workbook);
+    }
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `agrees-${product}.png`) });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openView(page, "year");
+    await agreementNote(page).locator("summary").click();
+    const [note, close] = [await agreementNote(page).boundingBox(), await page.locator("#agreement-note-close").boundingBox()];
+    expect(close.y - note.y).toBeLessThan(20);
+  });
+}
+
+test("a Company package saved before its accounts file was opened again says so", async ({ page }) => {
+  await openPackage(page, "ltd", await withSaleChangedLater("ltd"));
+  await expect(agreementNote(page)).toContainText("the workbook was not worked out since the last change");
+  await expect(agreementNote(page)).toContainText("Open all the files together in your spreadsheet program");
+  await expect(agreementNote(page).locator("table")).toHaveCount(0);
+  if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, "accounts-file-behind.png"), fullPage: true });
+});
+
+test("a book that is no workbook has no comparison", async ({ page }) => {
+  const { book, lines } = bookWithSales("bst");
+  await openOnSite(page, "bst", "book.json", Buffer.from(writeBookJson(book, lines)));
+  await expect(agreementNote(page)).toHaveCount(0);
+});

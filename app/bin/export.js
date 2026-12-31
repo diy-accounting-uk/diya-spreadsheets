@@ -10,6 +10,7 @@
 //   node app/bin/export.js --file my-file.xlsx
 //   node app/bin/export.js --file my-package.zip --output-dir /tmp/exported
 //   node app/bin/export.js --package se --file my-package.zip --output-dir /tmp/exported
+//   node app/bin/export.js --file my-package.zip --year-end 2025-10-31
 //
 // --source-dir reads a package the pipeline already unpacked into its own
 // directory, and always needs --package to say which product's extractors
@@ -36,6 +37,11 @@
 // input sniffed as -- the tax data behind the VAT threshold warning comes
 // from loadTaxDataForBook, the book's own declared year read straight off
 // app/data/, so the figure is real rather than a stand-in constant.
+//
+// The rows of the workbook that the book leaves out are named on standard error.
+// The accounts the workbook was saved with are compared with the figures
+// worked out from its entries, on standard error. When a figure differs the
+// files are still written, and the command ends with FIGURES_DIFFER_EXIT_CODE.
 
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve, dirname, basename } from "path";
@@ -66,6 +72,11 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
+import { leftOutReport } from "../lib/left-out-rows.js";
+import { OlderPackageError, YearEndQuestionError, YearEndNotUsableError, packageInWords } from "../lib/workbook-layouts.js";
+import { workbookAgreement, differingFigures, agreementReport } from "../lib/workbook-agreement.js";
+
+const FIGURES_DIFFER_EXIT_CODE = 4;
 
 // A book read through --file whose sniffed product disagrees with the
 // --package it was given, so the CLI reports it by name rather than
@@ -83,6 +94,9 @@ export class PackageMismatchError extends Error {
 // can be rejected.
 const NAMED_BOOK_SOURCE_ERRORS = [
   AnchorError,
+  OlderPackageError,
+  YearEndQuestionError,
+  YearEndNotUsableError,
   XlsBookSourceError,
   UnknownBookSourceError,
   InvalidDiyaGlBookError,
@@ -92,6 +106,9 @@ const NAMED_BOOK_SOURCE_ERRORS = [
   ProductNotAvailableError,
   PackageMismatchError,
 ];
+
+/** What --year-end is for, in the usage of each command that reads a workbook. */
+export const YEAR_END_USAGE = "--year-end: the year end of a workbook whose own year end is not the one of its entries.";
 
 function isNamedBookSourceError(err) {
   return NAMED_BOOK_SOURCE_ERRORS.some((ErrorClass) => err instanceof ErrorClass);
@@ -108,11 +125,14 @@ function parseArgs(argv) {
   const sourceDir = getArg("--source-dir");
   const file = getArg("--file");
   const outputDir = getArg("--output-dir");
+  const yearEnd = getArg("--year-end") ?? undefined;
 
   const usage =
     "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
-    "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>]\n" +
-    "Exit 3: the workbook has no entries yet.";
+    "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>] [--year-end <YYYY-MM-DD>]\n" +
+    `${YEAR_END_USAGE}\n` +
+    "Exit 3: the workbook has no entries yet.\n" +
+    "Exit 4: the files are written, and a figure in the workbook's accounts differs from the one worked out from its entries.";
   exitWithUsageOnHelp(argv, usage);
 
   if (!sourceDir && !file) {
@@ -121,6 +141,10 @@ function parseArgs(argv) {
   }
   if (sourceDir && file) {
     console.error("Error: --source-dir and --file are mutually exclusive");
+    process.exit(1);
+  }
+  if (sourceDir && yearEnd) {
+    console.error("Error: --year-end goes with --file");
     process.exit(1);
   }
   if (sourceDir && !packageName) {
@@ -132,7 +156,7 @@ function parseArgs(argv) {
     process.exit(1);
   }
 
-  return { packageName, sourceDir, file, outputDir };
+  return { packageName, sourceDir, file, outputDir, yearEnd };
 }
 
 // R for a (book, lines) pair: the JS engine's own D -> R loop --
@@ -225,7 +249,7 @@ async function writeBookChecksJson(outputDir, book, lines) {
 // already knows which product it expects (--package, or the MCP tool's own
 // argument) passes it as `product` and gets a named refusal when the file
 // disagrees, rather than silently reading it as something it is not.
-export async function extractBookFromFile(filePath, { product } = {}) {
+export async function extractBookFromFile(filePath, { product, yearEnd } = {}) {
   const resolvedFile = resolve(filePath);
   const bytes = readFileSync(resolvedFile);
   const {
@@ -233,13 +257,16 @@ export async function extractBookFromFile(filePath, { product } = {}) {
     book,
     lines,
     overtyped,
-  } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
+    agreement,
+    leftOut,
+    layout,
+  } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts, yearEnd });
   if (product && product !== sniffedProduct) {
     throw new PackageMismatchError(product, PRODUCTS[sniffedProduct].PRODUCT.name);
   }
   const productMod = PRODUCTS[sniffedProduct];
   const document = buildFileReportDocument(book, lines, sniffedProduct, productMod);
-  return { product: sniffedProduct, book, lines, document, overtyped };
+  return { product: sniffedProduct, book, lines, document, overtyped, agreement, leftOut, layout };
 }
 
 // The v2 schema validation, then book.toml + lines.jsonl written through
@@ -285,7 +312,56 @@ export async function writeBookDirectory(outputDir, book, lines) {
   await writeBookChecksJson(outputDir, book, lines);
 }
 
-async function runFileMode(filePath, outputDirArg, packageName) {
+/**
+ * How the workbook's own accounts compare with the figures worked out from its
+ * entries, on standard error. A source that is no workbook has nothing to say.
+ * @param {Object} [agreement] - from workbookAgreement
+ */
+export function sayAgreement(agreement) {
+  if (agreement) for (const line of agreementReport(agreement)) console.error(line);
+}
+
+/**
+ * The rows of a workbook that its book leaves out, on standard error, and
+ * nothing for a source with none.
+ * @param {Array} [leftOut] - from readBookSource
+ */
+export function sayLeftOut(leftOut = []) {
+  for (const line of leftOutReport(leftOut)) console.error(line);
+}
+
+function endOnAgreement(agreement) {
+  sayAgreement(agreement);
+  if (agreement && differingFigures(agreement).length > 0) process.exitCode = FIGURES_DIFFER_EXIT_CODE;
+}
+
+function refusalLines(error) {
+  const details = (error.details ?? []).map((line) => `  - ${line}`);
+  if (!(error instanceof YearEndQuestionError)) return [error.message, ...details];
+  const keep = error.stated ? `, or with --year-end ${error.stated} to keep the year end of the workbook` : "";
+  return [error.message, `Run the command again with --year-end ${error.suggested}${keep}.`];
+}
+
+/**
+ * Why a command stopped, on standard error: the message, the list behind it,
+ * and what to run where there is a year end to choose.
+ * @param {Error} error
+ */
+export function sayRefusal(error) {
+  for (const line of refusalLines(error)) console.error(line);
+}
+
+/**
+ * End a command on an error: a refusal of the file in words, and anything else with its stack.
+ * @param {Error} error
+ */
+export function endOnError(error) {
+  if (isNamedBookSourceError(error)) sayRefusal(error);
+  else console.error(error);
+  process.exit(1);
+}
+
+async function runFileMode(filePath, outputDirArg, packageName, yearEnd) {
   const resolvedFile = resolve(filePath);
   const resolvedOutput = resolve(outputDirArg || dirname(resolvedFile));
 
@@ -293,36 +369,34 @@ async function runFileMode(filePath, outputDirArg, packageName) {
   console.log(`File:       ${resolvedFile}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  let extracted;
-  try {
-    extracted = await extractBookFromFile(resolvedFile, { product: packageName });
-  } catch (err) {
-    if (isNamedBookSourceError(err)) {
-      console.error(err.message);
-      process.exit(1);
-    }
-    throw err;
-  }
-
-  const { product, book, lines, document, overtyped } = extracted;
+  const { product, book, lines, document, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolvedFile, {
+    product: packageName,
+    yearEnd,
+  });
   console.log(`Package:    ${product}`);
+  if (layout)
+    console.log(
+      `Opened:     ${packageInWords(product, new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10))}, as ${layout}`,
+    );
   writeDiyaGlData(resolvedOutput, book, lines);
   writeReportJson(resolvedOutput, document);
   if (overtyped) writeOvertypedJson(resolvedOutput, overtyped);
   await writeBookChecksJson(resolvedOutput, book, lines);
 
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  sayLeftOut(leftOut);
+  endOnAgreement(agreement);
 }
 
 async function main() {
-  const { packageName, sourceDir, file, outputDir } = parseArgs(process.argv);
+  const { packageName, sourceDir, file, outputDir, yearEnd } = parseArgs(process.argv);
   if (packageName && !PRODUCTS[packageName]) {
     console.error(`Unknown package: ${packageName}. Available: ${Object.keys(PRODUCTS).join(", ")}`);
     process.exit(1);
   }
 
   if (file) {
-    await runFileMode(file, outputDir, packageName);
+    await runFileMode(file, outputDir, packageName, yearEnd);
     return;
   }
 
@@ -341,10 +415,13 @@ async function main() {
     process.exit(1);
   }
 
-  const lines = await extractLines(set, packageName);
+  const leftOut = [];
+  const lines = await extractLines(set, packageName, undefined, leftOut);
   const book = await extractBook(set, packageName, lines, productMod.CELL_MAP);
   writeDiyaGlData(resolvedOutput, book, lines);
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  sayLeftOut(leftOut);
+  endOnAgreement(await workbookAgreement(set, packageName, book, lines));
 }
 
 // Only run as a CLI when invoked directly; a caller importing
@@ -356,7 +433,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.error(err.message);
       process.exit(NO_ENTRIES_EXIT_CODE);
     }
-    console.error(err);
-    process.exit(1);
+    endOnError(err);
   });
 }

@@ -66,58 +66,29 @@
     const type = typeMatch ? typeMatch[1] : null;
 
     if (type === "s") {
-      const index = /<v>(\d+)<\/v>/.exec(inner);
+      const index = /<v(?:\s[^>]*)?>(\d+)<\/v>/.exec(inner);
       return index ? sharedStrings[Number(index[1])] : undefined;
     }
     if (type === "str" || type === "inlineStr") {
-      const text = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner) || /<v>([\s\S]*?)<\/v>/.exec(inner);
+      const text = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner) || /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
       return text ? decodeXmlEntities(text[1]) : undefined;
     }
     if (type === "b") {
-      const value = /<v>([\s\S]*?)<\/v>/.exec(inner);
+      const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
       return value ? value[1] === "1" : undefined;
     }
-    const value = /<v>([\s\S]*?)<\/v>/.exec(inner);
+    const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
     if (!value) return undefined;
     const num = Number(value[1]);
     return Number.isFinite(num) ? num : value[1];
   }
 
   /**
-   * The single .xlsx entry inside an uploaded .zip, by extension. Returns
-   * null where none is found, so the caller can name the file in its error
-   * rather than throw from inside this helper.
-   * @param {Object} zip - a loaded JSZip instance
-   */
-  function findXlsxEntryName(zip) {
-    const names = Object.keys(zip.files).filter((name) => !zip.files[name].dir && /\.xlsx$/i.test(name));
-    return names[0] || null;
-  }
-
-  /**
-   * The workbook bytes to read, from either a .xlsx directly or a .zip
-   * carrying one.
-   * @param {Uint8Array} fileBytes
-   * @param {string} fileName - for the .zip/.xlsx extension check and the error message
-   * @returns {Promise<Uint8Array>}
-   */
-  async function xlsxBytesFrom(fileBytes, fileName) {
-    if (/\.zip$/i.test(fileName)) {
-      const zip = await global.JSZip.loadAsync(fileBytes);
-      const entryName = findXlsxEntryName(zip);
-      if (!entryName) throw new Error(`No .xlsx workbook found inside ${fileName}`);
-      return zip.file(entryName).async("uint8array");
-    }
-    return fileBytes;
-  }
-
-  /**
    * Open an .xlsx's cells for reading by sheet name and cell reference.
-   * @param {Uint8Array} xlsxBytes
+   * @param {Object} zip - the workbook's JSZip
    * @returns {Promise<{hasSheet: (name: string) => boolean, readCell: (sheet: string, cellRef: string) => Promise<*>}>}
    */
-  async function openWorkbookCells(xlsxBytes) {
-    const zip = await global.JSZip.loadAsync(xlsxBytes);
+  async function openWorkbookCells(zip) {
     const workbookXml = await zip.file("xl/workbook.xml").async("string");
     const relsFile = zip.file("xl/_rels/workbook.xml.rels");
     const relsXml = relsFile ? await relsFile.async("string") : "";
@@ -182,12 +153,10 @@
   }
 
   // One set over however many workbooks a source holds, in the shape
-  // app/lib/workbook-set.js keeps (names, has, bytes, zip) plus the two cell
-  // readers the drift layer needs. The engine's own sniff, anchor guard and
-  // extractors take a set, so an upload opens exactly one of these and every
-  // reader page-side and engine-side asks it the same questions. Each
-  // workbook opens on the first question asked of it and stays open, so a
-  // page that reads two cells off the hub decompresses nothing else.
+  // app/lib/workbook-set.js keeps (names, has, bytes, zip). The engine's own
+  // opener, anchor guard and extractors take a set. Each workbook opens on the
+  // first question asked of it and stays open, so a page that reads two cells
+  // off the hub decompresses nothing else.
   function workbookSet(sources) {
     var pathByName = new Map();
     sources.forEach(function (source) {
@@ -216,14 +185,6 @@
       return bytesByName.get(source.name);
     }
 
-    var cellsByName = new Map();
-    function cellsFor(file) {
-      var source = sourceFor(file);
-      if (!source) return null;
-      if (!cellsByName.has(source.name)) cellsByName.set(source.name, bytesFor(source.name).then(openWorkbookCells));
-      return cellsByName.get(source.name);
-    }
-
     // The workbook's own JSZip, for the engine's extractors and link-cache
     // readers, which take any JSZip-shaped object.
     var zipsByName = new Map();
@@ -249,6 +210,26 @@
         return pathByName.has(workbookBaseName(file).toLowerCase());
       },
       bytes: bytesFor,
+      zip: zipFor,
+    };
+  }
+
+  /**
+   * A set with the two cell readers that the page's own as-read layer needs.
+   * They read the set's own zips, so they know each tab by the name that the
+   * engine's opener gave it.
+   * @param {Object} set - a workbook set, as the engine's opener returns it
+   * @returns {Object} the set, with hasSheet and readCell
+   */
+  function withCellReaders(set) {
+    var cellsByName = new Map();
+    function cellsFor(file) {
+      if (!set.has(file)) return null;
+      var name = workbookBaseName(file).toLowerCase();
+      if (!cellsByName.has(name)) cellsByName.set(name, set.zip(file).then(openWorkbookCells));
+      return cellsByName.get(name);
+    }
+    return Object.assign({}, set, {
       async hasSheet(file, sheetName) {
         var pending = cellsFor(file);
         if (!pending) return false;
@@ -259,8 +240,7 @@
         if (!pending) return undefined;
         return (await pending).readCell(sheetName, cellRef);
       },
-      zip: zipFor,
-    };
+    });
   }
 
   /**
@@ -306,5 +286,5 @@
     ]);
   }
 
-  global.DiyaGlXlsxCells = { xlsxBytesFrom, openWorkbookCells, openWorkbookSet, openWorkbookSetFromWorkbook };
+  global.DiyaGlXlsxCells = { openWorkbookSet, openWorkbookSetFromWorkbook, withCellReaders };
 })(window);

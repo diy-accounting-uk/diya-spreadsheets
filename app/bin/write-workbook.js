@@ -8,6 +8,8 @@
 // template composes them onto, through product-workbook.js's saveWorkbook
 // path. No LibreOffice: the writes land as cached formula results the same
 // way the books page's client-side export does, never a recalculation pass.
+// The rows of a workbook given as --file that the book leaves out, and how its
+// accounts compare with the figures worked out from its entries, go to standard error.
 //
 // Usage:
 //   node app/bin/write-workbook.js --data examples/precision-code-ltd/bst --output-dir /tmp/out
@@ -21,6 +23,7 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { saveWorkbook, saveWorkbookFiles, savePackageZip, productOf } from "../lib/product-workbook.js";
 import { productModule, PRODUCTS } from "../lib/products.js";
+import { endOnError, sayAgreement, sayLeftOut, YEAR_END_USAGE } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 function parseArgs(argv) {
@@ -34,11 +37,13 @@ function parseArgs(argv) {
   const file = getArg("--file");
   const outputDir = getArg("--output-dir");
   const offset = getArg("--offset");
+  const yearEnd = getArg("--year-end") ?? undefined;
   const asZip = args.includes("--zip");
 
   const usage =
     "Usage: diya-gl write-workbook --data <dir> --output-dir <dir> [--zip] [--offset <duration>]\n" +
-    "   or: diya-gl write-workbook --file <path> --output-dir <dir> [--zip]";
+    "   or: diya-gl write-workbook --file <path> --output-dir <dir> [--zip] [--year-end <YYYY-MM-DD>]\n" +
+    YEAR_END_USAGE;
   exitWithUsageOnHelp(argv, usage);
 
   if (!dataDir && !file) {
@@ -49,20 +54,30 @@ function parseArgs(argv) {
     console.error("Error: --data and --file are mutually exclusive");
     process.exit(1);
   }
+  if (dataDir && yearEnd) {
+    console.error("Error: --year-end goes with --file");
+    process.exit(1);
+  }
   if (!outputDir) {
     console.error("Error: --output-dir is required");
     process.exit(1);
   }
 
-  return { dataDir, file, outputDir, offset, asZip };
+  return { dataDir, file, outputDir, offset, asZip, yearEnd };
 }
 
-async function loadBookAndLines(dataDir, file, offset) {
+async function loadBookAndLines(dataDir, file, offset, yearEnd) {
   if (dataDir) {
     return loadDiyaGlData(resolve(dataDir), offset);
   }
   const bytes = readFileSync(resolve(file));
-  const { book, lines } = await readBookSource(bytes, file, { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
+  const { book, lines, agreement, leftOut } = await readBookSource(bytes, file, {
+    products: PRODUCTS,
+    suiteConcepts: frcSuiteConcepts,
+    yearEnd,
+  });
+  sayLeftOut(leftOut);
+  sayAgreement(agreement);
   return { book, lines };
 }
 
@@ -74,14 +89,14 @@ function sayWhatIsLeftOut(leftOut = []) {
 }
 
 async function main() {
-  const { dataDir, file, outputDir, offset, asZip } = parseArgs(process.argv);
+  const { dataDir, file, outputDir, offset, asZip, yearEnd } = parseArgs(process.argv);
   const resolvedOutput = resolve(outputDir);
 
   console.log(`=== write-workbook.js ===`);
   console.log(`Source:     ${dataDir ? resolve(dataDir) : resolve(file)}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  const { book, lines } = await loadBookAndLines(dataDir, file, offset);
+  const { book, lines } = await loadBookAndLines(dataDir, file, offset, yearEnd);
   const product = productModule(productOf(book));
 
   mkdirSync(resolvedOutput, { recursive: true });
@@ -112,8 +127,5 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+  main().catch(endOnError);
 }

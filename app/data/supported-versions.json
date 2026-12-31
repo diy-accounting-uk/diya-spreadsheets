@@ -1,0 +1,170 @@
+{
+  "bookFormats": [
+    { "format": "diya-gl/2", "schema": "v2", "writtenFrom": "2026-08-30", "reads": true },
+    { "format": "diya-gl/3", "schema": "v3", "writtenFrom": "2026-11-23", "reads": true },
+    { "format": "diya-gl/4", "schema": "v4", "writtenFrom": "2026-12-06", "reads": true },
+    { "format": "diya-gl/5", "schema": "v5", "writtenFrom": "2026-12-24", "reads": true, "writes": true }
+  ],
+  "workbookLayouts": [
+    {
+      "id": "company-2026-12",
+      "product": "ltd",
+      "name": "Company package with a Journals sheet",
+      "givenOut": ["2026-12-06", ""],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}", "sheet": "Financialaccounts.xlsx!Journals" }
+    },
+    {
+      "id": "company-2026-09",
+      "product": "ltd",
+      "name": "Company package with a business entertainment column",
+      "givenOut": ["2026-09-13", "2026-12-06"],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}", "cell": "Purchases.xlsx!{first}!AJ4", "is": "E" }
+    },
+    {
+      "id": "company-2026-08",
+      "product": "ltd",
+      "name": "Company package with five VAT tabs for sales and five for purchases",
+      "givenOut": ["2026-08-29", "2026-09-13"],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}", "sheet": "Vatreturns.xlsx!S06Y2" }
+    },
+    {
+      "id": "company-2025",
+      "product": "ltd",
+      "name": "Company package with tabs Jan to Dec",
+      "givenOut": ["", "2026-08-29"],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}" }
+    },
+    {
+      "id": "company-any",
+      "product": "ltd",
+      "name": "Company package with tabs Month 01 to Month 12",
+      "yearEnds": ["2024-04-30", "2027-02-28"],
+      "givenOut": ["", "2026-04-03"],
+      "reads": true,
+      "knownBy": { "tabs": "Month {nn}" },
+      "tabs": {
+        "month": "Month {nn}",
+        "payslips": "Month{nn}",
+        "vat": {
+          "Sales Q1-2": "S02Y1",
+          "Sales Q1-1": "S03Y1",
+          "Sales Q4+1": "S04Y2",
+          "Sales Q4+2": "S05Y2",
+          "Purc Q1-2": "P02Y1",
+          "Purc Q1-1": "P03Y1",
+          "Purc Q4+1": "P04Y2",
+          "Purc Q4+2": "P05Y2"
+        }
+      },
+      "yearEnd": "OpenAccounts!M30",
+      "typedCells": ["Payslips.xlsx!Employee!M9", "Payslips.xlsx!{first}!B11"]
+    },
+    {
+      "id": "company-years",
+      "product": "ltd",
+      "name": "Company package with the year in each tab name",
+      "yearEnds": ["2013-03-31", "2024-03-31"],
+      "reads": false,
+      "knownBy": { "tabs": "{mon}{yy}" }
+    },
+    {
+      "id": "company-2009",
+      "product": "ltd",
+      "name": "Company package from before 2013",
+      "yearEnds": ["", "2013-02-28"],
+      "reads": false,
+      "knownBy": { "tabs": "{mon}{yy}" }
+    },
+    {
+      "id": "se-2026-09",
+      "product": "se",
+      "name": "Self Employed package with the structures and buildings rows",
+      "givenOut": ["2026-09-15", ""],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}", "cell": "Fixedassets.xlsx!Schedule!C114", "is": "Building name" }
+    },
+    {
+      "id": "se-2024",
+      "product": "se",
+      "name": "Self Employed package with boxes 51 and 54 worked out",
+      "givenOut": ["", "2026-08-31"],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}", "cell": "Financialaccounts.xlsx!SE Full!D152", "is": "formula" }
+    },
+    {
+      "id": "se-2026-08",
+      "product": "se",
+      "name": "Self Employed package with boxes 51 and 54 typed",
+      "givenOut": ["2026-08-31", "2026-09-15"],
+      "reads": true,
+      "knownBy": { "tabs": "{mon}" }
+    },
+    {
+      "id": "se-years",
+      "product": "se",
+      "name": "Self Employed package with a date in each file name",
+      "yearEnds": ["2012-04-05", "2024-04-05"],
+      "reads": false,
+      "knownBy": { "file": "Sales{ddmmyy}.xlsx" }
+    },
+    {
+      "id": "se-2008",
+      "product": "se",
+      "name": "Self Employed package from before 2011",
+      "yearEnds": ["2009-04-05", "2011-04-05"],
+      "reads": false,
+      "knownBy": { "file": "Sales{ddmmyy}.xlsx" }
+    },
+    {
+      "id": "bst-2024",
+      "product": "bst",
+      "name": "Basic Sole Trader workbook with tabs SalesApr to SalesMar",
+      "reads": true,
+      "knownBy": { "tabs": "Sales{mon}" }
+    },
+    {
+      "id": "bst-years",
+      "product": "bst",
+      "name": "Basic Sole Trader workbook with the year in each tab name",
+      "yearEnds": ["2012-04-05", "2024-04-05"],
+      "reads": false,
+      "knownBy": { "tabs": "Sales{mon}{yy}" }
+    },
+    {
+      "id": "taxi-2026-12",
+      "product": "taxi",
+      "name": "Taxi Driver workbook with the heading Cars bought in the year",
+      "givenOut": ["2026-12-14", ""],
+      "reads": true,
+      "knownBy": { "tabs": "Sales{mon}", "cell": "Fixed Assets!A46", "is": "Cars bought in the year" }
+    },
+    {
+      "id": "taxi-2024",
+      "product": "taxi",
+      "name": "Taxi Driver workbook with the days worked out by formula",
+      "givenOut": ["", "2026-03-31"],
+      "reads": true,
+      "knownBy": { "tabs": "Sales{mon}", "cell": "SalesApr!A5", "is": "formula" }
+    },
+    {
+      "id": "taxi-2026-03",
+      "product": "taxi",
+      "name": "Taxi Driver workbook with the days as dates",
+      "givenOut": ["2026-03-31", "2026-12-14"],
+      "reads": true,
+      "knownBy": { "tabs": "Sales{mon}" }
+    },
+    {
+      "id": "taxi-years",
+      "product": "taxi",
+      "name": "Taxi Driver workbook with the year in each tab name",
+      "yearEnds": ["2012-04-05", "2024-04-05"],
+      "reads": false,
+      "knownBy": { "tabs": "Sales{mon}{yy}" }
+    }
+  ]
+}

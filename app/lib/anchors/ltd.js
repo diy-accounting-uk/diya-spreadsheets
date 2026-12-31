@@ -21,7 +21,7 @@
 // app/lib/payslips-layout.js's payroll layout) rather than restated here --
 // a column moves in one place only.
 
-import { validateAnchors, AnchorError } from "./run.js";
+import { validateAnchors } from "./run.js";
 import { buildSheetMap } from "../spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN } from "../xlsx-exporter.js";
 import { BANK_LAYOUTS, monthTabOrder, OPENING_FIXED_ASSET_COLUMNS } from "../ltd-layout.js";
@@ -61,8 +61,10 @@ import {
   JOURNALS_LAST_ROW,
   JOURNALS_COLUMNS,
 } from "../../products/ltd.js";
+import { WAGES_INTERFACE_TYPED_COLUMNS, WAGES_INTERFACE_TYPED_ROWS } from "../../products/ltd/layout.js";
 import {
   monthlyPayrollBlockRow,
+  PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_EMPLOYEE_BASE_ROWS,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
@@ -91,11 +93,20 @@ function inRange(row, first, last) {
 // (Sales.xlsx!Nov!O4:U4, Purchases.xlsx!Nov!O4:AI4) and generated from the
 // calculator's own map from then on, so a column added there is a column
 // added here.
-function analysisColumnHeaders(sheet, row, columnsByCode) {
+function analysisColumnHeaders(sheet, row, columnsByCode, codesAddedLater = []) {
   return Object.entries(columnsByCode)
     .sort((a, b) => columnIndex(a[1]) - columnIndex(b[1]))
-    .map(([code, col]) => ({ sheet, cell: `${col}${row}`, label: code.toUpperCase() }));
+    .map(([code, col]) => ({
+      sheet,
+      cell: `${col}${row}`,
+      label: code.toUpperCase(),
+      ...(codesAddedLater.includes(code) ? { addedLater: true } : {}),
+    }));
 }
+
+// The business entertainment column (E) came after the rest of the Purchases
+// analysis columns.
+const PURCHASES_CODES_ADDED_LATER = ["e"];
 
 // Every one of the four bank workbooks prints its own code-letter headers on
 // row 5, one block for receipts and one for payments, the column run
@@ -167,7 +178,7 @@ export function ltdAnchors(yearEndMonth) {
       headers: [
         { sheet: firstTab, cell: "AK3", label: "CIS Certificates" },
         { sheet: firstTab, cell: "AK4", label: "Tax Paid" },
-        ...analysisColumnHeaders(firstTab, 4, PURCHASE_ANALYSIS_COLUMNS),
+        ...analysisColumnHeaders(firstTab, 4, PURCHASE_ANALYSIS_COLUMNS, PURCHASES_CODES_ADDED_LATER),
       ],
     },
     "Currentaccount.xlsx": {
@@ -224,12 +235,12 @@ export function ltdAnchors(yearEndMonth) {
         "S03Y1",
         "S04Y2",
         "S05Y2",
-        "S06Y2",
+        { sheet: "S06Y2", addedLater: true },
         "P02Y1",
         "P03Y1",
         "P04Y2",
         "P05Y2",
-        "P06Y2",
+        { sheet: "P06Y2", addedLater: true },
       ],
       headers: [
         { sheet: "VATQtr1", cell: "E5", label: "VAT Period ends" },
@@ -289,63 +300,9 @@ export function ltdAnchors(yearEndMonth) {
   };
 }
 
-// Cells the four multi-file extractors and the reconciliation depend on
-// remaining formulas -- not header labels, so validateAnchors' text-equality
-// check does not apply (their cached value is package-specific, e.g. the
-// accuracy check's own 0, and would wrongly fail a legitimate but unbalanced
-// upload). A customer who types a value over one of these breaks the
-// cross-file link or the check it feeds, so this guard confirms each still
-// carries a formula (an <f> element) before any extractor trusts what is
-// downstream of it. Verified against the template on 2026-09-06.
-const LTD_FORMULA_ANCHORS = {
-  "Financialaccounts.xlsx": [{ sheet: "OpenAccounts", cell: "E37" }], // the opening balance sheet's own accuracy check
-  "Fixedassets.xlsx": [
-    { sheet: "Schedule", cell: "E1" }, // = E57+E110
-    { sheet: "Schedule", cell: "E57" }, // = the five existing-asset class totals
-    { sheet: "Schedule", cell: "E110" }, // = the five new-asset class totals
-    { sheet: "FAreconciliation", cell: "E13" }, // = [2]<last tab>!$AI$2, the Purchases ledger's own fixed-asset total
-    { sheet: "HPfinance", cell: "E2" }, // = SUM(E8:E26)
-  ],
-  "Companysecretary.xlsx": [
-    { sheet: "RegisterofMembers", cell: "F1" }, // = F3
-    { sheet: "RegisterofMembers", cell: "G1" }, // = SUM(G3:G19)
-  ],
-  "Vatreturns.xlsx": [
-    { sheet: "VATQtr1", cell: "K2" }, // = Vatinterface!B6
-    { sheet: "Vatinterface", cell: "B4" }, // = [1]Admin!$B$6
-  ],
-};
-
 function cellElement(xml, cellRef) {
   const pattern = new RegExp(`<c\\s+r="${cellRef}"(?=[\\s/>])([^>]*?)(?:/>|>((?:(?!</c>|<c[\\s>]).)*)</c>)`, "s");
   return xml.match(pattern);
-}
-
-function hasFormula(xml, cellRef) {
-  const match = cellElement(xml, cellRef);
-  return !!match && /<f[\s>]/.test(match[2] || "");
-}
-
-// Findings for the formula anchors above, in the same shape run.js's own
-// findings carry -- a missing file or sheet is already named by
-// validateAnchors, so this only reports a cell that exists but no longer
-// carries a formula.
-async function formulaAnchorFindings(set) {
-  const findings = [];
-  for (const [file, anchors] of Object.entries(LTD_FORMULA_ANCHORS)) {
-    if (!set.has(file)) continue;
-    const zip = await set.zip(file);
-    const sheetMap = await buildSheetMap(zip);
-    for (const { sheet, cell } of anchors) {
-      const sheetPath = sheetMap.get(sheet);
-      if (!sheetPath) continue;
-      const xml = await zip.file(sheetPath).async("string");
-      if (!hasFormula(xml, cell)) {
-        findings.push({ file, sheet, cell, message: `sheet "${sheet}" cell ${cell}: expected a formula, found none` });
-      }
-    }
-  }
-  return findings;
 }
 
 /**
@@ -370,33 +327,22 @@ export async function ltdYearEndMonth(set) {
 }
 
 /**
- * Confirm every sheet and header label the Ltd extractors key on is present,
- * and every formula anchor above still carries a formula, before any of them
- * run. The month-tab order is read from the package's own hub first, so the
+ * Confirm every sheet and header label the Ltd extractors key on is present
+ * before any of them run. The month-tab order is read from the package's own hub first, so the
  * table checked against the six month-tabbed workbooks matches whatever year
  * end the upload declares. Throws AnchorError naming every anchor that
  * failed; returns nothing on success.
  * @param {Object} set - a workbook set
  */
 export async function validateLtdAnchors(set) {
-  // A missing hub is validateAnchors' own finding below (file "..." not
-  // found); without it there is no Admin!F21 to read a real month order
-  // from, so the table falls back to the template's own March order, which
-  // still lets every other file's sheets and headers be checked properly.
-  const yearEndMonth = set.has("Financialaccounts.xlsx") ? await ltdYearEndMonth(set) : 3;
-  const table = ltdAnchors(yearEndMonth);
-
-  let headerFindings = [];
-  try {
-    await validateAnchors(set, table, "Limited Company");
-  } catch (err) {
-    if (!(err instanceof AnchorError)) throw err;
-    headerFindings = err.findings;
-  }
-
-  const extra = await formulaAnchorFindings(set);
-  const findings = [...headerFindings, ...extra];
-  if (findings.length > 0) throw new AnchorError("Limited Company", findings);
+  // A missing hub or Admin sheet is validateAnchors' own finding below;
+  // without it there is no Admin!F21 to read a real month order from, so the
+  // table falls back to the template's own March order, which still lets
+  // every other file's sheets and headers be checked properly.
+  const hub = "Financialaccounts.xlsx";
+  const hasYearEnd = set.has(hub) && (await buildSheetMap(await set.zip(hub))).has("Admin");
+  const yearEndMonth = hasYearEnd ? await ltdYearEndMonth(set) : 3;
+  await validateAnchors(set, ltdAnchors(yearEndMonth), "Limited Company");
 }
 
 // ── isLtdInputCell ───────────────────────────────────────────────────────
@@ -498,9 +444,13 @@ function isEmployeeInputCell(cellRef) {
 }
 
 // A month tab's monthly payroll block: the wages-paid date one row below the
-// block start, and the five employee rows below that in the entry columns
-// plus the account-carrier column.
-const PAYSLIPS_MONTH_TAB_COLUMNS = [...Object.values(PAYSLIPS_ENTRY_COLUMNS), ACCOUNT_ID_COLUMN];
+// block start, and the five employee rows below that in the entry columns,
+// the deductions and statutory pay beside them, and the account column.
+const PAYSLIPS_MONTH_TAB_COLUMNS = [
+  ...Object.values(PAYSLIPS_ENTRY_COLUMNS),
+  ...Object.values(PAYSLIPS_DEDUCTION_COLUMNS),
+  ACCOUNT_ID_COLUMN,
+];
 
 function isPayslipsMonthInputCell(sheet, monthTabs, cellRef) {
   const monthIndex = monthTabs.indexOf(sheet);
@@ -608,13 +558,15 @@ function isJournalsInputCell(cellRef) {
 
 // WagesInterface (Financialaccounts.xlsx): the employer's pension (N) in
 // both blocks, and Class 1A (O), the Employment Allowance used (P) and the
-// CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer.
+// CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer --
+// and the wages that the sheet's notes tell a person to type in both blocks.
+const TYPED_WAGES_COLUMNS = new Set(Object.values(WAGES_INTERFACE_TYPED_COLUMNS));
 function isWagesInterfaceInputCell(cellRef) {
   const ref = parseCellRef(cellRef);
   if (!ref) return false;
-  const employees = ref.row >= 4 && ref.row <= 15;
-  const directors = ref.row >= 17 && ref.row <= 28;
-  if (ref.col === "N") return employees || directors;
+  const employees = WAGES_INTERFACE_TYPED_ROWS.employees.includes(ref.row);
+  const directors = WAGES_INTERFACE_TYPED_ROWS.directors.includes(ref.row);
+  if (ref.col === "N" || TYPED_WAGES_COLUMNS.has(ref.col)) return employees || directors;
   return ["O", "P", "Q"].includes(ref.col) && employees;
 }
 

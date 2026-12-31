@@ -24,12 +24,13 @@ export {
   extractMetadata,
   bstExtractionMap,
   bookFieldCells,
-  statesFinalTradingDate,
+  statedFinalTradingDate,
   isBstInputCell,
   normaliseLine,
   taxTablesForPackage,
   productIdOf,
   STOCK_CELLS,
+  TYPED_WAGES_NAMES,
 } from "./xlsx-exporter.js";
 
 // The anchor guard: the runner, BST's own table and its two-line wrapper,
@@ -84,16 +85,33 @@ export { canonicalForUnit } from "./canonical-report-value.js";
 // writing D back out as a diya-gl zip or a single JSON file.
 export {
   detectBookSource,
-  sniffProduct,
+  openWorkbookPackage,
+  guardWorkbookPackage,
   readBookSource,
   writeBookJson,
   writeDiyaGlZip,
   UnknownBookSourceError,
+  ChangedPackageError,
   PackagePartError,
   XlsBookSourceError,
   InvalidDiyaGlBookError,
   InvalidDiyaGlJsonError,
 } from "./diya-gl-interchange.js";
+
+// The packages and book formats that this version reads, and the refusals of a package that it knows.
+export {
+  SUPPORTED_BOOK_FORMATS,
+  SUPPORTED_WORKBOOK_LAYOUTS,
+  openedPackageInWords,
+  dateInWords,
+  OlderPackageError,
+  YearEndQuestionError,
+  YearEndNotUsableError,
+} from "./workbook-layouts.js";
+
+// The accounts a workbook was saved with, against the figures worked out from its entries.
+export { workbookAgreement, differingFigures, agreementInWords } from "./workbook-agreement.js";
+export { leftOutInWords } from "./left-out-rows.js";
 
 // Computing the reports, without a spreadsheet application.
 export {

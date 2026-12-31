@@ -25,14 +25,17 @@ import {
   BST_TRANSACTION_REGIONS,
 } from "../lib/xlsx-exporter.js";
 import { workbookSetFromWorkbook } from "../lib/workbook-set.js";
-import { overtypedCells, BST_TEMPLATE_PATH } from "../lib/overtype-sidecar.js";
-import { parseCells, formulaCells, sortCellRefs } from "../lib/template-formula-map.js";
+import { overtypedCells, ltdOvertypeBaseline, BST_TEMPLATE_PATH } from "../lib/overtype-sidecar.js";
+import { parseCells, formulaCells, rangeCells, sortCellRefs, workbookFormulaMap } from "../lib/template-formula-map.js";
 import { cellLabels, CELL_MAP } from "../products/bst.js";
 import { cellLabels as taxiCellLabels } from "../products/taxi.js";
+import { cellLabels as ltdCellLabels } from "../products/ltd.js";
+import { monthTabOrder } from "../lib/ltd-layout.js";
 import { isSeInputCell, seTemplatePaths } from "../lib/anchors/se.js";
 import { isTaxiInputCell } from "../lib/anchors/taxi.js";
 import { saveWorkbookFiles, saveWorkbook } from "../lib/product-workbook.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { groupsOf } from "../../scripts/build-formulas-added-later.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..");
@@ -499,6 +502,270 @@ describe("a Taxi upload's overtyped keys", () => {
     });
     expect(overtyped).not.toHaveProperty("SalesMay!E5");
   });
+});
+
+// ── The Company, and packages older than today's templates ─────────────────
+
+const FORMULAS_ADDED_LATER = JSON.parse(readFileSync(resolve(ROOT, "app", "data", "formulas-added-later.json"), "utf8"));
+
+// A book of each product whose year ends in the tax year 2025-26, which the
+// Taxi Driver's week rows depend on.
+const BOOK_DIRS = {
+  bst: ["precision-code-ltd", "bst"],
+  taxi: ["sp-sixty-driving"],
+  se: ["precision-code-ltd", "advanced"],
+  ltd: ["precision-code-ltd"],
+};
+
+// A package with nothing entered in it: { [file]: the workbook's zip }.
+async function blankPackage(product, yearEnd) {
+  const { book } = loadDiyaGlData(resolve(ROOT, "examples", ...BOOK_DIRS[product]));
+  if (yearEnd) {
+    const end = new Date(yearEnd);
+    book.documentInfo.periodCoveredStart = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1));
+    book.documentInfo.periodCoveredEnd = end;
+  }
+  return { book, workbooks: await writtenPackage(book, []) };
+}
+
+async function writtenPackage(book, lines) {
+  const { files } = await saveWorkbookFiles(book, lines);
+  const workbooks = {};
+  for (const { name, bytes } of files) if (name.endsWith(".xlsx")) workbooks[name] = await JSZip.loadAsync(bytes);
+  return workbooks;
+}
+
+// The workbooks with some cells rewritten: `cells` is { [file]: { [sheet]:
+// Set of refs } }, and `rewrite` gives what stands in place of each element. The
+// rewritten sheets lie over the zip given, which stays as it is: zipping a
+// Company package again for each case takes longer than reading it.
+async function withCells(workbooks, cells, rewrite) {
+  const out = { ...workbooks };
+  for (const [file, sheets] of Object.entries(cells)) {
+    const under = workbooks[file];
+    const sheetMap = await buildSheetMap(under);
+    const rewrittenSheets = new Map();
+    for (const [sheet, refs] of Object.entries(sheets)) {
+      const path = sheetMap.get(sheet);
+      const xml = await under.file(path).async("string");
+      let rewritten = 0;
+      const patched = xml.replace(/<c r="([A-Z]+\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, (element, ref) => {
+        if (!refs.has(ref)) return element;
+        rewritten++;
+        return rewrite(ref);
+      });
+      expect(rewritten, `${file}!${sheet}`).toBe(refs.size);
+      rewrittenSheets.set(path, { async: async () => patched });
+    }
+    out[file] = { files: under.files, file: (path) => rewrittenSheets.get(path) ?? under.file(path) };
+  }
+  return out;
+}
+
+const typeOver = (workbooks, file, sheet, ref) =>
+  withCells(workbooks, { [file]: { [sheet]: new Set([ref]) } }, (cell) => `<c r="${cell}"><v>7</v></c>`);
+
+async function zipOf(workbooks) {
+  const outer = new JSZip();
+  for (const [name, workbook] of Object.entries(workbooks)) {
+    const inner = new JSZip();
+    for (const path of Object.keys(workbook.files).filter((entry) => /\.(xml|rels)$/.test(entry))) {
+      inner.file(path, await workbook.file(path).async("string"));
+    }
+    outer.file(name, await inner.generateAsync({ type: "uint8array" }));
+  }
+  return outer.generateAsync({ type: "uint8array" });
+}
+
+// The cells of a group, by the names the package's own files have.
+function cellsOf(group, workbooks) {
+  return Object.fromEntries(
+    Object.entries(group.formulas).map(([file, sheets]) => [
+      file === "*" ? Object.keys(workbooks)[0] : file,
+      Object.fromEntries(Object.entries(sheets).map(([sheet, ranges]) => [sheet, new Set(ranges.split(" ").flatMap(rangeCells))])),
+    ]),
+  );
+}
+
+// The package as a person downloaded it before the groups that layout lacks
+// came into the templates.
+async function olderPackage(product, workbooks, layout) {
+  let older = workbooks;
+  for (const group of FORMULAS_ADDED_LATER[product]) {
+    if (group.missingFrom.includes(layout)) older = await withCells(older, cellsOf(group, workbooks), () => "");
+  }
+  return older;
+}
+
+async function baselineOf(product, book) {
+  if (product === "se") return { isInputCell: isSeInputCell, templates: await seTemplatePaths() };
+  if (product === "ltd") return { ...(await ltdOvertypeBaseline(book)), reportLabels: ltdCellLabels() };
+  if (product === "bst") return {};
+  const load = async () => Object.values((await blankPackage("taxi")).workbooks)[0].generateAsync({ type: "uint8array" });
+  return {
+    isInputCell: (file, sheet, cellRef) => isTaxiInputCell(sheet, cellRef),
+    templates: { "*": { key: "taxi:blank", load } },
+    reportLabels: taxiCellLabels(),
+  };
+}
+
+const overtypedIn = (workbooks, baseline) =>
+  overtypedCells({ names: () => Object.keys(workbooks), zip: async (file) => workbooks[file] }, baseline);
+
+const entryKey = (workbooks, file, sheet, ref) => (Object.keys(workbooks).length > 1 ? `${file}!${sheet}!${ref}` : `${sheet}!${ref}`);
+
+describe.each(["2026-03-31", "2025-10-31", "2025-12-31"])("a Company package for the year to %s", (yearEnd) => {
+  let workbooks;
+  let baseline;
+  const monthTabs = monthTabOrder(Number(yearEnd.slice(5, 7)));
+
+  beforeAll(async () => {
+    const blank = await blankPackage("ltd", yearEnd);
+    workbooks = blank.workbooks;
+    baseline = await baselineOf("ltd", blank.book);
+  }, 60000);
+
+  it("reports nothing when nothing was typed", async () => {
+    expect(await overtypedIn(workbooks, baseline)).toEqual({});
+  }, 60000);
+
+  it("names a formula typed over in the accounts, with the reported figure it feeds", async () => {
+    const typed = await typeOver(workbooks, "Financialaccounts.xlsx", "PubP&L", "F9");
+    expect(await overtypedIn(typed, baseline)).toEqual({
+      "Financialaccounts.xlsx!PubP&L!F9": {
+        kind: "literal",
+        templateFormula: "SUM(F7:F8)",
+        value: 7,
+        attribution: { kind: "reportedFigure", label: "**Total Sales Turnover**", glMapping: "gl-cor:amount (pubPL.totalTurnover)" },
+      },
+    });
+  }, 60000);
+
+  it("names a carried-forward balance on the second month's tab, and not the opening balance on the first", async () => {
+    const [first, second] = monthTabs;
+    expect(Object.keys(await overtypedIn(await typeOver(workbooks, "Currentaccount.xlsx", second, "A1"), baseline))).toEqual([
+      `Currentaccount.xlsx!${second}!A1`,
+    ]);
+    expect(await overtypedIn(await typeOver(workbooks, "Currentaccount.xlsx", first, "A1"), baseline)).toEqual({});
+  }, 60000);
+});
+
+it("reports nothing for a Company book written to its package", async () => {
+  const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "cheese-shop", "l7"));
+  const workbooks = await writtenPackage(book, lines);
+  expect(await overtypedIn(workbooks, await baselineOf("ltd", book))).toEqual({});
+}, 60000);
+
+describe.each(["bst", "taxi", "se", "ltd"])("a %s package older than today's templates", (product) => {
+  const groups = FORMULAS_ADDED_LATER[product];
+  const layouts = [...new Set(groups.flatMap(({ missingFrom }) => missingFrom))].sort((a, b) => a - b);
+  let workbooks;
+  let baseline;
+
+  beforeAll(async () => {
+    const blank = await blankPackage(product);
+    workbooks = blank.workbooks;
+    baseline = await baselineOf(product, blank.book);
+  }, 60000);
+
+  // One entry for the formula typed over, and none for the formulas that the
+  // package never had.
+  it.each(layouts)(
+    "reports the one formula typed over in package %i, and nothing else",
+    async (layout) => {
+      const file = Object.keys(workbooks).find((name) => name.startsWith("Financialaccounts"));
+      const typed = { bst: ["Income Tax", "E11"], taxi: ["Profit & Loss Acc", "B5"], se: ["Income Tax", "E11"], ltd: ["PubP&L", "F9"] };
+      const [sheet, ref] = typed[product];
+      const older = await typeOver(await olderPackage(product, workbooks, layout), file, sheet, ref);
+      expect(Object.keys(await overtypedIn(older, baseline))).toEqual([entryKey(workbooks, file, sheet, ref)]);
+    },
+    60000,
+  );
+
+  it("reports one formula typed over in every group, in a package that has them all", async () => {
+    let typed = workbooks;
+    const keys = [];
+    for (const group of groups) {
+      const [[file, sheets]] = Object.entries(cellsOf(group, workbooks));
+      const [[sheet, refs]] = Object.entries(sheets);
+      const [ref] = refs;
+      typed = await typeOver(typed, file, sheet, ref);
+      keys.push(entryKey(workbooks, file, sheet, ref));
+    }
+    expect(Object.keys(await overtypedIn(typed, baseline)).sort()).toEqual(keys.sort());
+  }, 60000);
+
+  it("lists formulas of today's templates alone, and no cell that is a person's to fill", async () => {
+    for (const group of groups) {
+      for (const [file, sheets] of Object.entries(cellsOf(group, workbooks))) {
+        const formulas = await workbookFormulaMap(workbooks[file]);
+        const isInputCell = baseline.isInputCell ?? ((name, sheet, ref) => isBstInputCell(sheet, ref));
+        for (const [sheet, refs] of Object.entries(sheets)) {
+          expect(
+            [...refs].filter((ref) => !formulas.get(sheet)?.has(ref) || isInputCell(file, sheet, ref)),
+            `${file}!${sheet}`,
+          ).toEqual([]);
+        }
+      }
+    }
+  }, 60000);
+});
+
+it("does not take a sum that a person wrote in an older package for the template's own", async () => {
+  const { workbooks } = await blankPackage("se");
+  const baseline = await baselineOf("se");
+  const [largest] = FORMULAS_ADDED_LATER.se.filter(({ formulas }) => formulas["Payslips.xlsx"]);
+  const [[sheet, ranges]] = Object.entries(largest.formulas["Payslips.xlsx"]);
+  const [ref] = ranges.split(" ").flatMap(rangeCells);
+  const row = Number(ref.replace(/\D/g, ""));
+
+  const summed = await withCells(
+    workbooks,
+    { "Payslips.xlsx": { [sheet]: new Set([ref]) } },
+    () => `<c r="${ref}"><f>SUM(A${row}:B${row})</f><v>0</v></c>`,
+  );
+  let older = summed;
+  for (const group of FORMULAS_ADDED_LATER.se.filter(({ missingFrom }) => missingFrom.includes(1))) {
+    const cells = cellsOf(group, workbooks);
+    if (group === largest) cells["Payslips.xlsx"][sheet].delete(ref);
+    older = await withCells(older, cells, () => "");
+  }
+  expect(await overtypedIn(older, baseline)).toEqual({});
+}, 60000);
+
+describe.each(["bst", "taxi"])("build-formulas-added-later.mjs over older %s packages", (product) => {
+  const groups = FORMULAS_ADDED_LATER[product];
+  let folder;
+  let paths;
+  let workbooks;
+
+  beforeAll(async () => {
+    folder = mkdtempSync(join(tmpdir(), "older-packages-"));
+    ({ workbooks } = await blankPackage(product));
+    const layouts = Math.max(...groups.flatMap(({ missingFrom }) => missingFrom)) + 1;
+    paths = [];
+    for (let layout = 1; layout <= layouts; layout++) {
+      paths.push(join(folder, `${product}-${layout}.zip`));
+      writeFileSync(paths.at(-1), await zipOf(await olderPackage(product, workbooks, layout)));
+    }
+  }, 60000);
+
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+  it("gives the committed groups", async () => {
+    expect(await groupsOf(product, paths)).toEqual(groups);
+  }, 60000);
+
+  it("puts a formula that one package alone lacks in a group of its own", async () => {
+    const [file] = Object.keys(workbooks);
+    const [sheet, ref] = product === "bst" ? ["Income Tax", "E11"] : ["Profit & Loss Acc", "B5"];
+    const last = join(folder, `${product}-last.zip`);
+    writeFileSync(last, await zipOf(await typeOver(workbooks, file, sheet, ref)));
+    expect(await groupsOf(product, [...paths, last])).toContainEqual({
+      missingFrom: [paths.length + 1],
+      formulas: { "*": { [sheet]: ref } },
+    });
+  }, 60000);
 });
 
 describe("the shipped Basic Sole Trader packages against the template", () => {

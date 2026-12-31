@@ -306,8 +306,9 @@ describe("export.js --file mode", () => {
     const err = runExpectingFailure(["app/bin/export.js", "--package", "bst", "--file", renamed]);
 
     expect(err.status).toBe(1);
-    expect(err.stderr).toContain('sheet "SalesApr" not found');
-    expect(err.stderr).toContain("does not match the current Basic Sole Trader template");
+    expect(err.stderr).toContain(
+      'This is our Basic Sole Trader package for the year to 5 April 2027, but the sheet "SalesApr" is not in it.',
+    );
     // A named anchor error, not a stack trace: no frame line, no "Error:"
     // preamble node's default uncaught-error printing would add.
     expect(err.stderr).not.toMatch(/at\s+\S+\s+\(.*:\d+:\d+\)/);
@@ -323,7 +324,7 @@ describe("export.js --file mode", () => {
     const err = runExpectingFailure(["app/bin/export.js", "--package", "bst", "--file", retyped]);
 
     expect(err.status).toBe(1);
-    expect(err.stderr).toContain('sheet "Business Details" cell C3');
+    expect(err.stderr).toContain('heading in cell C3 of the sheet "Business Details"');
     expect(err.stderr).toContain('expected header "Your name"');
     expect(err.stderr).toContain('found "Full name"');
   }, 30000);
@@ -345,7 +346,7 @@ describe("export.js --file mode", () => {
       const err = runExpectingFailure(["app/bin/export.js", "--package", "bst", "--file", retyped]);
 
       expect(err.status).toBe(1);
-      expect(err.stderr).toContain(`sheet "${sheet}" cell ${cell}`);
+      expect(err.stderr).toContain(`heading in cell ${cell} of the sheet "${sheet}"`);
       expect(err.stderr).toContain(`expected header "${label}"`);
       expect(err.stderr).toContain(`found ${JSON.stringify(replacement)}`);
     },
@@ -358,7 +359,7 @@ describe("export.js --file mode", () => {
     const err = runExpectingFailure(["app/bin/export.js", "--package", "bst", "--file", renamed]);
 
     expect(err.status).toBe(1);
-    expect(err.stderr).toContain('sheet "Debtors & Creditors" not found');
+    expect(err.stderr).toContain('the sheet "Debtors & Creditors" is not in it');
   }, 30000);
 
   it("reads an SE package zip with --package se to the same bytes as --source-dir", async () => {
@@ -661,7 +662,7 @@ describe("export.js --file mode: the diya-gl interchange formats", () => {
 
     const err = runExpectingFailure(["app/bin/export.js", "--package", "bst", "--file", badFile]);
     expect(err.status).toBe(1);
-    expect(err.stderr).toContain("not one of the kinds diya-gl reads");
+    expect(err.stderr).toContain("This is not one of our spreadsheets.");
   });
 
   it("refuses a diya-gl JSON at an unsupported version, naming the version found", async () => {

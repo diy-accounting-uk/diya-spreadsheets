@@ -110,8 +110,10 @@
     autosaving: false,
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
-    fromWorkbook: false,
+    openedAs: null, // the package a workbook was opened as, in words, until its note is closed
     finalDateLeftOut: false,
+    // The accounts of the workbook just opened against the figures worked out here, until the reader closes the note.
+    agreement: null,
     autosaveDone: null, // the last autosave, resolved once the browser has answered
     // The download being made, { format, startedAt }, which its button shows until it ends.
     makingDownload: null,
@@ -1888,6 +1890,8 @@
     els.viewRoot.innerHTML =
       renderReturnBand() +
       renderSummaryBookBand() +
+      renderAgreementNote() +
+      renderLeftOutNote() +
       renderWorkbookNote() +
       renderFinalDateNote() +
       renderView(view) +
@@ -2252,24 +2256,114 @@
   }
 
   function renderWorkbookNote() {
-    if (!state.fromWorkbook) return "";
+    if (!state.openedAs) return "";
     return (
-      '<p class="workbook-note" id="workbook-note"><span>Changes stay in this book; download a copy to get a workbook.</span> ' +
+      '<p class="workbook-note" id="workbook-note"><span>' +
+      esc(state.openedAs) +
+      ".</span> <span>Changes stay in this book; download a copy to get a workbook.</span> " +
       '<button type="button" class="btn" id="workbook-note-close">Close this note</button></p>'
+    );
+  }
+
+  // The figures are those of the opened workbook, so an edit takes the note away and undo brings it back.
+  function renderAgreementNote() {
+    if (!state.agreement || SNAPSHOT.edited) return "";
+    return (
+      '<div class="workbook-note" id="agreement-note"><div><span>' +
+      esc(state.agreement.summary) +
+      "</span>" +
+      // The saved figures of a workbook that was not worked out say nothing of its accounts.
+      (state.agreement.state === "not-worked-out" ? "" : agreementFigures(state.agreement)) +
+      '</div><button type="button" class="btn" id="agreement-note-close">Close the comparison</button></div>'
+    );
+  }
+
+  // Figures that all agree ask nothing of the reader, so they wait behind a word and leave the page in view.
+  function agreementFigures(agreement) {
+    var table = renderAgreementTable(agreement.figures);
+    return agreement.state === "agrees" ? "<details><summary>See the figures</summary>" + table + "</details>" : table;
+  }
+
+  function renderAgreementTable(figures) {
+    return (
+      '<table class="drift-table"><caption>The accounts when this workbook was opened</caption>' +
+      '<thead><tr><th scope="col">In your workbook</th><th scope="col">Worked out here</th></tr></thead>' +
+      figures.map(agreementRows).join("") +
+      "</table>"
+    );
+  }
+
+  // The name has a row of its own, so that the two amounts stay side by side on a narrow screen.
+  function agreementRows(figure) {
+    return (
+      '<tbody><tr><th scope="rowgroup" colspan="2">' +
+      esc(figure.name) +
+      (figure.error ? ": error" : figure.differs ? ": differs" : "") +
+      ' <span class="drift-cell-label">' +
+      esc(figure.sheet + "!" + figure.cell) +
+      '</span></th></tr><tr><td class="num">' +
+      (figure.error ? esc(figure.error) : agreementAmount(figure.workbook)) +
+      '</td><td class="num">' +
+      agreementAmount(figure.ours) +
+      "</td></tr></tbody>"
+    );
+  }
+
+  function agreementAmount(value) {
+    return value === null ? "No figure" : fmtMoney(value);
+  }
+
+  // The rows of the opened workbook that no entry of the book takes. It stays until it is closed,
+  // because the person can type each row in while they read it.
+  function renderLeftOutNote() {
+    if (!state.leftOut) return "";
+    return (
+      '<div class="workbook-note" id="left-out-note"><div><span>' +
+      esc(state.leftOut.summary) +
+      (state.leftOut.rows.every(isCounted)
+        ? ""
+        : " Type what is left out into this book, or put it right in the workbook and open that again.") +
+      '</span><details><summary>See which</summary><table class="drift-table"><caption>Rows of this workbook to look at</caption>' +
+      '<thead><tr><th scope="col">Where</th><th scope="col">Amount</th></tr></thead>' +
+      state.leftOut.rows.map(leftOutRows).join("") +
+      '</table></details></div><button type="button" class="btn" id="left-out-note-close">Close this note</button></div>'
+    );
+  }
+
+  // A row that counts, in a general account, is in the book already.
+  function isCounted(entry) {
+    return entry.counted === true;
+  }
+
+  // The reason has a row of its own, so that the table keeps its width on a narrow screen.
+  function leftOutRows(entry) {
+    return (
+      '<tbody><tr><th scope="rowgroup" colspan="2">' +
+      esc(entry.reason.charAt(0).toUpperCase() + entry.reason.slice(1)) +
+      "</th></tr><tr><td>" +
+      esc((active.multiFile ? entry.file + ", " : "") + entry.sheet + ", row " + entry.row) +
+      '</td><td class="num">' +
+      (entry.amount === null ? "No amount" : fmtMoney(entry.amount)) +
+      "</td></tr></tbody>"
     );
   }
 
   function renderFinalDateNote() {
     if (!state.finalDateLeftOut || finalTradingDateOf(state.book)) return "";
+    var stated = state.finalDateLeftOut;
+    var fault = stated.words ? 'is "' + stated.words + '", which is not a date in its accounting year' : "is outside its accounting year";
     return (
-      '<p class="workbook-note" id="final-date-note"><span>The final date of trading in this workbook is outside its accounting year, so this page ' +
-      "left it out. Type the right date in Business details.</span> " +
+      '<p class="workbook-note" id="final-date-note"><span>The final date of trading in this workbook ' +
+      esc(fault) +
+      ", so this page left it out. Type the right date in Business details.</span> " +
       '<button type="button" class="btn" id="final-date-note-close">Close this note</button></p>'
     );
   }
 
   function bindWorkbookNotes() {
-    bindNote("workbook-note", "fromWorkbook");
+    bindNote("agreement-note", "agreement");
+    bindNote("left-out-note", "leftOut");
+    bindNote("workbook-note", "openedAs");
     bindNote("final-date-note", "finalDateLeftOut");
   }
 
@@ -2758,6 +2852,7 @@
   function renderStartChoices(level) {
     return (
       '<p id="empty-state-message" class="view-lede" aria-live="polite"></p>' +
+      '<div id="empty-state-details"></div>' +
       '<div class="start-choices">' +
       renderStartOpen(level) +
       renderStartNew(level) +
@@ -3354,11 +3449,24 @@
     });
   }
 
-  function showEmptyStateMessage(text, isError) {
+  // details: the lines behind a refusal that has more than one cause.
+  function showEmptyStateMessage(text, isError, details) {
     var msg = document.getElementById("empty-state-message");
     if (!msg) return;
     msg.textContent = text;
     msg.classList.toggle("upload-error", !!isError);
+    var list = document.getElementById("empty-state-details");
+    if (!list) return;
+    list.innerHTML =
+      details && details.length > 0
+        ? "<details><summary>Details</summary><ul>" +
+          details
+            .map(function (line) {
+              return "<li>" + esc(line) + "</li>";
+            })
+            .join("") +
+          "</ul></details>"
+        : "";
   }
 
   function setPickerBusy(busy) {
@@ -3402,9 +3510,70 @@
         if (opts && opts.onLinkFailure && opts.onLinkFailure(error)) return null;
         state.openingFromLink = false;
         setPickerBusy(false);
-        showEmptyStateMessage(error && error.message ? error.message : String(error), true);
+        showEmptyStateMessage(error && error.message ? error.message : String(error), true, error && error.details);
         return null;
       });
+  }
+
+  // Runs attempt(yearEnd) on a file, first with no year end. A package whose own
+  // is not the one of its entries is asked about, and a year end that the
+  // reader refuses brings the question back with the reason.
+  function askingYearEnd(file, attempt, yearEnd, question) {
+    return attempt(yearEnd).catch(function (error) {
+      var isQuestion = error.name === "YearEndQuestionError";
+      if (!isQuestion && !(question && error.name === "YearEndNotUsableError")) throw error;
+      var asked = isQuestion ? error : question;
+      return askYearEnd(asked, isQuestion ? null : { yearEnd: yearEnd, why: error.message }).then(function (answer) {
+        if (!answer) throw new Error(file.name + " is not open, because it needs a year end. Open it again to give one.");
+        return askingYearEnd(file, attempt, answer, asked);
+      });
+    });
+  }
+
+  function sniffFile(file) {
+    return askingYearEnd(file, function (yearEnd) {
+      return window.DiyaGlLoader.sniff(file, yearEnd);
+    });
+  }
+
+  // The entries of a workbook are read here, so this is where most packages are asked about.
+  function loadSniffedFile(file, sniffed, manifest) {
+    return askingYearEnd(file, function (yearEnd) {
+      if (!yearEnd) return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+      return window.DiyaGlLoader.sniff(file, yearEnd).then(function (answered) {
+        return window.DiyaGlLoader.loadSniffed(answered, manifest);
+      });
+    });
+  }
+
+  // Resolves to the year end that the person gives, as YYYY-MM-DD, or null when they leave the question.
+  // refused: the answer before this one, and why the reader did not take it.
+  function askYearEnd(question, refused) {
+    return filingEngine().then(function (ready) {
+      var engine = ready.engine;
+      return new Promise(function (resolve) {
+        var ui = window.DiyaGlFilingDialog;
+        var answer = null;
+        var dialog = ui.open("year-end-dialog", "The year end of this package", function () {
+          resolve(answer);
+        });
+        ui.add(dialog.box, "p", question.message);
+        var input = ui.field(dialog.box, "Year end, such as 31 March 2026", "year-end-answer", "text");
+        input.value = engine.dateInWords(refused ? refused.yearEnd : question.suggested);
+        input.setAttribute("aria-describedby", "year-end-message");
+        var message = ui.add(dialog.box, "p", "", { id: "year-end-message", class: "filing-dialog-message", role: "alert" });
+        if (refused) message.textContent = refused.why;
+        var pressed = ui.buttons(dialog.box, { id: "year-end-cancel", text: "Cancel" }, { id: "year-end-go", text: "Open the package" });
+        input.focus();
+        pressed.dismiss.addEventListener("click", dialog.close);
+        pressed.act.addEventListener("click", function () {
+          answer = engine.parseStatementDate(input.value) || null;
+          if (answer) return dialog.close();
+          message.textContent = "Type the year end as a day, a month and a year, such as 31 March 2026.";
+          input.focus();
+        });
+      });
+    });
   }
 
   function loadExample(exampleKey, productId, opts) {
@@ -3434,12 +3603,12 @@
     var loadedDifferences = [];
     return loadThrough(
       "Reading " + file.name + "…",
-      window.DiyaGlLoader.sniff(file),
+      sniffFile(file),
       function (sniffed, manifest) {
         loadedProductId = manifest.id;
         loadedSourceKind = sniffed.kind;
         loadedDifferences = sniffed.differences || [];
-        return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+        return loadSniffedFile(file, sniffed, manifest);
       },
       opts,
     ).then(function (snapshot) {
@@ -3584,8 +3753,10 @@
     state.bookId = null;
     state.autosavedAt = null;
     state.autosaveFailed = false;
-    state.fromWorkbook = false;
-    state.finalDateLeftOut = false;
+    state.openedAs = null;
+    state.finalDateLeftOut = null;
+    state.leftOut = null;
+    state.agreement = null;
     state.book = null;
     state.lines = null;
     state.context = null;
@@ -3646,9 +3817,10 @@
     state.autosavedAt = null;
     state.autosaving = false;
     state.autosaveFailed = false;
-    // Only the book data.js builds from a spreadsheet's cells arrives with no source.
-    state.fromWorkbook = !snapshot.source;
-    state.finalDateLeftOut = snapshot.statesFinalTradingDate === true && !finalTradingDateOf(snapshot.book);
+    state.openedAs = snapshot.openedAs || null;
+    state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
+    state.leftOut = snapshot.leftOut || null;
+    state.agreement = snapshot.agreement || null;
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();
     state.loaded = true;
@@ -7286,12 +7458,12 @@
     });
   }
 
-  // The book of an opened workbook, with the date that its cell for box 7 holds. A date outside
-  // the accounting year stays out, because no book can hold it.
-  async function withFinalTradingDate(book, set, file, cell) {
-    var typed = await set.readCell(file, "Business Details", cell);
-    if (typeof typed !== "number" || typed <= 0) return book;
-    var date = new Date(EXCEL_EPOCH_MS + Math.floor(typed) * MS_PER_DAY).toISOString().slice(0, 10);
+  // The book of an opened workbook, with the date that its cell for box 7 holds, also one typed as
+  // words. A date outside the accounting year stays out, because no book can hold it.
+  async function withFinalTradingDate(engine, book, set, product) {
+    var stated = await engine.statedFinalTradingDate(set, product);
+    var date = stated && (stated.date || engine.parseStatementDate(stated.words));
+    if (!date) return book;
     var info = book.documentInfo;
     if (date >= info.periodCoveredStart && date <= info.periodCoveredEnd) book.entityInformation[FINAL_TRADING_DATE_FIELD] = date;
     return book;
@@ -8427,12 +8599,12 @@
 
   // The book and lines of a file, with the open book left as it is.
   function readOtherBook(file) {
-    return window.DiyaGlLoader.sniff(file).then(function (sniffed) {
+    return sniffFile(file).then(function (sniffed) {
       if (sniffed.book) return sniffed;
       if (sniffed.productId !== active.id) {
         throw new Error("That spreadsheet is a " + productTitle(sniffed.productId) + " package. Choose a " + active.title + " one.");
       }
-      return window.DiyaGlLoader.loadSniffed(sniffed, active);
+      return loadSniffedFile(file, sniffed, active);
     });
   }
 

@@ -121,7 +121,7 @@ function valueAt(document, key) {
 }
 
 describe("extract_book: a Company package, byte-for-byte with export.js --file", () => {
-  it("matches book.toml and lines.jsonl exactly, and carries no overtype sidecar yet", async () => {
+  it("matches book.toml and lines.jsonl exactly, and names no formula typed over", async () => {
     const zipPath = await packageZipOf(LTD_SOURCE_DIR, resolve(tempDir("mcp-extract-ltd-zip-"), "ltd-package.zip"));
 
     const cliOutput = tempDir("mcp-extract-ltd-cli-out-");
@@ -135,9 +135,7 @@ describe("extract_book: a Company package, byte-for-byte with export.js --file",
       expect(extracted.report.package).toBe("ltd");
       expect(extracted.bookToml).toBe(cliBookToml);
       expect(extracted.linesJsonl).toBe(cliLinesJsonl);
-      // No ltd branch in readWorkbookSource's overtype sidecar wiring yet
-      // (see export-file-ltd.test.js) -- the field is absent, not empty.
-      expect(extracted.overtyped).toBeUndefined();
+      expect(extracted.overtyped).toEqual({});
     } finally {
       client.close();
     }

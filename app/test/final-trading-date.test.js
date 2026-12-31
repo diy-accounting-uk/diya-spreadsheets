@@ -11,7 +11,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
 import { toExcelSerial } from "../lib/spreadsheet-runner.js";
-import { statesFinalTradingDate } from "../lib/xlsx-exporter.js";
+import { statedFinalTradingDate } from "../lib/xlsx-exporter.js";
 import { buildNewBook } from "../lib/diya-gl-new-book.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { diyaGlToScenario } from "../lib/diya-gl-loader.js";
@@ -114,10 +114,11 @@ describe("a workbook with a final date of trading typed on it", () => {
       const opened = async (stated) => {
         const { name, bytes } = await workbookToOpen(product, { stated });
         const { book, lines, workbookSet } = await readBookSource(bytes, name, { products: PRODUCTS });
-        return { states: await statesFinalTradingDate(workbookSet, product), saved: writeBookJson(book, lines) };
+        return { stated: await statedFinalTradingDate(workbookSet, product), saved: writeBookJson(book, lines) };
       };
       const [typed, blank] = [await opened(true), await opened(false)];
-      expect([typed.states, blank.states]).toEqual([true, false]);
+      expect(typed.stated).toMatchObject({ sheet: "Business Details", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+      expect(blank.stated).toBeNull();
       expect(typed.saved).toBe(blank.saved);
       expect(typed.saved).not.toContain(FIELD);
     },

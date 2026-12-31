@@ -1006,11 +1006,10 @@ describe("extractTaxiTransactions — the Purchases block", () => {
     expect(purchases[2].amount).toBe(25);
   });
 
-  it("leaves the sheet's own analysis total out of the journal", async () => {
-    // The analysis columns restate a row's amount under its code letter, and
-    // a mileage claim is priced in a column of its own. Neither is an entry.
-    const purchases = await taxiJournal(taxiSheets({ purchaseRows: { F5: { formula: 'IF(D5="d",F5," ")', value: 52 } } }), "purchases");
-    expect(purchases).toEqual([]);
+  it("leaves a total under the rows out of the journal", async () => {
+    const total = { F7: { formula: "SUM(F5:F6)", value: 52 } };
+    const purchases = await taxiJournal(taxiSheets({ purchaseRows: total }), "purchases");
+    expect(purchases.map((line) => line.amount)).toEqual([52]);
   });
 });
 

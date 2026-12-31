@@ -63,7 +63,7 @@ const TAXI_HEADER_ANCHORS = [
   { sheet: "Profit & Loss Acc", cell: "A5", label: "Sales Turnover" },
   { sheet: "Profit & Loss Acc", cell: "A11", label: "Mileage Allowance" },
   { sheet: "VitalTax", cell: "B29", label: "Total allowable expenses" },
-  { sheet: "Fixed Assets", cell: "A46", label: "Cars bought in the year" },
+  { sheet: "Fixed Assets", cell: "A46", wordings: ["Cars bought in the year", "Vehicles under £12,000 bought after"] },
   { sheet: "Draft Tax calculation", cell: "B17", label: "TOTAL Income Tax & NI Liability" },
   { sheet: "Wages Forecast", cell: "B41", label: "TAX & NI LIABILITY" },
   { sheet: "SalesApr", cell: "C2", label: "Customer Name (rental/other income)" },

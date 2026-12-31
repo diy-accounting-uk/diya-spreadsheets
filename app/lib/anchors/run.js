@@ -14,7 +14,9 @@
 //
 // A table is keyed by file name ("*" for a single workbook): each entry
 // lists the sheets that must be present and the header cells that must
-// still carry their label. anchors/bst.js is the first table; each later
+// still carry their label. A sheet or a header that a later template added is
+// marked addedLater, because a package made before it has nothing there, and a
+// header whose words the template has changed lists each of its wordings. anchors/bst.js is the first table; each later
 // product's table lives beside it in this directory.
 
 import { buildSheetMap, readCellValue, loadSharedStrings } from "../spreadsheet-runner.js";
@@ -45,12 +47,15 @@ export class AnchorError extends Error {
   }
 }
 
+const sheetNameOf = (sheet) => (typeof sheet === "string" ? sheet : sheet.sheet);
+
 /**
  * Confirm every sheet and header label a product's anchor table keys on is
  * present, in every file the table names, before any extractor runs.
  *
  * @param {Object} set - a workbook set (app/lib/workbook-set.js)
- * @param {Object} table - { [file]: { sheets: string[], headers: [{sheet, cell, label, addedLater?}] } };
+ * @param {Object} table - { [file]: { sheets: Array<string|{sheet, addedLater}>,
+ *   headers: [{sheet, cell, label, addedLater?}|{sheet, cell, wordings, addedLater?}] } };
  *   file "*" names the one workbook of a single-file set
  * @param {string} productName - named in the thrown error's message, e.g. "Basic Sole Trader"
  * @returns {Promise<void>} throws AnchorError; returns nothing on success
@@ -72,26 +77,29 @@ export async function validateAnchors(set, table, productName) {
     const sheetMap = await buildSheetMap(zip);
     const sharedStrings = await loadSharedStrings(zip);
 
-    const missingSheets = entry.sheets.filter((sheet) => !sheetMap.has(sheet));
-    const missingSheetSet = new Set(missingSheets);
-    for (const sheet of missingSheets) {
+    const missingSheets = entry.sheets.filter((sheet) => !sheetMap.has(sheetNameOf(sheet)));
+    const missingSheetSet = new Set(missingSheets.map(sheetNameOf));
+    for (const missing of missingSheets) {
+      if (missing.addedLater) continue;
+      const sheet = sheetNameOf(missing);
       findings.push({ file: displayFile, sheet, cell: null, message: `sheet "${sheet}" not found` });
     }
 
     for (const anchor of entry.headers ?? []) {
-      if (missingSheetSet.has(anchor.sheet)) continue; // already named above
+      if (missingSheetSet.has(anchor.sheet)) continue; // named above, or added by a later template
       const sheetPath = sheetMap.get(anchor.sheet);
       const xml = await zip.file(sheetPath).async("string");
       const found = textAt(xml, anchor.cell, sharedStrings);
       // A header a later template added is absent from a package made
       // before it, which reads as having nothing in that column.
       if (found === undefined && anchor.addedLater) continue;
-      if (found !== anchor.label) {
+      const wordings = anchor.wordings ?? [anchor.label];
+      if (!wordings.includes(found)) {
         findings.push({
           file: displayFile,
           sheet: anchor.sheet,
           cell: anchor.cell,
-          message: `sheet "${anchor.sheet}" cell ${anchor.cell}: expected header "${anchor.label}", found ${
+          message: `sheet "${anchor.sheet}" cell ${anchor.cell}: expected header ${wordings.map((wording) => `"${wording}"`).join(" or ")}, found ${
             found === undefined ? "nothing" : JSON.stringify(found)
           }`,
         });
