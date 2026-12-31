@@ -107,6 +107,9 @@ const NAMED_BOOK_SOURCE_ERRORS = [
   PackageMismatchError,
 ];
 
+/** What --year-end is for, in the usage of each command that reads a workbook. */
+export const YEAR_END_USAGE = "--year-end: the year end of a Company package whose own year end is not the one of its entries.";
+
 function isNamedBookSourceError(err) {
   return NAMED_BOOK_SOURCE_ERRORS.some((ErrorClass) => err instanceof ErrorClass);
 }
@@ -127,7 +130,7 @@ function parseArgs(argv) {
   const usage =
     "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
     "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>] [--year-end <YYYY-MM-DD>]\n" +
-    "--year-end: the year end of a Company package whose own year end is not the one of its entries.\n" +
+    `${YEAR_END_USAGE}\n` +
     "Exit 3: the workbook has no entries yet.\n" +
     "Exit 4: the files are written, and a figure in the workbook's accounts differs from the one worked out from its entries.";
   exitWithUsageOnHelp(argv, usage);
@@ -318,7 +321,12 @@ export function sayAgreement(agreement) {
   if (agreement) for (const line of agreementReport(agreement)) console.error(line);
 }
 
-function sayLeftOut(leftOut = []) {
+/**
+ * The rows of a workbook that its book leaves out, on standard error, and
+ * nothing for a source with none.
+ * @param {Array} [leftOut] - from readBookSource
+ */
+export function sayLeftOut(leftOut = []) {
   for (const line of leftOutReport(leftOut)) console.error(line);
 }
 
@@ -327,12 +335,30 @@ function endOnAgreement(agreement) {
   if (agreement && differingFigures(agreement).length > 0) process.exitCode = FIGURES_DIFFER_EXIT_CODE;
 }
 
-// The lines that a refusal prints: its message, the list behind it, and what to run where there is a year end to choose.
 function refusalLines(error) {
   const details = (error.details ?? []).map((line) => `  - ${line}`);
   if (!(error instanceof YearEndQuestionError)) return [error.message, ...details];
   const keep = error.stated ? `, or with --year-end ${error.stated} to keep the year end of the workbook` : "";
   return [error.message, `Run the command again with --year-end ${error.suggested}${keep}.`];
+}
+
+/**
+ * Why a command stopped, on standard error: the message, the list behind it,
+ * and what to run where there is a year end to choose.
+ * @param {Error} error
+ */
+export function sayRefusal(error) {
+  for (const line of refusalLines(error)) console.error(line);
+}
+
+/**
+ * End a command on an error: a refusal of the file in words, and anything else with its stack.
+ * @param {Error} error
+ */
+export function endOnError(error) {
+  if (isNamedBookSourceError(error)) sayRefusal(error);
+  else console.error(error);
+  process.exit(1);
 }
 
 async function runFileMode(filePath, outputDirArg, packageName, yearEnd) {
@@ -343,18 +369,10 @@ async function runFileMode(filePath, outputDirArg, packageName, yearEnd) {
   console.log(`File:       ${resolvedFile}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  let extracted;
-  try {
-    extracted = await extractBookFromFile(resolvedFile, { product: packageName, yearEnd });
-  } catch (err) {
-    if (isNamedBookSourceError(err)) {
-      for (const line of refusalLines(err)) console.error(line);
-      process.exit(1);
-    }
-    throw err;
-  }
-
-  const { product, book, lines, document, overtyped, agreement, leftOut, layout } = extracted;
+  const { product, book, lines, document, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolvedFile, {
+    product: packageName,
+    yearEnd,
+  });
   console.log(`Package:    ${product}`);
   if (layout)
     console.log(
@@ -415,7 +433,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.error(err.message);
       process.exit(NO_ENTRIES_EXIT_CODE);
     }
-    console.error(err);
-    process.exit(1);
+    endOnError(err);
   });
 }

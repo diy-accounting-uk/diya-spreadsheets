@@ -13,11 +13,14 @@
 // lines.jsonl, or a diya-gl zip, JSON or workbook file. The server stays up
 // until Ctrl-C. Fetched files are cached under the system temporary directory,
 // one directory per package version and origin host, and each request asks
-// the origin by ETag whether the cached copy is still current.
+// the origin by ETag whether the cached copy is still current. The rows of a
+// workbook that the book leaves out, and how its own accounts compare with the
+// figures worked out from its entries, go to stderr.
 
 import { spawn } from "child_process";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
+import { sayAgreement, sayLeftOut, sayRefusal, YEAR_END_USAGE } from "./export.js";
 import { readBookFragment } from "./link.js";
 import { FRAGMENT_KEY } from "../lib/diya-gl-link.js";
 import { DEFAULT_ORIGIN, startViewServer } from "../lib/diya-gl-view-server.js";
@@ -26,7 +29,8 @@ import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
 
 const USAGE =
-  "Usage: diya-gl view <book directory | diya-gl zip | diya-gl JSON file | workbook> [--port <number>] [--origin <url>] [--no-open]\n" +
+  "Usage: diya-gl view <book directory | diya-gl zip | diya-gl JSON file | workbook> [--port <number>] [--origin <url>] [--no-open] [--year-end <YYYY-MM-DD>]\n" +
+  `${YEAR_END_USAGE}\n` +
   "Exit 3: the workbook has no entries yet.";
 
 function parseArgs(argv) {
@@ -34,6 +38,7 @@ function parseArgs(argv) {
   let port = 0;
   let origin = DEFAULT_ORIGIN;
   let open = true;
+  let yearEnd;
   const positional = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--port") {
@@ -51,6 +56,9 @@ function parseArgs(argv) {
       }
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
         throw new Error(`--origin needs an http or https URL, got "${origin}". ${USAGE}`);
+    } else if (args[i] === "--year-end") {
+      yearEnd = args[++i];
+      if (!yearEnd) throw new Error(`--year-end needs a date. ${USAGE}`);
     } else if (args[i] === "--no-open") {
       open = false;
     } else {
@@ -58,7 +66,7 @@ function parseArgs(argv) {
     }
   }
   if (positional.length !== 1) throw new Error(USAGE);
-  return { source: positional[0], port, origin, open };
+  return { source: positional[0], port, origin, open, yearEnd };
 }
 
 function openInBrowser(url) {
@@ -75,14 +83,16 @@ function openInBrowser(url) {
 
 async function main() {
   exitWithUsageOnHelp(process.argv, USAGE);
-  const { source, port, origin, open } = parseArgs(process.argv);
-  const { product, fragment, length, warning } = await readBookFragment(source);
+  const { source, port, origin, open, yearEnd } = parseArgs(process.argv);
+  const { product, fragment, length, warning, agreement, leftOut } = await readBookFragment(source, { yearEnd });
   const cacheDir = join(tmpdir(), "diya-gl-view", await packageVersion(), new URL(origin).host.replace(/[^A-Za-z0-9.-]/g, "_"));
   const running = await startViewServer({ cacheDir, origin, port });
   const url = `http://${running.host}:${running.port}/${product}.html#${FRAGMENT_KEY}=${fragment}`;
   console.log(url);
   console.error(`Fragment length: ${length} characters`);
   if (warning) console.error(`Warning: ${warning}`);
+  sayLeftOut(leftOut);
+  sayAgreement(agreement);
   console.error(`Fetching pages from ${running.origin} on first use.`);
   console.error(`Cache directory: ${running.cacheDir}`);
   console.error("Serving on 127.0.0.1 until you press Ctrl-C.");
@@ -94,6 +104,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error.message);
+  sayRefusal(error);
   process.exit(error instanceof NoEntriesError ? NO_ENTRIES_EXIT_CODE : 1);
 });

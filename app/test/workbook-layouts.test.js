@@ -4,9 +4,9 @@
 // app/test/workbook-layouts.test.js — the list of our packages, the package for
 // any year end, and what a person reads when a package does not open.
 
-import { describe, it, expect } from "vitest";
-import { execFileSync } from "child_process";
-import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from "fs";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { spawn } from "child_process";
+import { readFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { resolve } from "path";
 import JSZip from "jszip";
@@ -324,27 +324,74 @@ describe("a workbook that is none of ours", () => {
   });
 });
 
-describe("the read-workbook command", () => {
-  it("says to run again with --year-end, and opens the package with it", async () => {
+describe("the commands that read a workbook", () => {
+  let directory;
+  let zip;
+  beforeAll(async () => {
     const files = await todaysPackage("2026-10-31", entriesOfYear("2026-10-31"));
-    const directory = mkdtempSync(resolve(tmpdir(), "year-end-"));
-    const zip = resolve(directory, "package.zip");
-    writeFileSync(zip, await zipOfPackage(await asAnyYearPackage(files, "2026-10-31", { typed: "2026-04-30" })));
-    const run = (...args) => {
-      try {
-        return {
-          status: 0,
-          stdout: execFileSync("node", ["app/bin/export.js", "--file", zip, ...args], { encoding: "utf8", stdio: "pipe" }),
-        };
-      } catch ({ status, stdout, stderr }) {
-        return { status, stdout, stderr };
-      }
-    };
-    const asked = run();
-    expect(asked.status).toBe(1);
-    expect(asked.stderr).toContain(
-      "Run the command again with --year-end 2026-10-31, or with --year-end 2026-04-30 to keep the year end of the workbook.",
-    );
-    expect(run("--year-end", "2026-10-31").stdout).toContain("Opened:     Company package, year to 31 October 2026, as company-any");
-  }, 120000);
+    directory = mkdtempSync(resolve(tmpdir(), "year-end-"));
+    zip = resolve(directory, "package.zip");
+    const any = await asAnyYearPackage(files, "2026-10-31", { typed: "2026-04-30" });
+    const hub = "Financialaccounts.xlsx";
+    any[hub] = await applyCellWrites(any[hub], { OpenAccounts: { E2: "Example Company Ltd" } }, { refreshFormulaResults: false });
+    writeFileSync(zip, await zipOfPackage(any));
+  }, 60000);
+  afterAll(() => rmSync(directory, { recursive: true, force: true }));
+
+  // view serves until it is stopped, so it is read until it says that it serves.
+  async function run(command, args) {
+    const child = spawn(process.execPath, [`app/bin/${command}.js`, ...args]);
+    const said = { stdout: "", stderr: "" };
+    child.stdout.on("data", (chunk) => (said.stdout += chunk));
+    child.stderr.on("data", (chunk) => {
+      said.stderr += chunk;
+      if (said.stderr.includes("Serving on 127.0.0.1")) child.kill();
+    });
+    const status = await new Promise((resolvePromise) => child.on("close", (code) => resolvePromise(code)));
+    return { status, ...said };
+  }
+
+  const OCTOBER = /year to 31 October 2026, as company-any/;
+  const bookIn = (out) => readFileSync(resolve(out, "book.toml"), "utf8");
+  it.each([
+    ["export", (out) => ["--file", zip, "--output-dir", out], (ran) => expect(ran.stdout).toMatch(OCTOBER)],
+    ["link", () => [zip], (ran) => expect(ran.stdout).toMatch(/^https:\/\/diya-gl\.co\.uk\/ltd\.html#book=/)],
+    ["view", () => [zip, "--no-open"], (ran) => expect(ran.stdout).toMatch(/\/ltd\.html#book=/)],
+    [
+      "write-workbook",
+      (out) => ["--file", zip, "--output-dir", out, "--zip"],
+      (ran) => expect(ran.stdout).toMatch(/Written: .*2026-10-31.*\.zip/),
+    ],
+    [
+      "roll-forward",
+      (out) => ["--data", zip, "--output-dir", out],
+      (ran, out) => expect(bookIn(out)).toMatch(/periodCoveredEnd = "?2027-10-31/),
+    ],
+  ])(
+    "%s says to run again with --year-end, and reads the package with it",
+    async (command, argsFor, check) => {
+      const out = resolve(directory, command);
+      const asked = await run(command, argsFor(out));
+      expect(asked.status).toBe(1);
+      expect(asked.stderr.trim().split("\n")).toEqual([
+        expect.stringMatching(/^This workbook has a year end of 30 April 2026/),
+        "Run the command again with --year-end 2026-10-31, or with --year-end 2026-04-30 to keep the year end of the workbook.",
+      ]);
+      const answered = await run(command, [...argsFor(out), "--year-end", "2026-10-31"]);
+      expect(answered.stderr).not.toContain("--year-end");
+      check(answered, out);
+    },
+    120000,
+  );
+
+  it.each([
+    ["link", ["examples/basic-taxi-driver"]],
+    ["view", ["examples/basic-taxi-driver", "--no-open"]],
+    ["roll-forward", ["--data", "examples/basic-taxi-driver", "--output-dir", "never-written"]],
+    ["write-workbook", ["--data", "examples/basic-taxi-driver", "--output-dir", "never-written"]],
+  ])("%s refuses --year-end with a book directory, which has its own", async (command, args) => {
+    const ran = await run(command, [...args, "--year-end", "2026-10-31"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toMatch(/--year-end goes with/);
+  });
 });

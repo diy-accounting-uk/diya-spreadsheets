@@ -10,14 +10,14 @@
 //   node app/bin/roll-forward.js --data examples/brickwork-pro/ltd-nonvat --output-dir next-year
 //   node app/bin/roll-forward.js --data my-book-diya-gl.zip --output-dir next-year
 //
-// --data is a directory holding book.toml and lines.jsonl, or any diya-gl zip
-// or JSON file diya-gl-interchange.js reads. Writes book.toml, lines.jsonl,
+// --data is a directory holding book.toml and lines.jsonl, or any diya-gl zip,
+// JSON or workbook file diya-gl-interchange.js reads. Writes book.toml, lines.jsonl,
 // report.json, bookchecks.json and rollchecks.json (each opening figure the
 // new year prints against the closing figure the old year printed for it)
 // into --output-dir. It runs the MCP server's roll_forward tool, so the
-// command and the tool roll the same book. How a workbook's own accounts compare
-// with the figures worked out from its entries goes to stderr. Exits 1 when a
-// roll check fails.
+// command and the tool roll the same book. The rows of a workbook that the book
+// leaves out, and how its own accounts compare with the figures worked out from
+// its entries, go to stderr. Exits 1 when a roll check fails.
 
 import { existsSync, readFileSync, statSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
@@ -27,13 +27,16 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
-import { writeBookDirectory, sayAgreement } from "./export.js";
+import { writeBookDirectory, sayAgreement, sayLeftOut, sayRefusal, YEAR_END_USAGE } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
-  "Usage: diya-gl roll-forward --data <book directory | diya-gl zip | diya-gl JSON file> --output-dir <dir>",
+  "Usage: diya-gl roll-forward --data <book directory | diya-gl zip | diya-gl JSON file | workbook> --output-dir <dir> [--year-end <YYYY-MM-DD>]",
+  YEAR_END_USAGE,
   "Answers: How do I start next year's book? What do I bring forward from last year? Does my opening balance sheet agree with last year's closing one?",
 ].join("\n");
+
+const OPTIONS = { "--data": "data", "--output-dir": "outputDir", "--year-end": "yearEnd" };
 
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -41,33 +44,36 @@ function parseArgs(argv) {
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
     const value = args[i + 1];
-    if (flag !== "--data" && flag !== "--output-dir") throw new Error(`Unknown argument ${flag}. ${USAGE}`);
+    if (!OPTIONS[flag]) throw new Error(`Unknown argument ${flag}. ${USAGE}`);
     if (value === undefined || value.startsWith("--")) throw new Error(`${flag} needs a value. ${USAGE}`);
-    options[flag === "--data" ? "data" : "outputDir"] = value;
+    options[OPTIONS[flag]] = value;
     i++;
   }
   if (!options.data || !options.outputDir) throw new Error(USAGE);
   return options;
 }
 
-async function readBook(source) {
+async function readBook(source, yearEnd) {
   const path = resolve(source);
   if (!existsSync(path)) throw new Error(`${source} does not exist.`);
   if (statSync(path).isDirectory()) {
+    if (yearEnd !== undefined) throw new Error("--year-end goes with a workbook. A book directory has its own year end.");
     return parseDiyaGlData(readFileSync(join(path, "book.toml"), "utf8"), readFileSync(join(path, "lines.jsonl"), "utf8"));
   }
-  const { book, lines, agreement } = await readBookSource(readFileSync(path), source, {
+  const { book, lines, agreement, leftOut } = await readBookSource(readFileSync(path), source, {
     products: PRODUCTS,
     suiteConcepts: frcSuiteConcepts,
+    yearEnd,
   });
+  sayLeftOut(leftOut);
   sayAgreement(agreement);
   return { book, lines };
 }
 
 async function main() {
   exitWithUsageOnHelp(process.argv, USAGE);
-  const { data, outputDir } = parseArgs(process.argv);
-  const prior = await readBook(data);
+  const { data, outputDir, yearEnd } = parseArgs(process.argv);
+  const prior = await readBook(data, yearEnd);
   const { book, lines, bookChecks, rollChecks } = await TOOLS.roll_forward.handler(createSession(), prior);
   const resolvedOutput = resolve(outputDir);
   await writeBookDirectory(resolvedOutput, book, lines);
@@ -82,7 +88,7 @@ async function main() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    console.error(error.message);
+    sayRefusal(error);
     process.exit(1);
   });
 }

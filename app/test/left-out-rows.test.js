@@ -6,7 +6,7 @@
 // with its place, its amount and the reason.
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -19,6 +19,7 @@ import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
+import { agreementReport } from "../lib/workbook-agreement.js";
 import { workbookSetFromZipBytes } from "../lib/workbook-set.js";
 import { extractLines, statedFinalTradingDate } from "../lib/xlsx-exporter.js";
 import { rewrittenWorkbook, withCell } from "./helpers/older-packages.js";
@@ -292,6 +293,45 @@ describe("what a caller is told", () => {
         const told = await TOOLS.extract_book.handler(createSession(), { path });
         expect(told.leftOut).toEqual(source.leftOut);
         expect(told.leftOutSummary).toBe(REPORT[0]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+    TIMEOUT,
+  );
+
+  // view serves until it is stopped, so each command is read until it says the last line expected.
+  async function saidBy(args, last) {
+    const child = spawn(process.execPath, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let said = "";
+    const ended = new Promise((resolvePromise) => child.on("close", resolvePromise));
+    for await (const chunk of child.stderr) {
+      said += chunk;
+      if (said.includes(last)) break;
+    }
+    child.kill();
+    await ended;
+    return said;
+  }
+
+  it.each([
+    ["link", (path) => [path]],
+    ["view", (path) => [path, "--no-open"]],
+    ["write-workbook", (path, out) => ["--file", path, "--output-dir", out]],
+    ["roll-forward", (path, out) => ["--data", path, "--output-dir", out]],
+  ])(
+    "is printed by %s, before the comparison of the accounts",
+    async (command, argsFor) => {
+      const dir = mkdtempSync(join(tmpdir(), "left-out-rows-"));
+      try {
+        const path = join(dir, "book.zip");
+        writeFileSync(path, await packageWith("bst", typed));
+        const { leftOut, agreement } = await readBookSource(await packageWith("bst", typed), "book.zip", { products: PRODUCTS });
+        const expected = [...leftOutReport(leftOut), ...agreementReport(agreement)];
+        expect(expected.length).toBeGreaterThan(3);
+        const script = resolve(dirname(EXPORT), `${command}.js`);
+        const said = await saidBy([script, ...argsFor(path, join(dir, "out"))], `${expected.at(-1)}\n`);
+        expect(said).toContain(`${expected.join("\n")}\n`);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
