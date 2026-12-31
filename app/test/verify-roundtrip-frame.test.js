@@ -21,7 +21,7 @@ import { fileURLToPath } from "url";
 import { tmpdir } from "os";
 
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
-import { applyCellWrites } from "../lib/spreadsheet-runner.js";
+import { applyCellWrites, toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { PRODUCTS } from "../lib/products.js";
@@ -63,7 +63,9 @@ async function buildSingleFileExport(scratchDir, product, data, templateFile, pr
   const scenario = diyaGlToScenario(book, lines, product);
   const writes = productMod.cellWrites(scenario, targetStartYear);
   const templateBuffer = readFileSync(resolve(APP_DIR, "templates", product, templateFile));
-  const buffer = await applyCellWrites(templateBuffer, writes);
+  // The generator sets the tax year that a package is made for; the writer does not.
+  const madeFor = { Admin: { ...writes.Admin, B17: toExcelSerial(targetStartYear + 1, 4, 5) } };
+  const buffer = await applyCellWrites(templateBuffer, { ...writes, ...madeFor });
   const { book: exportedBook, lines: exportedLines } = await readBookSource(buffer, templateFile, { products: PRODUCTS });
 
   const outputDir = resolve(scratchDir, `${product}-export`);

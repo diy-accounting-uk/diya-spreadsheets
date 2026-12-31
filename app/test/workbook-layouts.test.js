@@ -20,6 +20,7 @@ import {
   layoutOfFileNames,
   openedPackageInWords,
   supportedVersionsInWords,
+  yearEndOfNamedTabs,
 } from "../lib/workbook-layouts.js";
 import { SCHEMA_VERSIONS } from "../lib/app-resources.js";
 import { workbookSetFromZipBytes, workbookSetFromDirectory, workbookSetFromWorkbook } from "../lib/workbook-set.js";
@@ -307,6 +308,34 @@ describe("a package with named month tabs and entries of another year", () => {
     },
     240000,
   );
+});
+
+describe("the year end of a package with named month tabs", () => {
+  const APRIL_TO_MARCH = { isCompany: false, monthIndex: 2 };
+  const monthly = (counts) =>
+    Object.entries(counts).flatMap(([month, count]) =>
+      Array.from({ length: count }, (_, day) => `${month}-${String(day + 1).padStart(2, "0")}`),
+    );
+
+  it("is a Self Employed year to 31 December, though most of its entries fall in January to March", () => {
+    const dates = monthly({ "2025-01": 20, "2025-02": 20, "2025-03": 20, "2025-07": 5, "2025-12": 5 });
+    expect(yearEndOfNamedTabs({ ...APRIL_TO_MARCH, stated: "2025-12-31", dates })).toBe("2025-12-31");
+  });
+
+  it("stays the package's own where another year holds as many entries, and is asked for where one holds more", () => {
+    const dates = monthly({ "2025-05": 4, "2026-05": 4 });
+    expect(yearEndOfNamedTabs({ ...APRIL_TO_MARCH, stated: "2027-04-05", dates })).toBe("2027-04-05");
+    const more = [...dates, "2025-06-01"];
+    expect(() => yearEndOfNamedTabs({ ...APRIL_TO_MARCH, stated: "2027-04-05", dates: more })).toThrow(YearEndQuestionError);
+    expect(yearEndOfNamedTabs({ ...APRIL_TO_MARCH, stated: "2027-04-05", dates: more, answer: "2026-04-05" })).toBe("2026-04-05");
+    expect(() => yearEndOfNamedTabs({ ...APRIL_TO_MARCH, stated: "2027-04-05", dates: more, answer: "2026-04-06" })).toThrow(
+      YearEndNotUsableError,
+    );
+  });
+
+  it("is the package's own where it has no entry", () => {
+    expect(yearEndOfNamedTabs({ isCompany: true, monthIndex: 1, stated: "2028-02-29", dates: [] })).toBe("2028-02-29");
+  });
 });
 
 describe("a year end given with a file", () => {

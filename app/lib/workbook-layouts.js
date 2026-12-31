@@ -413,17 +413,17 @@ const isMonthEnd = (iso) => iso === monthEnd(Number(iso.slice(0, 4)), Number(iso
 const monthEndOf = (iso) => monthEnd(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1);
 const yearsLater = (iso, years) => monthEnd(Number(iso.slice(0, 4)) + years, Number(iso.slice(5, 7)) - 1);
 
-/** How many of the dates fall in the twelve months to a month end. */
+/** How many of the dates fall in the twelve months to a day. */
 function datesInYear(dates, yearEnd) {
-  const before = yearsLater(yearEnd, -1);
+  const before = isMonthEnd(yearEnd) ? yearsLater(yearEnd, -1) : `${Number(yearEnd.slice(0, 4)) - 1}${yearEnd.slice(4)}`;
   return dates.filter((iso) => iso > before && iso <= yearEnd).length;
 }
 
 /**
- * Whether entries belong to the year to a month end: it holds some of them,
+ * Whether entries belong to the year to a day: it holds some of them,
  * and none of the other years holds more. A few entries outside it, such as a
  * late invoice, move nothing, because another year would lose more than it gains.
- * @param {string} yearEnd - a month end, YYYY-MM-DD
+ * @param {string} yearEnd - YYYY-MM-DD
  * @param {string[]} dates - of the entries
  * @param {string[]} others - the month ends that the year could have
  * @returns {boolean}
@@ -539,7 +539,8 @@ export function yearEndOfNamedTabs({ isCompany, stated, monthIndex, dates, answe
   // The middle of a year says which year of the tabs it is, whichever day it ends on.
   const yearOfTabs = (yearEnd) => yearEndsToMonth([isoOf(new Date(Date.parse(yearEnd) - 183 * 86400000))], monthIndex)[0];
   const candidates = yearEndsToMonth(dates, monthIndex);
-  const fits = (yearEnd) => yearHoldsEntries(yearOfTabs(yearEnd), dates, candidates);
+  // A Self Employed year can end on another day than the tabs do, such as 31 December, and then its own twelve months count too.
+  const fits = (yearEnd) => [yearOfTabs(yearEnd), yearEnd].some((end) => yearHoldsEntries(end, dates, candidates));
   const isDayOfTabs = !isCompany || stated === yearOfTabs(stated);
 
   if ((dates.length === 0 || fits(stated)) && isDayOfTabs) {
