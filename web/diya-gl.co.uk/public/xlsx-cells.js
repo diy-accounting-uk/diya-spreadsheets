@@ -66,18 +66,18 @@
     const type = typeMatch ? typeMatch[1] : null;
 
     if (type === "s") {
-      const index = /<v>(\d+)<\/v>/.exec(inner);
+      const index = /<v(?:\s[^>]*)?>(\d+)<\/v>/.exec(inner);
       return index ? sharedStrings[Number(index[1])] : undefined;
     }
     if (type === "str" || type === "inlineStr") {
-      const text = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner) || /<v>([\s\S]*?)<\/v>/.exec(inner);
+      const text = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner) || /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
       return text ? decodeXmlEntities(text[1]) : undefined;
     }
     if (type === "b") {
-      const value = /<v>([\s\S]*?)<\/v>/.exec(inner);
+      const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
       return value ? value[1] === "1" : undefined;
     }
-    const value = /<v>([\s\S]*?)<\/v>/.exec(inner);
+    const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
     if (!value) return undefined;
     const num = Number(value[1]);
     return Number.isFinite(num) ? num : value[1];

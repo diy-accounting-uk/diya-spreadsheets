@@ -93,6 +93,32 @@ describe("the set books/xlsx-cells.js opens is a workbook set the engine reads",
   }, 60000);
 });
 
+describe("the cells books/xlsx-cells.js reads", () => {
+  it("are the same however a spreadsheet program writes them", async () => {
+    const workbookOf = async (cells) => {
+      const zip = new JSZip();
+      zip.file("xl/workbook.xml", '<workbook><sheets><sheet name="Admin" sheetId="1" r:id="rId1"/></sheets></workbook>');
+      zip.file("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>');
+      zip.file("xl/worksheets/sheet1.xml", `<worksheet><sheetData><row r="1">${cells}</row></sheetData></worksheet>`);
+      const bytes = await zip.generateAsync({ type: "uint8array" });
+      return page.DiyaGlXlsxCells.withCellReaders(await page.DiyaGlXlsxCells.openWorkbookSetFromWorkbook("book.xlsx", bytes));
+    };
+    const valuesOf = async (cells) => {
+      const set = await workbookOf(cells);
+      return Promise.all(["A1", "B1", "C1", "D1"].map((cellRef) => set.readCell("book.xlsx", "Admin", cellRef)));
+    };
+    const expected = [42, "Total ", undefined, 7];
+    expect(
+      await valuesOf('<c r="A1" s="1"><v>42</v></c><c r="B1" s="1" t="str"><v>Total </v></c><c r="C1" s="1"/><c r="D1"><v>7</v></c>'),
+    ).toEqual(expected);
+    expect(
+      await valuesOf(
+        '<c r="A1" t="n" s="1"><v>42</v></c><c r="B1" t="str" s="1"><v xml:space="preserve">Total </v></c><c r="C1" s="1"></c><c r="D1" t="n"><v>7</v></c>',
+      ),
+    ).toEqual(expected);
+  });
+});
+
 describe("books/drift.js reads a unit for every cell the product declares one for", () => {
   async function capture(productMod, manifest, set, file) {
     return page.DiyaGlDrift.captureAsReadLayer(productMod.CELL_MAP, productMod.cellLabels(), set, file, manifest);

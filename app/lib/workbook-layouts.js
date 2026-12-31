@@ -78,10 +78,18 @@ export class OlderPackageError extends Error {
 
 /**
  * A package whose year end is not the one that its entries are dated in, so
- * its month tabs could stand for other months. A caller asks which is right
- * and reads the package again with that date as yearEnd.
+ * its month tabs could stand for other months, or whose entries have no date
+ * to compare it with. A caller asks which is right and reads the package again
+ * with that date as yearEnd. stated is the year end of the workbook where the
+ * entries suggest another, and null where there is no choice of two.
  */
 export class YearEndQuestionError extends Error {
+  static withoutDates(stated) {
+    const question = new YearEndQuestionError(null, stated);
+    question.message = `This workbook has a year end of ${dateInWords(stated)}, and none of its entries has a date that we can read. What is the year end?`;
+    return question;
+  }
+
   constructor(stated, suggested) {
     super(
       stated
@@ -340,22 +348,30 @@ function withTodaysTabs(set, layout, yearEnd) {
 // The year end that the entries point to
 // ============================================================================
 
-// Where the Company's entries carry their dates.
-const ENTRY_DATE_COLUMNS = {
-  "Sales.xlsx": ["A"],
-  "Purchases.xlsx": ["A"],
-  ...Object.fromEntries(Object.entries(BANK_LAYOUTS).map(([file, { receipt, payment }]) => [file, [receipt.date, payment.date]])),
+// Where the Company's entries carry their dates and their amounts.
+const ENTRY_COLUMNS = {
+  "Sales.xlsx": { dates: ["A"], amounts: ["F"] },
+  "Purchases.xlsx": { dates: ["A"], amounts: ["F"] },
+  ...Object.fromEntries(
+    Object.entries(BANK_LAYOUTS).map(([file, { receipt, payment }]) => [
+      file,
+      { dates: [receipt.date, payment.date], amounts: [receipt.amount, payment.amount] },
+    ]),
+  ),
 };
 const FIRST_ENTRY_ROW = 5;
 
-function typedDatesIn(xml, columns) {
-  const dates = [];
-  for (const [, column, row, attributes, content] of xml.matchAll(/<c r="([A-Z]+)(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-    if (!columns.includes(column) || Number(row) < FIRST_ENTRY_ROW || !content || /<f|\bt="/.test(content + attributes)) continue;
-    const serial = Number(/<v>([^<]*)<\/v>/.exec(content)?.[1]);
-    if (serial > 0) dates.push(isoOfSerial(serial));
+/** The numbers that a sheet holds on its entry rows, by column. A formula counts by its result, as it does in an entry. */
+function entryNumbersOf(xml) {
+  const byColumn = new Map();
+  for (const [cell, column, row] of xml.matchAll(/<c\s+r="([A-Z]+)(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g)) {
+    if (Number(row) < FIRST_ENTRY_ROW) continue;
+    const value = readCellValue(cell, `${column}${row}`);
+    if (typeof value !== "number") continue;
+    if (!byColumn.has(column)) byColumn.set(column, []);
+    byColumn.get(column).push(value);
   }
-  return dates;
+  return byColumn;
 }
 
 const mostCommon = (values) => {
@@ -364,17 +380,25 @@ const mostCommon = (values) => {
   return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? null;
 };
 
-/** The dates of the entries on each numbered month tab, with the place of its month in the year. */
+/** The dates of the entries on each numbered month tab, whether it has amounts, and the place of its month in the year. */
 async function entryDatesByTab(set, layout) {
   const pattern = patternOf(layout.tabs.month);
   const byTab = [];
-  for (const [file, columns] of Object.entries(ENTRY_DATE_COLUMNS)) {
+  for (const [file, columns] of Object.entries(ENTRY_COLUMNS)) {
     if (!set.has(file)) continue;
     const zip = await set.zip(file);
     for (const [tab, path] of await buildSheetMap(zip)) {
       const place = Number(pattern.exec(tab)?.groups.nn);
       if (!place) continue;
-      byTab.push({ place, dates: typedDatesIn(await zip.file(path).async("string"), columns) });
+      const numbers = entryNumbersOf(await zip.file(path).async("string"));
+      const numbersIn = (names) => names.flatMap((column) => numbers.get(column) ?? []);
+      byTab.push({
+        place,
+        dates: numbersIn(columns.dates)
+          .filter((serial) => serial > 0)
+          .map(isoOfSerial),
+        hasAmounts: numbersIn(columns.amounts).some((amount) => amount !== 0),
+      });
     }
   }
   return byTab;
@@ -397,7 +421,8 @@ async function checkYearHasEntries(set, layout, yearEnd) {
 }
 
 async function yearEndToRead(set, layout, stated) {
-  const byTab = (await entryDatesByTab(set, layout)).map(({ place, dates }) => dates.map((iso) => yearEndOfEntry(iso, place)));
+  const tabs = await entryDatesByTab(set, layout);
+  const byTab = tabs.map(({ place, dates }) => dates.map((iso) => yearEndOfEntry(iso, place)));
   const suggested = mostCommon(byTab.flat());
   const sameMonth = (yearEnd) => stated !== null && yearEnd.slice(0, 7) === stated.slice(0, 7);
   const mostlyElsewhere = byTab.some((yearEnds) => yearEnds.filter((yearEnd) => !sameMonth(yearEnd)).length * 2 > yearEnds.length);
@@ -408,6 +433,7 @@ async function yearEndToRead(set, layout, stated) {
       `This package has no year end. Type it in cell ${cellRef} of the sheet "${sheet}" in ${HUB}, save, and open the zip again.`,
     );
   }
+  if (!suggested && tabs.some(({ hasAmounts }) => hasAmounts)) throw YearEndQuestionError.withoutDates(stated);
   return stated;
 }
 
