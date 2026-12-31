@@ -16,6 +16,7 @@ import JSZip from "jszip";
 import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { AGREEMENT_FIGURES, agreementInWords, agreementReport, differingFigures, workbookAgreement } from "../lib/workbook-agreement.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
+import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { buildSheetMap } from "../lib/xlsx-parts.js";
@@ -24,6 +25,7 @@ import {
   exampleFiles,
   openable,
   withCostTypedOver,
+  withInterestAnswer,
   withSaleChangedLater,
   withSaleWrittenAlone,
 } from "./helpers/typed-over-accounts.js";
@@ -114,6 +116,68 @@ describe("the accounts of a workbook against the figures worked out from its ent
       expect([agreement.state, differing(agreement)]).toEqual(["not-worked-out", []]);
     },
   );
+
+  describe("the tax that a Company workbook adds to its bank interest", () => {
+    const START = /^3 figures differ between .* This book uses the figures worked out from the entries\. /;
+    const GENERAL = "Look for an amount typed over a formula in the accounts, or a row that was left out.";
+
+    it.each([
+      ["an older package with no X", { older: true, answer: "" }, "is not marked X", "type X in OpenAccounts!P8"],
+      ["today's package with an X", { older: false, answer: "X" }, "is marked X", "clear OpenAccounts!P8"],
+    ])("%s names the tax, its cell and what to type", { timeout: 60000 }, async (_, asked, because, change) => {
+      const { agreement } = await read(await withInterestAnswer(asked));
+      expect(agreement.interestTax).toEqual({
+        amount: 64.51,
+        file: "Financialaccounts.xlsx",
+        sheet: "TrialBalance",
+        cell: "EH58",
+        answer: { sheet: "OpenAccounts", cell: "P8", type: asked.older ? "X" : "" },
+        explainsAll: true,
+      });
+      const said = agreementInWords(agreement);
+      expect(said).toMatch(START);
+      expect(said.replace(START, "")).toBe(
+        `The workbook added £64.51 of tax to the bank interest, in TrialBalance!EH58 of Financialaccounts.xlsx, because OpenAccounts!P8 ${because}. ` +
+          `A bank pays a company its interest with no tax taken off, so ${change} and save the workbook. Then the two agree. The workbook is unchanged.`,
+      );
+      expect(agreementReport(agreement)[0]).toBe(said);
+      const profit = agreement.figures.find(({ name }) => name === "Profit before tax");
+      expect(profit.workbook - profit.ours).toBeCloseTo(64.51, 2);
+    });
+
+    it.each([
+      ["an older package with an X", { older: true, answer: "X" }],
+      ["today's package with no X", { older: false, answer: "" }],
+    ])("%s agrees", { timeout: 60000 }, async (_, asked) => {
+      const { agreement } = await read(await withInterestAnswer(asked));
+      expect(agreement.state).toBe("agrees");
+      expect(agreement).not.toHaveProperty("interestTax");
+    });
+
+    it("stands beside the general advice when a cost is typed over too", { timeout: 60000 }, async () => {
+      const typed = await withCostTypedOver("ltd", await withInterestAnswer({ older: true, answer: "" }));
+      const { agreement } = await read(typed);
+      expect(agreement.interestTax).toMatchObject({ amount: 64.51, explainsAll: false });
+      expect(agreementInWords(agreement)).toContain(`and save the workbook. That is not the whole difference. ${GENERAL} The workbook`);
+    });
+
+    it("is not named for a cost typed over in a package that adds none", { timeout: 60000 }, async () => {
+      const { agreement } = await read(await withCostTypedOver("ltd", await withInterestAnswer({ older: true, answer: "X" })));
+      expect(agreement.state).toBe("differs");
+      expect(agreement).not.toHaveProperty("interestTax");
+      expect(agreementInWords(agreement)).toContain(`entries. ${GENERAL}`);
+    });
+
+    it("is nothing in an older package with no interest", { timeout: 60000 }, async () => {
+      const { book, lines } = await read(exampleFiles("ltd"));
+      const noInterest = lines.filter((line) => line["diya-gl:bankCode"] !== "K");
+      expect(noInterest.length).toBeLessThan(lines.length);
+      const { files } = await saveWorkbookFiles(book, noInterest);
+      const workbooks = Object.fromEntries(files.filter(({ name }) => name.endsWith(".xlsx")).map(({ name, bytes }) => [name, bytes]));
+      const { agreement } = await read(await withInterestAnswer({ older: true, answer: "" }, workbooks));
+      expect(agreement.state).toBe("agrees");
+    });
+  });
 
   it("a workbook with no saved figures is not compared, and one figure without a saved value is not a difference", async () => {
     const bytes = exampleFiles("bst")[BST_FILE];

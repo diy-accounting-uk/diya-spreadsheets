@@ -2,7 +2,8 @@
 // Copyright (C) 2006-2026 DIY Accounting Limited
 //
 // typed-over-accounts.js — the example packages as they are, with one cost of
-// their accounts typed over, and with a sale added in the sales file after the
+// their accounts typed over, with an answer to the Company's question about
+// its bank interest, and with a sale added in the sales file after the
 // accounts file was last saved.
 
 import { readFileSync, readdirSync } from "node:fs";
@@ -10,6 +11,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 import { applyCellWrites } from "../../lib/spreadsheet-runner.js";
+import { buildSheetMap } from "../../lib/xlsx-parts.js";
 
 const EXAMPLES = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "examples");
 const HUB = "Financialaccounts.xlsx";
@@ -55,6 +57,30 @@ export const withSaleChangedLater = (product) => withFirstSaleOf(product, 25000)
 
 /** The package after a program wrote a larger first April sale and worked no formula out. */
 export const withSaleWrittenAlone = (product) => withFirstSaleOf(product, 25000, { refreshFormulaResults: false });
+
+const TAX_WHEN_X = /IF\(OpenAccounts!P8=(&quot;|")X\1,(EF58\/\(\(100-Admin!P7\)\/100\)-EF58),0\)/;
+const OLDER_QUESTION = "If bank interest received Gross e.g. Co-op Enter X";
+
+// The accounts file as it was when an X said that the bank took no tax off, and a blank said that it did.
+async function askingForGross(bytes) {
+  const zip = await JSZip.loadAsync(bytes);
+  const path = (await buildSheetMap(zip)).get("TrialBalance");
+  const xml = await zip.file(path).async("string");
+  const older = xml.replace(TAX_WHEN_X, "IF(OpenAccounts!P8=$1X$1,0,$2)");
+  if (older === xml) throw new Error("TrialBalance!EH58 no longer adds tax to the bank interest by OpenAccounts!P8");
+  zip.file(path, older);
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+/**
+ * A Company package whose question about the bank interest has the answer given,
+ * worked out: today's question, or the older one that asks the other way round.
+ */
+export async function withInterestAnswer({ older, answer }, files = exampleFiles("ltd")) {
+  const accounts = older ? await askingForGross(files[HUB]) : files[HUB];
+  const writes = { P8: answer, ...(older && { K8: OLDER_QUESTION }) };
+  return { ...files, [HUB]: await applyCellWrites(accounts, { OpenAccounts: writes }) };
+}
 
 /** The bytes a person opens: the one workbook, or the zip of the package. */
 export async function openable(files) {

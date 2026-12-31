@@ -33,7 +33,13 @@ import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { applyCellWrites, toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
-import { exampleFiles, openable, withCostTypedOver, withSaleChangedLater } from "../../app/test/helpers/typed-over-accounts.js";
+import {
+  exampleFiles,
+  openable,
+  withCostTypedOver,
+  withInterestAnswer,
+  withSaleChangedLater,
+} from "../../app/test/helpers/typed-over-accounts.js";
 import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
@@ -1121,6 +1127,16 @@ for (const width of [1440, 390, 320]) {
     if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `typed-over-${width}.png`), fullPage: true });
   });
 }
+
+test("an older Company package that adds tax to its bank interest says so, and what to type", async ({ page }) => {
+  await openPackage(page, "ltd", await withInterestAnswer({ older: true, answer: "" }));
+  await expect(agreementNote(page)).toContainText(
+    "The workbook added £64.51 of tax to the bank interest, in TrialBalance!EH58 of Financialaccounts.xlsx, because OpenAccounts!P8 is not marked X.",
+  );
+  await expect(agreementNote(page)).toContainText("so type X in OpenAccounts!P8 and save the workbook. Then the two agree.");
+  await expect(agreementNote(page)).not.toContainText("typed over a formula");
+  await expect(agreementRows(page).filter({ hasText: "Profit before tax: differs" })).toHaveCount(1);
+});
 
 test("the comparison goes with an edit, comes back with undo, and stays closed once it is closed", async ({ page }) => {
   await openPackage(page, "bst", await withCostTypedOver("bst"));
