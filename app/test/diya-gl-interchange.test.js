@@ -473,12 +473,12 @@ describe("the Taxi anchor table", () => {
     expect(source.book.entityInformation["diya-gl:product"]).toBe("TaxiDriver");
   }, 30000);
 
-  it("refuses a Taxi workbook of the earlier Fixed Assets layout against the Taxi table, naming the cell, never the Basic Sole Trader one", async () => {
+  it("refuses a Taxi workbook with a Fixed Assets heading of its own against the Taxi table, naming the cell, never the Basic Sole Trader one", async () => {
     const zip = await JSZip.loadAsync(TAXI_XLSX_BYTES);
     const sstXml = await zip.file("xl/sharedStrings.xml").async("string");
     const label = '<t xml:space="preserve">Cars bought in the year</t>';
     expect(sstXml).toContain(label);
-    zip.file("xl/sharedStrings.xml", sstXml.replace(label, "<t>Vehicles under £12,000 bought after</t>"));
+    zip.file("xl/sharedStrings.xml", sstXml.replace(label, "<t>Vans bought in the year</t>"));
     const patchedBytes = await zip.generateAsync({ type: "uint8array" });
 
     let caught;
@@ -490,7 +490,7 @@ describe("the Taxi anchor table", () => {
     expect(caught).toBeInstanceOf(AnchorError);
     expect(caught.message).toContain("Taxi Driver template");
     expect(caught.message).toContain(
-      'sheet "Fixed Assets" cell A46: expected header "Cars bought in the year", found "Vehicles under £12,000 bought after"',
+      'sheet "Fixed Assets" cell A46: expected header "Cars bought in the year" or "Vehicles under £12,000 bought after", found "Vans bought in the year"',
     );
     expect(caught.findings.length).toBe(1);
     expect(caught.message).not.toContain("Basic Sole Trader");

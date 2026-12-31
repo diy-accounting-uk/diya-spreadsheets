@@ -102,11 +102,20 @@ function inRange(row, first, last) {
 // column order -- verified against the template (Sales.xlsx!Apr!P4:V4,
 // Purchases.xlsx!Apr!P4:AB4) and generated from the map from then on, so a
 // column added there is a column added here.
-function analysisColumnHeaders(sheet, row, columnsByCode) {
+function analysisColumnHeaders(sheet, row, columnsByCode, codesAddedLater = []) {
   return Object.entries(columnsByCode)
     .sort((a, b) => columnIndex(a[1]) - columnIndex(b[1]))
-    .map(([code, col]) => ({ sheet, cell: `${col}${row}`, label: code.toUpperCase() }));
+    .map(([code, col]) => ({
+      sheet,
+      cell: `${col}${row}`,
+      label: code.toUpperCase(),
+      ...(codesAddedLater.includes(code) ? { addedLater: true } : {}),
+    }));
 }
+
+// The business entertainment column (E) came after the rest of the Purchases
+// analysis columns.
+const PURCHASES_CODES_ADDED_LATER = ["e"];
 
 // Bank.xlsx and Cash.xlsx print their own code-letter headers the same way,
 // one block for receipts and one for payments, the column run starting
@@ -151,7 +160,7 @@ export const SE_ANCHORS = {
       { sheet: "Profit & Loss Account", cell: "A35", label: "Administrative Expenses" },
       { sheet: "Profit & Loss Account", cell: "A39", label: "Profit (Loss) before Tax" },
       { sheet: "Income Tax", cell: "B5", label: "Profit from Self employment" },
-      { sheet: "Income Tax", cell: "B12", label: "Deductions by contractors" },
+      { sheet: "Income Tax", cell: "B12", label: "Deductions by contractors", addedLater: true },
       { sheet: "Income Tax", cell: "B18", label: "TOTAL Income Tax & NI Liability" },
       { sheet: "Wagesinterface", cell: "B3", label: "EMPLOYEES" },
       { sheet: "Admin", cell: "B1", label: "Dates" },
@@ -181,7 +190,7 @@ export const SE_ANCHORS = {
       { sheet: "Apr", cell: "E2", label: "Purchase Description" },
       { sheet: "Apr", cell: "B2", label: "Mileage expenses" },
       { sheet: "Apr", cell: "P2", label: "Purchases Cost of Sales" },
-      ...analysisColumnHeaders("Apr", 4, PURCHASES_ANALYSIS_COLUMNS),
+      ...analysisColumnHeaders("Apr", 4, PURCHASES_ANALYSIS_COLUMNS, PURCHASES_CODES_ADDED_LATER),
       { sheet: "Apr", cell: "AD3", label: "CIS Certificates" },
       { sheet: "Apr", cell: "AD4", label: "Tax Paid" },
     ],
@@ -242,7 +251,12 @@ export const SE_ANCHORS = {
       { sheet: "Schedule", cell: "C1", label: "FIXED ASSETS" },
       { sheet: "Schedule", cell: "B59", label: "NEW FIXED ASSETS Bought AFTER" }, // template carries a trailing space; textAt() trims it
       { sheet: "Schedule", cell: "B64", label: "New Land & Property" },
-      { sheet: "Schedule", cell: "B113", label: "STRUCTURES AND BUILDINGS ALLOWANCE (SA103F boxes 53 and 53.1)" },
+      {
+        sheet: "Schedule",
+        cell: "B113",
+        label: "STRUCTURES AND BUILDINGS ALLOWANCE (SA103F boxes 53 and 53.1)",
+        addedLater: true,
+      },
       { sheet: "HPfinance", cell: "B5", label: "Agreement Date" },
       { sheet: "HPfinance", cell: "C5", label: "Finance Company" },
       { sheet: "HPfinance", cell: "E5", label: "Total Amount Financed excluding Admin & Interest" },
@@ -260,12 +274,12 @@ export const SE_ANCHORS = {
       "S03Y1",
       "S04Y2",
       "S05Y2",
-      "S06Y2",
+      { sheet: "S06Y2", addedLater: true },
       "P02Y1",
       "P03Y1",
       "P04Y2",
       "P05Y2",
-      "P06Y2",
+      { sheet: "P06Y2", addedLater: true },
     ],
     headers: [
       { sheet: "VATQtr1", cell: "E5", label: "VAT Period ends" },

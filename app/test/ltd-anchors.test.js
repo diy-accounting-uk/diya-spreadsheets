@@ -6,10 +6,10 @@
 // October packages and against the writer's own output: the table passes a
 // real package at both year ends, names every workbook a customer's own
 // upload could drop, names every header a customer's own upload could
-// retype, the formula anchors catch a customer's own formula stripped out,
-// and the predicate recognises every cell app/products/ltd.js's
-// cellWrites() actually fills while rejecting every other formula cell the
-// template ships except the documented prompt-formula exceptions.
+// retype, lets a formula typed over through, and the predicate recognises
+// every cell app/products/ltd.js's cellWrites() actually fills while rejecting
+// every other formula cell the template ships except the documented
+// prompt-formula exceptions.
 
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -98,7 +98,7 @@ async function renumberedFile(originalBytes, sheet, cellRef, newValue) {
 
 // A copy of one package file with a formula cell's <f> element dropped,
 // leaving the cached value in place -- the shape a customer's own
-// typed-over formula anchor takes.
+// typed-over formula takes.
 async function withFormulaStripped(originalBytes, sheet, cellRef) {
   const zip = await JSZip.loadAsync(originalBytes);
   const sheetMap = await buildSheetMap(zip);
@@ -184,31 +184,13 @@ describe("ltdAnchors against the shipped packages", () => {
     expect(caught.findings[0]).toMatchObject({ file: "Payslips.xlsx", sheet: "Employee", cell: "D29" });
   });
 
-  // The formula anchors (OpenAccounts!E37, Schedule!E1/E57/E110,
-  // FAreconciliation!E13, HPfinance!E2, RegisterofMembers!F1/G1,
-  // VATQtr1!K2, Vatinterface!B4) are not header labels -- their cached value
-  // is package-specific -- so this proves the other half of the guard: a
-  // customer's own formula stripped from one of them is reported by file,
-  // sheet and cell, the same as a retyped header.
-  it("a formula anchor with its formula stripped is refused naming file, sheet and cell", async () => {
-    const patched = await withFormulaStripped(baseBytes["Financialaccounts.xlsx"], "OpenAccounts", "E37");
-    const set = await setWithFileReplaced("Financialaccounts.xlsx", patched);
-
-    let caught;
-    try {
-      await validateLtdAnchors(set);
-    } catch (err) {
-      caught = err;
-    }
-    expect(caught).toBeInstanceOf(AnchorError);
-    expect(caught.findings).toEqual([
-      {
-        file: "Financialaccounts.xlsx",
-        sheet: "OpenAccounts",
-        cell: "E37",
-        message: 'sheet "OpenAccounts" cell E37: expected a formula, found none',
-      },
-    ]);
+  it.each([
+    ["Financialaccounts.xlsx", "OpenAccounts", "E37"],
+    ["Fixedassets.xlsx", "Schedule", "E57"],
+    ["Vatreturns.xlsx", "Vatinterface", "B4"],
+  ])("a package opens with the formula of %s sheet %s cell %s typed over", async (file, sheet, cell) => {
+    const set = await setWithFileReplaced(file, await withFormulaStripped(baseBytes[file], sheet, cell));
+    await expect(validateLtdAnchors(set)).resolves.toBeUndefined();
   });
 });
 

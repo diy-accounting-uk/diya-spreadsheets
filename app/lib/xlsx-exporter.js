@@ -526,8 +526,10 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
 // then a rental row and an other-income row, then the week's subtotal. Only
 // the day rows carry a day's trade, and a day row is the one holding the date
 // in both A and B -- the two named rows caption column B and the subtotal row
-// carries no date at all. C names the customer, D takes the day's business
-// miles, E the gross takings and F any other income the row also carries.
+// carries no date at all. Some packages hold those dates as formulas that
+// count on from Admin!B4 and some as numbers, so a date is read by its value.
+// C names the customer, D takes the day's business miles, E the gross takings
+// and F any other income the row also carries.
 const TAXI_SALES_COLUMNS = { customer: "C", mileage: "D", takings: "E", otherIncome: "F" };
 
 // The account a Sales tab's other-income column posts to, and the captions
@@ -583,6 +585,12 @@ function rowNumbers(xml) {
   return [...xml.matchAll(/<row r="(\d+)"/g)].map((match) => Number(match[1]));
 }
 
+// Whether a cell takes its figure from the fixed asset Schedule by formula.
+function isWorkedOutFromSchedule(xml, cellRef) {
+  const content = new RegExp(`<c\\s+r="${cellRef}"[^>]*?(?:/>|>([\\s\\S]*?)</c>)`).exec(xml)?.[1] ?? "";
+  return /<f[^>]*>[^<]*Schedule/.test(content);
+}
+
 // A cell's number, where the sheet holds one there and did not compute it.
 // A formula result is the sheet's own arithmetic, never an entry someone made.
 function enteredNumber(xml, cellRef, sharedStrings) {
@@ -628,16 +636,13 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
     if (salesPath) {
       const xml = await zip.file(salesPath).async("string");
       for (const row of rowNumbers(xml)) {
-        const dateVal = enteredNumber(xml, `A${row}`, sharedStrings);
+        const dateVal = numberAt(xml, `A${row}`, sharedStrings);
         if (dateVal === undefined) continue;
 
-        // A day row holds a number in B (the day of month, unread beyond
-        // this test); the rental and other-income rows caption B with text
-        // instead, and the subtotal row's date cells carry a formula, which
-        // enteredNumber never reports as a number entered.
-        const day = enteredNumber(xml, `B${row}`, sharedStrings);
-        const caption = day === undefined ? textAt(xml, `B${row}`, sharedStrings) : undefined;
-        const isDay = day !== undefined;
+        // A day row holds its date in B as well (unread beyond this test); the
+        // rental and other-income rows caption B with text instead.
+        const isDay = numberAt(xml, `B${row}`, sharedStrings) !== undefined;
+        const caption = isDay ? undefined : textAt(xml, `B${row}`, sharedStrings);
         const isRental = caption === TAXI_RENTAL_CAPTION;
         const isOtherIncomeRow = caption === TAXI_OTHER_INCOME_CAPTION;
         if (!isDay && !isRental && !isOtherIncomeRow) continue;
@@ -2603,6 +2608,13 @@ export function analysisHeadings(xml, sharedStrings) {
   return headings;
 }
 
+// The Purchases column that some packages were made without. The chart carries
+// its account all the same, because the package it is saved to has the column.
+const BUSINESS_ENTERTAINMENT_HEADINGS = {
+  se: { e: { column: "AC", heading: "Business Entertainment" } },
+  ltd: { e: { column: "AJ", heading: "Business Entertainment" } },
+};
+
 // A bank account's own name, from the workbook it is kept in.
 const BANK_ACCOUNT_NAMES = {
   [company("current-account")]: "Current account",
@@ -3470,7 +3482,10 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
   const salesSheet = salesSheetName ? await openSheet(salesZip, salesSheetName) : null;
   const purchasesSheet = purchasesSheetName ? await openSheet(purchasesZip, purchasesSheetName) : null;
   const salesHeadings = salesSheet ? analysisHeadings(salesSheet.xml, salesSheet.sharedStrings) : {};
-  const purchaseHeadings = purchasesSheet ? analysisHeadings(purchasesSheet.xml, purchasesSheet.sharedStrings) : {};
+  const purchaseHeadings = {
+    ...BUSINESS_ENTERTAINMENT_HEADINGS[product],
+    ...(purchasesSheet ? analysisHeadings(purchasesSheet.xml, purchasesSheet.sharedStrings) : {}),
+  };
 
   // The first Sales month tab's rate cell is the one lever that turns VAT on
   // or off for the whole book, so it is where the export reads the
@@ -3531,6 +3546,10 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     const readStated = (sheet, cells) => {
       const figures = {};
       for (const [field, cell] of Object.entries(cells)) {
+        // Some packages work out the allowances of the Schedule's assets in a
+        // cell that others leave for the trader. The book holds those assets,
+        // so the figure would count twice.
+        if (isWorkedOutFromSchedule(sheet.xml, cell)) continue;
         const value = numberAt(sheet.xml, cell, sheet.sharedStrings);
         if (value !== undefined) figures[field] = value;
       }
