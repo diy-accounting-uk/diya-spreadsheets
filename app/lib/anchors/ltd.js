@@ -335,11 +335,13 @@ export async function ltdYearEndMonth(set) {
  * @param {Object} set - a workbook set
  */
 export async function validateLtdAnchors(set) {
-  // A missing hub is validateAnchors' own finding below (file "..." not
-  // found); without it there is no Admin!F21 to read a real month order
-  // from, so the table falls back to the template's own March order, which
-  // still lets every other file's sheets and headers be checked properly.
-  const yearEndMonth = set.has("Financialaccounts.xlsx") ? await ltdYearEndMonth(set) : 3;
+  // A missing hub or Admin sheet is validateAnchors' own finding below;
+  // without it there is no Admin!F21 to read a real month order from, so the
+  // table falls back to the template's own March order, which still lets
+  // every other file's sheets and headers be checked properly.
+  const hub = "Financialaccounts.xlsx";
+  const hasYearEnd = set.has(hub) && (await buildSheetMap(await set.zip(hub))).has("Admin");
+  const yearEndMonth = hasYearEnd ? await ltdYearEndMonth(set) : 3;
   await validateAnchors(set, ltdAnchors(yearEndMonth), "Limited Company");
 }
 

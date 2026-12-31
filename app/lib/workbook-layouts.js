@@ -411,6 +411,10 @@ export async function setAsRead(set, known, yearEnd) {
       throw new YearEndNotUsableError("This file has its own year end, so it takes no other. Open it without one.");
     return set;
   }
+  // Without the sheet of the year end there is nothing to ask about: the guard
+  // names what is missing, and the twelve tab names are the same for any year end.
+  const [yearEndSheet] = known.layout.yearEnd.split("!");
+  if (!(await tabsOf(set, HUB)).includes(yearEndSheet)) return withTodaysTabs(set, known.layout, known.layout.yearEnds[0]);
   return withTodaysTabs(set, known.layout, yearEnd ?? (await yearEndToRead(set, known.layout, known.yearEnd)));
 }
 

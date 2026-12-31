@@ -1069,6 +1069,17 @@ test("a Company package with a tab renamed is refused by that tab, and many miss
   await expect(page.locator("#empty-state-details li").last()).toHaveText(/^and \d+ more$/);
 });
 
+test("a file that is none of ours is refused with what the page reads", async ({ page }) => {
+  await chooseFiles(page, "ltd", { "budget.xlsx": Buffer.from("a list of names") });
+  await expect(page.locator("#empty-state-message")).toHaveText(/^This is not one of our spreadsheets\. We read our Basic Sole Trader, /);
+  const [bytes] = Object.values(exampleFiles("bst"));
+  const zip = await JSZip.loadAsync(bytes);
+  const xml = await zip.file("xl/workbook.xml").async("string");
+  zip.file("xl/workbook.xml", xml.replace(/(<sheet [^>]*name=")/g, "$1My "));
+  await chooseFiles(page, "ltd", { "budget.xlsx": await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) });
+  await expect(page.locator("#empty-state-message")).toHaveText(/^This is not one of our spreadsheets\./, { timeout: 60_000 });
+});
+
 test("a workbook whose rows are all read has no note of rows left out", async ({ page }) => {
   await openPackage(page, "bst", exampleFiles("bst"));
   await expect(leftOutNote(page)).toHaveCount(0);

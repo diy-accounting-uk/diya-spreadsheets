@@ -185,6 +185,20 @@ describe("a package that a person changed", () => {
     }
   }, 60000);
 
+  it("is refused by the sheet that held the year end, in today's package and in the one for any year end", async () => {
+    const files = await todaysPackage("2026-10-31", entriesOfYear("2026-10-31"));
+    const any = await asAnyYearPackage(files, "2026-10-31");
+    const without = async (hub, sheet) => withTabs(hub, (tab) => (tab === sheet ? "Old" : tab));
+    const hub = "Financialaccounts.xlsx";
+    await expect(read({ ...files, [hub]: await without(files[hub], "Admin") })).rejects.toThrow(`the sheet "Admin" is not in ${hub}`);
+    await expect(read({ ...any, [hub]: await without(any[hub], "OpenAccounts") })).rejects.toThrow(
+      `the sheet "OpenAccounts" is not in ${hub}`,
+    );
+    const { [hub]: gone, ...rest } = any;
+    expect(gone).toBeDefined();
+    await expect(read(rest)).rejects.toThrow(`${hub} is not in this zip.`);
+  }, 60000);
+
   it("lists ten lines and a count where many sheets are missing", async () => {
     const files = await todaysPackage("2026-04-30");
     const changed = { ...files };
