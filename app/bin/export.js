@@ -37,6 +37,7 @@
 // from loadTaxDataForBook, the book's own declared year read straight off
 // app/data/, so the figure is real rather than a stand-in constant.
 //
+// The rows of the workbook that the book leaves out are named on standard error.
 // The accounts the workbook was saved with are compared with the figures
 // worked out from its entries, on standard error. When a figure differs the
 // files are still written, and the command ends with FIGURES_DIFFER_EXIT_CODE.
@@ -70,6 +71,7 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
+import { leftOutReport } from "../lib/left-out-rows.js";
 import { workbookAgreement, differingFigures, agreementReport } from "../lib/workbook-agreement.js";
 
 const FIGURES_DIFFER_EXIT_CODE = 4;
@@ -242,13 +244,14 @@ export async function extractBookFromFile(filePath, { product } = {}) {
     lines,
     overtyped,
     agreement,
+    leftOut,
   } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
   if (product && product !== sniffedProduct) {
     throw new PackageMismatchError(product, PRODUCTS[sniffedProduct].PRODUCT.name);
   }
   const productMod = PRODUCTS[sniffedProduct];
   const document = buildFileReportDocument(book, lines, sniffedProduct, productMod);
-  return { product: sniffedProduct, book, lines, document, overtyped, agreement };
+  return { product: sniffedProduct, book, lines, document, overtyped, agreement, leftOut };
 }
 
 // The v2 schema validation, then book.toml + lines.jsonl written through
@@ -303,6 +306,10 @@ export function sayAgreement(agreement) {
   if (agreement) for (const line of agreementReport(agreement)) console.error(line);
 }
 
+function sayLeftOut(leftOut = []) {
+  for (const line of leftOutReport(leftOut)) console.error(line);
+}
+
 function endOnAgreement(agreement) {
   sayAgreement(agreement);
   if (agreement && differingFigures(agreement).length > 0) process.exitCode = FIGURES_DIFFER_EXIT_CODE;
@@ -327,7 +334,7 @@ async function runFileMode(filePath, outputDirArg, packageName) {
     throw err;
   }
 
-  const { product, book, lines, document, overtyped, agreement } = extracted;
+  const { product, book, lines, document, overtyped, agreement, leftOut } = extracted;
   console.log(`Package:    ${product}`);
   writeDiyaGlData(resolvedOutput, book, lines);
   writeReportJson(resolvedOutput, document);
@@ -335,6 +342,7 @@ async function runFileMode(filePath, outputDirArg, packageName) {
   await writeBookChecksJson(resolvedOutput, book, lines);
 
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  sayLeftOut(leftOut);
   endOnAgreement(agreement);
 }
 
@@ -365,10 +373,12 @@ async function main() {
     process.exit(1);
   }
 
-  const lines = await extractLines(set, packageName);
+  const leftOut = [];
+  const lines = await extractLines(set, packageName, undefined, leftOut);
   const book = await extractBook(set, packageName, lines, productMod.CELL_MAP);
   writeDiyaGlData(resolvedOutput, book, lines);
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  sayLeftOut(leftOut);
   endOnAgreement(await workbookAgreement(set, packageName, book, lines));
 }
 

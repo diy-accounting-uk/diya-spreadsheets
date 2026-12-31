@@ -1923,7 +1923,7 @@
       },
     });
     book.documentInfo.entriesComment = "Uploaded from " + ctx.fileName;
-    return global.DiyaGlPage.withFinalTradingDate(book, set, ctx.engine.HUB_FILE, ctx.productMod.FINAL_TRADING_DATE_CELL);
+    return global.DiyaGlPage.withFinalTradingDate(ctx.engine, book, set, PRODUCT_ID);
   }
 
   function buildNewBook(values, ctx) {
@@ -2059,8 +2059,8 @@
       validate: function (engine, set) {
         return engine.validateAnchors(set, engine.SE_ANCHORS, "Self Employed");
       },
-      extract: function (engine, set) {
-        return engine.extractLines(set, PRODUCT_ID);
+      extract: function (engine, set, leftOut) {
+        return engine.extractLines(set, PRODUCT_ID, undefined, leftOut);
       },
       bookFromWorkbook: bookFromWorkbook,
     },

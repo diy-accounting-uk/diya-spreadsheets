@@ -692,7 +692,8 @@
     // shows it.
     await manifest.upload.validate(engine, set);
 
-    var lines = await manifest.upload.extract(engine, set);
+    var leftOut = [];
+    var lines = await manifest.upload.extract(engine, set, leftOut);
     if (lines.length === 0) throw new Error("This file carries no transaction lines to build a book from.");
 
     var extracted = await manifest.upload.bookFromWorkbook(set, lines, {
@@ -736,7 +737,8 @@
       linkCells: linkCells,
       hubFile: hubFile,
     });
-    snapshot.statesFinalTradingDate = await engine.statesFinalTradingDate(set, manifest.id);
+    snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
+    snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);
     snapshot.bookValidation = bookValidation;
     snapshot.linesValidation = linesValidation;

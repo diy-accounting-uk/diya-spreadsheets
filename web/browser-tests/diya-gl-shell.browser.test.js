@@ -30,7 +30,7 @@ import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
 import { calculateFromDiyaGl } from "../../app/lib/diya-gl-calculator.js";
 import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
-import { toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
+import { applyCellWrites, toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
 import { exampleFiles, openable, withCostTypedOver, withSaleChangedLater } from "../../app/test/helpers/typed-over-accounts.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
@@ -678,7 +678,7 @@ test.describe("DIYA-GL books shell — the header", () => {
       timeout: 60_000,
     });
     await openView(page, "stock");
-    await page.getByRole("button", { name: "Close this note" }).click();
+    await page.locator("#workbook-note-close").click();
     await openView(page, "year");
     await expect(page.locator("#workbook-note")).toHaveCount(0);
   });
@@ -888,6 +888,22 @@ for (const product of ["se", "bst", "taxi"]) {
       await page.locator("#final-date-note-close").click();
       await expect(page.locator("#final-date-note")).toHaveCount(0);
     });
+
+    test("comes from the workbook when it is typed as words, and words that are no date are quoted in the note", async ({ page }) => {
+      const blank = await workbookToOpen(product, { stated: false });
+      await openFile(page, product, blank.name, blank.bytes);
+      const year = Number((await shown(page, RETURN_SHEET[product])).book.documentInfo.periodCoveredStart.slice(0, 4));
+
+      const { name, bytes } = await workbookToOpen(product, { stated: true, on: `31 December ${year}` });
+      await openFile(page, product, name, bytes);
+      await expect(dateField(page)).toHaveValue(`31 Dec ${year}`);
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+
+      const { bytes: unclear } = await workbookToOpen(product, { stated: true, on: "some time in winter" });
+      await openFile(page, product, name, unclear);
+      await expect(dateField(page)).toHaveValue("");
+      await expect(page.locator("#final-date-note")).toContainText('is "some time in winter", which is not a date in its accounting year');
+    });
   });
 }
 
@@ -906,6 +922,77 @@ async function openPackage(page, product, files) {
   const { name, bytes } = await openable(files);
   await openOnSite(page, product, name, bytes);
 }
+
+// ── The rows of an opened workbook that the book leaves out ──
+
+const leftOutNote = (page) => page.locator("#left-out-note");
+const JUNE = toExcelSerial(2026, 6, 9);
+
+// Rows below the example's own: one with no date, and a purchase with a letter
+// that no chart has. The Company's year of example entries ends in February.
+const UNREADABLE = {
+  bst: {
+    sheet: "PurchasesJun",
+    cells: { B250: "Hill", E250: "o", G250: 40, A252: JUNE, B252: "Dale", E252: "zz", G252: 50 },
+    rows: [250, 252],
+  },
+  taxi: {
+    sheet: "PurchasesJun",
+    cells: { B190: "Hill", D190: "o", F190: 40, A192: JUNE, B192: "Dale", D192: "zz", F192: 50 },
+    rows: [190, 192],
+  },
+  se: {
+    file: "Purchases.xlsx",
+    sheet: "Jun",
+    cells: { B250: "Hill", F250: "o", G250: 40, A252: JUNE, B252: "Dale", F252: "zz", G252: 50 },
+    rows: [250, 252],
+  },
+  ltd: {
+    file: "Purchases.xlsx",
+    sheet: "Jun",
+    cells: { B250: "Hill", E250: "o", F250: 40, A252: JUNE, B252: "Dale", E252: "zz", F252: 50 },
+    rows: [250, 252],
+  },
+};
+
+async function withUnreadableRows(product) {
+  const files = exampleFiles(product);
+  const { sheet, cells, file = Object.keys(files)[0] } = UNREADABLE[product];
+  return { file, files: { ...files, [file]: await applyCellWrites(files[file], { [sheet]: cells }) } };
+}
+
+for (const product of ["bst", "taxi", "se", "ltd"]) {
+  test(`the ${product} page names the rows of a workbook that it could not read, until the note is closed`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    const { file, files } = await withUnreadableRows(product);
+    const { sheet, rows } = UNREADABLE[product];
+    await openPackage(page, product, files);
+    await openView(page, "year");
+    const note = leftOutNote(page);
+    await expect(note).toContainText(
+      "1 row of the workbook is left out. 1 row counts in a general account, because the letter is missing or unknown.",
+    );
+    await note.locator("summary").click();
+    const entries = await note.locator("tbody").allTextContents();
+    expect(entries.sort()).toEqual([
+      `It has no date${file.startsWith("GB_") ? "" : `${file}, `}${sheet}, row ${rows[0]}£40.00`,
+      expect.stringMatching(
+        new RegExp(`^Its letter is "zz", which the sheet does not have, so it counts in other .*row ${rows[1]}£50\\.00$`),
+      ),
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#left-out-note").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `left-out-${product}.png`), fullPage: true });
+    await page.locator("#left-out-note-close").click();
+    await expect(note).toHaveCount(0);
+  });
+}
+
+test("a workbook whose rows are all read has no note of rows left out", async ({ page }) => {
+  await openPackage(page, "bst", exampleFiles("bst"));
+  await expect(leftOutNote(page)).toHaveCount(0);
+});
 
 for (const width of [1440, 390, 320]) {
   test(`a cost typed over in the workbook's accounts is reported at the top of the page, ${width} wide`, async ({ page }) => {

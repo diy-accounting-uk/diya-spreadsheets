@@ -1055,8 +1055,8 @@
     },
     upload: {
       validate: validateUpload,
-      extract: function (engine, set) {
-        return engine.extractLines(set, PRODUCT_ID);
+      extract: function (engine, set, leftOut) {
+        return engine.extractLines(set, PRODUCT_ID, undefined, leftOut);
       },
       bookFromWorkbook: bookFromWorkbook,
     },

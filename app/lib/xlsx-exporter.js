@@ -161,6 +161,67 @@ function rowsWithContent(xml, column, first, last) {
   return [...rows].sort((a, b) => a - b);
 }
 
+// What a person put in a cell, a number or words. A sum that they typed, such
+// as =150+50, counts by its result.
+function typedIn(xml, cellRef, sharedStrings) {
+  const value = readCellValue(xml, cellRef, sharedStrings);
+  if (typeof value === "number") return { number: value };
+  const words = String(value ?? "").trim();
+  return words ? { words } : {};
+}
+
+// Whether a cell adds up other rows of its own column, as a total under a list
+// does. The rows that it adds up are entries, so it is none.
+function isColumnTotal(xml, cellRef) {
+  const column = cellRef.replace(/\d+$/, "");
+  const content = new RegExp(`<c\\s+r="${cellRef}"[^>]*?(?:/>|>([\\s\\S]*?)</c>)`).exec(xml)?.[1] ?? "";
+  return new RegExp(`<f[^>]*>\\s*SUM\\(${column}\\d+:${column}\\d+\\)`, "i").test(content);
+}
+const COLUMN_TOTAL_REASON = "its amount adds up other rows of the column";
+
+// The entries of one block of rows: each row with a date and an amount, or with
+// a date and miles where the sheet prices the miles itself. A row left blank is
+// passed over, and so is a column's total with no date. A row that a person
+// began and that cannot be an entry goes to leaveOut with the reason.
+function entriesOf(xml, sharedStrings, { date, amount, miles, firstRow, lastRow }, leaveOut) {
+  const columns = [date, amount, miles].filter(Boolean);
+  const rows = new Set(columns.flatMap((column) => rowsWithContent(xml, column, firstRow, Infinity)));
+  const entries = [];
+  for (const row of [...rows].sort((a, b) => a - b)) {
+    const dated = typedIn(xml, `${date}${row}`, sharedStrings);
+    const paid = typedIn(xml, `${amount}${row}`, sharedStrings);
+    const driven = miles ? typedIn(xml, `${miles}${row}`, sharedStrings).number : undefined;
+    const claimsMiles = driven > 0;
+    if (paid.number !== undefined && !claimsMiles && isColumnTotal(xml, `${amount}${row}`)) {
+      if (dated.number > 0) leaveOut({ row, amount: paid.number, reason: COLUMN_TOTAL_REASON });
+      continue;
+    }
+    const hasFigure = claimsMiles || Boolean(paid.number) || paid.words !== undefined;
+    const reason = whyNoEntry({ row, lastRow, dated, paid, claimsMiles, hasFigure });
+    if (reason) leaveOut({ row, amount: paid.number ?? null, reason });
+    else if (dated.number > 0 && row <= lastRow)
+      entries.push({ row, dateVal: dated.number, amount: paid.number, miles: claimsMiles ? driven : undefined });
+  }
+  return entries;
+}
+
+function whyNoEntry({ row, lastRow, dated, paid, claimsMiles, hasFigure }) {
+  if (row > lastRow) return hasFigure ? `it is below row ${lastRow}, the last row that the sheet adds up` : undefined;
+  if (!(dated.number > 0)) {
+    if (!hasFigure) return undefined;
+    return dated.words ? `its date is "${dated.words}", which is not a date` : "it has no date";
+  }
+  if (claimsMiles || paid.number !== undefined) return undefined;
+  return paid.words ? `its amount is "${paid.words}", which is not a number` : "it has a date and no amount";
+}
+
+// The words of a row whose letter the chart does not have. The entry is read,
+// on the account that takes such rows.
+function unknownLetter(code, accountName) {
+  const words = String(code ?? "").trim();
+  return `${words ? `its letter is "${words}", which the sheet does not have` : "it has no letter"}, so it counts in ${accountName}`;
+}
+
 function hasCellFormula(xml, cellRef) {
   const cellPattern = new RegExp(`<c\\s+r="${cellRef}"[^>]*(?:/>|>([\\s\\S]*?)</c>)`, "s");
   const match = xml.match(cellPattern);
@@ -336,8 +397,8 @@ function settlementMethod(text) {
   return text.trim().toLowerCase() === "cash" ? "cash" : "bank-transfer";
 }
 
-// Past this row the tabs hold their own totals, not entries.
-const BST_TRANSACTION_LAST_ROW = 200;
+// The last row that the tabs' own totals add up.
+const BST_TRANSACTION_LAST_ROW = 300;
 
 /**
  * Every block of rows a BST workbook's transaction lines come out of, and the
@@ -382,9 +443,15 @@ function monthSheetsInPeriodOrder(sheetMap) {
 
 // The account a row belongs to. The carrier column names it outright where a
 // writer filled the sheet; a book filled in by hand carries no such code, so
-// the code letter's first account stands in.
-function accountAt(xml, row, sharedStrings, reverseMap, codeStr, fallback) {
-  return textAt(xml, `${ACCOUNT_ID_COLUMN}${row}`, sharedStrings) || reverseMap[codeStr] || fallback;
+// the code letter's first account stands in, or the one that otherAccount gives.
+function accountAt(xml, row, sharedStrings, reverseMap, codeStr, otherAccount) {
+  return textAt(xml, `${ACCOUNT_ID_COLUMN}${row}`, sharedStrings) || reverseMap[codeStr] || otherAccount();
+}
+
+// The letter a person typed. A cell that still has the sheet's own formula, which
+// asks for one, has none.
+function typedCode(xml, cellRef, sharedStrings) {
+  return hasCellFormula(xml, cellRef) ? undefined : typedIn(xml, cellRef, sharedStrings).words;
 }
 
 // The carrier column of a workbook written before accounts went by their long
@@ -416,8 +483,9 @@ function namedByLongCode(lines, product, evidence) {
  * @param {Object} [extractionMap] - a bstExtractionMap(), recorded into as
  *   each row is read so a caller can trace an exported line back to the sheet
  *   row it came from. Omitting it changes nothing about the lines returned.
+ * @param {Array} [leftOut] - filled with the rows that extractLines() describes
  */
-export async function extractBstTransactions(xlsxBuffer, extractionMap) {
+export async function extractBstTransactions(xlsxBuffer, extractionMap, leftOut = []) {
   const zip = await JSZip.loadAsync(xlsxBuffer);
   const sheetMap = await buildSheetMap(zip);
   const sharedStrings = await loadSharedStrings(zip);
@@ -432,18 +500,16 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
     if (extractionMap) extractionMap.recordLine(line, region, row, lines.length - 1);
   };
 
+  const leaveOutOf = (sheet) => (left) => leftOut.push({ sheet, ...left });
+
   for (const region of regionsFor("sales")) {
     const sheetPath = sheetMap.get(region.sheet);
     if (!sheetPath) continue;
     const xml = await zip.file(sheetPath).async("string");
     const column = region.columns;
 
-    for (let row = region.firstRow; row <= region.lastRow; row++) {
-      const dateVal = readCellValue(xml, `${column.postingDate}${row}`, sharedStrings);
-      const amount = readCellValue(xml, `${column.amount}${row}`, sharedStrings);
-      if (dateVal === null || amount === null || typeof amount !== "number") break;
-      if (hasCellFormula(xml, `${column.amount}${row}`)) continue;
-
+    const block = { date: column.postingDate, amount: column.amount, firstRow: region.firstRow, lastRow: region.lastRow };
+    for (const { row, dateVal, amount } of entriesOf(xml, sharedStrings, block, leaveOutOf(region.sheet))) {
       const customer = readCellValue(xml, `${column.detailComment}${row}`, sharedStrings) || "";
       const line = {
         sourceJournalID: "sales",
@@ -480,17 +546,16 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
     const xml = await zip.file(sheetPath).async("string");
     const column = region.columns;
 
-    for (let row = region.firstRow; row <= region.lastRow; row++) {
-      const dateVal = readCellValue(xml, `${column.postingDate}${row}`, sharedStrings);
-      if (dateVal === null) break;
-      const amount = readCellValue(xml, `${column.amount}${row}`, sharedStrings);
-      const miles = readCellValue(xml, `${column.measurableQuantity}${row}`, sharedStrings);
-      const claimsMileage = typeof miles === "number" && miles > 0 && !hasCellFormula(xml, `${column.measurableQuantity}${row}`);
-      if (!claimsMileage) {
-        if (amount === null || typeof amount !== "number") break;
-        if (hasCellFormula(xml, `${column.amount}${row}`)) continue;
-      }
-
+    const block = {
+      date: column.postingDate,
+      amount: column.amount,
+      miles: column.measurableQuantity,
+      firstRow: region.firstRow,
+      lastRow: region.lastRow,
+    };
+    const leaveOut = leaveOutOf(region.sheet);
+    for (const { row, dateVal, amount, miles } of entriesOf(xml, sharedStrings, block, leaveOut)) {
+      const claimsMileage = miles !== undefined;
       const supplier = readCellValue(xml, `${column.detailComment}${row}`, sharedStrings) || "";
       const code = readCellValue(xml, `${column.expenseCode}${row}`, sharedStrings) || "";
       const codeStr = typeof code === "string" ? code.toLowerCase() : String(code).toLowerCase();
@@ -504,7 +569,16 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
       const line = {
         sourceJournalID: "purchases",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, sharedStrings, reversePurchase, codeStr, basicSoleTrader("other-expenses")),
+        accountMainID: accountAt(xml, row, sharedStrings, reversePurchase, codeStr, () => {
+          if (!claimsMileage)
+            leaveOut({
+              row,
+              amount,
+              reason: unknownLetter(typedCode(xml, `${column.expenseCode}${row}`, sharedStrings), "other expenses"),
+              counted: true,
+            });
+          return basicSoleTrader("other-expenses");
+        }),
         amount: claimsMileage ? Math.round(claimed * 100) / 100 : amount,
         detailComment: typeof supplier === "string" ? supplier : "",
         entryNumber: nextEntryNumber("purchases"),
@@ -535,6 +609,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap) {
 // C names the customer, D takes the day's business miles, E the gross takings
 // and F any other income the row also carries.
 const TAXI_SALES_COLUMNS = { customer: "C", mileage: "D", takings: "E", otherIncome: "F" };
+const TAXI_SALES_FIRST_ROW = 5;
 
 // The account a Sales tab's other-income column posts to, and the captions
 // the rental and other-income rows carry in column B.
@@ -548,6 +623,7 @@ const TAXI_OTHER_INCOME_CAPTION = "Any other income";
 // and F what a bought purchase cost. Entries run from row 5 to row 204, where
 // the sheet's own column sums stop.
 const TAXI_PURCHASE_COLUMNS = { date: "A", supplier: "B", reference: "C", code: "D", mileage: "E", amount: "F" };
+const TAXI_PURCHASE_FIRST_ROW = 5;
 const TAXI_PURCHASE_LAST_ROW = 204;
 
 // The account a taxi purchase falls to when its row carries a code letter the
@@ -595,12 +671,32 @@ function isWorkedOutFromSchedule(xml, cellRef) {
   return /<f[^>]*>[^<]*Schedule/.test(content);
 }
 
-// A cell's number, where the sheet holds one there and did not compute it.
-// A formula result is the sheet's own arithmetic, never an entry someone made.
-function enteredNumber(xml, cellRef, sharedStrings) {
-  const value = readCellValue(xml, cellRef, sharedStrings);
-  if (typeof value !== "number" || hasCellFormula(xml, cellRef)) return undefined;
-  return value;
+// The last row of a column's own total in row 1, such as 44 for
+// =SUM(E4:E44)/2. The weeks of a Taxi Driver month end on a row of their own.
+function lastRowAddedUp(xml, column) {
+  const total = new RegExp(`<c\\s+r="${column}1"[^>]*>\\s*<f[^>]*>[^<]*?${column}\\d+:${column}(\\d+)`).exec(xml);
+  return total ? Number(total[1]) : Infinity;
+}
+
+// What a row of a Taxi Driver Sales tab holds that no line takes, with the
+// reason.
+function taxiFiguresLeftOut(row, lastRow, figures, { isDay, isRental, isOtherIncomeRow, dateVal, caption }) {
+  const { mileage, takings, otherIncome } = TAXI_SALES_COLUMNS;
+  const taken = row > lastRow ? [] : isDay ? [mileage, takings, otherIncome] : isRental ? [takings] : isOtherIncomeRow ? [otherIncome] : [];
+  const whyNot = () => {
+    if (row > lastRow) return `it is below row ${lastRow}, the last row that the sheet adds up`;
+    if (dateVal === undefined) return "it has no date";
+    if (isRental || isOtherIncomeRow) return `the row "${caption}" has no place for a figure in this column`;
+    return "the sheet has no day in column B of this row";
+  };
+  return Object.entries(figures).flatMap(([column, { number, words }]) => {
+    if (words !== undefined)
+      return row > lastRow || dateVal === undefined
+        ? []
+        : [{ amount: null, reason: `column ${column} holds "${words}", which is not a number` }];
+    if (!number || taken.includes(column)) return [];
+    return [{ amount: column === mileage ? null : number, reason: whyNot() }];
+  });
 }
 
 /**
@@ -621,8 +717,9 @@ function enteredNumber(xml, cellRef, sharedStrings) {
  *   each row is read so a caller can trace an exported line back to the
  *   sheet cell it came from. Omitting it changes nothing about the lines
  *   returned.
+ * @param {Array} [leftOut] - filled with the rows that extractLines() describes
  */
-export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
+export async function extractTaxiTransactions(xlsxBuffer, extractionMap, leftOut = []) {
   const zip = await JSZip.loadAsync(xlsxBuffer);
   const sheetMap = await buildSheetMap(zip);
   const sharedStrings = await loadSharedStrings(zip);
@@ -639,23 +736,41 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
     const salesPath = sheetMap.get(`Sales${month}`);
     if (salesPath) {
       const xml = await zip.file(salesPath).async("string");
+      const leaveOut = (row, amount, reason) => leftOut.push({ sheet: `Sales${month}`, row, amount, reason });
+      const { mileage, takings: takingsColumn, otherIncome: otherIncomeColumn } = TAXI_SALES_COLUMNS;
+      const lastRow = lastRowAddedUp(xml, takingsColumn);
       for (const row of rowNumbers(xml)) {
+        const figures = Object.fromEntries(
+          [mileage, takingsColumn, otherIncomeColumn].map((column) => {
+            const cellRef = `${column}${row}`;
+            return [column, isColumnTotal(xml, cellRef) ? {} : typedIn(xml, cellRef, sharedStrings)];
+          }),
+        );
         const dateVal = numberAt(xml, `A${row}`, sharedStrings);
-        if (dateVal === undefined) continue;
-
         // A day row holds its date in B as well (unread beyond this test); the
         // rental and other-income rows caption B with text instead.
-        const isDay = numberAt(xml, `B${row}`, sharedStrings) !== undefined;
+        const isDay = dateVal !== undefined && numberAt(xml, `B${row}`, sharedStrings) !== undefined;
         const caption = isDay ? undefined : textAt(xml, `B${row}`, sharedStrings);
-        const isRental = caption === TAXI_RENTAL_CAPTION;
-        const isOtherIncomeRow = caption === TAXI_OTHER_INCOME_CAPTION;
-        if (!isDay && !isRental && !isOtherIncomeRow) continue;
+        const isRental = dateVal !== undefined && caption === TAXI_RENTAL_CAPTION;
+        const isOtherIncomeRow = dateVal !== undefined && caption === TAXI_OTHER_INCOME_CAPTION;
+        if (row >= TAXI_SALES_FIRST_ROW) {
+          for (const { amount, reason } of taxiFiguresLeftOut(row, lastRow, figures, {
+            isDay,
+            isRental,
+            isOtherIncomeRow,
+            dateVal,
+            caption,
+          })) {
+            leaveOut(row, amount, reason);
+          }
+        }
+        if (row > lastRow || (!isDay && !isRental && !isOtherIncomeRow)) continue;
 
         const names = textAt(xml, `${TAXI_SALES_COLUMNS.customer}${row}`, sharedStrings);
 
         if (isDay) {
-          const takings = enteredNumber(xml, `${TAXI_SALES_COLUMNS.takings}${row}`, sharedStrings);
-          const miles = enteredNumber(xml, `${TAXI_SALES_COLUMNS.mileage}${row}`, sharedStrings);
+          const takings = figures[takingsColumn].number;
+          const miles = figures[mileage].number;
           if (takings !== undefined || miles !== undefined) {
             const line = {
               sourceJournalID: "sales",
@@ -679,7 +794,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
         }
 
         if (isRental) {
-          const rental = enteredNumber(xml, `${TAXI_SALES_COLUMNS.takings}${row}`, sharedStrings);
+          const rental = figures[takingsColumn].number;
           if (rental !== undefined) {
             const line = {
               sourceJournalID: "sales",
@@ -694,7 +809,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
           }
         }
 
-        const otherIncome = enteredNumber(xml, `${TAXI_SALES_COLUMNS.otherIncome}${row}`, sharedStrings);
+        const otherIncome = figures[otherIncomeColumn].number;
         if (otherIncome !== undefined && (isDay || isOtherIncomeRow)) {
           const line = {
             sourceJournalID: "sales",
@@ -713,15 +828,16 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
     const purchasesPath = sheetMap.get(`Purchases${month}`);
     if (!purchasesPath) continue;
     const xml = await zip.file(purchasesPath).async("string");
-    for (let row = 5; row <= TAXI_PURCHASE_LAST_ROW; row++) {
-      const dateVal = enteredNumber(xml, `${TAXI_PURCHASE_COLUMNS.date}${row}`, sharedStrings);
-      if (dateVal === undefined) break;
-
-      const miles = enteredNumber(xml, `${TAXI_PURCHASE_COLUMNS.mileage}${row}`, sharedStrings);
-      const amount = enteredNumber(xml, `${TAXI_PURCHASE_COLUMNS.amount}${row}`, sharedStrings);
-      const claimsMileage = miles !== undefined && miles > 0;
-      if (!claimsMileage && amount === undefined) break;
-
+    const block = {
+      date: TAXI_PURCHASE_COLUMNS.date,
+      amount: TAXI_PURCHASE_COLUMNS.amount,
+      miles: TAXI_PURCHASE_COLUMNS.mileage,
+      firstRow: TAXI_PURCHASE_FIRST_ROW,
+      lastRow: TAXI_PURCHASE_LAST_ROW,
+    };
+    const leaveOut = (left) => leftOut.push({ sheet: `Purchases${month}`, ...left });
+    for (const { row, dateVal, amount, miles } of entriesOf(xml, sharedStrings, block, leaveOut)) {
+      const claimsMileage = miles !== undefined;
       const code = readCellValue(xml, `${TAXI_PURCHASE_COLUMNS.code}${row}`, sharedStrings) || "";
       const codeStr = String(code).toLowerCase().trim();
 
@@ -734,7 +850,16 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap) {
       const line = {
         sourceJournalID: "purchases",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, sharedStrings, reversePurchase, codeStr, TAXI_OTHER_EXPENSES_ACCOUNT),
+        accountMainID: accountAt(xml, row, sharedStrings, reversePurchase, codeStr, () => {
+          if (!claimsMileage)
+            leaveOut({
+              row,
+              amount,
+              reason: unknownLetter(typedCode(xml, `${TAXI_PURCHASE_COLUMNS.code}${row}`, sharedStrings), "other expenses"),
+              counted: true,
+            });
+          return TAXI_OTHER_EXPENSES_ACCOUNT;
+        }),
         amount: claimsMileage ? Math.round(claimed * 100) / 100 : amount,
         entryNumber: nextEntryNumber("purchases"),
       };
@@ -798,6 +923,11 @@ async function seAdminMileageRates(set) {
   return adminMileageRates(sheetMap, zip, sharedStrings);
 }
 
+// The first and the last row that the Sales and Purchases month tabs' own totals
+// add up, in both products.
+const JOURNAL_FIRST_ROW = 5;
+const JOURNAL_LAST_ROW = 300;
+
 /**
  * Extract transaction lines from a multi-file SE/Ltd product.
  * @param {Object} set - the populated package's workbooks
@@ -805,8 +935,9 @@ async function seAdminMileageRates(set) {
  * @param {Object} [extractionMap] - a bstExtractionMap(), recorded into as
  *   each row is read; the file name is "Sales.xlsx" or "Purchases.xlsx",
  *   whichever the row came from
+ * @param {Array} [leftOut] - filled with the rows that extractLines() describes
  */
-export async function extractMultiFileTransactions(set, product, extractionMap) {
+export async function extractMultiFileTransactions(set, product, extractionMap, leftOut = []) {
   const reversePurchase = buildReverseCodeMap(product === "ltd" ? LTD_PURCHASE_CODE_MAP : SE_PURCHASE_CODE_MAP);
   // Ltd: E=code, F=amount; SE: F=code, G=amount. Column C is the invoice
   // reference on both journals in both products. The description column sits
@@ -911,12 +1042,9 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     const xml = await salesZip.file(sheetPath).async("string");
     const region = { sheet: sheetName, sourceJournalID: "sales", columns: salesRegionColumns };
 
-    for (let row = 5; row <= 300; row++) {
-      const dateVal = readCellValue(xml, `A${row}`, salesStrings);
-      const amount = readCellValue(xml, `${amountCol}${row}`, salesStrings);
-      if (dateVal === null || amount === null || typeof amount !== "number") break;
-      if (hasCellFormula(xml, `${amountCol}${row}`)) continue;
-
+    const leaveOut = (left) => leftOut.push({ file: "Sales.xlsx", sheet: sheetName, ...left });
+    const block = { date: "A", amount: amountCol, firstRow: JOURNAL_FIRST_ROW, lastRow: JOURNAL_LAST_ROW };
+    for (const { row, dateVal, amount } of entriesOf(xml, salesStrings, block, leaveOut)) {
       const customer = readCellValue(xml, `B${row}`, salesStrings) || "";
       const code = readCellValue(xml, `${codeCol}${row}`, salesStrings) || "a";
       const codeStr = typeof code === "string" ? code.toLowerCase() : String(code).toLowerCase();
@@ -924,7 +1052,15 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const line = {
         sourceJournalID: "sales",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, salesStrings, REVERSE_SALES, codeStr, accountOfLongCode(product, "sales-product-a")),
+        accountMainID: accountAt(xml, row, salesStrings, REVERSE_SALES, codeStr, () => {
+          leaveOut({
+            row,
+            amount,
+            reason: unknownLetter(typedCode(xml, `${codeCol}${row}`, salesStrings), "the first kind of sale"),
+            counted: true,
+          });
+          return accountOfLongCode(product, "sales-product-a");
+        }),
         amount,
         detailComment: typeof customer === "string" ? customer : "",
         entryNumber: nextEntryNumber("sales"),
@@ -936,7 +1072,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const description = salesDescriptionCol ? textAt(xml, `${salesDescriptionCol}${row}`, salesStrings) : undefined;
       if (description) line.lineItemComment = description;
       if (salesMileageCol) {
-        const miles = enteredNumber(xml, `${salesMileageCol}${row}`, salesStrings);
+        const miles = numberAt(xml, `${salesMileageCol}${row}`, salesStrings);
         if (miles !== undefined) {
           line.measurableQuantity = miles;
           line.measurableUnitOfMeasure = "miles";
@@ -979,17 +1115,10 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
     // towards the claim ahead of every mileage-log row on this tab.
     milesToDate += salesMilesByMonth.get(sheetName) || 0;
 
-    for (let row = 5; row <= 300; row++) {
-      const dateVal = readCellValue(xml, `A${row}`, purchasesStrings);
-      if (dateVal === null) break;
-      const miles = purchasesMileageCol ? enteredNumber(xml, `${purchasesMileageCol}${row}`, purchasesStrings) : undefined;
-      const claimsMileage = miles !== undefined && miles > 0;
-      const amount = readCellValue(xml, `${amountCol}${row}`, purchasesStrings);
-      if (!claimsMileage) {
-        if (amount === null || typeof amount !== "number") break;
-        if (hasCellFormula(xml, `${amountCol}${row}`)) continue;
-      }
-
+    const leaveOut = (left) => leftOut.push({ file: "Purchases.xlsx", sheet: sheetName, ...left });
+    const block = { date: "A", amount: amountCol, miles: purchasesMileageCol, firstRow: JOURNAL_FIRST_ROW, lastRow: JOURNAL_LAST_ROW };
+    for (const { row, dateVal, amount, miles } of entriesOf(xml, purchasesStrings, block, leaveOut)) {
+      const claimsMileage = miles !== undefined;
       const supplier = readCellValue(xml, `B${row}`, purchasesStrings) || "";
       const code = readCellValue(xml, `${codeCol}${row}`, purchasesStrings) || "";
       const codeStr = typeof code === "string" ? code.toLowerCase() : String(code).toLowerCase();
@@ -1003,7 +1132,16 @@ export async function extractMultiFileTransactions(set, product, extractionMap) 
       const line = {
         sourceJournalID: "purchases",
         postingDate: excelSerialToDate(dateVal),
-        accountMainID: accountAt(xml, row, purchasesStrings, reversePurchase, codeStr, accountOfLongCode(product, "other-direct-costs")),
+        accountMainID: accountAt(xml, row, purchasesStrings, reversePurchase, codeStr, () => {
+          if (!claimsMileage)
+            leaveOut({
+              row,
+              amount,
+              reason: unknownLetter(typedCode(xml, `${codeCol}${row}`, purchasesStrings), "other direct costs"),
+              counted: true,
+            });
+          return accountOfLongCode(product, "other-direct-costs");
+        }),
         amount: claimsMileage ? Math.round(claimed * 100) / 100 : amount,
         detailComment: typeof supplier === "string" ? supplier : "",
         entryNumber: nextEntryNumber("purchases"),
@@ -1082,6 +1220,10 @@ async function statementBalancesFrom(set, product, period) {
   return balances;
 }
 
+// The first and the last row that the month tabs' own totals add up.
+const BANK_FIRST_ROW = 6;
+const BANK_LAST_ROW = 200;
+
 /**
  * Extract bank transactions from multi-file SE/Ltd product.
  * Receipts: rows 6+, A=date, B=source, E=code, F=amount
@@ -1094,8 +1236,9 @@ async function statementBalancesFrom(set, product, period) {
  * @param {Object} [extractionMap] - a bstExtractionMap(), recorded into as
  *   each row is read; the file name is the account's own file (Bank.xlsx,
  *   Cash.xlsx, or one of the Ltd statement files)
+ * @param {Array} [leftOut] - filled with the rows that extractLines() describes
  */
-export async function extractBankTransactions(set, product, period, extractionMap) {
+export async function extractBankTransactions(set, product, period, extractionMap, leftOut = []) {
   const bankFiles = BANK_FILES[product] || BANK_FILES.se;
   const lines = [];
   const nextEntryNumber = entryNumbering();
@@ -1159,13 +1302,10 @@ export async function extractBankTransactions(set, product, period, extractionMa
 
       // Receipts: rows 6+, A=date, B=source, E=code, F=amount. A bank book lists receipts and
       // payments side by side in statement order, so a row with a payment and no receipt is a
-      // gap on this side, not the end of the list; only the totals formula ends it.
-      for (const row of rowsWithContent(xml, "F", 6, 200)) {
-        if (hasCellFormula(xml, `F${row}`)) break;
-        const dateVal = readCellValue(xml, `A${row}`, sharedStrings);
-        const amount = readCellValue(xml, `F${row}`, sharedStrings);
-        if (dateVal === null || amount === null || typeof amount !== "number") continue;
-
+      // gap on this side, not the end of the list.
+      const leaveOut = (left) => leftOut.push({ file, sheet: sheetName, ...left });
+      const receipts = { date: "A", amount: "F", firstRow: BANK_FIRST_ROW, lastRow: BANK_LAST_ROW };
+      for (const { row, dateVal, amount } of entriesOf(xml, sharedStrings, receipts, leaveOut)) {
         const source = readCellValue(xml, `B${row}`, sharedStrings) || "";
         const code = readCellValue(xml, `E${row}`, sharedStrings) || "";
         const codeStr = typeof code === "string" ? code : String(code);
@@ -1191,12 +1331,8 @@ export async function extractBankTransactions(set, product, period, extractionMa
       }
 
       // Payments: rows 6+, columns per the file's payment layout
-      for (const row of rowsWithContent(xml, payment.amount, 6, 200)) {
-        if (hasCellFormula(xml, `${payment.amount}${row}`)) break;
-        const dateVal = readCellValue(xml, `${payment.date}${row}`, sharedStrings);
-        const amount = readCellValue(xml, `${payment.amount}${row}`, sharedStrings);
-        if (dateVal === null || amount === null || typeof amount !== "number") continue;
-
+      const payments = { date: payment.date, amount: payment.amount, firstRow: BANK_FIRST_ROW, lastRow: BANK_LAST_ROW };
+      for (const { row, dateVal, amount } of entriesOf(xml, sharedStrings, payments, leaveOut)) {
         const supplier = readCellValue(xml, `${payment.supplier}${row}`, sharedStrings) || "";
         const code = readCellValue(xml, `${payment.code}${row}`, sharedStrings) || "";
         const codeStr = typeof code === "string" ? code : String(code);
@@ -2353,28 +2489,34 @@ export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
  * @param {Object} set - the package's workbooks
  * @param {"bst"|"taxi"|"se"|"ltd"} product
  * @param {Object} [extractionMap] - which sheet cell produced which line
+ * @param {Array} [leftOut] - filled with one { file, sheet, row, amount, reason }
+ *   for each row that a person began and no line takes. An entry with
+ *   `counted` is a row that is read, on another account than its letter asks for
  * @returns {Promise<Array>}
  */
-export async function extractLines(set, product, extractionMap) {
+export async function extractLines(set, product, extractionMap, leftOut = []) {
   if (product === "bst" || product === "taxi") {
-    const workbook = await set.bytes(singleWorkbookName(set));
+    const file = singleWorkbookName(set);
+    const workbook = await set.bytes(file);
+    const rowsLeftOut = [];
     const lines = await (product === "taxi"
-      ? extractTaxiTransactions(workbook, extractionMap)
-      : extractBstTransactions(workbook, extractionMap));
+      ? extractTaxiTransactions(workbook, extractionMap, rowsLeftOut)
+      : extractBstTransactions(workbook, extractionMap, rowsLeftOut));
+    leftOut.push(...rowsLeftOut.map((left) => ({ file, ...left })));
     const { bought } = await fixedAssetRegisterFrom(set, product);
     nameStatedAssetPurchases(lines, bought);
     describeAssetPurchases(lines, bought);
     return lines;
   }
 
-  const journalLines = await extractMultiFileTransactions(set, product, extractionMap);
+  const journalLines = await extractMultiFileTransactions(set, product, extractionMap, leftOut);
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
   const { held, bought } = await fixedAssetRegisterFrom(set, product);
   nameStatedAssetPurchases(journalLines, bought);
   nameAssetDisposals(journalLines, product === "se" ? held : [], bought);
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
-    await extractBankTransactions(set, product, period, extractionMap),
+    await extractBankTransactions(set, product, period, extractionMap, leftOut),
     await extractPayrollTransactions(set, product, extractionMap),
     await extractJournalEntries(set, product, period, extractionMap),
   );
@@ -3985,19 +4127,26 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
 // the readers. Nothing here is a promise to a caller outside the repo.
 
 /**
- * Whether a workbook states a final date of trading, by the test its own
- * capital allowance formulas make of the cell. extractBook() leaves the date
- * out of the book, so a caller says so beside the book's figures.
+ * The final date of trading that a workbook states, by the test its own capital
+ * allowance formulas make of the cell, or null where it states none.
+ * extractBook() leaves the date out of the book, so a caller says so beside the
+ * book's figures. A date typed as words, such as "31 December 2025", counts for
+ * the formulas too, and comes back as the words.
  * @param {Object} set - the package's workbooks
  * @param {string} product - bst, taxi, se or ltd
- * @returns {Promise<boolean>}
+ * @returns {Promise<{file: string, sheet: string, row: number, date: string|undefined, words: string|undefined}|null>}
  */
-export async function statesFinalTradingDate(set, product) {
+export async function statedFinalTradingDate(set, product) {
   const cell = FINAL_TRADING_DATE_CELLS[product];
-  if (!cell) return false;
-  const hubZip = await openWorkbook(set, product === "se" ? "Financialaccounts.xlsx" : singleWorkbookName(set));
+  if (!cell) return null;
+  const file = product === "se" ? "Financialaccounts.xlsx" : singleWorkbookName(set);
+  const hubZip = await openWorkbook(set, file);
   const sheet = hubZip ? await openSheet(hubZip, "Business Details") : null;
-  return Boolean(sheet) && numberAt(sheet.xml, cell, sheet.sharedStrings) > 0;
+  if (!sheet) return null;
+  const { number, words } = typedIn(sheet.xml, cell, sheet.sharedStrings);
+  if (!(number > 0) && words === undefined) return null;
+  const date = number > 0 ? excelSerialToDate(number) : undefined;
+  return { file, sheet: "Business Details", row: parseCellRef(cell).row, date, words };
 }
 
 /**

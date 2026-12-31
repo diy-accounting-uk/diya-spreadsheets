@@ -24,7 +24,7 @@ export {
   extractMetadata,
   bstExtractionMap,
   bookFieldCells,
-  statesFinalTradingDate,
+  statedFinalTradingDate,
   isBstInputCell,
   normaliseLine,
   taxTablesForPackage,
@@ -98,6 +98,7 @@ export {
 
 // The accounts a workbook was saved with, against the figures worked out from its entries.
 export { workbookAgreement, differingFigures, agreementInWords } from "./workbook-agreement.js";
+export { leftOutInWords } from "./left-out-rows.js";
 
 // Computing the reports, without a spreadsheet application.
 export {

@@ -1891,6 +1891,7 @@
       renderReturnBand() +
       renderSummaryBookBand() +
       renderAgreementNote() +
+      renderLeftOutNote() +
       renderWorkbookNote() +
       renderFinalDateNote() +
       renderView(view) +
@@ -2304,17 +2305,48 @@
     return value === null ? "No figure" : fmtMoney(value);
   }
 
+  // The rows of the opened workbook that no entry of the book takes. It stays until it is closed,
+  // because the person can type each row in while they read it.
+  function renderLeftOutNote() {
+    if (!state.leftOut) return "";
+    return (
+      '<div class="workbook-note" id="left-out-note"><div><span>' +
+      esc(state.leftOut.summary) +
+      '</span><details><summary>See which</summary><table class="drift-table"><caption>Rows of this workbook to look at</caption>' +
+      '<thead><tr><th scope="col">Where</th><th scope="col">Amount</th></tr></thead>' +
+      state.leftOut.rows.map(leftOutRows).join("") +
+      '</table></details></div><button type="button" class="btn" id="left-out-note-close">Close this note</button></div>'
+    );
+  }
+
+  // The reason has a row of its own, so that the table keeps its width on a narrow screen.
+  function leftOutRows(entry) {
+    return (
+      '<tbody><tr><th scope="rowgroup" colspan="2">' +
+      esc(entry.reason.charAt(0).toUpperCase() + entry.reason.slice(1)) +
+      "</th></tr><tr><td>" +
+      esc((active.multiFile ? entry.file + ", " : "") + entry.sheet + ", row " + entry.row) +
+      '</td><td class="num">' +
+      (entry.amount === null ? "No amount" : fmtMoney(entry.amount)) +
+      "</td></tr></tbody>"
+    );
+  }
+
   function renderFinalDateNote() {
     if (!state.finalDateLeftOut || finalTradingDateOf(state.book)) return "";
+    var stated = state.finalDateLeftOut;
+    var fault = stated.words ? 'is "' + stated.words + '", which is not a date in its accounting year' : "is outside its accounting year";
     return (
-      '<p class="workbook-note" id="final-date-note"><span>The final date of trading in this workbook is outside its accounting year, so this page ' +
-      "left it out. Type the right date in Business details.</span> " +
+      '<p class="workbook-note" id="final-date-note"><span>The final date of trading in this workbook ' +
+      esc(fault) +
+      ", so this page left it out. Type the right date in Business details.</span> " +
       '<button type="button" class="btn" id="final-date-note-close">Close this note</button></p>'
     );
   }
 
   function bindWorkbookNotes() {
     bindNote("agreement-note", "agreement");
+    bindNote("left-out-note", "leftOut");
     bindNote("workbook-note", "fromWorkbook");
     bindNote("final-date-note", "finalDateLeftOut");
   }
@@ -3631,7 +3663,8 @@
     state.autosavedAt = null;
     state.autosaveFailed = false;
     state.fromWorkbook = false;
-    state.finalDateLeftOut = false;
+    state.finalDateLeftOut = null;
+    state.leftOut = null;
     state.agreement = null;
     state.book = null;
     state.lines = null;
@@ -3695,7 +3728,8 @@
     state.autosaveFailed = false;
     // Only the book data.js builds from a spreadsheet's cells arrives with no source.
     state.fromWorkbook = !snapshot.source;
-    state.finalDateLeftOut = snapshot.statesFinalTradingDate === true && !finalTradingDateOf(snapshot.book);
+    state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
+    state.leftOut = snapshot.leftOut || null;
     state.agreement = snapshot.agreement || null;
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();
@@ -7334,12 +7368,12 @@
     });
   }
 
-  // The book of an opened workbook, with the date that its cell for box 7 holds. A date outside
-  // the accounting year stays out, because no book can hold it.
-  async function withFinalTradingDate(book, set, file, cell) {
-    var typed = await set.readCell(file, "Business Details", cell);
-    if (typeof typed !== "number" || typed <= 0) return book;
-    var date = new Date(EXCEL_EPOCH_MS + Math.floor(typed) * MS_PER_DAY).toISOString().slice(0, 10);
+  // The book of an opened workbook, with the date that its cell for box 7 holds, also one typed as
+  // words. A date outside the accounting year stays out, because no book can hold it.
+  async function withFinalTradingDate(engine, book, set, product) {
+    var stated = await engine.statedFinalTradingDate(set, product);
+    var date = stated && (stated.date || engine.parseStatementDate(stated.words));
+    if (!date) return book;
     var info = book.documentInfo;
     if (date >= info.periodCoveredStart && date <= info.periodCoveredEnd) book.entityInformation[FINAL_TRADING_DATE_FIELD] = date;
     return book;

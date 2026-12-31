@@ -933,9 +933,6 @@
     });
   }
 
-  // The workbook's cell for box 7, "enter the final date of trading".
-  var FINAL_TRADING_DATE_CELL = "N21";
-
   // The workbook read back as one book, its asset register included, through the same extractBook
   // the CLI's --file mode runs.
   async function bookFromWorkbook(set, lines, ctx) {
@@ -945,7 +942,7 @@
       },
     });
     book.documentInfo.entriesComment = "Uploaded from " + ctx.fileName;
-    return global.DiyaGlPage.withFinalTradingDate(book, set, set.names()[0], FINAL_TRADING_DATE_CELL);
+    return global.DiyaGlPage.withFinalTradingDate(ctx.engine, book, set, "bst");
   }
 
   global.DiyaGlProducts.bst = {
@@ -1047,8 +1044,8 @@
       validate: function (engine, set) {
         return engine.validateAnchors(set, engine.BST_ANCHORS, "Basic Sole Trader");
       },
-      extract: function (engine, set) {
-        return engine.extractLines(set, "bst", engine.bstExtractionMap());
+      extract: function (engine, set, leftOut) {
+        return engine.extractLines(set, "bst", engine.bstExtractionMap(), leftOut);
       },
       bookFromWorkbook: bookFromWorkbook,
     },

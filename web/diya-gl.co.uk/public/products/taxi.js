@@ -1039,9 +1039,6 @@
     return book;
   }
 
-  // The workbook's cell for box 7, "enter the final date of trading".
-  var FINAL_TRADING_DATE_CELL = "N21";
-
   // The workbook read back as one book, its vehicles and their sales included, through the same extractBook
   // the CLI's --file mode runs.
   async function bookFromWorkbook(set, lines, ctx) {
@@ -1056,7 +1053,7 @@
     (book.fixedAssets || []).forEach(function (asset) {
       if (!asset.description) asset.description = "Vehicle";
     });
-    return global.DiyaGlPage.withFinalTradingDate(book, set, set.names()[0], FINAL_TRADING_DATE_CELL);
+    return global.DiyaGlPage.withFinalTradingDate(ctx.engine, book, set, "taxi");
   }
 
   global.DiyaGlProducts.taxi = {
@@ -1156,8 +1153,8 @@
       validate: function (engine, set) {
         return engine.validateAnchors(set, engine.TAXI_ANCHORS, "Taxi Driver");
       },
-      extract: function (engine, set) {
-        return engine.extractLines(set, "taxi");
+      extract: function (engine, set, leftOut) {
+        return engine.extractLines(set, "taxi", undefined, leftOut);
       },
       bookFromWorkbook: bookFromWorkbook,
     },

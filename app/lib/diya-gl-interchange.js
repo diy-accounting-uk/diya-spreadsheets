@@ -33,7 +33,16 @@
 
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { extractBook, extractLines, bstExtractionMap, productIdOf, SCHEMA_PRODUCT_NAMES, ltdNotCarried } from "./xlsx-exporter.js";
+import {
+  extractBook,
+  extractLines,
+  bstExtractionMap,
+  productIdOf,
+  SCHEMA_PRODUCT_NAMES,
+  ltdNotCarried,
+  statedFinalTradingDate,
+} from "./xlsx-exporter.js";
+import { finalTradingDateLeftOut } from "./left-out-rows.js";
 import { validateBstAnchors } from "./anchors/bst.js";
 import { validateTaxiAnchors, isTaxiInputCell } from "./anchors/taxi.js";
 import { SE_ANCHORS, isSeInputCell, seTemplatePaths } from "./anchors/se.js";
@@ -351,11 +360,14 @@ async function readWorkbookSource(kind, bytes, name, deps) {
   else if (product === "ltd") await validateLtdAnchors(set);
 
   const extractionMap = product === "bst" || product === "taxi" ? bstExtractionMap(product) : undefined;
-  const lines = await extractLines(set, product, extractionMap);
+  const leftOut = [];
+  const lines = await extractLines(set, product, extractionMap, leftOut);
+  const finalTradingDate = await statedFinalTradingDate(set, product);
+  if (finalTradingDate) leftOut.push(finalTradingDateLeftOut(finalTradingDate));
   const book = await extractBook(set, product, lines, productMod.CELL_MAP);
 
   const agreement = await workbookAgreement(set, product, book, lines, { resources: deps.resources });
-  const source = { kind, product, book, lines, workbookSet: set, agreement };
+  const source = { kind, product, book, lines, workbookSet: set, agreement, leftOut };
   if (product === "ltd") {
     const { trialBalance } = await import("./book-queries.js");
     source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
