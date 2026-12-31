@@ -1046,7 +1046,7 @@
     return (
       "<h2>Fixed assets</h2>" +
       '<div class="panel-card"><h3>Brought into the year</h3><div class="ltd-months-scroll">' +
-      '<table class="register-table"><thead><tr><th>Asset</th><th class="text">Class</th><th>Cost</th><th>Depreciation</th><th>Written down</th></tr></thead><tbody>' +
+      '<table class="register-table"><thead><tr><th>Asset</th><th class="text">Class</th><th>Cost</th><th>Depreciation at year end</th><th>Written down at year end</th></tr></thead><tbody>' +
       broughtForward +
       "</tbody></table></div>" +
       global.DiyaGlEntryForms.wayIn(

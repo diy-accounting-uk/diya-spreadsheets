@@ -10,6 +10,8 @@ import { test, expect } from "@playwright/test";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { openView } from "./diya-gl-views.js";
+import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 
@@ -145,6 +147,25 @@ test("an asset costs the same where it was bought and on the schedule: without i
   await openView(page, "fixed-assets");
   await expect(page.locator("tr").filter({ hasText: "Bandsaw" })).toContainText("£900.00");
   await expect(page.locator(".kv-table tr").filter({ hasText: "Total cost of every asset on the schedule" })).toContainText("£900.00");
+});
+
+test("the asset rows say that their depreciation is at the year end, which the class totals give as a start and a charge", async ({
+  page,
+}) => {
+  const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/cheese-shop/l5"));
+  await page.goto(`${server.baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".empty-state")).toBeVisible();
+  await page
+    .locator("#file-picker")
+    .setInputFiles({ name: "book.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(book, lines)) });
+  await openView(page, "fixed-assets");
+  const table = (title) => page.locator("#view-root .panel-card").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+  const assets = table("Brought into the year");
+  await expect(assets.locator("thead th")).toHaveText(["Asset", "Class", "Cost", "Depreciation at year end", "Written down at year end"]);
+  const plant = table("Class totals, existing assets").locator("tbody tr").filter({ hasText: "Plant & machinery" }).locator("td");
+  await expect(assets.locator("tbody tr").filter({ hasText: "Shop till and card reader" }).locator("td").nth(3)).toHaveText("£480.00");
+  await expect(plant.nth(1)).toHaveText("£360.00");
+  await expect(plant.nth(3)).toHaveText("£120.00");
 });
 
 test("on the Flat Rate Scheme an asset under £2,000 keeps its VAT in its cost, as on the schedule", async ({ page }) => {

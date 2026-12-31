@@ -111,7 +111,7 @@
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
     fromWorkbook: false,
-    workbookStatesFinalDate: false,
+    finalDateLeftOut: false,
     autosaveDone: null, // the last autosave, resolved once the browser has answered
     // The download being made, { format, startedAt }, which its button shows until it ends.
     makingDownload: null,
@@ -2260,17 +2260,17 @@
   }
 
   function renderFinalDateNote() {
-    if (!state.workbookStatesFinalDate) return "";
+    if (!state.finalDateLeftOut || finalTradingDateOf(state.book)) return "";
     return (
-      '<p class="workbook-note" id="final-date-note"><span>This workbook has a final date of trading. This page works the year out as a trade ' +
-      "that goes on, so its figures for assets sold or kept can differ from the workbook's. Use the workbook's figures for those.</span> " +
+      '<p class="workbook-note" id="final-date-note"><span>The final date of trading in this workbook is outside its accounting year, so this page ' +
+      "left it out. Type the right date in Business details.</span> " +
       '<button type="button" class="btn" id="final-date-note-close">Close this note</button></p>'
     );
   }
 
   function bindWorkbookNotes() {
     bindNote("workbook-note", "fromWorkbook");
-    bindNote("final-date-note", "workbookStatesFinalDate");
+    bindNote("final-date-note", "finalDateLeftOut");
   }
 
   function bindNote(id, flag) {
@@ -3585,7 +3585,7 @@
     state.autosavedAt = null;
     state.autosaveFailed = false;
     state.fromWorkbook = false;
-    state.workbookStatesFinalDate = false;
+    state.finalDateLeftOut = false;
     state.book = null;
     state.lines = null;
     state.context = null;
@@ -3648,7 +3648,7 @@
     state.autosaveFailed = false;
     // Only the book data.js builds from a spreadsheet's cells arrives with no source.
     state.fromWorkbook = !snapshot.source;
-    state.workbookStatesFinalDate = snapshot.statesFinalTradingDate === true;
+    state.finalDateLeftOut = snapshot.statesFinalTradingDate === true && !finalTradingDateOf(snapshot.book);
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();
     state.loaded = true;
@@ -4018,7 +4018,8 @@
     if (lastSegment === "__proto__" || lastSegment === "constructor" || lastSegment === "prototype") {
       throw new Error("A book field path never names " + lastSegment + ": " + path);
     }
-    target[lastSegment] = value;
+    if (value === undefined) delete target[lastSegment];
+    else target[lastSegment] = value;
     return next;
   }
 
@@ -4041,9 +4042,14 @@
       var isDate = input.hasAttribute("data-date-field");
       var committed = isDate ? input.getAttribute("data-stored") : input.value;
       if (isDate) showStoredFormWhileEditing(input, fmtDate);
+      function keepCommittedDate() {
+        input.value = committed ? fmtDate(committed) : "";
+        input.setAttribute("data-stored", committed);
+      }
       input.addEventListener("change", function () {
         var value = input.value.trim();
-        if (isDate) {
+        var mayBeEmpty = input.hasAttribute("data-may-be-empty");
+        if (isDate && !(mayBeEmpty && !value)) {
           value = parseEntryDate(value);
           if (!value) {
             input.value = committed;
@@ -4052,21 +4058,38 @@
           }
         }
         if (value === committed) return;
-        if (!value) {
+        if (!value && !mayBeEmpty) {
           input.value = committed;
           showToast("This detail cannot be empty. The book is unchanged.");
           return;
         }
         var label = input.labels.length ? input.labels[0].textContent : input.getAttribute("data-book-field");
+        if (value && input.hasAttribute("data-in-year") && (value < SNAPSHOT.period.start || value > SNAPSHOT.period.end)) {
+          keepCommittedDate();
+          showToast(
+            "The date must be in the accounting year, from " +
+              fmtDate(SNAPSHOT.period.start) +
+              " to " +
+              fmtDate(SNAPSHOT.period.end) +
+              ". The book is unchanged.",
+          );
+          return;
+        }
         var edge = input.getAttribute("data-period-edge");
         if (edge) {
           var periodFrom = input.hasAttribute("data-whole-months")
             ? window.DiyaGlEntryForms.wholeMonthPeriod
             : window.DiyaGlEntryForms.accountingPeriod;
           var period = periodFrom(SNAPSHOT.period, edge, value, fmtDate);
+          var tradingEnded = finalTradingDateOf(state.book);
+          if (!period.problem && tradingEnded && (tradingEnded < period.start || tradingEnded > period.end)) {
+            period.problem =
+              "The final date of trading, " +
+              fmtDate(tradingEnded) +
+              ", is outside that year. Change it or clear it, then change the year. The book is unchanged.";
+          }
           if (period.problem) {
-            input.value = fmtDate(committed);
-            input.setAttribute("data-stored", committed);
+            keepCommittedDate();
             showToast(period.problem);
             return;
           }
@@ -4076,6 +4099,10 @@
             "change " + label,
             "Changed " + label + ". The year runs from " + fmtDate(period.start) + " to " + fmtDate(period.end) + ".",
           );
+          return;
+        }
+        if (!value) {
+          commitBook(bookWithField(state.book, bookPathOf(input), undefined), "clear " + label, "Cleared " + label + ".");
           return;
         }
         commitBook(bookWithField(state.book, bookPathOf(input), value), "change " + label, "Changed " + label + ".");
@@ -7230,12 +7257,44 @@
       (opts.path ? ' data-book-path="' + esc(opts.path) + '"' : "") +
       (opts.periodEdge ? ' data-period-edge="' + opts.periodEdge + '"' : "") +
       (opts.wholeMonths ? " data-whole-months" : "") +
+      (opts.mayBeEmpty ? " data-may-be-empty" : "") +
+      (opts.inYear ? " data-in-year" : "") +
       (opts.hint ? ' aria-describedby="' + id + '-hint"' : "") +
       (opts.rKeyAttr || "") +
       ' value="' +
-      esc(isDate ? fmtDate(value) : value) +
+      esc(isDate && value ? fmtDate(value) : value) +
       '" /></div>'
     );
+  }
+
+  var FINAL_TRADING_DATE_FIELD = "diya-gl:finalTradingDate";
+
+  // The day a sole trader's trade ended, or an empty string for one that goes on.
+  function finalTradingDateOf(book) {
+    var date = (book.entityInformation || {})[FINAL_TRADING_DATE_FIELD] || "";
+    return date instanceof Date ? date.toISOString().slice(0, 10) : date;
+  }
+
+  // Box 7 of the workbook's Business Details sheet, in its words.
+  function finalTradingDateField(book) {
+    return field("Final date of trading", "finalTradingDate", finalTradingDateOf(book), {
+      type: "date",
+      path: "entityInformation." + FINAL_TRADING_DATE_FIELD,
+      mayBeEmpty: true,
+      inYear: true,
+      hint: "Enter it only if the business stopped trading in this year.",
+    });
+  }
+
+  // The book of an opened workbook, with the date that its cell for box 7 holds. A date outside
+  // the accounting year stays out, because no book can hold it.
+  async function withFinalTradingDate(book, set, file, cell) {
+    var typed = await set.readCell(file, "Business Details", cell);
+    if (typeof typed !== "number" || typed <= 0) return book;
+    var date = new Date(EXCEL_EPOCH_MS + Math.floor(typed) * MS_PER_DAY).toISOString().slice(0, 10);
+    var info = book.documentInfo;
+    if (date >= info.periodCoveredStart && date <= info.periodCoveredEnd) book.entityInformation[FINAL_TRADING_DATE_FIELD] = date;
+    return book;
   }
 
   // The VAT Flat Rate Scheme a VAT registered book declares: whether the
@@ -9585,6 +9644,7 @@
     basisOfAccountingText: basisOfAccountingText,
     basisOfAccountingHint: basisOfAccountingHint,
     flatRateFields: flatRateFields,
+    finalTradingDateField: finalTradingDateField,
     kvRows: kvRows,
     lineHome: lineHome,
     goToLine: goToLine,
@@ -9624,6 +9684,7 @@
   // another product's views reach this page.
   window.DiyaGlPage = {
     setLines: setLines,
+    withFinalTradingDate: withFinalTradingDate,
     undo: undoLastEdit,
     redo: redoLastUndo,
     mount: mount,

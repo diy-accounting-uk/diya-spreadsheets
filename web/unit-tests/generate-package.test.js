@@ -195,6 +195,118 @@ describe("the download button of a built package", () => {
   });
 });
 
+describe("the Generate button of a chosen company", () => {
+  function buttonText(skipDonation, siteText) {
+    const document = fakeDocument();
+    const page = createContext({ document, siteText });
+    for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
+      runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
+    }
+    page.GENERATE_SKIP_DONATION = skipDonation;
+    runInContext("initGeneratePackage()", page).choose({ companyNumber: "06846849", companyName: "EXAMPLE LIMITED" }, "2027-03-31");
+    return document.getElementById("company-generate-btn").textContent;
+  }
+
+  it("names the donation on a page with the donation step alone", () => {
+    expect(buttonText(false)).toBe("Generate EXAMPLE LIMITED 31 March 2027 spreadsheets with optional donation");
+    expect(buttonText(true)).toBe("Generate EXAMPLE LIMITED 31 March 2027 spreadsheets");
+  });
+
+  it("is in the reader's language on a page with no donation step", () => {
+    const welsh = siteTextFrom({ "spreadsheets.generate.generate-company-no-donation": "Cynhyrchu {package}" });
+    expect(buttonText(true, welsh)).toBe("Cynhyrchu EXAMPLE LIMITED 31 March 2027");
+  });
+});
+
+describe("the differences that the builder reports", () => {
+  const engineSource = (file) => readFileSync(resolve(process.cwd(), "app/lib", file), "utf8");
+  // A template of the builder's source as a sentence, with a value of its own in each place.
+  const sentenceOf = (template, values = {}) => {
+    let count = 0;
+    return template.replace(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g, (place, code) => values[code] ?? `${(count += 1)}23.45`);
+  };
+  const filedAccounts = [...engineSource("ixbrl-summary-book.js").matchAll(/differences\.push\(\s*`([^`]+)`/g)].flatMap(([, template]) =>
+    ["Current year", "Prior year"].map((label) => sentenceOf(template, { label })),
+  );
+  const registerSource = engineSource("diya-gl-register-book.js");
+  const leftOut = [...registerSource.matchAll(/leftOut\.push\(`(\$\{named\}[^`]+)`/g)].map(([, template], index) =>
+    sentenceOf(template, {
+      "named": ["Ann (Nan) EXAMPLE", "Bob EXAMPLE"][index],
+      'role || "no role"': "no role",
+      "role": "director",
+      "MAX_OFFICERS": "7",
+    }),
+  );
+  const register = [...registerSource.matchAll(/code: "([^"]+)",\s*text: `([^`]+)`/g)].map(([, code, template]) => ({
+    code,
+    text: sentenceOf(template, { "leftOut.length": String(leftOut.length), 'leftOut.join("; ")': leftOut.join("; "), "issuedText": "" }),
+  }));
+  // The page asks for no shareholders and no statement of capital, a period that is not twelve
+  // months gives no package, and the contents list says that there are no members.
+  const NOT_LISTED = [
+    "capital",
+    "capital-currency",
+    "holding-left-out",
+    "no-members",
+    "period",
+    "share-classes",
+    "shareholders-date",
+    "shareholdings-total",
+  ];
+  const listed = [
+    ...filedAccounts.map((text) => ({ code: "filed-accounts", text })),
+    ...register.filter(({ code }) => !NOT_LISTED.includes(code)),
+  ];
+  const wordsOf = (differences) => run(`packageDifferences({ differences: ${JSON.stringify(differences)} })`);
+
+  it("finds each kind of difference in the builder's source", () => {
+    expect(filedAccounts).toHaveLength(20);
+    expect(leftOut).toHaveLength(2);
+    expect([...new Set(register.map(({ code }) => code))].sort()).toEqual(
+      ["first-period", "no-figures", "officers-left-out", "periods-between", ...NOT_LISTED].sort(),
+    );
+  });
+
+  it.each(listed)("says in English what the builder says: $text", ({ code, text }) => {
+    expect(wordsOf([{ code, text }])).toEqual([text]);
+  });
+
+  it.each(listed)("has an id, and each value in its place: $text", ({ code, text }) => {
+    const values = [];
+    context.siteText = (id, english, given = {}) => {
+      values.push(...Object.values(given));
+      return `<${id}>`;
+    };
+    try {
+      expect(wordsOf([{ code, text }])).toEqual([expect.stringMatching(/^<spreadsheets\.generate\.difference-[a-z-]+>$/)]);
+    } finally {
+      delete context.siteText;
+    }
+    for (const figure of text.match(/\d+\.\d+/g) ?? []) expect(values).toContain(figure);
+  });
+
+  it("puts the year, the officers and the reasons in the reader's language", () => {
+    context.siteText = siteTextFrom({
+      "spreadsheets.generate.difference-prior-year": "Y flwyddyn flaenorol",
+      "spreadsheets.generate.difference-net-assets": "{year}: {bookAmount}, {fileAmount}",
+      "spreadsheets.generate.difference-officers-left-out": "{count}: {officers}",
+      "spreadsheets.generate.difference-officer-role": "{name}, {role}",
+      "spreadsheets.generate.difference-officer-places": "{name}, {role}, {count}",
+      "spreadsheets.generate.difference-no-role": "dim rôl",
+    });
+    try {
+      expect(
+        wordsOf([
+          { code: "filed-accounts", text: "Prior year: the book's net assets are -10.5 and the file's 12." },
+          register.find(({ code }) => code === "officers-left-out"),
+        ]),
+      ).toEqual(["Y flwyddyn flaenorol: -10.5, 12", "2: Ann (Nan) EXAMPLE, dim rôl; Bob EXAMPLE, director, 7"]);
+    } finally {
+      delete context.siteText;
+    }
+  });
+});
+
 describe("the analytics item", () => {
   it("stays in English in every language", () => {
     context.siteText = () => "Cymraeg";

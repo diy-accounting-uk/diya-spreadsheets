@@ -341,6 +341,37 @@ test.describe("DIYA-GL books — the Self Employed page", () => {
     await expect(await inJuly(payments, "RP")).toHaveText("£40.00");
   });
 
+  test("the tables by code leave out an opening balance, on either side and in each account", async ({ page }) => {
+    const { book, lines } = loadDiyaGlData(path.join(process.cwd(), "examples/cheese-shop/l2"));
+    const codesOf = async (index) => {
+      const table = page.locator(".bank-codes table").nth(index);
+      const heads = (await table.locator("thead th").allTextContents()).slice(1);
+      const rows = await table
+        .locator("tbody tr")
+        .evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
+      return rows.map(([month, ...cells]) => [month, Object.fromEntries(cells.map((cell, at) => [/\((\w+)\)$/.exec(heads[at])[1], cell]))]);
+    };
+    const opened = async (bookLines) => {
+      await page.goto(`${baseUrl}/se.html`, { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".empty-state")).toBeVisible();
+      await page
+        .locator("#file-picker")
+        .setInputFiles({ name: "book.json", mimeType: "application/json", buffer: Buffer.from(writeBookJson(book, bookLines)) });
+      await openView(page, "bank");
+    };
+    await opened(lines);
+    const receipts = Object.fromEntries(await codesOf(0));
+    expect(receipts.Apr.BC).toBe("£2,770.00");
+    expect(receipts.May.BC).toBe("£2,970.00");
+
+    const isOpening = (line) => line["diya-gl:bankCode"] === "BC" && line.postingDate === "2026-04-01";
+    await opened(lines.map((line) => (isOpening(line) ? { ...line, debitCreditCode: "C" } : line)));
+    expect(Object.fromEntries(await codesOf(0)).Apr.BC).toBe("£2,770.00");
+    expect(Object.fromEntries(await codesOf(1)).Apr.BC).toBe("£0.00");
+    await page.locator("[data-account='cash-account']").click();
+    for (const index of [0, 1]) for (const [month, codes] of await codesOf(index)) expect(codes, month).not.toHaveProperty("BC");
+  });
+
   test("the bank book's opening balances are the month tabs' own cells", async ({ page }) => {
     await openExample(page, FEATURED_EXAMPLE);
     await openView(page, "bank");

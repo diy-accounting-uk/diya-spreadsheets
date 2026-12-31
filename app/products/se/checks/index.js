@@ -116,7 +116,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
   // P&L internal consistency (6a)
   check("P&L: Gross = Turnover + Grants - CoS", pl.B19, pl.B9 + (pl.B11 || 0) - (pl.B17 || 0));
   check("P&L: Operating = Gross - Admin", pl.B37, pl.B19 - (pl.B35 || 0));
-  check("P&L: PBT = Operating", pl.B39, pl.B37);
+  check("P&L: PBT = Operating + Interest", pl.B39, (pl.B37 || 0) + (pl.B38 || 0));
 
   // Total expenses cross-check (6b)
   const seAdminSum = [

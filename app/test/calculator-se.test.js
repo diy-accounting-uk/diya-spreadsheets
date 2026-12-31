@@ -715,3 +715,39 @@ describe("Self Employed engine: from the diya-gl book", () => {
     expect(fromBook["Vat.xlsx!VATQtr5"].G9).toBeGreaterThan(0);
   });
 });
+
+describe("the check of profit before tax", () => {
+  const PROFIT_BEFORE_TAX = "P&L: PBT = Operating + Interest";
+  const withInterest = () => {
+    const { book, lines } = loadDiyaGlData(resolve(REPO_DIR, "examples", "cheese-shop", "l2"));
+    const receipt = lines.find((line) => line["diya-gl:bankAccountID"] === "current-account" && line.debitCreditCode === "D");
+    const interest = { ...receipt, "entryNumber": "INTEREST-1", "postingDate": "2026-07-10", "amount": 31.5, "diya-gl:bankCode": "K" };
+    const taxData = parseTOML(readFileSync(resolve(APP_DIR, "data", "se-2026-2027.toml"), "utf8"));
+    const scenario = diyaGlToScenario(book, [...lines, interest], "se");
+    const expected = { ...scenario, ...scenario.expected };
+    const results = calculateFromDiyaGl(book, [...lines, interest], "se", taxData, expected);
+    const pass = (cells) =>
+      checkCompliance(cells, expected, taxData, calculateExpectedTax).find(({ name }) => name === PROFIT_BEFORE_TAX).pass;
+    return { results, pass };
+  };
+
+  it("passes a book with bank interest received", () => {
+    const { results, pass } = withInterest();
+    expect(results["Profit & Loss Account"].B38).toBe(31.5);
+    expect(pass(results)).toBe(true);
+  });
+
+  it("fails a profit that is not the operating profit and the interest", () => {
+    const { results, pass } = withInterest();
+    for (const [cell, change] of [
+      ["B37", 10],
+      ["B38", 10],
+      ["B39", 10],
+      ["B39", -31.5],
+    ]) {
+      const altered = structuredClone(results);
+      altered["Profit & Loss Account"][cell] += change;
+      expect(pass(altered), `${cell} ${change}`).toBe(false);
+    }
+  });
+});

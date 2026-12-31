@@ -22,8 +22,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { startEmbeddedServer, startStaticServer } from "./serve.js";
 import { s2 } from "./r-sources.js";
 import { signInToSubmit } from "./submit-session.js";
-import { groupOf, openView, showTab } from "./diya-gl-views.js";
+import { downloadFromBookTab, groupOf, openView, showTab } from "./diya-gl-views.js";
 import { CELL_MAP } from "../../app/products/bst.js";
+import { parse as parseTOML } from "smol-toml";
+import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
+import { calculateFromDiyaGl } from "../../app/lib/diya-gl-calculator.js";
+import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
+import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
+import { toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
+import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -674,28 +681,6 @@ test.describe("DIYA-GL books shell — the header", () => {
     await expect(page.locator("#workbook-note")).toHaveCount(0);
   });
 
-  for (const product of ["bst", "taxi", "se"]) {
-    test(`a ${product} workbook with a final date of trading says that the page's figures can differ`, async ({ page }) => {
-      const open = async (stated) => {
-        const { name, bytes } = await workbookToOpen(product, { stated });
-        await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
-        await expect(page.locator(".empty-state")).toBeVisible();
-        await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
-        await expect(page.locator("#workbook-note")).toBeVisible({ timeout: 60_000 });
-      };
-      await open(false);
-      await expect(page.locator("#final-date-note")).toHaveCount(0);
-      await open(true);
-      await expect(page.locator("#final-date-note")).toContainText(
-        "This workbook has a final date of trading. This page works the year out as a trade that goes on, so its figures for assets sold or kept " +
-          "can differ from the workbook's. Use the workbook's figures for those.",
-      );
-      await page.locator("#final-date-note-close").click();
-      await expect(page.locator("#final-date-note")).toHaveCount(0);
-      await expect(page.locator("#workbook-note")).toBeVisible();
-    });
-  }
-
   test("a package's button shows the work and takes no second press until the download is made", async ({ page, context }) => {
     const submit = await startEmbeddedServer();
     await signInToSubmit(context);
@@ -736,3 +721,170 @@ test.describe("DIYA-GL books shell — the header", () => {
     });
   }
 });
+
+// ============================== the final date of trading ==============================
+
+const FIELD = "diya-gl:finalTradingDate";
+const TAX_DATA = parseTOML(fs.readFileSync(path.join(process.cwd(), "app/data/se-2026-2027.toml"), "utf8"));
+const RETURN_SHEET = { se: "SE Full", bst: "SE Short", taxi: "SE Short" };
+
+let closeBooksServer;
+let booksUrl;
+
+// One asset sold for less than its value and one for more, and one kept.
+function bookWithSales(product) {
+  if (product !== "se") {
+    const assets = [
+      { row: "held", value: 3000, soldFor: 1000 },
+      { row: "held", value: 900, soldFor: 1400 },
+      { row: "held", value: 5000 },
+    ];
+    return traderBook(product, assets);
+  }
+  const book = buildNewBook({ product, businessName: "Example Trader", yearEnd: "2027-03-31", vatRegistered: false }, TAX_DATA);
+  book.accounts.sales["fixed-asset-sales"] ??= { accountMainDescription: "Fixed asset disposals" };
+  const sale = (index, accountMainID, amount, assetID) => ({
+    entryNumber: `S-${index}`,
+    sourceJournalID: "sales",
+    postingDate: "2026-09-01",
+    accountMainID,
+    amount,
+    documentType: "invoice",
+    documentReference: `R-${index}`,
+    detailComment: "Example",
+    taxCode: "NA",
+    taxRate: 0,
+    ...(assetID && { "diya-gl:assetID": assetID }),
+  });
+  book.fixedAssets = [3000, 900, 5000].map((taxWrittenDownValue, index) => ({
+    assetID: `A-${index + 1}`,
+    class: "plantMachinery",
+    description: `Asset ${index + 1}`,
+    cost: 9000,
+    accumulatedDepreciation: 1000,
+    taxWrittenDownValue,
+  }));
+  const lines = [sale(1, "sales-product-a", 20000), sale(2, "fixed-asset-sales", 1000, "A-1"), sale(3, "fixed-asset-sales", 1400, "A-2")];
+  return { book, lines };
+}
+
+const dateField = (page) => page.getByLabel("Final date of trading");
+const shown = (page, sheet) =>
+  page.evaluate((name) => {
+    const { book, results } = window.DIYA_GL_SNAPSHOT;
+    return JSON.parse(JSON.stringify({ book, figures: results[name] }));
+  }, sheet);
+
+async function openFile(page, product, name, bytes) {
+  await page.goto(`${booksUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".empty-state")).toBeVisible();
+  await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
+  await openView(page, "business-details");
+}
+
+async function type(page, text, message) {
+  await dateField(page).fill(text);
+  await dateField(page).press("Tab");
+  await expect(page.locator("#toast")).toContainText(message);
+}
+
+async function bytesOf(page, words) {
+  const chunks = [];
+  for await (const chunk of await (await downloadFromBookTab(page, words)).createReadStream()) chunks.push(chunk);
+  return Buffer.concat(chunks);
+}
+
+for (const product of ["se", "bst", "taxi"]) {
+  test.describe(`the final date of trading on the ${product} page`, () => {
+    test.beforeAll(async () => {
+      const server = await startEmbeddedServer();
+      booksUrl = server.accountingUrl;
+      closeBooksServer = server.close;
+    });
+    test.beforeEach(async ({ context }) => {
+      await signInToSubmit(context);
+    });
+    test.afterAll(async () => {
+      await closeBooksServer();
+    });
+
+    test("is typed, gives the calculator's figures, and is cleared again", async ({ page }) => {
+      const { book, lines } = bookWithSales(product);
+      await openFile(page, product, "book.json", Buffer.from(writeBookJson(book, lines)));
+      await expect(dateField(page)).toHaveValue("");
+      const before = await bytesOf(page, "JSON (.json)");
+
+      const { periodCoveredStart, periodCoveredEnd } = book.documentInfo;
+      for (const outside of ["2026-03-31", "2027-04-06"]) {
+        await type(page, outside, "The date must be in the accounting year, from ");
+        await expect(dateField(page)).toHaveValue("");
+      }
+      expect((await shown(page, RETURN_SHEET[product])).book.entityInformation).not.toHaveProperty([FIELD]);
+      expect(periodCoveredStart < "2026-12-31" && periodCoveredEnd > "2026-12-31").toBe(true);
+
+      await type(page, "2026-12-31", "Changed Final date of trading.");
+      const stated = structuredClone(book);
+      stated.entityInformation[FIELD] = "2026-12-31";
+      const scenario = diyaGlToScenario(stated, lines, product);
+      const expected = calculateFromDiyaGl(stated, lines, product, TAX_DATA, { ...scenario, ...scenario.expected });
+      const page1 = await shown(page, RETURN_SHEET[product]);
+      expect(page1.book.entityInformation[FIELD]).toBe("2026-12-31");
+      expect(page1.figures).toEqual(JSON.parse(JSON.stringify(expected[RETURN_SHEET[product]])));
+
+      await page.getByLabel("Year end").fill("2026-11-30");
+      await page.getByLabel("Year end").press("Tab");
+      await expect(page.locator("#toast")).toContainText("The final date of trading, 31 Dec 2026, is outside that year.");
+
+      await type(page, "", "Cleared Final date of trading.");
+      const cleared = JSON.parse(await bytesOf(page, "JSON (.json)"));
+      expect(cleared.book["diya-gl:history"].map(({ op }) => op)).toEqual(["change Final date of trading", "clear Final date of trading"]);
+      delete cleared.book["diya-gl:history"];
+      expect(cleared).toEqual(JSON.parse(before));
+    });
+
+    test("stays over a reload, a saved book and a downloaded workbook", async ({ page }) => {
+      const { book, lines } = bookWithSales(product);
+      await openFile(page, product, "book.json", Buffer.from(writeBookJson(book, lines)));
+      await type(page, "2026-12-31", "Changed Final date of trading.");
+      const stated = await shown(page, RETURN_SHEET[product]);
+
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await openView(page, "business-details");
+      await expect(dateField(page)).toHaveValue("31 Dec 2026");
+      expect(await shown(page, RETURN_SHEET[product])).toEqual(stated);
+
+      const [json, spreadsheets] = [await bytesOf(page, "JSON (.json)"), await bytesOf(page, "Spreadsheet package (.zip)")];
+      for (const [name, bytes] of [
+        ["book.json", json],
+        ["package.zip", spreadsheets],
+      ]) {
+        await openFile(page, product, name, bytes);
+        await expect(dateField(page)).toHaveValue("31 Dec 2026");
+        await expect(page.locator("#final-date-note")).toHaveCount(0);
+        expect((await shown(page, RETURN_SHEET[product])).figures, name).toEqual(stated.figures);
+      }
+    });
+
+    test("comes from the workbook, and one outside the year is left out with a note", async ({ page }) => {
+      const blank = await workbookToOpen(product, { stated: false });
+      await openFile(page, product, blank.name, blank.bytes);
+      await expect(dateField(page)).toHaveValue("");
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+      const year = Number((await shown(page, RETURN_SHEET[product])).book.documentInfo.periodCoveredStart.slice(0, 4));
+
+      const { name, bytes } = await workbookToOpen(product, { stated: true, on: toExcelSerial(year, 12, 31) });
+      await openFile(page, product, name, bytes);
+      await expect(dateField(page)).toHaveValue(`31 Dec ${year}`);
+
+      const { bytes: altered } = await workbookToOpen(product, { stated: true, on: toExcelSerial(year - 1, 1, 31) });
+      await openFile(page, product, name, altered);
+      await expect(dateField(page)).toHaveValue("");
+      await expect(page.locator("#final-date-note")).toContainText("is outside its accounting year, so this page left it out.");
+      await type(page, `${year}-12-31`, "Changed Final date of trading.");
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+      await type(page, "", "Cleared Final date of trading.");
+      await page.locator("#final-date-note-close").click();
+      await expect(page.locator("#final-date-note")).toHaveCount(0);
+    });
+  });
+}

@@ -447,14 +447,16 @@ test.describe("Download page generate option — GENERATE_SKIP_DONATION", () => 
     expect(name).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
   });
 
-  test("set true before Generate, the package downloads at once with no donation choice", async ({ page }) => {
+  test("set true by the page, the button names no donation and the package downloads at once with no donation choice", async ({ page }) => {
+    await page.addInitScript(() =>
+      document.addEventListener("DOMContentLoaded", () => {
+        GENERATE_SKIP_DONATION = true;
+      }),
+    );
     await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
-    await page.evaluate(() => {
-      GENERATE_SKIP_DONATION = true;
-    });
     const download = page.waitForEvent("download", { timeout: BUILD_TIMEOUT });
     const marker = markerRequest(page, "0");
-    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+    await page.getByRole("button", { name: "Generate DIY ACCOUNTING LIMITED 31 March 2026 spreadsheets", exact: true }).click();
     const saved = await download;
     await marker;
     expect(saved.suggestedFilename()).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");

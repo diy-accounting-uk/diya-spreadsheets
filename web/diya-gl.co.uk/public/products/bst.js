@@ -883,6 +883,7 @@
         periodEdge: "end",
         hint: "Changing this loads that year's tax rates and runs every check again.",
       }) +
+      helpers.finalTradingDateField(snap.book) +
       helpers.readOnlyField("Basis of accounting", helpers.basisOfAccountingText(bd.basisOfAccounting), {
         hint: helpers.basisOfAccountingHint(bd.basisOfAccounting),
       }) +
@@ -932,6 +933,9 @@
     });
   }
 
+  // The workbook's cell for box 7, "enter the final date of trading".
+  var FINAL_TRADING_DATE_CELL = "N21";
+
   // The workbook read back as one book, its asset register included, through the same extractBook
   // the CLI's --file mode runs.
   async function bookFromWorkbook(set, lines, ctx) {
@@ -941,7 +945,7 @@
       },
     });
     book.documentInfo.entriesComment = "Uploaded from " + ctx.fileName;
-    return book;
+    return global.DiyaGlPage.withFinalTradingDate(book, set, set.names()[0], FINAL_TRADING_DATE_CELL);
   }
 
   global.DiyaGlProducts.bst = {

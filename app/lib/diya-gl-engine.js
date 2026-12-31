@@ -227,6 +227,9 @@ export {
 export { checksAsking, withdrawCheckAnswer, CHECK_ANSWERS_FIELD } from "./check-answers.js";
 export { bankBalancesByMonth } from "./book-checks/se.js";
 export { seBankPlacement } from "./se-bank-placement.js";
+// Each Schedule row of a Self Employed book at the year end, a sale on the row of the asset it sells.
+export { seScheduleRegister } from "./calculators/se.js";
+export { ltdScheduleRows } from "./calculators/ltd.js";
 
 // The lines behind a figure of R, and the part of it no line makes.
 export { figureLines } from "./figure-lines.js";
