@@ -170,6 +170,11 @@ describe("the package that was opened, in words", () => {
     expect(openedPackageInWords(product, id, "2026-04-05")).toBe(`${name}, year to 5 April 2026`);
   });
 
+  it.each(["bst-latest", "taxi-latest"])("has the date that the sheet of %s shows, 5 April", async (example) => {
+    const opened = await openWorkbookPackage(await workbookSetFromDirectory(resolve(ROOT, "examples", example)));
+    expect(openedPackageInWords(opened.product, opened.layout, opened.yearEnd)).toMatch(/, year to 5 April 2027$/);
+  });
+
   it("names a package of no known layout by its product", () => {
     expect(openedPackageInWords("ltd", null, "2026-03-31")).toBe("Company package, year to 31 March 2026");
   });

@@ -178,7 +178,12 @@ export function layoutOfFileNames(names) {
 }
 
 // Where a package of each product states its year end.
-const YEAR_END_CELLS = { ltd: [HUB, "Admin", "F21"], se: [HUB, "Business Details", "N32"], taxi: [null, "Business Details", "N25"] };
+const YEAR_END_CELLS = {
+  ltd: [HUB, "Admin", "F21"],
+  se: [HUB, "Business Details", "N32"],
+  bst: [null, "Business Details", "N25"],
+  taxi: [null, "Business Details", "N25"],
+};
 
 async function statedYearEnd(set, product, layout) {
   if (!YEAR_END_CELLS[product]) return null;

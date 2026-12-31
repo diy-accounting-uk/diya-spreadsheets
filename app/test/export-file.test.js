@@ -306,7 +306,9 @@ describe("export.js --file mode", () => {
     const err = runExpectingFailure(["app/bin/export.js", "--package", "bst", "--file", renamed]);
 
     expect(err.status).toBe(1);
-    expect(err.stderr).toContain('This is our Basic Sole Trader package, but the sheet "SalesApr" is not in it.');
+    expect(err.stderr).toContain(
+      'This is our Basic Sole Trader package for the year to 5 April 2027, but the sheet "SalesApr" is not in it.',
+    );
     // A named anchor error, not a stack trace: no frame line, no "Error:"
     // preamble node's default uncaught-error printing would add.
     expect(err.stderr).not.toMatch(/at\s+\S+\s+\(.*:\d+:\d+\)/);

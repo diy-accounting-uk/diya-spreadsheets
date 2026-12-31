@@ -1029,6 +1029,28 @@ test("a Company package for any year end opens, and the page says which package 
   expect(cellsRead).toBeGreaterThan(0);
 });
 
+for (const [product, note] of [
+  ["bst", "Basic Sole Trader workbook with tabs SalesApr to SalesMar, year to 5 April 2027."],
+  ["taxi", "Taxi Driver workbook with the heading Cars bought in the year, year to 5 April 2027."],
+]) {
+  test(`${product}: the note names the package by the date that its sheet shows`, async ({ page }) => {
+    await openPackage(page, product, exampleFiles(product));
+    await openView(page, "year");
+    await expect(page.locator("#workbook-note")).toContainText(note);
+  });
+}
+
+test("a package whose entries have no date that can be read is asked about", async ({ page }) => {
+  const entries = entriesOfYear(OCTOBER);
+  for (const months of Object.values(entries)) {
+    for (const cells of Object.values(months)) for (const ref of Object.keys(cells)) if (/^[AS]\d/.test(ref)) cells[ref] = "3rd";
+  }
+  await chooseFiles(page, "ltd", await asAnyYearPackage(await todaysPackage(OCTOBER, entries), OCTOBER));
+  const dialog = page.locator("#year-end-dialog");
+  await expect(dialog).toContainText("none of its entries has a date that we can read. What is the year end?", { timeout: 60_000 });
+  await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toHaveValue("31 October 2026");
+});
+
 test("a year end that is not the one of the entries is asked about, and the answer opens the package", async ({ page }) => {
   const files = await anyYearPackage("2026-04-30");
   for (const width of [1440, 390, 320]) {

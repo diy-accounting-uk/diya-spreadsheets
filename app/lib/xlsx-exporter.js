@@ -647,8 +647,8 @@ const TAXI_SALES_ACCOUNT = taxiDriver("fares");
 // asked for.
 const TAXI_DAY_ROW_REGION = { postingDate: "A", detailComment: "C", measurableQuantity: "D", amount: "E" };
 const TAXI_DAY_ROW_OTHER_INCOME_REGION = { amount: "F", detailComment: "C" };
-const TAXI_RENTAL_ROW_REGION = { postingDate: "A", amount: "E" };
-const TAXI_OTHER_INCOME_ROW_REGION = { postingDate: "A", amount: "F" };
+const TAXI_RENTAL_ROW_REGION = { postingDate: "A", lineItemComment: "C", amount: "E" };
+const TAXI_OTHER_INCOME_ROW_REGION = { postingDate: "A", lineItemComment: "C", amount: "F" };
 const TAXI_PURCHASE_ROW_REGION = {
   postingDate: "A",
   detailComment: "B",
@@ -805,6 +805,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap, leftOut
               detailComment: TAXI_RENTAL_CAPTION,
               entryNumber: nextEntryNumber("sales"),
             };
+            if (names) line.lineItemComment = names;
             lines.push(asCreditNoteWhenNegative(line));
             record(line, `Sales${month}`, TAXI_RENTAL_ROW_REGION, row);
           }
@@ -820,6 +821,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap, leftOut
             detailComment: isDay ? names : TAXI_OTHER_INCOME_CAPTION,
             entryNumber: nextEntryNumber("sales"),
           };
+          if (names && !isDay) line.lineItemComment = names;
           lines.push(asCreditNoteWhenNegative(line));
           record(line, `Sales${month}`, isDay ? TAXI_DAY_ROW_OTHER_INCOME_REGION : TAXI_OTHER_INCOME_ROW_REGION, row);
         }

@@ -229,6 +229,21 @@ describe("a Taxi Driver's week of sales", () => {
   );
 
   it(
+    "keeps the name typed beside the printed words of the rental and other-income rows",
+    async () => {
+      const cells = { C6: "Renter One", E6: 300, C7: "Example Payer", F7: 25, E17: 280 };
+      const { lines, leftOut } = await linesOf("taxi", { sheet: "SalesApr", cells });
+      expect(lines.map(({ amount, detailComment, lineItemComment }) => [amount, detailComment, lineItemComment])).toEqual([
+        [300, "Rental due", "Renter One"],
+        [25, "Any other income", "Example Payer"],
+        [280, "Rental due", undefined],
+      ]);
+      expect(leftOut).toEqual([]);
+    },
+    TIMEOUT,
+  );
+
+  it(
     "names a figure with no day, and one below the last week",
     async () => {
       const { leftOut } = await linesOf("taxi", { sheet: "SalesMay", cells: { E5: 100, E90: 30 } });

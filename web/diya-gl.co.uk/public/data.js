@@ -740,10 +740,12 @@
       linkCells: linkCells,
       hubFile: hubFile,
     });
+    // The package by the date that it shows. The book's own period can end on
+    // another day, 31 March for a year to 5 April.
     snapshot.openedAs = engine.openedPackageInWords(
       sniffed.productId,
       sniffed.opened.layout,
-      new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10),
+      sniffed.opened.yearEnd || new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10),
     );
     snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
     snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
