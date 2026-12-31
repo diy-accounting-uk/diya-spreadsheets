@@ -57,7 +57,7 @@ import { parse as parseTOML } from "smol-toml";
 import unrepresentable from "../data/roundtrip-unrepresentable.json" with { type: "json" };
 import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 import { chartNamedBy, chartOfLetters } from "./workbook-chart.js";
-import { shownTab } from "./workbook-layouts.js";
+import { shownTab, yearEndOfNamedTabs, yearEndsToMonth, yearOfMostEntries } from "./workbook-layouts.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
 import { POSTING_ACCOUNTS } from "./posting-rules.js";
 
@@ -2476,19 +2476,44 @@ export function periodCovered(startMonthIndex, lines, statedPeriod = null) {
     throw new NoEntriesError();
   }
 
-  const postingsOfYear = new Map();
-  for (const line of postings) {
-    const [year, month] = line.postingDate.split("-").map(Number);
-    const yearPeriodStarts = month - 1 >= startMonthIndex ? year : year - 1;
-    postingsOfYear.set(yearPeriodStarts, (postingsOfYear.get(yearPeriodStarts) || 0) + 1);
-  }
-  const [[startYear]] = [...postingsOfYear].sort(([yearA, countA], [yearB, countB]) => countB - countA || yearA - yearB);
+  const lastMonth = (startMonthIndex + 11) % 12;
+  const dates = postings.map((line) => line.postingDate);
+  return yearTo(yearOfMostEntries(dates, yearEndsToMonth(dates, lastMonth)));
+}
 
-  const isoDay = (d) => d.toISOString().slice(0, 10);
-  return {
-    start: isoDay(new Date(Date.UTC(startYear, startMonthIndex, 1))),
-    end: isoDay(new Date(Date.UTC(startYear + 1, startMonthIndex, 0))),
-  };
+/** The twelve months to a day, both ends as ISO dates. The day after a month's last one is the first of the next, in a leap year too. */
+function yearTo(end) {
+  const nextDay = new Date(Date.parse(end) + 86400000).toISOString().slice(0, 10);
+  return { start: `${Number(nextDay.slice(0, 4)) - 1}${nextDay.slice(4)}`, end };
+}
+
+/**
+ * The accounting period of a package's book. The package's own year end is
+ * compared with its entries first, so that the book has the year that the
+ * package or the person named: a year that neither fits is asked about.
+ * @param {Object} set - the package's workbooks
+ * @param {"bst"|"taxi"|"se"|"ltd"} product
+ * @param {Array} lines - every line of the book
+ * @returns {Promise<{start: string, end: string}>}
+ */
+async function accountingPeriod(set, product, lines) {
+  const startMonthIndex = await extractPeriodStartMonth(set, product);
+  const own = await statedAccountingPeriod(set, product);
+  const stated = own?.end ?? (await yearEndOfRates(set, product));
+  if (stated) {
+    yearEndOfNamedTabs({
+      isCompany: product === "ltd",
+      stated,
+      monthIndex: (startMonthIndex + 11) % 12,
+      dates: lines.filter((line) => line.sourceJournalID !== "journal").map((line) => line.postingDate),
+      answer: set.answeredYearEnd,
+    });
+  }
+  if (set.answeredYearEnd) return yearTo(set.answeredYearEnd);
+  // A Self Employed or Taxi Driver book can start and end on days of its own
+  // while its postings stand on tabs that run from April to March.
+  if (own && product !== "ltd") return own;
+  return periodCovered(startMonthIndex, lines, own);
 }
 
 /**
@@ -3314,18 +3339,22 @@ async function ltdAccountingPeriodFromSheet(set) {
   const admin = hubZip && (await openSheet(hubZip, "Admin"));
   const serial = admin ? numberAt(admin.xml, "F21", admin.sharedStrings) : undefined;
   if (serial === undefined) return null;
-  const end = excelSerialToDate(serial);
-  const [year, month, day] = end.split("-").map(Number);
-  const start = new Date(Date.UTC(year - 1, month - 1, day + 1)).toISOString().slice(0, 10);
-  return { start, end };
+  return yearTo(excelSerialToDate(serial));
 }
 
-// The period a multi-file package's own sheet states, for a package with no
-// sales or purchases to take it from.
+// The period that a package's own sheet states, or null for one that has none.
 async function statedAccountingPeriod(set, product) {
   if (product === "se") return seAccountingPeriodFromSheet(set);
   if (product === "ltd") return ltdAccountingPeriodFromSheet(set);
+  if (product === "taxi") return taxiAccountingPeriodFromSheet(set);
   return null;
+}
+
+// The 5 April of the tax year that a sole trader's package was made for.
+async function yearEndOfRates(set, product) {
+  const hubZip = await openWorkbook(set, product === "se" ? "Financialaccounts.xlsx" : singleWorkbookName(set));
+  const admin = hubZip && (await openSheet(hubZip, "Admin"));
+  return admin && product !== "ltd" ? dateAt(admin.xml, "B17", admin.sharedStrings) : undefined;
 }
 
 // The Taxi package's own accounting period. Its end is the box "Date your
@@ -3344,9 +3373,7 @@ async function taxiAccountingPeriodFromSheet(set) {
       `${workbookName}: no date in ${TAXI_PERIOD_END_CELL.sheet}!${TAXI_PERIOD_END_CELL.cell}, the date the accounts are made up to`,
     );
   }
-  const [year, month, day] = end.split("-").map(Number);
-  const start = new Date(Date.UTC(year - 1, month - 1, day + 1)).toISOString().slice(0, 10);
-  return { start, end };
+  return yearTo(end);
 }
 
 function assign(target, key, value) {
@@ -4004,14 +4031,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     }
   }
 
-  // SE and Taxi read their true accounting period off the printed boxes,
-  // since a book whose dates do not run April to March still has every
-  // posting written onto the package's own April-March tab grid.
-  const period =
-    product === "taxi"
-      ? await taxiAccountingPeriodFromSheet(set)
-      : (product === "se" && (await seAccountingPeriodFromSheet(set))) ||
-        periodCovered(await extractPeriodStartMonth(set, product), lines, await statedAccountingPeriod(set, product));
+  const period = await accountingPeriod(set, product, lines);
   const starts = monthStarts(period.start);
   Object.assign(entityInformation, flatRateFieldsOfMarkers(flatRateMarkers.map((marker, index) => ({ from: starts[index], marker }))));
   const book = bookAsV5({

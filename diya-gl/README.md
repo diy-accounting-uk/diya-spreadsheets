@@ -80,9 +80,11 @@ The same commands name each row of the workbook that is not in the book, such as
 with the file, the sheet, the row, the amount and the reason. A row whose letter is missing or unknown
 is in the book, in a general account, and they name it too.
 
-A Company package for any year end holds the year end that a person typed. When that date is not the
-one of the entries, each of these commands stops, and names the date in the workbook and the year end
-that the entries point to. Run it again with `--year-end` and the right one of the two:
+A workbook has a year end of its own. When the dates of its entries are those of another year, each of
+these commands stops, and names the year end in the workbook and the one that the entries point to.
+Run it again with `--year-end` and the right one. The book ends on that day, or the command stops again
+and says why: a year that does not hold most of the entries is refused, and so is a Company's year end
+that is not the last day of a month. A few entries outside the year are no reason to stop.
 
 ```
 diya-gl read-workbook --file my-package.zip --year-end 2025-10-31 --output-dir out

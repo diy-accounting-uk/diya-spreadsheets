@@ -1060,7 +1060,7 @@ test("a year end that is not the one of the entries is asked about, and the answ
     await expect(dialog).toContainText("This workbook has a year end of 30 April 2026", { timeout: 60_000 });
     await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toHaveValue("31 October 2026");
     await expect(dialog.getByLabel("Year end, such as 31 March 2026")).toBeFocused();
-    await expect(dialog.getByText("Which year end is right?")).toHaveCount(1);
+    await expect(dialog.getByText("What is the year end?")).toHaveCount(1);
     expect((await new AxeBuilder({ page }).include("#year-end-dialog").analyze()).violations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
@@ -1082,7 +1082,31 @@ test("a year end that is not the one of the entries is asked about, and the answ
   await chooseFiles(page, "ltd", files);
   await page.locator("#year-end-answer").fill("31 October 2027", { timeout: 60_000 });
   await page.locator("#year-end-go").click();
-  await expect(page.locator("#empty-state-message")).toContainText("No entry of this package is dated in the year to 31 October 2027.");
+  const refusal = page.locator("#year-end-message");
+  await expect(refusal).toContainText("so they do not fit a year to 31 October 2027. Choose the year end again", { timeout: 60_000 });
+  await expect(page.locator("#year-end-answer")).toHaveValue("31 October 2027");
+  await page.locator("#year-end-answer").fill("30 October 2026");
+  await page.locator("#year-end-go").click();
+  await expect(refusal).toContainText("its year does not end on 30 October 2026", { timeout: 60_000 });
+  await page.locator("#year-end-answer").fill("31 October 2026");
+  await page.locator("#year-end-go").click();
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("year to 31 October 2026");
+});
+
+test("a workbook with the entries of another year is asked about, and opens for the answer to the day", async ({ page }) => {
+  const files = exampleFiles("bst");
+  const [name] = Object.keys(files);
+  const later = { Admin: { B17: toExcelSerial(2028, 4, 5) } };
+  await chooseFiles(page, "bst", { [name]: await applyCellWrites(files[name], later, { refreshFormulaResults: false }) });
+  await expect(page.locator("#year-end-dialog")).toContainText("This workbook has a year end of 5 April 2028", { timeout: 60_000 });
+  await page.locator("#year-end-answer").fill("31 August 2027");
+  await page.locator("#year-end-go").click();
+  await expect(page.locator("#year-end-message")).toContainText("so they do not fit a year to 31 August 2027", { timeout: 60_000 });
+  await page.locator("#year-end-answer").fill("5 April 2027");
+  await page.locator("#year-end-go").click();
+  await openView(page, "year");
+  await expect(page.locator("#workbook-note")).toContainText("year to 5 April 2027");
 });
 
 test("a Company package with a tab renamed is refused by that tab, and many missing tabs are listed behind Details", async ({ page }) => {

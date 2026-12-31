@@ -123,9 +123,12 @@ describe("the year end of a Company package for any year end", () => {
     async () => {
       const files = await anyYearPackage({ typed: "2026-04-30" });
       for (const [form, rewrite] of Object.entries(FORMS)) {
-        const question = await questionOf(read(await inForm(files, rewrite)));
+        const written = await inForm(files, rewrite);
+        const question = await questionOf(read(written));
         expect(question, form).toBeInstanceOf(YearEndQuestionError);
-        expect(question, form).toMatchObject({ stated: "2026-04-30", suggested: YEAR_END });
+        expect(question, form).toMatchObject({ stated: null, suggested: YEAR_END });
+        await expect(read(written, { yearEnd: "2026-08-31" }), form).rejects.toThrow("they do not fit a year to 31 August 2026");
+        expect((await read(written, { yearEnd: YEAR_END })).book.documentInfo.periodCoveredEnd, form).toBe(YEAR_END);
       }
     },
     TIMEOUT,

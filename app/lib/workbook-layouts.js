@@ -77,25 +77,39 @@ export class OlderPackageError extends Error {
 }
 
 /**
- * A package whose year end is not the one that its entries are dated in, so
- * its month tabs could stand for other months, or whose entries have no date
- * to compare it with. A caller asks which is right and reads the package again
- * with that date as yearEnd. stated is the year end of the workbook where the
- * entries suggest another, and null where there is no choice of two.
+ * A package whose year end is not the one that its entries are dated in, or
+ * whose entries have no date to compare it with. A caller asks which is right
+ * and reads the package again with that date as yearEnd. suggested is the date
+ * to offer. stated is the year end of the workbook where the reader takes that
+ * one too, and null where it does not: the message names it, and it is no choice.
  */
 export class YearEndQuestionError extends Error {
   static withoutDates(stated) {
-    const question = new YearEndQuestionError(null, stated);
-    question.message = `This workbook has a year end of ${dateInWords(stated)}, and none of its entries has a date that we can read. What is the year end?`;
-    return question;
+    return new YearEndQuestionError(
+      `This workbook has a year end of ${dateInWords(stated)}, and none of its entries has a date that we can read. What is the year end?`,
+      { suggested: stated },
+    );
   }
 
-  constructor(stated, suggested) {
-    super(
-      stated
-        ? `This workbook has a year end of ${dateInWords(stated)}, but the dates of its entries are those of a year to ${dateInWords(suggested)}. Which year end is right?`
-        : `This workbook has no year end. The dates of its entries are those of a year to ${dateInWords(suggested)}. What is the year end?`,
+  static withinMonth(stated, suggested) {
+    return new YearEndQuestionError(
+      `This workbook has a year end of ${dateInWords(stated)}, but a Company package runs in whole months. What is the year end?`,
+      { suggested },
     );
+  }
+
+  static between(stated, suggested, statedFits) {
+    const question = statedFits ? "Which year end is right?" : "What is the year end?";
+    return new YearEndQuestionError(
+      stated
+        ? `This workbook has a year end of ${dateInWords(stated)}, but the dates of its entries are those of a year to ${dateInWords(suggested)}. ${question}`
+        : `This workbook has no year end. The dates of its entries are those of a year to ${dateInWords(suggested)}. ${question}`,
+      { stated: statedFits ? stated : null, suggested },
+    );
+  }
+
+  constructor(message, { stated = null, suggested }) {
+    super(message);
     this.name = "YearEndQuestionError";
     this.stated = stated;
     this.suggested = suggested;
@@ -107,6 +121,22 @@ export class YearEndNotUsableError extends Error {
   constructor(why) {
     super(why);
     this.name = "YearEndNotUsableError";
+  }
+
+  static withoutEntries(yearEnd, dates) {
+    const sorted = [...dates].sort();
+    const [first, last] = [sorted[0], sorted.at(-1)].map(dateInWords);
+    return new YearEndNotUsableError(
+      `The entries are dated ${first === last ? first : `${first} to ${last}`}, so they do not fit a year to ${dateInWords(yearEnd)}. ` +
+        "Choose the year end again, or correct the dates in the workbook.",
+    );
+  }
+
+  static withinMonth(yearEnd, suggested) {
+    return new YearEndNotUsableError(
+      `A Company package runs in whole months, so its year does not end on ${dateInWords(yearEnd)}. ` +
+        `Choose the year end again, such as ${dateInWords(suggested)}.`,
+    );
   }
 }
 
@@ -379,11 +409,41 @@ function entryNumbersOf(xml) {
   return byColumn;
 }
 
-const mostCommon = (values) => {
-  const counts = new Map();
-  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0] ?? null;
-};
+const isMonthEnd = (iso) => iso === monthEnd(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1);
+const monthEndOf = (iso) => monthEnd(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1);
+const yearsLater = (iso, years) => monthEnd(Number(iso.slice(0, 4)) + years, Number(iso.slice(5, 7)) - 1);
+
+/** How many of the dates fall in the twelve months to a month end. */
+function datesInYear(dates, yearEnd) {
+  const before = yearsLater(yearEnd, -1);
+  return dates.filter((iso) => iso > before && iso <= yearEnd).length;
+}
+
+/**
+ * Whether entries belong to the year to a month end: it holds some of them,
+ * and none of the other years holds more. A few entries outside it, such as a
+ * late invoice, move nothing, because another year would lose more than it gains.
+ * @param {string} yearEnd - a month end, YYYY-MM-DD
+ * @param {string[]} dates - of the entries
+ * @param {string[]} others - the month ends that the year could have
+ * @returns {boolean}
+ */
+export function yearHoldsEntries(yearEnd, dates, others) {
+  const held = datesInYear(dates, yearEnd);
+  return held > 0 && !others.some((other) => datesInYear(dates, other) > held);
+}
+
+/** The month end whose year holds the most of the dates, the earliest of equals. */
+export function yearOfMostEntries(dates, candidates) {
+  return [...candidates].sort().reduce((best, yearEnd) => (datesInYear(dates, yearEnd) > datesInYear(dates, best) ? yearEnd : best));
+}
+
+/** The month ends of a year to a given month that have one of the dates in them. */
+export function yearEndsToMonth(dates, monthIndex) {
+  return [
+    ...new Set(dates.map((iso) => monthEnd(Number(iso.slice(0, 4)) + (Number(iso.slice(5, 7)) - 1 > monthIndex ? 1 : 0), monthIndex))),
+  ];
+}
 
 /** The dates of the entries on each numbered month tab, whether it has amounts, and the place of its month in the year. */
 async function entryDatesByTab(set, layout) {
@@ -413,33 +473,96 @@ async function entryDatesByTab(set, layout) {
 // the tab of month 2 belongs to a year to the end of April.
 const yearEndOfEntry = (iso, place) => monthEnd(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1 + 12 - place);
 
-// The book takes its year from its entries, so a year with none of them would be dropped with no word.
-async function checkYearHasEntries(set, layout, yearEnd) {
-  const dates = (await entryDatesByTab(set, layout)).flatMap((tab) => tab.dates);
-  const [year, month] = yearEnd.split("-").map(Number);
-  const inYear = (iso) => iso > monthEnd(year - 1, month - 1) && iso <= monthEnd(year, month - 1);
-  if (dates.length > 0 && !dates.some(inYear)) {
-    throw new YearEndNotUsableError(
-      `No entry of this package is dated in the year to ${dateInWords(yearEnd)}. Open it again and give the year end that its entries belong to.`,
-    );
-  }
+/**
+ * What the entries of a package with numbered month tabs say of its year end.
+ * The tabs can stand for any twelve months, so there are two things to go by:
+ * the dates, and the tab that each entry stands on. Most entries on the tabs
+ * that a year end gives them are enough for it, because a book of a few months
+ * has more than one year that holds all its dates.
+ */
+async function entriesOfNumberedTabs(set, layout) {
+  const tabs = await entryDatesByTab(set, layout);
+  const dates = tabs.flatMap((tab) => tab.dates);
+  const byTab = tabs.flatMap((tab) => tab.dates.map((iso) => yearEndOfEntry(iso, tab.place)));
+  const candidates = [...new Set(MONTHS.flatMap((month, index) => yearEndsToMonth(dates, index)))];
+  const onTabs = (yearEnd) => byTab.filter((other) => other === yearEnd).length;
+  const mostOnTabs = [...new Set(byTab)].reduce((best, yearEnd) => (onTabs(yearEnd) > onTabs(best) ? yearEnd : best), byTab[0]);
+  const fits = (yearEnd) => onTabs(yearEnd) * 2 > byTab.length || yearHoldsEntries(yearEnd, dates, candidates);
+  return {
+    dates,
+    hasAmounts: tabs.some((tab) => tab.hasAmounts),
+    fits,
+    holdsAsMany: (yearEnd, other) => datesInYear(dates, yearEnd) >= datesInYear(dates, other),
+    suggested: dates.length === 0 ? null : fits(mostOnTabs) ? mostOnTabs : yearOfMostEntries(dates, candidates),
+  };
 }
 
-async function yearEndToRead(set, layout, stated) {
-  const tabs = await entryDatesByTab(set, layout);
-  const byTab = tabs.map(({ place, dates }) => dates.map((iso) => yearEndOfEntry(iso, place)));
-  const suggested = mostCommon(byTab.flat());
-  const sameMonth = (yearEnd) => stated !== null && yearEnd.slice(0, 7) === stated.slice(0, 7);
-  const mostlyElsewhere = byTab.some((yearEnds) => yearEnds.filter((yearEnd) => !sameMonth(yearEnd)).length * 2 > yearEnds.length);
-  if (suggested && mostlyElsewhere && !sameMonth(suggested)) throw new YearEndQuestionError(stated, suggested);
+function checkAnswer(yearEnd, { dates, fits, suggested }) {
+  if (!isMonthEnd(yearEnd)) throw YearEndNotUsableError.withinMonth(yearEnd, suggested ?? monthEndOf(yearEnd));
+  if (dates.length > 0 && !fits(yearEnd)) throw YearEndNotUsableError.withoutEntries(yearEnd, dates);
+}
+
+function yearEndToRead(layout, stated, { dates, hasAmounts, fits, holdsAsMany, suggested }) {
   if (!stated) {
+    if (suggested) throw YearEndQuestionError.between(null, suggested, false);
     const [sheet, cellRef] = layout.yearEnd.split("!");
     throw new YearEndNotUsableError(
       `This package has no year end. Type it in cell ${cellRef} of the sheet "${sheet}" in ${HUB}, save, and open the zip again.`,
     );
   }
-  if (!suggested && tabs.some(({ hasAmounts }) => hasAmounts)) throw YearEndQuestionError.withoutDates(stated);
+  if (!isMonthEnd(stated)) throw YearEndQuestionError.withinMonth(stated, suggested ?? monthEndOf(stated));
+  if (dates.length === 0) {
+    if (hasAmounts) throw YearEndQuestionError.withoutDates(stated);
+    return stated;
+  }
+  // Where the tabs give another year that holds as many of the dates, the dates alone do not settle it.
+  if (suggested !== stated && (!fits(stated) || holdsAsMany(suggested, stated))) {
+    throw YearEndQuestionError.between(stated, suggested, fits(stated));
+  }
   return stated;
+}
+
+/**
+ * The year end that a package with named month tabs covers. The tabs fix the
+ * month, so its own year end is right unless another year to that month holds
+ * more of the entries. Then the person is asked, and the answer is the year end
+ * to the day, or it is refused.
+ * @param {Object} package
+ * @param {boolean} package.isCompany - a Company year is whole months; everyone else's can end up to 5 April
+ * @param {string} package.stated - the year end of the package, YYYY-MM-DD
+ * @param {number} package.monthIndex - the month of the last tab
+ * @param {string[]} package.dates - of the entries
+ * @param {string} [package.answer] - the year end that the person gave
+ * @returns {string} the year end, YYYY-MM-DD
+ */
+export function yearEndOfNamedTabs({ isCompany, stated, monthIndex, dates, answer }) {
+  // The middle of a year says which year of the tabs it is, whichever day it ends on.
+  const yearOfTabs = (yearEnd) => yearEndsToMonth([isoOf(new Date(Date.parse(yearEnd) - 183 * 86400000))], monthIndex)[0];
+  const candidates = yearEndsToMonth(dates, monthIndex);
+  const fits = (yearEnd) => yearHoldsEntries(yearOfTabs(yearEnd), dates, candidates);
+  const isDayOfTabs = !isCompany || stated === yearOfTabs(stated);
+
+  if ((dates.length === 0 || fits(stated)) && isDayOfTabs) {
+    if (answer === undefined) return stated;
+    throw new YearEndNotUsableError("This file has its own year end, so it takes no other. Open it without one.");
+  }
+
+  const mostEntries = dates.length === 0 ? yearOfTabs(stated) : yearOfMostEntries(dates, candidates);
+  const sameDayIn = (tabYear) =>
+    `${Number(tabYear.slice(0, 4)) + Number(stated.slice(0, 4)) - Number(yearOfTabs(stated).slice(0, 4))}${stated.slice(4)}`;
+  const suggested = isCompany ? mostEntries : sameDayIn(mostEntries);
+  if (answer === undefined) {
+    if (dates.length > 0 && !fits(stated)) throw YearEndQuestionError.between(stated, suggested, false);
+    throw YearEndQuestionError.withinMonth(stated, suggested);
+  }
+
+  if (isCompany && !isMonthEnd(answer)) throw YearEndNotUsableError.withinMonth(answer, suggested);
+  const tabYear = yearOfTabs(answer);
+  const endsWithTabs = isCompany
+    ? answer === tabYear
+    : answer.slice(4) === stated.slice(4) || (answer >= tabYear && answer <= `${tabYear.slice(0, 4)}-04-05`);
+  if (!endsWithTabs || (dates.length > 0 && !fits(answer))) throw YearEndNotUsableError.withoutEntries(answer, dates);
+  return answer;
 }
 
 /**
@@ -455,17 +578,15 @@ export async function setAsRead(set, known, yearEnd) {
   if (yearEnd !== undefined && !isRealDate(yearEnd)) {
     throw new YearEndNotUsableError(`"${yearEnd}" is not a date. Give the year end as year, month and day, such as 2026-03-31.`);
   }
-  if (!known?.layout.yearEnd) {
-    if (yearEnd !== undefined)
-      throw new YearEndNotUsableError("This file has its own year end, so it takes no other. Open it without one.");
-    return set;
-  }
+  // Its own year end is compared with its entries when the book is read, so the answer goes with the set.
+  if (!known?.layout.yearEnd) return yearEnd === undefined ? set : { ...set, answeredYearEnd: yearEnd };
   // Without the sheet of the year end there is nothing to ask about: the guard
   // names what is missing, and the twelve tab names are the same for any year end.
   const [yearEndSheet] = known.layout.yearEnd.split("!");
   if (!(await tabsOf(set, HUB)).includes(yearEndSheet)) return withTodaysTabs(set, known.layout, known.layout.yearEnds[0]);
-  if (yearEnd !== undefined) await checkYearHasEntries(set, known.layout, yearEnd);
-  return withTodaysTabs(set, known.layout, yearEnd ?? (await yearEndToRead(set, known.layout, known.yearEnd)));
+  const entries = await entriesOfNumberedTabs(set, known.layout);
+  if (yearEnd !== undefined) checkAnswer(yearEnd, entries);
+  return withTodaysTabs(set, known.layout, yearEnd ?? yearEndToRead(known.layout, known.yearEnd, entries));
 }
 
 // ============================================================================

@@ -871,7 +871,7 @@ const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
-      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of a Company package is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. Replaces the session's loaded book.",
+      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. Replaces the session's loaded book.",
     inputSchema: {
       type: "object",
       properties: {
@@ -885,7 +885,7 @@ const TOOL_DEFINITIONS = {
         yearEnd: {
           type: "string",
           description:
-            "Optional, YYYY-MM-DD: the year end that the person confirmed, after a refusal because the year end of a Company package is not the one of its entries",
+            "Optional, YYYY-MM-DD: the year end that the person confirmed, after a refusal because the year end of the workbook is not the one of its entries",
         },
       },
       required: ["path"],

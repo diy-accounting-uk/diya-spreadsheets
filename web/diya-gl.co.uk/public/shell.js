@@ -3515,20 +3515,40 @@
       });
   }
 
-  // A file as the loader sniffs it. A Company package whose year end is not
-  // the one of its entries is asked about, and sniffed again with the answer.
-  function sniffFile(file, yearEnd) {
-    return window.DiyaGlLoader.sniff(file, yearEnd).catch(function (error) {
-      if (error.name !== "YearEndQuestionError") throw error;
-      return askYearEnd(error).then(function (answer) {
+  // Runs attempt(yearEnd) on a file, first with no year end. A package whose own
+  // is not the one of its entries is asked about, and a year end that the
+  // reader refuses brings the question back with the reason.
+  function askingYearEnd(file, attempt, yearEnd, question) {
+    return attempt(yearEnd).catch(function (error) {
+      var isQuestion = error.name === "YearEndQuestionError";
+      if (!isQuestion && !(question && error.name === "YearEndNotUsableError")) throw error;
+      var asked = isQuestion ? error : question;
+      return askYearEnd(asked, isQuestion ? null : { yearEnd: yearEnd, why: error.message }).then(function (answer) {
         if (!answer) throw new Error(file.name + " is not open, because it needs a year end. Open it again to give one.");
-        return sniffFile(file, answer);
+        return askingYearEnd(file, attempt, answer, asked);
+      });
+    });
+  }
+
+  function sniffFile(file) {
+    return askingYearEnd(file, function (yearEnd) {
+      return window.DiyaGlLoader.sniff(file, yearEnd);
+    });
+  }
+
+  // The entries of a workbook are read here, so this is where most packages are asked about.
+  function loadSniffedFile(file, sniffed, manifest) {
+    return askingYearEnd(file, function (yearEnd) {
+      if (!yearEnd) return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+      return window.DiyaGlLoader.sniff(file, yearEnd).then(function (answered) {
+        return window.DiyaGlLoader.loadSniffed(answered, manifest);
       });
     });
   }
 
   // Resolves to the year end that the person gives, as YYYY-MM-DD, or null when they leave the question.
-  function askYearEnd(question) {
+  // refused: the answer before this one, and why the reader did not take it.
+  function askYearEnd(question, refused) {
     return filingEngine().then(function (ready) {
       var engine = ready.engine;
       return new Promise(function (resolve) {
@@ -3539,9 +3559,10 @@
         });
         ui.add(dialog.box, "p", question.message);
         var input = ui.field(dialog.box, "Year end, such as 31 March 2026", "year-end-answer", "text");
-        input.value = engine.dateInWords(question.suggested);
+        input.value = engine.dateInWords(refused ? refused.yearEnd : question.suggested);
         input.setAttribute("aria-describedby", "year-end-message");
-        var message = ui.add(dialog.box, "p", "", { id: "year-end-message", class: "filing-dialog-message", role: "status" });
+        var message = ui.add(dialog.box, "p", "", { id: "year-end-message", class: "filing-dialog-message", role: "alert" });
+        if (refused) message.textContent = refused.why;
         var pressed = ui.buttons(dialog.box, { id: "year-end-cancel", text: "Cancel" }, { id: "year-end-go", text: "Open the package" });
         input.focus();
         pressed.dismiss.addEventListener("click", dialog.close);
@@ -3587,7 +3608,7 @@
         loadedProductId = manifest.id;
         loadedSourceKind = sniffed.kind;
         loadedDifferences = sniffed.differences || [];
-        return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+        return loadSniffedFile(file, sniffed, manifest);
       },
       opts,
     ).then(function (snapshot) {
@@ -8583,7 +8604,7 @@
       if (sniffed.productId !== active.id) {
         throw new Error("That spreadsheet is a " + productTitle(sniffed.productId) + " package. Choose a " + active.title + " one.");
       }
-      return window.DiyaGlLoader.loadSniffed(sniffed, active);
+      return loadSniffedFile(file, sniffed, active);
     });
   }
 

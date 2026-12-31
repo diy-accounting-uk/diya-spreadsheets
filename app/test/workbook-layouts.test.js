@@ -24,6 +24,7 @@ import {
 import { SCHEMA_VERSIONS } from "../lib/app-resources.js";
 import { workbookSetFromZipBytes, workbookSetFromDirectory, workbookSetFromWorkbook } from "../lib/workbook-set.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
+import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { PRODUCTS } from "../lib/products.js";
 import { asAnyYearPackage, entriesOfYear, serialOf, todaysPackage, zipOfPackage } from "./helpers/any-year-package.js";
 
@@ -106,7 +107,7 @@ describe("the Company package for any year end", () => {
     const any = await asAnyYearPackage(files, "2026-10-31", { typed: "2026-04-30" });
     const question = await refusalOf(read(any));
     expect(question).toBeInstanceOf(YearEndQuestionError);
-    expect(question).toMatchObject({ stated: "2026-04-30", suggested: "2026-10-31" });
+    expect(question).toMatchObject({ stated: null, suggested: "2026-10-31" });
     expect(question.message).toContain("30 April 2026");
     expect(question.message).toContain("31 October 2026");
 
@@ -115,16 +116,104 @@ describe("the Company package for any year end", () => {
     expect(answered.lines).toEqual(today.lines);
     expect(answered.book).toEqual(today.book);
 
-    expect((await read(any, { yearEnd: "2026-04-30" })).book.documentInfo.periodCoveredEnd).toBe("2026-04-30");
     for (const [yearEnd, words] of [
+      ["2026-04-30", "30 April 2026"],
       ["2027-10-31", "31 October 2027"],
       ["2025-10-31", "31 October 2025"],
     ]) {
       const refusal = await refusalOf(read(any, { yearEnd }));
       expect(refusal).toBeInstanceOf(YearEndNotUsableError);
-      expect(refusal.message).toContain(`No entry of this package is dated in the year to ${words}.`);
+      expect(refusal.message).toBe(
+        `The entries are dated 3 November 2025 to 5 October 2026, so they do not fit a year to ${words}. ` +
+          "Choose the year end again, or correct the dates in the workbook.",
+      );
     }
   }, 120000);
+
+  describe("with entries in each month of the year to 31 March 2026", () => {
+    const MARCH = "2026-03-31";
+    const everyMonth = () => {
+      const entries = { "Sales.xlsx": {}, "Purchases.xlsx": {} };
+      for (let place = 1; place <= 12; place++) {
+        const month = new Date(Date.UTC(2025, 2 + place, 1)).toISOString().slice(0, 8);
+        const lastDay = new Date(Date.UTC(2025, 3 + place, 0)).toISOString().slice(0, 10);
+        entries["Sales.xlsx"][place] = { A5: serialOf(`${month}01`), B5: "Example Buyer", C5: `S${place}`, E5: "a", F5: 1200 };
+        entries["Purchases.xlsx"][place] = { A5: serialOf(lastDay), B5: "Example Seller", C5: `P${place}`, E5: "o", F5: 60 };
+      }
+      return entries;
+    };
+    const packageTyped = async (typed, change = (entries) => entries) =>
+      asAnyYearPackage(await todaysPackage(MARCH, change(everyMonth())), MARCH, { typed });
+
+    it("opens for the year that the person answers to the day, or refuses the answer", async () => {
+      const any = await packageTyped("2026-06-30");
+      const question = await refusalOf(read(any));
+      expect(question).toMatchObject({ name: "YearEndQuestionError", stated: null, suggested: MARCH });
+      expect(question.message).toBe(
+        "This workbook has a year end of 30 June 2026, but the dates of its entries are those of a year to 31 March 2026. What is the year end?",
+      );
+      for (const [yearEnd, words] of [
+        ["2025-08-31", "31 August 2025"],
+        ["2026-06-30", "30 June 2026"],
+        ["2024-12-31", "31 December 2024"],
+        ["2019-06-30", "30 June 2019"],
+        ["2026-02-28", "28 February 2026"],
+        ["2025-03-31", "31 March 2025"],
+      ]) {
+        const refusal = await refusalOf(read(any, { yearEnd }));
+        expect(refusal).toBeInstanceOf(YearEndNotUsableError);
+        expect(refusal.message).toBe(
+          `The entries are dated 1 April 2025 to 31 March 2026, so they do not fit a year to ${words}. ` +
+            "Choose the year end again, or correct the dates in the workbook.",
+        );
+      }
+      for (const [yearEnd, words] of [
+        ["2026-03-30", "30 March 2026"],
+        ["2026-04-01", "1 April 2026"],
+        ["2026-03-15", "15 March 2026"],
+      ]) {
+        await expect(read(any, { yearEnd })).rejects.toThrow(
+          `A Company package runs in whole months, so its year does not end on ${words}. Choose the year end again, such as 31 March 2026.`,
+        );
+      }
+      const { documentInfo } = (await read(any, { yearEnd: MARCH })).book;
+      expect([documentInfo.periodCoveredStart, documentInfo.periodCoveredEnd]).toEqual(["2025-04-01", MARCH]);
+    }, 300000);
+
+    it("asks where the year end on the sheet is inside a month", async () => {
+      const question = await refusalOf(read(await packageTyped("2026-03-30")));
+      expect(question).toMatchObject({ name: "YearEndQuestionError", stated: null, suggested: MARCH });
+      expect(question.message).toContain("year end of 30 March 2026, but a Company package runs in whole months");
+    }, 120000);
+
+    it("keeps the year with a late invoice and a prepayment outside it, and without a question", async () => {
+      const any = await packageTyped(MARCH, (entries) => {
+        entries["Purchases.xlsx"][1] = { ...entries["Purchases.xlsx"][1], A6: serialOf("2025-03-20"), B6: "Late", E6: "o", F6: 10 };
+        entries["Purchases.xlsx"][12] = { ...entries["Purchases.xlsx"][12], A6: serialOf("2026-04-02"), B6: "Early", E6: "o", F6: 10 };
+        return entries;
+      });
+      const { book, lines } = await read(any);
+      expect(book.documentInfo.periodCoveredEnd).toBe(MARCH);
+      expect(lines.filter(({ postingDate }) => postingDate < "2025-04-01" || postingDate > MARCH)).toHaveLength(2);
+    }, 120000);
+
+    it("offers both years where the tabs give one and the dates fit two", async () => {
+      const lastNine = (entries) =>
+        Object.fromEntries(
+          Object.entries(entries).map(([file, byPlace]) => [
+            file,
+            Object.fromEntries(Object.entries(byPlace).filter(([place]) => place > 3)),
+          ]),
+        );
+      const any = await packageTyped("2026-06-30", lastNine);
+      const question = await refusalOf(read(any));
+      expect(question).toMatchObject({ stated: "2026-06-30", suggested: MARCH });
+      expect(question.message).toMatch(/Which year end is right\?$/);
+      for (const yearEnd of ["2026-06-30", MARCH]) {
+        expect((await read(any, { yearEnd })).book.documentInfo.periodCoveredEnd).toBe(yearEnd);
+      }
+    }, 120000);
+  });
 
   it("asks for the year end where the sheet has none, and says where to type it where no entry gives one", async () => {
     const files = await todaysPackage("2026-10-31", entriesOfYear("2026-10-31"));
@@ -178,6 +267,46 @@ describe("the package that was opened, in words", () => {
   it("names a package of no known layout by its product", () => {
     expect(openedPackageInWords("ltd", null, "2026-03-31")).toBe("Company package, year to 31 March 2026");
   });
+});
+
+describe("a package with named month tabs and entries of another year", () => {
+  const ownFiles = (example) => {
+    const directory = resolve(ROOT, "examples", example);
+    return Object.fromEntries(
+      readdirSync(directory)
+        .filter((file) => file.endsWith(".xlsx"))
+        .map((file) => [file, readFileSync(resolve(directory, file))]),
+    );
+  };
+  const readFiles = async (files, options = {}) => {
+    const names = Object.keys(files);
+    const bytes = names.length > 1 ? await zipOfPackage(files) : files[names[0]];
+    return readBookSource(bytes, names.length > 1 ? "package.zip" : names[0], { products: PRODUCTS, ...options });
+  };
+  const periodOf = ({ book }) =>
+    [book.documentInfo.periodCoveredStart, book.documentInfo.periodCoveredEnd].map((day) => String(day).slice(0, 10));
+
+  it.each([
+    ["bst-latest", "Admin", "B17", "2028-04-05", "2027-04-05", "2026-04-06"],
+    ["taxi-latest", "Business Details", "N25", "2028-04-05", "2027-04-05", "2026-04-06"],
+    ["se-latest", "Admin", "B17", "2028-04-05", "2027-04-05", "2026-04-06"],
+    ["ltd-latest", "Admin", "F21", "2029-02-28", "2028-02-29", "2027-03-01"],
+  ])(
+    "%s is asked about, and has the answer as its year end to the day",
+    async (example, sheet, cell, later, right, start) => {
+      const files = ownFiles(example);
+      const hub = Object.keys(files).find((name) => name === "Financialaccounts.xlsx") ?? Object.keys(files)[0];
+      files[hub] = await applyCellWrites(files[hub], { [sheet]: { [cell]: serialOf(later) } }, { refreshFormulaResults: false });
+      const question = await refusalOf(readFiles(files));
+      expect(question).toBeInstanceOf(YearEndQuestionError);
+      expect(question).toMatchObject({ stated: null, suggested: right });
+      expect(periodOf(await readFiles(files, { yearEnd: right }))).toEqual([start, right]);
+      for (const yearEnd of [later, `${right.slice(0, 4)}-08-31`]) {
+        await expect(readFiles(files, { yearEnd })).rejects.toThrow(/^The entries are dated .* so they do not fit a year to /);
+      }
+    },
+    240000,
+  );
 });
 
 describe("a year end given with a file", () => {
@@ -380,7 +509,7 @@ describe("the commands that read a workbook", () => {
       expect(asked.status).toBe(1);
       expect(asked.stderr.trim().split("\n")).toEqual([
         expect.stringMatching(/^This workbook has a year end of 30 April 2026/),
-        "Run the command again with --year-end 2026-10-31, or with --year-end 2026-04-30 to keep the year end of the workbook.",
+        "Run the command again with --year-end 2026-10-31.",
       ]);
       const answered = await run(command, [...argsFor(out), "--year-end", "2026-10-31"]);
       expect(answered.stderr).not.toContain("--year-end");
@@ -388,6 +517,17 @@ describe("the commands that read a workbook", () => {
     },
     120000,
   );
+
+  it("refuse a year end that does not fit the entries, as the assistant's tool does, and the tool takes the right one", async () => {
+    const words = "The entries are dated 3 November 2025 to 5 October 2026, so they do not fit a year to 31 August 2026.";
+    const ran = await run("export", ["--file", zip, "--output-dir", resolve(directory, "refused"), "--year-end", "2026-08-31"]);
+    expect(ran.status).toBe(1);
+    expect(ran.stderr).toContain(words);
+    const extract = (yearEnd) => TOOLS.extract_book.handler(createSession(), { path: zip, yearEnd });
+    await expect(extract("2026-08-31")).rejects.toThrow(words);
+    await expect(extract("2026-10-30")).rejects.toThrow("its year does not end on 30 October 2026");
+    expect((await extract("2026-10-31")).book.documentInfo.periodCoveredEnd).toBe("2026-10-31");
+  }, 120000);
 
   it.each([
     ["link", ["examples/basic-taxi-driver"]],

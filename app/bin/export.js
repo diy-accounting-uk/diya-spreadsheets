@@ -108,7 +108,7 @@ const NAMED_BOOK_SOURCE_ERRORS = [
 ];
 
 /** What --year-end is for, in the usage of each command that reads a workbook. */
-export const YEAR_END_USAGE = "--year-end: the year end of a Company package whose own year end is not the one of its entries.";
+export const YEAR_END_USAGE = "--year-end: the year end of a workbook whose own year end is not the one of its entries.";
 
 function isNamedBookSourceError(err) {
   return NAMED_BOOK_SOURCE_ERRORS.some((ErrorClass) => err instanceof ErrorClass);
