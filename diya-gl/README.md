@@ -37,6 +37,9 @@ Package:    bst
   bookchecks.json: 25 rules, 0 failing
 
 Exported 528 transactions to /home/you/book
+The accounts in the workbook agree with the figures that DIYA-GL works out from its entries.
+  Turnover: workbook £409,180.00, worked out £409,180.00, GB_Accounts_Basic_Sole_Trader.xlsx Profit & Loss Acc!C4
+  ...
 ```
 
 `book/` now holds the DIYA-GL book: `book.toml` (the business, the period, the chart of accounts),
@@ -64,6 +67,26 @@ Tax data:   extracted from book.toml (use --years for precise rates)
 `reports/profit-loss-account.md` opens with Sales Turnover 409,180 and ends at Net Profit
 264,651 and the Income Tax and Class 4 NI on it. A workbook with no entries yet, such as a
 free blank download, stops `read-workbook` with one line that says so and exit code 3.
+
+### The workbook's own accounts
+
+A read compares a few figures of the accounts that the workbook was saved with, the turnover, the
+costs, the profit and the tax, and a Company's net assets, with the same figures worked out from
+its entries. A figure differs when it is more than a penny out. `read-workbook`, `link`,
+`roll-forward` and `write-workbook` print both figures, with the cell, on standard error. The
+workbook is unchanged.
+
+When a figure differs, `read-workbook` writes its files and ends with exit code 4. The comparison
+says one of four things:
+
+- The accounts agree.
+- Figures differ. A figure typed over in the accounts is one cause.
+- The workbook was not worked out since the last change, so its saved figures say nothing of its
+  accounts: one file of a package was saved before another changed, or a program wrote the entries
+  and worked nothing out. The command prints that line alone, and the exit code is 0. Open all the
+  files together in a spreadsheet program, let the links update, and save them.
+- The accounts were not compared, with the reason, such as a year with no tax rates. The exit code
+  is 0.
 
 ## Install
 
@@ -171,7 +194,8 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
   anywhere). The server stays up until Ctrl-C. The workbook templates come from
   diya-gl.co.uk too, the first time a page action needs one.
 - **mcp** runs a stdio [MCP](https://modelcontextprotocol.io) server with twenty-eight tools:
-  `extract_book`, `new_book` (the empty book **new-book** writes; a Self Employed book can be a
+  `extract_book` (its `agreement` compares a workbook's own accounts with the figures worked out
+  from the entries), `new_book` (the empty book **new-book** writes; a Self Employed book can be a
   partnership's or an LLP's, whose `report` adds the SA800 figures, the partnership statement and
   the partners' accounts), `new_book_from_register`
   (a company's next book from what Companies House holds), `roll_forward` (the next year

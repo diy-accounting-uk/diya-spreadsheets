@@ -12,7 +12,8 @@
 //
 // The book is a directory holding book.toml and lines.jsonl, or any diya-gl
 // zip or JSON file diya-gl-interchange.js reads. The link goes to stdout;
-// its length and any warning go to stderr.
+// its length, any warning, and how a workbook's own accounts compare with the
+// figures worked out from its entries go to stderr.
 
 import { existsSync, readFileSync, statSync } from "fs";
 import { join, resolve } from "path";
@@ -24,6 +25,7 @@ import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical
 import { productIdOf } from "../lib/xlsx-exporter.js";
 import { PRODUCTS } from "../lib/products.js";
 import { encodeBookFragment, FRAGMENT_KEY } from "../lib/diya-gl-link.js";
+import { sayAgreement } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const DEFAULT_BASE = "https://diya-gl.co.uk";
@@ -53,31 +55,35 @@ async function readBookText(source) {
     const lines = readFileSync(join(path, "lines.jsonl"), "utf8");
     return { toml, lines, book: parseDiyaGlData(toml, lines).book };
   }
-  const { book, lines } = await readBookSource(readFileSync(path), source, { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
-  return { toml: canonicalBookToml(book), lines: canonicalLinesJsonl(lines, book), book };
+  const { book, lines, agreement } = await readBookSource(readFileSync(path), source, {
+    products: PRODUCTS,
+    suiteConcepts: frcSuiteConcepts,
+  });
+  return { agreement, toml: canonicalBookToml(book), lines: canonicalLinesJsonl(lines, book), book };
 }
 
 export async function readBookFragment(source) {
-  const { toml, lines, book } = await readBookText(source);
+  const { toml, lines, book, agreement } = await readBookText(source);
   const declared = book.entityInformation && book.entityInformation["diya-gl:product"];
   const product = productIdOf(declared);
   if (!product)
     throw new Error(`The book declares no product with a page: entityInformation."diya-gl:product" is ${JSON.stringify(declared)}.`);
-  return { product, ...encodeBookFragment({ toml, lines }) };
+  return { product, agreement, ...encodeBookFragment({ toml, lines }) };
 }
 
 export async function bookLink(source, base = DEFAULT_BASE) {
-  const { product, fragment, length, warning } = await readBookFragment(source);
-  return { url: `${base}/${product}.html#${FRAGMENT_KEY}=${fragment}`, length, warning };
+  const { product, fragment, length, warning, agreement } = await readBookFragment(source);
+  return { url: `${base}/${product}.html#${FRAGMENT_KEY}=${fragment}`, length, warning, agreement };
 }
 
 async function main() {
   exitWithUsageOnHelp(process.argv, USAGE);
   const { source, base } = parseArgs(process.argv);
-  const { url, length, warning } = await bookLink(source, base);
+  const { url, length, warning, agreement } = await bookLink(source, base);
   console.log(url);
   console.error(`Fragment length: ${length} characters`);
   if (warning) console.error(`Warning: ${warning}`);
+  sayAgreement(agreement);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

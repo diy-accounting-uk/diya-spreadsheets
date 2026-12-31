@@ -8,6 +8,8 @@
 // template composes them onto, through product-workbook.js's saveWorkbook
 // path. No LibreOffice: the writes land as cached formula results the same
 // way the books page's client-side export does, never a recalculation pass.
+// How a workbook given as --file compares with the figures worked out from its
+// entries goes to standard error.
 //
 // Usage:
 //   node app/bin/write-workbook.js --data examples/precision-code-ltd/bst --output-dir /tmp/out
@@ -21,6 +23,7 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { saveWorkbook, saveWorkbookFiles, savePackageZip, productOf } from "../lib/product-workbook.js";
 import { productModule, PRODUCTS } from "../lib/products.js";
+import { sayAgreement } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 function parseArgs(argv) {
@@ -62,7 +65,8 @@ async function loadBookAndLines(dataDir, file, offset) {
     return loadDiyaGlData(resolve(dataDir), offset);
   }
   const bytes = readFileSync(resolve(file));
-  const { book, lines } = await readBookSource(bytes, file, { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
+  const { book, lines, agreement } = await readBookSource(bytes, file, { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
+  sayAgreement(agreement);
   return { book, lines };
 }
 

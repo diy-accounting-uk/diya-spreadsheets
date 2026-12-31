@@ -49,6 +49,7 @@ import { migrateToV5, stampV5 } from "./diya-gl-v5.js";
 import { sniffIxbrl, readIxbrlSet, checkSameReport, IxbrlError } from "./ixbrl-reader.js";
 import { mapIxbrlAccounts } from "./ixbrl-accounts.js";
 import { buildIxbrlSummaryBooks } from "./ixbrl-summary-book.js";
+import { workbookAgreement } from "./workbook-agreement.js";
 import * as bst from "../products/bst.js";
 
 export { AnchorError };
@@ -353,7 +354,8 @@ async function readWorkbookSource(kind, bytes, name, deps) {
   const lines = await extractLines(set, product, extractionMap);
   const book = await extractBook(set, product, lines, productMod.CELL_MAP);
 
-  const source = { kind, product, book, lines, workbookSet: set };
+  const agreement = await workbookAgreement(set, product, book, lines, { resources: deps.resources });
+  const source = { kind, product, book, lines, workbookSet: set, agreement };
   if (product === "ltd") {
     const { trialBalance } = await import("./book-queries.js");
     source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
@@ -577,8 +579,9 @@ export async function readBookSources(files, deps = {}) {
  *   (CELL_MAP, cellLabels()) for the products this caller can read;
  *   defaults to app/products/bst.js alone. {expect, resources} serve an
  *   iXBRL accounts file: what the page expects of the file (company number,
- *   period, regime), and the loader of the tax year's data.
- * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, overtyped?: Object, workbookSet?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
+ *   period, regime), and the loader of the tax year's data. A workbook's own
+ *   accounts are compared through that loader too.
+ * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
  */
 export async function readBookSource(bytes, name, deps = {}) {
   const kind = await detectBookSource(bytes, name);

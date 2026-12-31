@@ -737,9 +737,23 @@
       hubFile: hubFile,
     });
     snapshot.statesFinalTradingDate = await engine.statesFinalTradingDate(set, manifest.id);
+    snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);
     snapshot.bookValidation = bookValidation;
     snapshot.linesValidation = linesValidation;
     return snapshot;
+  }
+
+  // The workbook's own accounts against the figures of its entries, with the words the page shows for them.
+  async function workbookAgreementOf(engine, set, productId, book, lines, resources) {
+    var agreement = await engine.workbookAgreement(set, productId, book, lines, { resources: resources });
+    var differing = engine.differingFigures(agreement);
+    return {
+      state: agreement.state,
+      summary: engine.agreementInWords(agreement),
+      figures: agreement.figures.map(function (figure) {
+        return Object.assign({ differs: differing.indexOf(figure) !== -1 }, figure);
+      }),
+    };
   }
 
   global.DiyaGlLoader = {

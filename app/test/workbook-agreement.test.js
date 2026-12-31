@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+// Copyright (C) 2006-2026 DIY Accounting Limited
+//
+// workbook-agreement.test.js — the accounts a workbook was saved with against
+// the figures worked out from its entries: what the reader, the commands and
+// the assistant tool say of a workbook that agrees, one that differs, one whose
+// accounts file is behind its other files, and one with nothing to compare.
+
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { spawn } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import JSZip from "jszip";
+import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
+import { AGREEMENT_FIGURES, agreementInWords, agreementReport, differingFigures, workbookAgreement } from "../lib/workbook-agreement.js";
+import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
+import { PRODUCTS } from "../lib/products.js";
+import { applyCellWrites } from "../lib/spreadsheet-runner.js";
+import { buildSheetMap } from "../lib/xlsx-parts.js";
+import {
+  TYPED_COST,
+  exampleFiles,
+  openable,
+  withCostTypedOver,
+  withSaleChangedLater,
+  withSaleWrittenAlone,
+} from "./helpers/typed-over-accounts.js";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ALL = ["bst", "taxi", "se", "ltd"];
+const BST_FILE = TYPED_COST.bst.file;
+
+async function read(files) {
+  const { name, bytes } = await openable(files);
+  return readBookSource(bytes, name, { products: PRODUCTS });
+}
+
+const differing = (agreement) => differingFigures(agreement).map(({ name }) => name);
+
+// A workbook as a program that works nothing out saves it: the sums of the sheet, and no figure beside them.
+async function withoutSavedFigures(bytes, sheets) {
+  const zip = await JSZip.loadAsync(bytes);
+  const paths = await buildSheetMap(zip);
+  for (const sheet of sheets) {
+    const xml = await zip.file(paths.get(sheet)).async("string");
+    zip.file(paths.get(sheet), xml.replace(/(<c [^>]*>(?:(?!<\/c>).)*?(?:<f[^>]*\/>|<\/f>))<v>[^<]*<\/v>/gs, "$1"));
+  }
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+describe("the accounts of a workbook against the figures worked out from its entries", () => {
+  it.each(ALL)("compares cells that the %s report carries, each once", (product) => {
+    const reported = new Set(PRODUCTS[product].CELL_MAP.map(([sheet, cell]) => `${sheet}!${cell}`));
+    const compared = AGREEMENT_FIGURES[product].map(([, sheet, cell]) => `${sheet}!${cell}`);
+    expect(compared.filter((cell) => !reported.has(cell))).toEqual([]);
+    expect(new Set(compared).size).toBe(compared.length);
+  });
+
+  it.each(ALL)("the %s example agrees to the penny", { timeout: 60000 }, async (product) => {
+    const { agreement } = await read(exampleFiles(product));
+    expect(agreement.state).toBe("agrees");
+    expect(agreement.figures.length).toBe(AGREEMENT_FIGURES[product].length);
+    for (const { name, workbook, ours, file } of agreement.figures) {
+      expect(Math.abs(workbook - ours), name).toBeLessThan(0.005);
+      expect(file).toBe(TYPED_COST[product].file);
+    }
+    expect(agreement.figures[0].workbook).toBeGreaterThan(0);
+  });
+
+  it.each(ALL)(
+    "a cost typed over in the %s accounts differs in the expenses, the profit and the tax",
+    { timeout: 60000 },
+    async (product) => {
+      const before = (await read(exampleFiles(product))).agreement;
+      const { agreement } = await read(await withCostTypedOver(product));
+      expect(agreement.state).toBe("differs");
+      expect(differing(agreement)).toEqual(
+        before.figures.map(({ name }) => name).filter((name) => !/^(Turnover|Cost of sales|Other direct costs)$/.test(name)),
+      );
+      expect(agreement.figures.map(({ ours }) => ours)).toEqual(before.figures.map(({ ours }) => ours));
+      expect(agreementInWords(agreement)).toMatch(
+        /^\d figures differ between the accounts in the workbook and .* The workbook is unchanged\.$/,
+      );
+    },
+  );
+
+  it.each([
+    [0.01, "agrees", []],
+    [0.02, "differs", ["Turnover"]],
+  ])("a figure £%d out %s", async (out, state, names) => {
+    const typed = await applyCellWrites(exampleFiles("bst")[BST_FILE], { "Profit & Loss Acc": { C4: 409180 + out } });
+    const { agreement } = await read({ [BST_FILE]: typed });
+    expect([agreement.state, differing(agreement)]).toEqual([state, names]);
+  });
+
+  it.each(["se", "ltd"])("a %s package whose sales file was saved after its accounts file says so", { timeout: 60000 }, async (product) => {
+    const { agreement } = await read(await withSaleChangedLater(product));
+    expect(agreement.state).toBe("not-worked-out");
+    expect(differing(agreement)).toEqual([]);
+    expect(agreementReport(agreement)).toEqual([
+      "The accounts in the workbook were not compared, because the workbook was not worked out since the last change. " +
+        "Open all the files together in your spreadsheet program, let it update the links, and save them, then read it again.",
+    ]);
+  });
+
+  it.each(ALL)(
+    "a %s package with a sale that a program wrote, and nothing worked out, is no difference",
+    { timeout: 60000 },
+    async (product) => {
+      const { agreement } = await read(await withSaleWrittenAlone(product));
+      expect(agreement.figures[0].ours).toBeGreaterThan(agreement.figures[0].workbook);
+      expect([agreement.state, differing(agreement)]).toEqual(["not-worked-out", []]);
+    },
+  );
+
+  it("a workbook with no saved figures is not compared, and one figure without a saved value is not a difference", async () => {
+    const bytes = exampleFiles("bst")[BST_FILE];
+    const none = (await read({ [BST_FILE]: await withoutSavedFigures(bytes, ["Profit & Loss Acc", "Income Tax"]) })).agreement;
+    expect(none.state).toBe("not-compared");
+    expect(none.figures.map(({ workbook }) => workbook)).toEqual(none.figures.map(() => null));
+    expect(agreementInWords(none)).toContain("the workbook holds no saved figures");
+
+    const noTax = (await read({ [BST_FILE]: await withoutSavedFigures(bytes, ["Income Tax"]) })).agreement;
+    expect(noTax.state).toBe("agrees");
+    expect(noTax.figures.at(-1)).toMatchObject({ workbook: null, sheet: "Income Tax", cell: "E18" });
+  });
+
+  it("a year with no rates is not compared, and the read goes on", async () => {
+    const { workbookSet, book, lines } = await read(exampleFiles("bst"));
+    const later = { ...book, documentInfo: { ...book.documentInfo, periodCoveredStart: "2090-04-06", periodCoveredEnd: "2091-04-05" } };
+    const agreement = await workbookAgreement(workbookSet, "bst", later, lines);
+    expect(agreement.state).toBe("not-compared");
+    expect(agreement.figures.every(({ workbook, ours }) => typeof workbook === "number" && ours === null)).toBe(true);
+    expect(agreementInWords(agreement)).toContain("DIYA-GL could not load tax rates for its year");
+  });
+
+  it("a workbook with a line that cannot be worked out opens, and the comparison names the line", { timeout: 60000 }, async () => {
+    const files = exampleFiles("se");
+    const vatAboveAmount = await applyCellWrites(files["Sales.xlsx"], { Apr: { H5: 25000 } });
+    const { agreement, lines } = await read({ ...files, "Sales.xlsx": vatAboveAmount });
+    expect(lines.length).toBeGreaterThan(0);
+    expect(agreement.state).toBe("not-compared");
+    expect(agreementInWords(agreement)).toMatch(
+      /because DIYA-GL cannot work out its entries: Line \S+ states VAT of 25000 on an amount of/,
+    );
+  });
+
+  it("a book that came from no workbook carries no agreement", async () => {
+    const { book, lines } = await read(exampleFiles("bst"));
+    expect(await readBookSource(Buffer.from(writeBookJson(book, lines)), "book.json", { products: PRODUCTS })).not.toHaveProperty(
+      "agreement",
+    );
+  });
+});
+
+describe("what the commands and the assistant tool say of it", () => {
+  let dir;
+  const at = (...path) => join(dir, ...path);
+
+  function run(command, ...args) {
+    return new Promise((done, fail) => {
+      const child = spawn(process.execPath, [resolve(ROOT, "app", "bin", `${command}.js`), ...args], { cwd: ROOT });
+      const said = { stdout: "", stderr: "" };
+      for (const stream of ["stdout", "stderr"]) child[stream].on("data", (chunk) => (said[stream] += chunk));
+      child.on("error", fail);
+      child.on("close", (status) => done({ status, ...said }));
+    });
+  }
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "workbook-agreement-"));
+    mkdirSync(at("typed"));
+    writeFileSync(at("agrees.xlsx"), exampleFiles("bst")[BST_FILE]);
+    writeFileSync(at("typed", BST_FILE), (await withCostTypedOver("bst"))[BST_FILE]);
+  });
+
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const EXPENSES =
+    /^ {2}Expenses: workbook £127,254\.00, worked out £125,989\.00 \(differs\), GB_Accounts_Basic_Sole_Trader\.xlsx Profit & Loss Acc!C22$/m;
+  const AGREES = /^The accounts in the workbook agree with the figures that DIYA-GL works out from its entries\.$/m;
+
+  it("read-workbook writes the book, names each figure and exits 4 when one differs", { timeout: 60000 }, async () => {
+    const [file, directory, agrees, help] = await Promise.all([
+      run("export", "--file", at("typed", BST_FILE), "--output-dir", at("from-file")),
+      run("export", "--package", "bst", "--source-dir", at("typed"), "--output-dir", at("from-dir")),
+      run("export", "--file", at("agrees.xlsx"), "--output-dir", at("from-agrees")),
+      run("export", "--help"),
+    ]);
+    for (const ran of [file, directory]) {
+      expect(ran.stderr).toMatch(EXPENSES);
+      expect(ran.stdout).not.toContain("worked out £");
+      expect(ran.status).toBe(4);
+    }
+    expect(existsSync(at("from-file", "bookchecks.json"))).toBe(true);
+    expect(existsSync(at("from-dir", "book.toml"))).toBe(true);
+    expect(agrees.stderr).toMatch(AGREES);
+    expect(agrees.status).toBe(0);
+    expect(help.stdout).toMatch(/^Exit 4: the files are written, and a figure in the workbook's accounts differs/m);
+  });
+
+  it("read-workbook on a workbook that nothing worked out prints one line and exits 0", { timeout: 60000 }, async () => {
+    writeFileSync(at("alone.xlsx"), (await withSaleWrittenAlone("bst"))[BST_FILE]);
+    const { status, stderr } = await run("export", "--file", at("alone.xlsx"), "--output-dir", at("from-alone"));
+    expect(stderr.trim()).toBe(
+      "The accounts in the workbook were not compared, because the workbook was not worked out since the last change. " +
+        "Open it in your spreadsheet program and save it, then read it again.",
+    );
+    expect(status).toBe(0);
+    const { agreement } = await TOOLS.extract_book.handler(createSession(), { path: at("alone.xlsx") });
+    expect([agreement.state, agreement.summary]).toEqual(["not-worked-out", stderr.trim()]);
+  });
+
+  it("link, roll-forward and write-workbook name each figure and do their work", { timeout: 60000 }, async () => {
+    const typed = at("typed", BST_FILE);
+    const [link, roll, write] = await Promise.all([
+      run("link", typed),
+      run("roll-forward", "--data", typed, "--output-dir", at("rolled")),
+      run("write-workbook", "--file", typed, "--output-dir", at("written")),
+    ]);
+    for (const ran of [link, roll, write]) {
+      expect(ran.stderr).toMatch(EXPENSES);
+      expect(ran.status).toBe(0);
+    }
+    expect(link.stdout).toMatch(/^https:\/\/diya-gl\.co\.uk\/bst\.html#\S+\n$/);
+  });
+
+  it("extract_book returns the figures of a workbook, and none for a book", { timeout: 60000 }, async () => {
+    const { agreement } = await TOOLS.extract_book.handler(createSession(), { path: at("typed", BST_FILE) });
+    expect(agreement.state).toBe("differs");
+    expect(agreement.summary).toBe(agreementInWords(agreement));
+    expect(agreement.figures.find(({ name }) => name === "Expenses")).toEqual({
+      name: "Expenses",
+      workbook: 127254,
+      ours: 125989,
+      file: BST_FILE,
+      sheet: "Profit & Loss Acc",
+      cell: "C22",
+    });
+
+    const { book, lines } = await read(exampleFiles("bst"));
+    writeFileSync(at("book.json"), writeBookJson(book, lines));
+    expect(await TOOLS.extract_book.handler(createSession(), { path: at("book.json") })).not.toHaveProperty("agreement");
+  });
+});

@@ -95,6 +95,9 @@ export {
   InvalidDiyaGlJsonError,
 } from "./diya-gl-interchange.js";
 
+// The accounts a workbook was saved with, against the figures worked out from its entries.
+export { workbookAgreement, differingFigures, agreementInWords } from "./workbook-agreement.js";
+
 // Computing the reports, without a spreadsheet application.
 export {
   calculateFromDiyaGl,

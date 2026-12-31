@@ -112,6 +112,8 @@
     // Set when the open book was read from a workbook, until the reader closes the note about it.
     fromWorkbook: false,
     finalDateLeftOut: false,
+    // The accounts of the workbook just opened against the figures worked out here, until the reader closes the note.
+    agreement: null,
     autosaveDone: null, // the last autosave, resolved once the browser has answered
     // The download being made, { format, startedAt }, which its button shows until it ends.
     makingDownload: null,
@@ -1888,6 +1890,7 @@
     els.viewRoot.innerHTML =
       renderReturnBand() +
       renderSummaryBookBand() +
+      renderAgreementNote() +
       renderWorkbookNote() +
       renderFinalDateNote() +
       renderView(view) +
@@ -2259,6 +2262,48 @@
     );
   }
 
+  // The figures are those of the opened workbook, so an edit takes the note away and undo brings it back.
+  function renderAgreementNote() {
+    if (!state.agreement || SNAPSHOT.edited) return "";
+    return (
+      '<div class="workbook-note" id="agreement-note"><div><span>' +
+      esc(state.agreement.summary) +
+      "</span>" +
+      // The saved figures of a workbook that was not worked out say nothing of its accounts.
+      (state.agreement.state === "not-worked-out" ? "" : renderAgreementTable(state.agreement.figures)) +
+      '</div><button type="button" class="btn" id="agreement-note-close">Close this note</button></div>'
+    );
+  }
+
+  function renderAgreementTable(figures) {
+    return (
+      '<table class="drift-table"><caption>The accounts when this workbook was opened</caption>' +
+      '<thead><tr><th scope="col">In your workbook</th><th scope="col">Worked out here</th></tr></thead>' +
+      figures.map(agreementRows).join("") +
+      "</table>"
+    );
+  }
+
+  // The name has a row of its own, so that the two amounts stay side by side on a narrow screen.
+  function agreementRows(figure) {
+    return (
+      '<tbody><tr><th scope="rowgroup" colspan="2">' +
+      esc(figure.name) +
+      (figure.differs ? ": differs" : "") +
+      ' <span class="drift-cell-label">' +
+      esc(figure.sheet + "!" + figure.cell) +
+      '</span></th></tr><tr><td class="num">' +
+      agreementAmount(figure.workbook) +
+      '</td><td class="num">' +
+      agreementAmount(figure.ours) +
+      "</td></tr></tbody>"
+    );
+  }
+
+  function agreementAmount(value) {
+    return value === null ? "No figure" : fmtMoney(value);
+  }
+
   function renderFinalDateNote() {
     if (!state.finalDateLeftOut || finalTradingDateOf(state.book)) return "";
     return (
@@ -2269,6 +2314,7 @@
   }
 
   function bindWorkbookNotes() {
+    bindNote("agreement-note", "agreement");
     bindNote("workbook-note", "fromWorkbook");
     bindNote("final-date-note", "finalDateLeftOut");
   }
@@ -3586,6 +3632,7 @@
     state.autosaveFailed = false;
     state.fromWorkbook = false;
     state.finalDateLeftOut = false;
+    state.agreement = null;
     state.book = null;
     state.lines = null;
     state.context = null;
@@ -3649,6 +3696,7 @@
     // Only the book data.js builds from a spreadsheet's cells arrives with no source.
     state.fromWorkbook = !snapshot.source;
     state.finalDateLeftOut = snapshot.statesFinalTradingDate === true && !finalTradingDateOf(snapshot.book);
+    state.agreement = snapshot.agreement || null;
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();
     state.loaded = true;

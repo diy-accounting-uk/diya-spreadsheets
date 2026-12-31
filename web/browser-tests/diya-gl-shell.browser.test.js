@@ -13,7 +13,8 @@
 // five fixes shared across every product page -- a button's hover text
 // against its tint fill, a form row at a narrow width, the toast against
 // the mobile action bar, the entries grid's column count by journal, and
-// touch targets that reach 44px only at a coarse pointer.
+// touch targets that reach 44px only at a coarse pointer. An opened workbook
+// shows the figures of its own accounts beside the ones worked out here.
 
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
@@ -31,6 +32,7 @@ import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
+import { exampleFiles, openable, withCostTypedOver, withSaleChangedLater } from "../../app/test/helpers/typed-over-accounts.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -888,3 +890,91 @@ for (const product of ["se", "bst", "taxi"]) {
     });
   });
 }
+
+// ── The accounts of an opened workbook beside the figures worked out here ──
+
+const agreementNote = (page) => page.locator("#agreement-note");
+const agreementRows = (page) => agreementNote(page).locator("tbody");
+
+async function openOnSite(page, product, name, bytes) {
+  await page.goto(`${baseUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/octet-stream", buffer: bytes });
+  await openView(page, "business-details");
+}
+
+async function openPackage(page, product, files) {
+  const { name, bytes } = await openable(files);
+  await openOnSite(page, product, name, bytes);
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`a cost typed over in the workbook's accounts is reported at the top of the page, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openPackage(page, "bst", await withCostTypedOver("bst"));
+    await openView(page, "year");
+    const note = agreementNote(page);
+    await expect(note).toContainText("3 figures differ between the accounts in the workbook and the figures that DIYA-GL works out");
+    await expect(note).toContainText("The workbook is unchanged.");
+    await expect(note.locator("thead th")).toHaveText(["In your workbook", "Worked out here"]);
+    await expect(agreementRows(page)).toHaveCount(6);
+    await expect(agreementRows(page).filter({ hasText: ": differs" })).toHaveText([
+      /^Expenses: differs\s*Profit & Loss Acc!C22\s*£127,254\.00\s*£125,989\.00$/,
+      /^Profit before tax: differs\s*Profit & Loss Acc!C24\s*£263,386\.00\s*£264,651\.00$/,
+      /^Income tax and National Insurance: differs\s*Income Tax!E18\s*£92,921\.02\s*£93,515\.57$/,
+    ]);
+    expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("agreement-note");
+    expect(await note.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#agreement-note").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `typed-over-${width}.png`), fullPage: true });
+  });
+}
+
+test("the comparison goes with an edit, comes back with undo, and stays closed once it is closed", async ({ page }) => {
+  await openPackage(page, "bst", await withCostTypedOver("bst"));
+  await expect(agreementNote(page)).toBeVisible();
+  await type(page, "2026-12-31", "Changed Final date of trading.");
+  await expect(agreementNote(page)).toHaveCount(0);
+  await page.locator("#undo-btn").click();
+  await expect(agreementNote(page)).toBeVisible();
+  await page.locator("#agreement-note-close").click();
+  await expect(agreementNote(page)).toHaveCount(0);
+  await openView(page, "year");
+  await expect(agreementNote(page)).toHaveCount(0);
+});
+
+for (const [product, count] of [
+  ["bst", 6],
+  ["taxi", 5],
+  ["se", 5],
+  ["ltd", 6],
+]) {
+  test(`the ${product} example shows the two figures side by side and they agree`, async ({ page }) => {
+    await openPackage(page, product, exampleFiles(product));
+    await expect(agreementNote(page)).toContainText(
+      "The accounts in the workbook agree with the figures that DIYA-GL works out from its entries.",
+    );
+    await expect(agreementRows(page)).toHaveCount(count);
+    for (const row of await agreementRows(page).all()) {
+      const [workbook, ours] = await row.locator("td").allInnerTexts();
+      expect(workbook).toMatch(/^-?£[\d,]+\.\d\d$/);
+      expect(ours).toBe(workbook);
+    }
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `agrees-${product}.png`) });
+  });
+}
+
+test("a Company package saved before its accounts file was opened again says so", async ({ page }) => {
+  await openPackage(page, "ltd", await withSaleChangedLater("ltd"));
+  await expect(agreementNote(page)).toContainText("the workbook was not worked out since the last change");
+  await expect(agreementNote(page)).toContainText("Open all the files together in your spreadsheet program");
+  await expect(agreementNote(page).locator("table")).toHaveCount(0);
+  if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, "accounts-file-behind.png"), fullPage: true });
+});
+
+test("a book that is no workbook has no comparison", async ({ page }) => {
+  const { book, lines } = bookWithSales("bst");
+  await openOnSite(page, "bst", "book.json", Buffer.from(writeBookJson(book, lines)));
+  await expect(agreementNote(page)).toHaveCount(0);
+});

@@ -36,6 +36,10 @@
 // input sniffed as -- the tax data behind the VAT threshold warning comes
 // from loadTaxDataForBook, the book's own declared year read straight off
 // app/data/, so the figure is real rather than a stand-in constant.
+//
+// The accounts the workbook was saved with are compared with the figures
+// worked out from its entries, on standard error. When a figure differs the
+// files are still written, and the command ends with FIGURES_DIFFER_EXIT_CODE.
 
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve, dirname, basename } from "path";
@@ -66,6 +70,9 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
+import { workbookAgreement, differingFigures, agreementReport } from "../lib/workbook-agreement.js";
+
+const FIGURES_DIFFER_EXIT_CODE = 4;
 
 // A book read through --file whose sniffed product disagrees with the
 // --package it was given, so the CLI reports it by name rather than
@@ -112,7 +119,8 @@ function parseArgs(argv) {
   const usage =
     "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
     "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>]\n" +
-    "Exit 3: the workbook has no entries yet.";
+    "Exit 3: the workbook has no entries yet.\n" +
+    "Exit 4: the files are written, and a figure in the workbook's accounts differs from the one worked out from its entries.";
   exitWithUsageOnHelp(argv, usage);
 
   if (!sourceDir && !file) {
@@ -233,13 +241,14 @@ export async function extractBookFromFile(filePath, { product } = {}) {
     book,
     lines,
     overtyped,
+    agreement,
   } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
   if (product && product !== sniffedProduct) {
     throw new PackageMismatchError(product, PRODUCTS[sniffedProduct].PRODUCT.name);
   }
   const productMod = PRODUCTS[sniffedProduct];
   const document = buildFileReportDocument(book, lines, sniffedProduct, productMod);
-  return { product: sniffedProduct, book, lines, document, overtyped };
+  return { product: sniffedProduct, book, lines, document, overtyped, agreement };
 }
 
 // The v2 schema validation, then book.toml + lines.jsonl written through
@@ -285,6 +294,20 @@ export async function writeBookDirectory(outputDir, book, lines) {
   await writeBookChecksJson(outputDir, book, lines);
 }
 
+/**
+ * How the workbook's own accounts compare with the figures worked out from its
+ * entries, on standard error. A source that is no workbook has nothing to say.
+ * @param {Object} [agreement] - from workbookAgreement
+ */
+export function sayAgreement(agreement) {
+  if (agreement) for (const line of agreementReport(agreement)) console.error(line);
+}
+
+function endOnAgreement(agreement) {
+  sayAgreement(agreement);
+  if (agreement && differingFigures(agreement).length > 0) process.exitCode = FIGURES_DIFFER_EXIT_CODE;
+}
+
 async function runFileMode(filePath, outputDirArg, packageName) {
   const resolvedFile = resolve(filePath);
   const resolvedOutput = resolve(outputDirArg || dirname(resolvedFile));
@@ -304,7 +327,7 @@ async function runFileMode(filePath, outputDirArg, packageName) {
     throw err;
   }
 
-  const { product, book, lines, document, overtyped } = extracted;
+  const { product, book, lines, document, overtyped, agreement } = extracted;
   console.log(`Package:    ${product}`);
   writeDiyaGlData(resolvedOutput, book, lines);
   writeReportJson(resolvedOutput, document);
@@ -312,6 +335,7 @@ async function runFileMode(filePath, outputDirArg, packageName) {
   await writeBookChecksJson(resolvedOutput, book, lines);
 
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  endOnAgreement(agreement);
 }
 
 async function main() {
@@ -345,6 +369,7 @@ async function main() {
   const book = await extractBook(set, packageName, lines, productMod.CELL_MAP);
   writeDiyaGlData(resolvedOutput, book, lines);
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  endOnAgreement(await workbookAgreement(set, packageName, book, lines));
 }
 
 // Only run as a CLI when invoked directly; a caller importing

@@ -89,6 +89,7 @@ import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
+import { agreementInWords } from "../workbook-agreement.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
 import { p11dReport } from "../p11d-report.js";
@@ -243,7 +244,8 @@ function diffFigures(beforeDocument, afterDocument) {
 
 /**
  * extract_book: a .xlsx or .zip path in, D (book + lines, canonical and
- * parsed) and the overtype sidecar out. Replaces the session's loaded book.
+ * parsed), the overtype sidecar and, for a workbook, its own accounts against
+ * the figures worked out from its entries. Replaces the session's loaded book.
  * `product` is optional; given, it is checked against the file's own sniff
  * and a disagreement is refused by name rather than read as the wrong
  * product.
@@ -251,7 +253,7 @@ function diffFigures(beforeDocument, afterDocument) {
 async function extractBook(session, { path, product }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
-  const { book, lines, document, overtyped } = await extractBookFromFile(resolved, { product });
+  const { book, lines, document, overtyped, agreement } = await extractBookFromFile(resolved, { product });
   const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
   loadIntoSession(session, book, lines, resolved, documents);
   return {
@@ -261,6 +263,7 @@ async function extractBook(session, { path, product }) {
     linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: document,
     overtyped,
+    ...(agreement && { agreement: { ...agreement, summary: agreementInWords(agreement) } }),
     bookChecks: await bookChecksFor(book, lines),
   };
 }
@@ -861,7 +864,7 @@ const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
-      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). Replaces the session's loaded book.",
+      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. Replaces the session's loaded book.",
     inputSchema: {
       type: "object",
       properties: {

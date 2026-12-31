@@ -15,7 +15,9 @@
 // report.json, bookchecks.json and rollchecks.json (each opening figure the
 // new year prints against the closing figure the old year printed for it)
 // into --output-dir. It runs the MCP server's roll_forward tool, so the
-// command and the tool roll the same book. Exits 1 when a roll check fails.
+// command and the tool roll the same book. How a workbook's own accounts compare
+// with the figures worked out from its entries goes to stderr. Exits 1 when a
+// roll check fails.
 
 import { existsSync, readFileSync, statSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
@@ -25,7 +27,7 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
-import { writeBookDirectory } from "./export.js";
+import { writeBookDirectory, sayAgreement } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
@@ -54,7 +56,11 @@ async function readBook(source) {
   if (statSync(path).isDirectory()) {
     return parseDiyaGlData(readFileSync(join(path, "book.toml"), "utf8"), readFileSync(join(path, "lines.jsonl"), "utf8"));
   }
-  const { book, lines } = await readBookSource(readFileSync(path), source, { products: PRODUCTS, suiteConcepts: frcSuiteConcepts });
+  const { book, lines, agreement } = await readBookSource(readFileSync(path), source, {
+    products: PRODUCTS,
+    suiteConcepts: frcSuiteConcepts,
+  });
+  sayAgreement(agreement);
   return { book, lines };
 }
 
