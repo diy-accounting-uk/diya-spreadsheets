@@ -25,6 +25,7 @@ import {
   exampleFiles,
   openable,
   withCostTypedOver,
+  withErrorIn,
   withInterestAnswer,
   withSaleChangedLater,
   withSaleWrittenAlone,
@@ -207,6 +208,42 @@ describe("the accounts of a workbook against the figures worked out from its ent
     });
   });
 
+  describe("a figure that shows an error", () => {
+    const LOOK_FOR = "For the error, look for words typed where an amount goes, or a row, a sheet or a file that was deleted.";
+    const EACH = ALL.flatMap((product) => AGREEMENT_FIGURES[product].map(([name, sheet, cell]) => [product, name, sheet, cell]));
+
+    it.concurrent.each(EACH)("%s %s, in %s!%s, does not agree", { timeout: 120000 }, async (product, name, sheet, cell) => {
+      const { agreement } = await read(await withErrorIn(product, sheet, cell));
+      expect(agreement.state).toBe("differs");
+      expect(agreement.figures.find((figure) => figure.name === name)).toMatchObject({ workbook: null, error: "#DIV/0!", sheet, cell });
+      expect(differing(agreement)).toContain(name);
+      const said = agreementInWords(agreement);
+      expect(said).toMatch(/The workbook shows an error in /);
+      expect(said).toContain(`${sheet}!${cell} (#DIV/0!)`);
+      expect(said).toContain("This book uses the figures worked out from the entries.");
+      expect(said).toContain(LOOK_FOR);
+      expect(agreementReport(agreement).join("\n")).toContain(`  ${name}: workbook #DIV/0!, worked out £`);
+    });
+
+    it("from words typed where an amount goes is named by its cell, and nothing else is blamed", { timeout: 60000 }, async () => {
+      const files = exampleFiles("bst");
+      const words = await applyCellWrites(files[BST_FILE], { "SE Short": { O38: "none" } });
+      const { agreement } = await read({ [BST_FILE]: words });
+      expect(agreementInWords(agreement)).toBe(
+        `The workbook shows an error in Income Tax!E18 (#VALUE!). This book uses the figures worked out from the entries. ${LOOK_FOR} The workbook is unchanged.`,
+      );
+    });
+
+    it("stands beside a figure that differs", { timeout: 60000 }, async () => {
+      const typed = await withCostTypedOver("bst", await withErrorIn("bst", "Income Tax", "E18"));
+      const said = agreementInWords((await read(typed)).agreement);
+      expect(said).toMatch(/^2 figures differ between .* The workbook shows an error in Income Tax!E18 \(#DIV\/0!\)\. This book uses /);
+      expect(said).toContain(
+        "Look for an amount typed over a formula in the accounts, or a row that was left out. For the error, look for",
+      );
+    });
+  });
+
   it("a workbook with no saved figures is not compared, and one figure without a saved value is not a difference", async () => {
     const bytes = exampleFiles("bst")[BST_FILE];
     const none = (await read({ [BST_FILE]: await withoutSavedFigures(bytes, ["Profit & Loss Acc", "Income Tax"]) })).agreement;
@@ -303,6 +340,16 @@ describe("what the commands and the assistant tool say of it", () => {
     expect(status).toBe(0);
     const { agreement } = await TOOLS.extract_book.handler(createSession(), { path: at("alone.xlsx") });
     expect([agreement.state, agreement.summary]).toEqual(["not-worked-out", stderr.trim()]);
+  });
+
+  it("read-workbook and extract_book say that a figure shows an error, and the command exits 4", { timeout: 60000 }, async () => {
+    writeFileSync(at("error.xlsx"), (await withErrorIn("bst", "Profit & Loss Acc", "C24"))[BST_FILE]);
+    const { status, stderr } = await run("export", "--file", at("error.xlsx"), "--output-dir", at("from-error"));
+    expect(stderr).toMatch(/^The workbook shows an error in Profit & Loss Acc!C24 \(#DIV\/0!\)\. /m);
+    expect(stderr).toMatch(/^ {2}Profit before tax: workbook #DIV\/0!, worked out £264,651\.00 \(error\), /m);
+    expect(status).toBe(4);
+    const { agreement } = await TOOLS.extract_book.handler(createSession(), { path: at("error.xlsx") });
+    expect(stderr).toContain(agreement.summary);
   });
 
   it("link, roll-forward and write-workbook name each figure and do their work", { timeout: 60000 }, async () => {

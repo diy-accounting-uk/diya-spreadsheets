@@ -2298,11 +2298,11 @@
     return (
       '<tbody><tr><th scope="rowgroup" colspan="2">' +
       esc(figure.name) +
-      (figure.differs ? ": differs" : "") +
+      (figure.error ? ": error" : figure.differs ? ": differs" : "") +
       ' <span class="drift-cell-label">' +
       esc(figure.sheet + "!" + figure.cell) +
       '</span></th></tr><tr><td class="num">' +
-      agreementAmount(figure.workbook) +
+      (figure.error ? esc(figure.error) : agreementAmount(figure.workbook)) +
       '</td><td class="num">' +
       agreementAmount(figure.ours) +
       "</td></tr></tbody>"

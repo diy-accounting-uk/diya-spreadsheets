@@ -37,6 +37,7 @@ import {
   exampleFiles,
   openable,
   withCostTypedOver,
+  withErrorIn,
   withInterestAnswer,
   withSaleChangedLater,
 } from "../../app/test/helpers/typed-over-accounts.js";
@@ -1182,6 +1183,17 @@ test("an older Company package that adds tax to its bank interest says so, and w
   await expect(agreementNote(page)).toContainText("so type X in OpenAccounts!P8 and save the workbook. Then the two agree.");
   await expect(agreementNote(page)).not.toContainText("typed over a formula");
   await expect(agreementRows(page).filter({ hasText: "Profit before tax: differs" })).toHaveCount(1);
+});
+
+test("a figure of the accounts that shows an error is named, and does not agree", async ({ page }) => {
+  await openPackage(page, "bst", await withErrorIn("bst", "Income Tax", "E18"));
+  await expect(agreementNote(page)).toContainText(
+    "The workbook shows an error in Income Tax!E18 (#DIV/0!). This book uses the figures worked out from the entries. For the error, look for words typed",
+  );
+  await expect(agreementNote(page)).not.toContainText("agree with");
+  await expect(agreementRows(page).filter({ hasText: ": error" })).toHaveText([
+    /^Income tax and National Insurance: error\s*Income Tax!E18\s*#DIV\/0!\s*£93,515\.57$/,
+  ]);
 });
 
 test("the comparison goes with an edit, comes back with undo, and stays closed once it is closed", async ({ page }) => {

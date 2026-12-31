@@ -10,6 +10,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
+import { refreshZipCachedValues } from "../../lib/cached-values.js";
 import { applyCellWrites } from "../../lib/spreadsheet-runner.js";
 import { buildSheetMap } from "../../lib/xlsx-parts.js";
 
@@ -80,6 +81,20 @@ export async function withInterestAnswer({ older, answer }, files = exampleFiles
   const accounts = older ? await askingForGross(files[HUB]) : files[HUB];
   const writes = { P8: answer, ...(older && { K8: OLDER_QUESTION }) };
   return { ...files, [HUB]: await applyCellWrites(accounts, { OpenAccounts: writes }) };
+}
+
+/** The package with a formula that divides by nothing in one cell of the accounts, worked out. */
+export async function withErrorIn(product, sheet, cell) {
+  const files = exampleFiles(product);
+  const { file } = TYPED_COST[product];
+  const zip = await JSZip.loadAsync(files[file]);
+  const path = (await buildSheetMap(zip)).get(sheet);
+  const xml = await zip.file(path).async("string");
+  const broken = xml.replace(new RegExp(`(<c r="${cell}"[^>]*>)(?:(?!</c>).)*</c>`, "s"), "$1<f>1/0</f><v>0</v></c>");
+  if (broken === xml) throw new Error(`${sheet}!${cell} is not in ${file}`);
+  zip.file(path, broken);
+  await refreshZipCachedValues(zip);
+  return { ...files, [file]: await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }) };
 }
 
 /** The bytes a person opens: the one workbook, or the zip of the package. */
