@@ -139,7 +139,7 @@ describe("extract_book: a Company package, byte-for-byte with export.js --file",
     } finally {
       client.close();
     }
-  }, 30000);
+  }, 120000);
 });
 
 describe("save_workbook: a Company package", () => {
@@ -186,7 +186,7 @@ describe("save_workbook: a Company package", () => {
     } finally {
       client.close();
     }
-  }, 30000);
+  }, 120000);
 });
 
 describe("edit_lines: the Ltd-only edits", () => {

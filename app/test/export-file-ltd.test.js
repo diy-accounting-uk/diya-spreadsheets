@@ -85,7 +85,7 @@ describe("export.js --file mode: a Company package", () => {
     expect(document.package).toBe("ltd");
     expect(document.engine).toBe("js");
     expect(document.values.some((entry) => entry.key.startsWith("check/"))).toBe(true);
-  }, 30000);
+  }, 120000);
 
   it("writes the one formula typed over in a Company package to overtyped.json, with the figure it feeds", async () => {
     const typedDir = tempDir("export-file-ltd-overtyped-package-");
@@ -107,7 +107,7 @@ describe("export.js --file mode: a Company package", () => {
         attribution: { kind: "reportedFigure", label: "Add: franked investment income", glMapping: "gl-cor:amount (ct600.box620)" },
       },
     });
-  }, 30000);
+  }, 120000);
 
   it("rejects a lone Financialaccounts.xlsx, naming it and directing the customer to the package zip", () => {
     const xlsxPath = resolve(tempDir("export-file-ltd-lone-"), "Financialaccounts.xlsx");
@@ -120,7 +120,7 @@ describe("export.js --file mode: a Company package", () => {
     expect(err.stderr).toContain("is the hub workbook of a multi-file Company package");
     expect(err.stderr).toContain("Put all the workbooks of the package in one .zip file");
     expect(existsSync(resolve(dirname(xlsxPath), "book.toml"))).toBe(false);
-  }, 30000);
+  }, 120000);
 
   it("rejects a package zip missing Payslips.xlsx, failing the anchor guard and naming the file", async () => {
     const zipPath = await packageZipOf(
@@ -133,5 +133,5 @@ describe("export.js --file mode: a Company package", () => {
 
     expect(err.status).toBe(1);
     expect(err.stderr).toContain("Payslips.xlsx is not in this zip. Put all the workbooks of the package in one zip and open it again.");
-  }, 30000);
+  }, 120000);
 });

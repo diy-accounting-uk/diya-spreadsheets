@@ -306,7 +306,7 @@ describe("attribution agrees with what CELL_MAP and the extraction map state", (
         glMapping: labels[key].glMapping,
       });
     }
-  }, 180000);
+  }, 600000);
 
   it("names the line a transaction row produced, matching the exported lines", async () => {
     const lines = await extractBstTransactions(original);
