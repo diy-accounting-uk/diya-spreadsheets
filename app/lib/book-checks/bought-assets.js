@@ -99,7 +99,7 @@ function assetWithoutPurchaseWarning(ctx) {
     result: warn ? "warn" : "pass",
     actual: offenders.length,
     consequence: warn
-      ? "Your records have no purchase for these assets, so the figures can count them as assets that you owned when the year began. That changes your profit and your tax."
+      ? "Your records have no purchase for these assets, so they are in no figure: no depreciation and no capital allowance. Add the purchase of each one, or take it off the register."
       : null,
     offenders: offenders.map((asset) => ({
       entryNumber: asset.assetID,

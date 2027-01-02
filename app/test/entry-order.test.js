@@ -108,11 +108,12 @@ describe("box 1 of a quarter whose VAT stands on half a penny", () => {
   });
 });
 
-describe("a sale of an asset that names none", () => {
+describe("sales of every asset that name none", () => {
   const account = (number) => longCodeOf("ltd", number);
   const linesBoughtOn = (first, second) => [
     newLine("S-1", "sales", account("4000"), 50000, "2025-05-01"),
     newLine("S-2", "sales", account("4006"), 797.82, "2025-08-09"),
+    newLine("S-3", "sales", account("4006"), 100, "2025-09-09"),
     newLine("P-1", "purchases", account("5900"), 265.07, first),
     newLine("P-2", "purchases", account("5900"), 770.14, second),
   ];
@@ -121,12 +122,13 @@ describe("a sale of an asset that names none", () => {
     return new Set(answers.map(({ tax, soldAboveCost }) => JSON.stringify([tax, soldAboveCost.map(({ cost }) => cost)])));
   };
 
-  it("takes the one bought first, whatever order the lines come in", async () => {
-    expect([...(await taxesOf(linesBoughtOn("2026-03-26", "2025-12-30")))]).toEqual([JSON.stringify([9449.64, [770.14]])]);
+  // 19% of 50,000 less the 1,035.21 claimed, plus each price up to its asset's cost.
+  it("take the one bought first with the first sale, whatever order the lines come in", async () => {
+    expect([...(await taxesOf(linesBoughtOn("2025-07-26", "2025-06-30")))]).toEqual([JSON.stringify([9468.64, [770.14]])]);
   });
 
-  it("takes the one with the first entry number of two bought on one day", async () => {
-    expect([...(await taxesOf(linesBoughtOn("2025-12-30", "2025-12-30")))]).toEqual([JSON.stringify([9353.67, [265.07]])]);
+  it("take the one with the first entry number of two bought on one day", async () => {
+    expect([...(await taxesOf(linesBoughtOn("2025-06-30", "2025-06-30")))]).toEqual([JSON.stringify([9372.67, [265.07]])]);
   });
 });
 

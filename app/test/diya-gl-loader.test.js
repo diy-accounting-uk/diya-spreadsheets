@@ -6,7 +6,7 @@ import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { parse as parseTOML } from "smol-toml";
-import { loadDiyaGlData, parseDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
+import { bookAssetOf, loadDiyaGlData, parseDiyaGlData, diyaGlToScenario, extractTaxDataFromBook } from "../lib/diya-gl-loader.js";
 import { validateBook } from "../lib/diya-gl-schema.js";
 import { MONTH_ORDER } from "../lib/scenario-extractor.js";
 
@@ -217,7 +217,6 @@ describe("diyaGlToScenario — v2 tables match the extractor's own fixtures", ()
     ["closing_debtors", "full"],
     ["opening_creditors", "full"],
     ["closing_creditors", "full"],
-    ["opening_fixed_assets", "full"],
     ["hp_agreements", "full"],
     ["charges", "full"],
     ["dividend", "full"],
@@ -231,6 +230,13 @@ describe("diyaGlToScenario — v2 tables match the extractor's own fixtures", ()
     const scenario = which === "full" ? fullScenario : brickScenario;
     const fixture = which === "full" ? fullFixture : brickFixture;
     expect(scenario[table]).toEqual(fixture[table]);
+  });
+
+  it("opening_fixed_assets (full) equals the extractor-written fixture, which names the asset that the year sells", () => {
+    const sold = fullScenario.opening_fixed_assets.map((asset) => bookAssetOf(asset).assetID).indexOf("LTD-FA-1");
+    expect(fullFixture.opening_fixed_assets).toEqual(
+      fullScenario.opening_fixed_assets.map((asset, index) => (index === sold ? { asset_id: "LTD-FA-1", ...asset } : asset)),
+    );
   });
 
   it("opening_fixed_assets excludes an asset a purchase line already claims", () => {

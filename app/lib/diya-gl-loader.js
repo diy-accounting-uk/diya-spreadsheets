@@ -209,10 +209,11 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
 }
 
 /**
- * The assets of a Self Employed register that the business held when the
- * book's year began. One that a purchase line names was bought in the year, and
+ * The assets of a Self Employed or Company register that the business held when
+ * the book's year began. One that a purchase line names was bought in the year, and
  * so was one acquired on or after the first day: its purchase is then a draft,
- * or of a day that the figures do not count, and it is in no figure either.
+ * or of a day that the figures do not count, and it is in no figure either. An
+ * asset under a lease that starts in the year comes from the lease.
  * @param {Object} book - parsed book.toml
  * @param {Set<string>} purchasedAssetIDs - the assets that the purchase lines name
  * @returns {Object[]}
@@ -229,13 +230,11 @@ export function assetsHeldAtTheStart(book, purchasedAssetIDs) {
 // diya-gl:assetID is the disposal of that asset, so the Schedule puts its
 // date and proceeds on that asset's row. An asset bought in the same year is
 // on the row of the purchase that names it, so that purchase carries the name.
-// A Self Employed sale keeps a name that the register does not have, so that it
-// sells nothing and is named, where a Company sale with one names no asset.
-function markAssetDisposals(salesByMonth, purchasesByMonth, lines, fixedAssets, product) {
-  const declared = new Set((fixedAssets || []).map((asset) => asset.assetID));
-  const isName = product === "se" ? Boolean : (assetID) => declared.has(assetID);
+// A sale keeps a name that the register does not have, so that it sells
+// nothing and is named.
+function markAssetDisposals(salesByMonth, purchasesByMonth, lines) {
   const assetIDByEntry = new Map(
-    lines.filter((line) => isName(line["diya-gl:assetID"])).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
+    lines.filter((line) => line["diya-gl:assetID"]).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
   );
   const sold = new Set();
   for (const transactions of Object.values(salesByMonth || {})) {
@@ -588,7 +587,7 @@ export function diyaGlToScenario(book, everyLine, product) {
     markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
   }
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
-  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, grouped.purchases, filteredLines, book.fixedAssets, product);
+  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, grouped.purchases, filteredLines);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
@@ -938,10 +937,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   // counting it in both places would enter it on the Schedule twice.
   if (product === "se" || product === "ltd") {
     const purchasedAssetIDs = new Set(purchaseLines.map((l) => l["diya-gl:assetID"]).filter(Boolean));
-    const held =
-      product === "se"
-        ? assetsHeldAtTheStart(book, purchasedAssetIDs)
-        : (book.fixedAssets || []).filter((asset) => !purchasedAssetIDs.has(asset.assetID));
+    const held = assetsHeldAtTheStart(book, purchasedAssetIDs);
     const openingFixedAssets = held.map((asset) => {
       const category = ASSET_CLASS_TO_CATEGORY[asset.class];
       if (!category) {

@@ -2890,8 +2890,8 @@ function purchasesOfAssets(lines, fixedAssets) {
 // named only where two assets were sold on the same day: such a sale on the
 // disposals account is matched to the asset whose Schedule row carries its
 // date and net proceeds, the earliest such sale to each asset. The sale of an
-// asset bought in the same year is always named, because an unnamed one goes
-// to an asset brought forward.
+// asset bought in the same year is always named, because its register entry
+// has no disposal date for the sale to be paired by.
 function nameAssetDisposals(lines, held, bought) {
   const isSold = (asset) => asset.disposedDate !== undefined && asset.disposalProceeds !== undefined;
   const sold = held.filter(isSold);

@@ -39,7 +39,8 @@ import { linesWhoseCodeIsLost, linesWithoutAPlace } from "./lines-without-a-plac
 import { postedLines } from "./posting-status.js";
 import { payslipTabMonth, payslipsInAnotherTaxMonth } from "./product-sheets/payslips.js";
 import { linesOutsideYear, linesTheYearCounts } from "./year-lines.js";
-import { SALES_CODE_MAP } from "./scenario-extractor.js";
+import { leftOutLine } from "./calculators/itsa-records.js";
+import { SALES_CODE_MAP, signedAmount } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
@@ -247,6 +248,7 @@ export async function resolveInputs(book, lines, options = {}) {
   // year happens to disagree with the scenario's own dates by.
   const targetStartYear = yearEndFromBook ? endDate.getUTCFullYear() - 1 : new Date(yearInfo.start).getUTCFullYear();
   const writes = productMod.cellWrites(scenario, multiFile ? targetStartYear : undefined, yearEndMonth);
+  const skips = multiFile ? productMod.writerSkips(scenario, targetStartYear, yearEndMonth) : [];
 
   const allLeftOut = [...leftOut, ...linesWithoutAPlace(book, lines, product)];
   const isLeftOut = new Set(allLeftOut.map(({ entryNumber }) => entryNumber));
@@ -272,10 +274,20 @@ export async function resolveInputs(book, lines, options = {}) {
     scenario,
     writes,
     today,
-    leftOut: allLeftOut,
+    leftOut: [...allLeftOut, ...salesOnNoAssetsRow(lines, skips)],
     codeLost: linesWhoseCodeIsLost(book, lines, product),
     movedPayslips: payslipsInAnotherTaxMonth(payslips, (day) => payslipTabMonth(product, bookPeriodEnd.toISOString().slice(0, 10), day)),
   };
+}
+
+// A sale of an asset that the Schedule has no row for is on the Sales sheets alone.
+function salesOnNoAssetsRow(lines, skips) {
+  return skips
+    .filter(({ kind }) => kind === "assetDisposal")
+    .map(({ entryNumber, why }) => {
+      const line = lines.find((candidate) => candidate.entryNumber === entryNumber);
+      return leftOutLine(line, signedAmount(line), `it is on the Sales sheets, and on no asset's row of the Schedule: ${why}.`);
+    });
 }
 
 // The lines that the written workbook does not hold, because their dates are

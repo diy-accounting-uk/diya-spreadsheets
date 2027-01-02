@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
+import { pairDisposalsWithAssets, skippedDisposal } from "../../lib/asset-disposals.js";
 import { inEntryOrder } from "../../lib/calculators/entry-order.js";
 import {
   PAYSLIP_PRINT_CELLS,
@@ -536,15 +536,8 @@ export function composeWrites(scenario, targetStartYear) {
       ...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]),
       ...faPurchases.filter((tx) => rowOfAsset.has(tx)),
     ];
-    const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated, { onlyWhenCertain: true });
-    for (const { disposal, reason } of unpaired) {
-      const why = {
-        unknownAsset: `the sale names asset ${disposal.asset_id}, which has no row on the Schedule`,
-        severalAssets: "the sale names no asset, and more than one asset on the Schedule can be the one it sells",
-        noRow: `none of the ${seated.length} asset(s) on the Schedule is left for the sale`,
-      };
-      skips.push(skipped("assetDisposal", disposal, why[reason]));
-    }
+    const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated);
+    for (const { disposal, reason } of unpaired) skips.push(skippedDisposal(disposal, reason));
     for (const tx of fsDisposals) {
       const asset = assetOf.get(tx);
       if (!asset) continue;

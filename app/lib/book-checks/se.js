@@ -19,7 +19,7 @@
 import { accountOfLongCode } from "../account-codes.js";
 import { accountNameOf } from "./account-names.js";
 import { vansPastTheirRowsAdvice } from "./bought-assets.js";
-import { pairDisposalsWithAssets } from "../asset-disposals.js";
+import { saleLinesOfNoAsset } from "../asset-disposals.js";
 import { changeLineBankAccount } from "../diya-gl-edits.js";
 import { assetsHeldAtTheStart } from "../diya-gl-loader.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
@@ -284,15 +284,6 @@ function assetSaleLines(lines) {
   });
 }
 
-// The sales that the Schedule puts on no asset's row, as the engine pairs them.
-function salesOfNoAsset(lines, held, bought) {
-  const sales = assetSaleLines(lines).map((line) => ({ line: line, asset_id: line["diya-gl:assetID"], date: isoDate(line.postingDate) }));
-  const seated = held
-    .map((asset) => ({ asset_id: asset.assetID, cost: asset.cost, disposedDate: asset.disposedDate }))
-    .concat(bought.map((line) => ({ asset_id: line["diya-gl:assetID"], cost: line.amount, date: isoDate(line.postingDate) })));
-  return pairDisposalsWithAssets(sales, seated, { onlyWhenCertain: true }).unpaired.map(({ disposal }) => disposal.line);
-}
-
 // The purchases past the end of the block that the writer puts them on.
 function assetPurchasesWithNoRow(book, lines) {
   const assetsByID = new Map(((book && book.fixedAssets) || []).map((asset) => [asset.assetID, asset]));
@@ -463,7 +454,7 @@ export const SE_CHECK_SPECS = [
       }
 
       const bought = assetPurchaseLines(ctx.lines).filter((line) => !offenders.includes(line));
-      offenders.push(...salesOfNoAsset(ctx.lines, rows.seated, bought));
+      offenders.push(...saleLinesOfNoAsset(assetSaleLines(ctx.lines), rows.seated, bought));
 
       for (const agreement of agreements.slice(HP_AGREEMENT_ROWS.length)) {
         offenders.push(noRowOffender(agreement.agreementID, agreement.startDate, agreement.financeCompany || "", agreement.amountFinanced));

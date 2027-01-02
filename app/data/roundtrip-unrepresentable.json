@@ -17,8 +17,11 @@
     },
     {
       "field": "diya-gl:assetID",
-      "blocks": [{ "product": "se", "block": "sales" }],
-      "reason": "The Self Employed Sales sheets have no column for the asset that a sale sells. The Schedule holds the date and the price on the asset's own row, so a sale reads back with the name only where two assets are sold on one day, or where the asset was bought in the year."
+      "blocks": [
+        { "product": "se", "block": "sales" },
+        { "product": "ltd", "block": "sales" }
+      ],
+      "reason": "The Self Employed and Company Sales sheets have no column for the asset that a sale sells. The Schedule holds the date and the price on the asset's own row, so a sale reads back with the name only where two assets are sold on one day, or where the asset was bought in the year."
     },
     {
       "field": "diya-gl:cisDeduction",

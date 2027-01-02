@@ -67,13 +67,14 @@ const BOOKS = {
     filed: (book, lines) => deriveItsaAnnualSubmission(book, lines),
   },
   ltd: {
+    // The second purchase is after the sale, so the first is the one that it can be.
     book: newBook("ltd"),
     lines: [
       line("S-1", "sales", ltd("sales-product-a"), 60000, "2025-05-01"),
       line("S-2", "sales", ltd("sales-product-a"), 2400, "2025-05-01"),
       line("S-3", "sales", ltd("fixed-asset-sales"), 957.38, "2025-08-09"),
       line("P-1", "purchases", ltd("fixed-asset-purchases"), 924.17, "2025-06-30"),
-      line("P-2", "purchases", ltd("fixed-asset-purchases"), 318.08, "2025-07-26"),
+      line("P-2", "purchases", ltd("fixed-asset-purchases"), 318.08, "2025-09-26"),
     ],
     filed: (book, lines) => deriveCompanyTax(book, lines),
   },

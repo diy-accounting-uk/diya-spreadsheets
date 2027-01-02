@@ -90,16 +90,23 @@ describe("the Company page's asset lists", () => {
     expect(figuresOf("Shelf 7")).toEqual([10, 90]);
   });
 
-  it("mark the asset that a sale takes, when the sale line names none", async () => {
+  it("mark the one asset that a sale can take when the sale line names none, and none where several can be it", async () => {
     const { book, lines } = example("precision-code-ltd/full");
-    const sales = lines.filter(isSale);
-    expect(sales).toHaveLength(1);
-    expect(sales[0]).not.toHaveProperty(["diya-gl:assetID"]);
-    const { broughtForward, additions } = await pageOf({ book, lines });
+    const unnamed = lines.map(({ "diya-gl:assetID": assetID, ...line }) =>
+      isSale(line) || !assetID ? line : { ...line, "diya-gl:assetID": assetID },
+    );
+    expect(unnamed.filter(isSale)).toHaveLength(1);
+    expect(soldNames((await pageOf({ book, lines: unnamed })).broughtForward)).toEqual([]);
+
+    const ofTheVan = {
+      book: { ...book, fixedAssets: book.fixedAssets.filter(({ assetID }) => assetID === "LTD-FA-1") },
+      lines: unnamed.filter((line) => !isPurchase(line)),
+    };
+    const { broughtForward, additions } = await pageOf(ofTheVan);
     expect(soldNames(broughtForward)).toEqual(["Van (2.5 years old) (sold)"]);
     expect(broughtForward.find(({ description }) => description.endsWith("(sold)")).writtenDownValue).toBe(0);
     expect(soldNames(additions)).toEqual([]);
-    expect(soldNames((await pageOf({ book, lines: lines.filter((line) => !isSale(line)) })).broughtForward)).toEqual([]);
+    expect(soldNames((await pageOf({ ...ofTheVan, lines: ofTheVan.lines.filter((line) => !isSale(line)) })).broughtForward)).toEqual([]);
   });
 
   it("mark the asset that a sale line names, brought into the year or bought in it", async () => {

@@ -55,10 +55,11 @@ function everyAccountBook(chart, product) {
     if (!chartTable) continue;
     (accounts[chartTable] ??= {})[longCode] = { accountMainDescription: name, ...(chartTable === "bank" && { accountType: "bank" }) };
     const journal = JOURNAL_OF_TABLE[chartTable];
-    if (journal) lines.push(lineOn(longCode, journal, lines.length + 1));
+    const sold = longCode === "fixed-asset-sales" && { "diya-gl:assetID": "FA-1" };
+    if (journal) lines.push(lineOn(longCode, journal, lines.length + 1, sold));
   }
   const fixedAssets = [{ assetID: "FA-1", class: "plantMachinery", description: "Sold saw", cost: 500, acquiredDate: "2020-05-01" }];
-  return { book: { ...book, accounts, ...(product === "ltd" && { fixedAssets }) }, lines };
+  return { book: { ...book, accounts, ...(["se", "ltd"].includes(product) && { fixedAssets }) }, lines };
 }
 
 const pence = (amount) => Math.round(Math.abs(amount) * 100);

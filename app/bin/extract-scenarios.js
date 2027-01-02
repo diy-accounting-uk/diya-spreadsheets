@@ -333,7 +333,24 @@ const OPENING_ASSET_CATEGORIES = { motorVehicles: "motor", computerTechnology: "
 
 // An asset a purchase line names by diya-gl:assetID is bought in the year, so
 // it reaches the Schedule through that line and is not held at the opening date.
-const purchasedAssetIDs = new Set(precisionLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+const assetIDsNamedIn = (journalID) =>
+  new Set(
+    precisionLines
+      .filter((line) => line.sourceJournalID === journalID)
+      .map((line) => line["diya-gl:assetID"])
+      .filter(Boolean),
+  );
+const purchasedAssetIDs = assetIDsNamedIn("purchases");
+// A sale says which asset it sells when more than one can be it, so a
+// scenario keeps the name on the sale and on the asset.
+const soldAssetIDs = assetIDsNamedIn("sales");
+function nameSoldAssets(grouped) {
+  const assetIDByEntry = new Map(precisionLines.map((line) => [line.entryNumber, line["diya-gl:assetID"]]));
+  for (const sale of Object.values(grouped.sales).flat()) {
+    const assetID = assetIDByEntry.get(entryOf(sale));
+    if (soldAssetIDs.has(assetID)) sale.asset_id = assetID;
+  }
+}
 // The van the master book states goes into the Basic Sole Trader subset alone.
 // The Self Employed and Company Schedules have Vans & Lorries rows too, and a
 // purchase that names no asset goes on their New Plant & Machinery rows. Their
@@ -351,6 +368,7 @@ const openingFixedAssets = book.fixedAssets
   .filter((asset) => !purchasedAssetIDs.has(asset.assetID))
   .map((asset) => {
     const opening = {
+      ...(soldAssetIDs.has(asset.assetID) && { asset_id: asset.assetID }),
       category: OPENING_ASSET_CATEGORIES[asset.class],
       description: asset.description,
       cost: asset.cost,
@@ -395,14 +413,8 @@ const SE_SINGLE_ASSET_POOL_CAR = {
   accumulatedDepreciation: 5000,
   taxWrittenDownValue: 8000,
 };
-// A Self Employed sale says which asset it sells when more than one can be it.
-const SE_VAN_SALE = { entryNumber: "TXN-0387", assetID: "LTD-FA-1" };
-const seSoldVan = book.fixedAssets.find((asset) => asset.assetID === SE_VAN_SALE.assetID);
-
 const seOpeningFixedAssets = [
-  ...openingFixedAssets
-    .filter((asset) => asset.category !== "land")
-    .map((asset) => (asset.description === seSoldVan.description ? { asset_id: seSoldVan.assetID, ...asset } : asset)),
+  ...openingFixedAssets.filter((asset) => asset.category !== "land"),
   {
     category: OPENING_ASSET_CATEGORIES[SE_SPECIAL_RATE_CAR.class],
     description: SE_SPECIAL_RATE_CAR.description,
@@ -674,9 +686,7 @@ const SE_SINGLE_ASSET_POOL_CAR_LINES = [
 ];
 const advLines = seDrawingsFromDividends(
   filterAdvanced(drawnOnto("se", book, datedInSeTaxYear(mapLtdBankCodesForSe(allLines, book), book)).lines),
-)
-  .flatMap((line) => (line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line]))
-  .map((line) => (line.entryNumber === SE_VAN_SALE.entryNumber ? { ...line, "diya-gl:assetID": SE_VAN_SALE.assetID } : line));
+).flatMap((line) => (line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line]));
 const advSalesLines = advLines.filter((l) => l.sourceJournalID === "sales");
 const SE_TURNOVER_ACCOUNTS = new Set(
   ["sales-product-a", "sales-product-b", "sales-product-c", "other-income"].map((longCode) => accountOfLongCode("se", longCode)),
@@ -688,9 +698,7 @@ const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, {
   carriesMileage: "claims",
   marksLineVat: true,
 });
-for (const sale of advGrouped.sales.oct) {
-  if (entryOf(sale) === SE_VAN_SALE.entryNumber) sale.asset_id = SE_VAN_SALE.assetID;
-}
+nameSoldAssets(advGrouped);
 advGrouped.payroll = buildPayroll(advLines, { carriesSourceFields: true, employees: book.employees });
 const advPurchLines = advLines.filter((l) => l.sourceJournalID === "purchases");
 const advNetByCode = {};
@@ -806,6 +814,7 @@ const LTD_TURNOVER_ACCOUNTS = new Set(
 const fullTurnoverLines = fullSalesLines.filter((l) => LTD_TURNOVER_ACCOUNTS.has(l.accountMainID));
 const fullTotalSales = computeSpreadsheetNetSales(fullTurnoverLines);
 const fullGrouped = buildGrouped(fullLines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksLineVat: true });
+nameSoldAssets(fullGrouped);
 fullGrouped.payroll = buildPayroll(fullLines, { carriesSourceFields: true, employees: book.employees });
 const fullPurchLines = fullLines.filter((l) => l.sourceJournalID === "purchases");
 const fullNetByCode = {};

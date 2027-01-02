@@ -743,7 +743,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
     Object.entries(assetsByCategory).map(([category, assets]) => [category, assets.slice(0, EXISTING_ASSET_BLOCKS[category].rows.length)]),
   );
   const seated = [...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]), ...newPurchases];
-  const { assetOf, unpaired } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated, { onlyWhenCertain: true });
+  const { assetOf, unpaired } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated);
   const disposalByAsset = new Map();
   const saleByAsset = new Map();
   for (const [sale, asset] of assetOf) {

@@ -710,6 +710,7 @@ function buildSchedule(scenario, rate, depreciationRates, admin, period, rowEntr
         specialRate: transaction.pool === "special",
         entryNumber: entryOf(transaction),
         asset_id: transaction.asset_id,
+        date: transaction.date,
         purchasedOn: serialOf(parseDate(transaction.date)),
         description: transaction.description || transaction.supplier,
         cost: transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, transactionVatRate(transaction, rate)),
@@ -745,11 +746,10 @@ function buildSchedule(scenario, rate, depreciationRates, admin, period, rowEntr
     });
   }
 
-  // A disposal attaches to an asset already on the schedule, assets brought
-  // forward first, so the sheet's own disposal formulas resolve that row's
-  // cost and accumulated depreciation.
-  // A sale that names its asset takes that asset's row (pairDisposalsWithAssets).
-  const disposalOrder = rows.filter((row) => !row.acquiredInYear).concat(rows.filter((row) => row.acquiredInYear));
+  // A disposal goes on the row of the asset it sells (pairDisposalsWithAssets),
+  // so the sheet's own disposal formulas resolve that row's cost and
+  // accumulated depreciation. The asset of a lease is the lessor's.
+  const disposalOrder = rows.filter((row) => !row.acquiredInYear).concat(rows.filter((row) => row.acquiredInYear && !row.leaseID));
   const seated = disposalOrder.map((row) => row.openingAsset ?? row);
   const disposals = [];
   for (const transactions of Object.values(scenario.sales || {})) {

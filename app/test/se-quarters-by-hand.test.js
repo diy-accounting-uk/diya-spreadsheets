@@ -192,6 +192,13 @@ describe("the asset that a sale sells", () => {
     expect(Object.keys(schedule).filter((cell) => /^[UV]\d/.test(cell))).toEqual([]);
   });
 
+  it("is paired in order when every asset is sold, the sales by their dates", async () => {
+    const source = bookOf([SALE, sell("2025-11-10", null, 1000), sell("2025-08-10", null, 3000)], { fixedAssets: [held("H"), held("J")] });
+    // H goes in August at a profit of 200, and J in November at a loss of 1,800.
+    expectQuarters(await quartersOf(source, DEPRECIATION, "standard"), [200 + 133.33, 200 + 133.33 - 200, 133.33 + 1800, 0]);
+    expect(await codesLeftOut(source)).toEqual([[], [], [], []]);
+  });
+
   it("is named when the book has none left to sell", async () => {
     const source = bookOf([SALE, sell("2025-08-10", null, 3000), sell("2025-11-10", null, 50)], { fixedAssets: [held("H")] });
     const none = [["E-3", "noRow"]];

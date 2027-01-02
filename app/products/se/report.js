@@ -606,7 +606,7 @@ export function fixturePoolAssets(expected, taxData, rate) {
     ...bought.map(({ source }) => source),
   ];
   const priceOf = new Map(
-    [...pairDisposalsWithAssets(sales, seated, { onlyWhenCertain: true }).assetOf].map(([sale, asset]) => [
+    [...pairDisposalsWithAssets(sales, seated).assetOf].map(([sale, asset]) => [
       asset,
       netOfVat(sale.amount, transactionVatRate(sale, rate)),
     ]),

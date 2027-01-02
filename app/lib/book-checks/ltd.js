@@ -14,6 +14,8 @@
 // up from the book's own entityInformation["diya-gl:product"].
 
 import { accountOfLongCode, accountOrderOf } from "../account-codes.js";
+import { saleLinesOfNoAsset } from "../asset-disposals.js";
+import { assetsHeldAtTheStart } from "../diya-gl-loader.js";
 import { accountNameOf } from "./account-names.js";
 import { changeLinePostingDate } from "../diya-gl-edits.js";
 import {
@@ -290,12 +292,10 @@ export const LTD_CHECK_SPECS = [
           .filter(Boolean),
       );
 
-      // Assets brought forward, on their class's block or the cars' block. An
-      // asset a purchase line claims was bought in the year instead.
+      // Assets brought forward, on their class's block or the cars' block.
       const existingUsed = {};
-      let existingPlaced = 0;
-      for (const asset of assets) {
-        if (purchased.has(asset.assetID)) continue;
+      const existingPlaced = [];
+      for (const asset of assetsHeldAtTheStart(ctx.book, purchased)) {
         const category = SCHEDULE_CATEGORY_OF_CLASS[asset.class];
         const block = asset.car ? SCHEDULE_CAR_BLOCK : category;
         const rows = asset.car ? SCHEDULE_CAR_EXISTING_ROWS : category ? SCHEDULE_ASSET_CLASSES[category].existingRows : [];
@@ -304,7 +304,7 @@ export const LTD_CHECK_SPECS = [
         if (index >= rows.length) {
           offenders.push(scheduleOffender(asset.assetID, "", asset.description || String(asset.class), asset.cost));
         } else {
-          existingPlaced++;
+          existingPlaced.push(asset);
         }
       }
 
@@ -312,7 +312,7 @@ export const LTD_CHECK_SPECS = [
       // new-car rows, land, a van and an asset stating a rate of its own on its class's
       // new-asset rows, any other on the New Plant & Machinery rows.
       const newUsed = {};
-      let newPlaced = 0;
+      const newPlaced = [];
       for (const line of assetPurchases) {
         const asset = assetsByID.get(line["diya-gl:assetID"]);
         let block = SCHEDULE_NEW_ASSET_CLASS;
@@ -328,7 +328,7 @@ export const LTD_CHECK_SPECS = [
         const index = newUsed[block] || 0;
         newUsed[block] = index + 1;
         if (index >= rows.length) offenders.push(line);
-        else newPlaced++;
+        else newPlaced.push(line);
       }
 
       // A lease on the balance sheet that starts in the year takes the next
@@ -341,14 +341,10 @@ export const LTD_CHECK_SPECS = [
         newUsed[category] = index + 1;
         if (index >= SCHEDULE_ASSET_CLASSES[category].newRows.length) {
           offenders.push(scheduleOffender(lease.leaseID, lease.commencementDate, lease.description || "", lease.payment));
-        } else {
-          newPlaced++;
         }
       }
 
-      // A disposal attaches to an asset already on the Schedule: the ones
-      // brought forward, then the ones bought or leased in the year.
-      for (const line of assetSales.slice(existingPlaced + newPlaced)) offenders.push(line);
+      offenders.push(...saleLinesOfNoAsset(assetSales, existingPlaced, newPlaced));
 
       for (const agreement of agreements.slice(HP_AGREEMENT_ROWS.length)) {
         offenders.push(
@@ -363,7 +359,8 @@ export const LTD_CHECK_SPECS = [
         "An asset bought in the year takes the New Plant & Machinery rows unless it is a car, a van or land or states a depreciation rate of its own, and a lease " +
         "starting in the year takes the next row of its class. Each asset row takes one disposal, and HPfinance has " +
         HP_AGREEMENT_ROWS.length +
-        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all." +
+        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all. " +
+        "A sale that names an asset the book does not have, or none where several can be it, is on no row, so its price is in no figure." +
         vansPastTheirRowsAdvice(ctx.book, offenders, SCHEDULE_ASSET_CLASSES.motor.newRows.length)
       );
     },

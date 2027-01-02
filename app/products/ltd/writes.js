@@ -43,7 +43,7 @@ import {
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { journalCodeOf } from "../../lib/journal-codes.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
-import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
+import { pairDisposalsWithAssets, skippedDisposal } from "../../lib/asset-disposals.js";
 import { inEntryOrder } from "../../lib/calculators/entry-order.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
 import { ACCOUNT_ID_COLUMN, TYPED_WAGES_NAMES } from "../../lib/xlsx-exporter.js";
@@ -259,7 +259,8 @@ function calledUpShareCapitalLabel(members) {
   return `Called up share capital ${shares} ordinary ${shares === 1 ? "share" : "shares"} of £${nominal} each`;
 }
 
-export function cellWrites(scenario, targetStartYear, yearEndMonth) {
+function composeWrites(scenario, targetStartYear, yearEndMonth) {
+  const skips = [];
   const salesWrites = {};
   const purchasesWrites = {};
 
@@ -686,7 +687,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   const fixedAssetsWrites = {};
   const existingAssetRowsUsed = [];
   // What sits on each row the Schedule fills, in the same order as the rows:
-  // the asset brought forward, the purchase or the lease.
+  // the asset brought forward or the purchase.
   const existingAssetsSeated = [];
 
   if (scenario.opening_fixed_assets) {
@@ -810,8 +811,6 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`E${row}`] = leaseAtCommencement(lease).assetCost;
       fa[`P${row}`] = 0;
       Object.assign(fa, leasedAssetMarkers(lease, row));
-      newAssetRowsUsed.push(row);
-      newAssetsSeated.push(lease);
     }
   }
 
@@ -865,10 +864,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
 
   // Disposals are the "fs"-coded sales. Each pairs with an asset already on
   // the Schedule, so the sheet's disposal formulas resolve the right asset's
-  // cost and accumulated depreciation: a sale that names its asset takes that
-  // asset's row, and one that names none the next row free, in declaration
-  // order (pairDisposalsWithAssets). Assets brought forward come first; a
-  // scenario that lists none still has this year's purchases to dispose of.
+  // cost and accumulated depreciation (pairDisposalsWithAssets). The asset of
+  // a lease is the lessor's, and no sale takes its row.
   // The sale of an intangible asset is the Intangibles sheet's, and pairs with
   // no Schedule row.
   const assetDisposals = inEntryOrder(
@@ -882,16 +879,11 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     const disposalRows = [...existingAssetRowsUsed, ...newAssetRowsUsed];
     const seated = [...existingAssetsSeated, ...newAssetsSeated];
     const { assetOf, unpaired } = pairDisposalsWithAssets(assetDisposals, seated);
-    if (unpaired.length > 0) {
-      const { disposal, reason } = unpaired[0];
-      throw new Error(
-        reason === "unknownAsset"
-          ? `The "fs" sale on ${disposal.date} names asset ${disposal.asset_id}, which has no row on the Schedule`
-          : `${assetDisposals.length} "fs" disposals but only ${disposalRows.length} Schedule asset rows to attach them to`,
-      );
-    }
+    for (const { disposal, reason } of unpaired) skips.push(skippedDisposal(disposal, reason));
     assetDisposals.forEach((tx) => {
-      const row = disposalRows[seated.indexOf(assetOf.get(tx))];
+      const asset = assetOf.get(tx);
+      if (!asset) return;
+      const row = disposalRows[seated.indexOf(asset)];
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
@@ -1073,7 +1065,32 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (Object.keys(fixedAssetsWrites).length > 0) result["Fixedassets.xlsx"] = fixedAssetsWrites;
   if (Object.keys(companysecretaryWrites).length > 0) result["Companysecretary.xlsx"] = companysecretaryWrites;
   if (Object.keys(salesinvoiceWrites).length > 0) result["Salesinvoice.xlsx"] = salesinvoiceWrites;
-  return result;
+  return { writes: result, skips };
+}
+
+/**
+ * The cells the package's workbooks carry, keyed file, then sheet, then cell.
+ *
+ * @param {Object} scenario - the scenario diyaGlToScenario builds from a book
+ * @param {number} targetStartYear - the year before the one the year end falls in
+ * @param {number} yearEndMonth - 1-indexed
+ * @returns {Object}
+ */
+export function cellWrites(scenario, targetStartYear, yearEndMonth) {
+  return composeWrites(scenario, targetStartYear, yearEndMonth).writes;
+}
+
+/**
+ * The asset sales that the Schedule has no row for. Each is on the Sales sheet
+ * of its month all the same.
+ *
+ * @param {Object} scenario
+ * @param {number} targetStartYear
+ * @param {number} yearEndMonth
+ * @returns {Array<{kind: string, entryNumber: string, date: string, code: string, amount: number, why: string}>}
+ */
+export function writerSkips(scenario, targetStartYear, yearEndMonth) {
+  return composeWrites(scenario, targetStartYear, yearEndMonth).skips;
 }
 
 // A leased asset's Schedule markers: AF=1 when the lessee claims no capital
