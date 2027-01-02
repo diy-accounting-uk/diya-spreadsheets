@@ -8885,6 +8885,7 @@
       differences: differences,
       asks: !answer && handoff.hasUnanswered(handoff.daysNotCovered(ownVat, state.lines)),
       said: answer ? answer.said : "",
+      notice: vat.workbookDifference || "",
       leftOut: window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }),
       refusal: flatRateRefusal(state.book),
       canCopyLink: filing.ready.link !== null,

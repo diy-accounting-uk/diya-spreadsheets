@@ -20,6 +20,7 @@ import { submitTakes } from "./submit-answer.js";
 import { BOOK_ID, BOXES, bookDocument, chatLink, deflated, ownBook, savedLink } from "./filing-view-links.js";
 import { buildNewBook, deriveVatReturn, writeBookJson } from "../../app/lib/diya-gl-engine.js";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
+import { savePackageZip } from "../../app/lib/product-workbook.js";
 
 const SUBMIT = "https://submit.test.invalid";
 const ALL_WIDTHS = [1440, 1280, 390, 320];
@@ -393,7 +394,10 @@ for (const product of ["ltd", "se"]) {
     await expect(page.locator("#filing-view-said")).toBeFocused();
     await expect(page.locator("#filing-view-said")).toHaveText(SAID_NOTHING);
     await expect(view(page).locator(".filing-view-amount")).toHaveText("£3,054.00 to pay to HMRC");
-    await expect(fileButton(page)).toHaveAccessibleDescription(SAID_NOTHING);
+    // The answer comes first, then how the boxes part from the workbook's.
+    await expect(fileButton(page)).toHaveAccessibleDescription(
+      new RegExp(`^${SAID_NOTHING.replaceAll(".", "\\.")} 1 sales and purchases line is not standard rated`),
+    );
     await looksRight(page, `gap-answered-${product}`);
 
     await answer(page, "Change that answer").click();
@@ -492,6 +496,58 @@ test("the days in another book are added to the boxes, and a file that does not 
   expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true, linesFromAnotherBook: 2 }]);
   expect(sent.hmrcExact.totalValueSalesExVAT).toBeCloseTo(20800, 2);
   expect(sent.hmrcExact.totalValuePurchasesExVAT).toBeCloseTo(10580, 2);
+});
+
+const notice = (page) => page.locator("#filing-view-notice");
+
+test("the view says how the boxes part from the workbook's, beside its button, and nothing when they do not", async ({ page }) => {
+  test.setTimeout(240_000);
+  const own = ownBook("ltd");
+  const { workbookDifference } = await deriveVatReturn(own.book, own.lines, { periodEnd: "2025-06-30" });
+  expect(workbookDifference).toMatch(/not standard rated/);
+  await openAtChat(page, "ltd", own);
+  await expect(notice(page)).toHaveText(workbookDifference);
+  for (const button of await view(page).locator("[data-filing-file]").all()) {
+    await expect(button).toHaveAccessibleDescription(workbookDifference);
+  }
+  await looksRight(page, "notice", { widths: [1440, 320] });
+
+  const standard = { book: own.book, lines: own.lines.filter((line) => line.taxCode === "S") };
+  const { boxes, workbookDifference: none } = await deriveVatReturn(standard.book, standard.lines, { periodEnd: "2025-06-30" });
+  expect(none).toBeNull();
+  await openAtChat(page, "ltd", standard, { boxes: Object.values(boxes) });
+  await expect(box(page, "box1")).toBeVisible();
+  await expect(notice(page)).toHaveCount(0);
+});
+
+test("the view says what both books of a shared quarter lack, in place of the words on one", async ({ page }) => {
+  test.setTimeout(240_000);
+  const own = ownBook("ltd");
+  const first = (await deriveVatReturn(own.book, own.lines, { periodEnd: "2026-04-30" })).workbookDifference;
+  const book = buildNewBook({ product: "ltd", businessName: "Next year", yearEnd: "2027-03-31", vatRegistered: true });
+  const { zip } = await savePackageZip(book, [
+    {
+      entryNumber: "P-1",
+      sourceJournalID: "purchases",
+      postingDate: "2026-04-10",
+      accountMainID: "subcontractors",
+      amount: 1000,
+      documentType: "invoice",
+      detailComment: "April brickwork",
+      taxCode: "RC",
+    },
+  ]);
+  await openAtChat(page, "ltd", own, { to: "2026-04-30", boxes: TO_APRIL });
+  await answer(page, ELSEWHERE).click();
+  const chooser = page.waitForEvent("filechooser");
+  await answer(page, "Choose that file").click();
+  await (await chooser).setFiles({ name: "next-year.zip", mimeType: "application/zip", buffer: Buffer.from(zip) });
+  await expect(page.locator("#filing-view-said")).toContainText("next-year.zip", { timeout: 60_000 });
+  await expect(notice(page)).toContainText(/1 construction purchase has no VAT \(.* in the DIYA-GL book to 31 March 2027\)/);
+  await expect(notice(page)).toContainText("box 1 and box 4 are each £200.00 too low");
+  expect(first).toMatch(/not standard rated/);
+  await expect(notice(page)).toContainText(`The DIYA-GL book to 31 March 2026: ${first}`);
+  await expect(fileButton(page)).toHaveAccessibleDescription(/each £200\.00 too low/);
 });
 
 for (const product of ["ltd", "se"]) {

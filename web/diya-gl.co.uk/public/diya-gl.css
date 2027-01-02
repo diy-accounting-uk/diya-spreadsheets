@@ -5025,7 +5025,7 @@ body.is-filing-view .sheet-tabs {
   min-height: 48px;
   margin-bottom: 0.6rem;
 }
-.filing-view-note + .filing-view-file {
+.filing-view-note + :is(.filing-view-file, .filing-view-note) {
   margin-top: 0.6rem;
 }
 .filing-view-note ul {

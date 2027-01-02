@@ -316,6 +316,12 @@ rate that boxes 1 and 4 each lack when the reverse charge applies to all of them
 credit notes outweigh the bills, and then each box is too high. The field is absent when there is no
 such purchase or the VAT is nil. `workbookDifference` says the same in words.
 
+When two books share a quarter, each holds the days that the other does not. `vatWordsOfBooks([{ book,
+vat }, { book, vat }])` takes each book with its answer, the book whose quarter it is first. It gives the
+`notes`, `workbookDifference` and `reverseChargeUnsaid` of the return that adds their boxes, with the
+name of each book. It reads `workbookParts` of each answer: `boxes`, the words on the boxes or `null`,
+and `constructionWithNoVat`, each of those purchases as `{ entryNumber, vat }`.
+
 A bank or a journal line that states VAT (`taxAmount`) fills no box. `leftOut` names it, with the VAT
 as its `amount`, and says to enter it as a purchase or a sale.
 
