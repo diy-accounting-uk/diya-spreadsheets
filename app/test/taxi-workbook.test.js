@@ -57,6 +57,13 @@ async function readCell(workbook, sheetName, cellRef) {
   return readCellValue(await zip.file(sheetPath).async("string"), cellRef, sharedStrings);
 }
 
+async function textsInColumnC(workbook, sheetName) {
+  const zip = await JSZip.loadAsync(workbook);
+  const xml = await zip.file((await buildSheetMap(zip)).get(sheetName)).async("string");
+  const sharedStrings = await loadSharedStrings(zip);
+  return [...xml.matchAll(/<c r="(C\d+)"/g)].map(([, cellRef]) => readCellValue(xml, cellRef, sharedStrings));
+}
+
 describe("saveWorkbook on a Taxi book", () => {
   for (const [name, dir] of FIXTURES) {
     it(`writes ${name} with the same parts the generate path composes`, async () => {
@@ -92,6 +99,32 @@ describe("saveWorkbook on a Taxi book", () => {
     const read = await readBookSource(workbook, filename, { products: PRODUCTS });
     expect(printed(read.lines)).toEqual(printed(lines));
     expect(printed(read.lines).every(([, , payer]) => payer)).toBe(true);
+  }, 120000);
+
+  it("holds a line's comment on the rows that the round trip list names, and on no other", async () => {
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples/kestrel-executive-cars/taxi"));
+    expect(lines.every((line) => line.lineItemComment)).toBe(true);
+    const { workbook, filename } = await saveWorkbook(book, lines);
+    const read = await readBookSource(workbook, filename, { products: PRODUCTS });
+    const weekly = ["Rental due", "Any other income"];
+    const kindOf = (line) =>
+      weekly.find((caption) => caption === line.detailComment) ??
+      (line.accountMainID === "fixed-asset-purchases" ? "an asset" : line.sourceJournalID);
+    const held = read.lines.filter((line) => line.lineItemComment).map(kindOf);
+    expect([...new Set(held)].sort()).toEqual([...weekly, "an asset"].sort());
+    const bare = read.lines.filter((line) => !line.lineItemComment).map(kindOf);
+    expect([...new Set(bare)].sort()).toEqual(["purchases", "sales"]);
+
+    const day = lines.find((line) => kindOf(line) === "sales");
+    const columnC = await textsInColumnC(workbook, "SalesApr");
+    expect(columnC).toContain(day.detailComment);
+    expect(columnC).not.toContain(day.lineItemComment);
+
+    const list = JSON.parse(readFileSync(resolve(ROOT, "app/data/roundtrip-unrepresentable.json"), "utf8"));
+    const entries = list.fields.filter(({ field, products }) => field === "lineItemComment" && products?.includes("taxi"));
+    expect(entries).toHaveLength(1);
+    for (const caption of weekly) expect(entries[0].reason).toContain(`"${caption}"`);
+    expect(entries[0].reason).toContain("the purchase of an asset");
   }, 120000);
 
   it("asks the spreadsheet app to recalculate on open", async () => {

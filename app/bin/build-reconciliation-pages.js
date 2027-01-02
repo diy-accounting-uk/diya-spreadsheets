@@ -40,7 +40,7 @@ import { basename, dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { loadScenario, MONTH_SHEETS } from "../lib/scenario-loader.js";
-import { getLibreOffice, readCellValue } from "../lib/spreadsheet-runner.js";
+import { getLibreOffice, loadSharedStrings, readCellValue } from "../lib/spreadsheet-runner.js";
 import { PROVENANCE_DATA } from "../lib/provenance-data.js";
 import { submitPlacementHref } from "../lib/submit-step.js";
 import { SPEC_URL } from "../lib/library-site.js";
@@ -556,18 +556,16 @@ function keepMergedHeadings(sheetXml, kept) {
 // it the columns that hold text or a figure in the month's entries (the rows
 // below the one headed "Date"); it hides the rest and widens each kept text
 // column to its longest entry so no description is cut off.
-function focusedLedger(sheetXml, sharedStrings, block) {
+export function focusedLedger(sheetXml, sharedStrings, block) {
   const rows = [...sheetXml.matchAll(/<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)];
   const cellsOf = (body) =>
-    [...body.matchAll(/<c\b[^>]*\br="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map(([, column, attrs, inner = ""]) => {
-      const raw = /<v>([\s\S]*?)<\/v>/.exec(inner)?.[1];
-      const inline = /<is>[\s\S]*?<t[^>]*>([\s\S]*?)<\/t>/.exec(inner)?.[1];
-      let text = null;
-      let figure = null;
-      if (/\bt="s"/.test(attrs) && raw !== undefined) text = sharedStrings[Number(raw)] ?? "";
-      else if (/\bt="(?:str|inlineStr)"/.test(attrs)) text = raw ?? inline ?? "";
-      else if (raw !== undefined && raw !== "") figure = Number(raw);
-      return { column, text: text?.trim() ?? null, figure };
+    [...body.matchAll(/<c\b[^>]*\br="(([A-Z]+)\d+)"/g)].map(([, cellRef, column]) => {
+      const value = readCellValue(body, cellRef, sharedStrings);
+      return {
+        column,
+        text: typeof value === "string" ? value.trim() : null,
+        figure: typeof value === "number" ? value : null,
+      };
     });
   const headerRow = rows.find(([, , body]) => cellsOf(body).some((cell) => cell.column === "A" && cell.text === "Date"));
   if (!headerRow) return sheetXml;
@@ -654,15 +652,6 @@ function onlyColumns(sheetXml, range) {
   cols.push(`<col min="${last + 1}" max="1024" width="9.15" hidden="true"/>`);
   const colsXml = `<cols>${cols.join("")}</cols>`;
   return colsBlock ? sheetXml.replace(colsBlock[0], colsXml) : sheetXml.replace(/<sheetData\b/, `${colsXml}<sheetData`);
-}
-
-async function sharedStringsOf(zip) {
-  const file = zip.file("xl/sharedStrings.xml");
-  if (!file) return [];
-  const xml = await file.async("string");
-  return [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)].map(([, si]) =>
-    [...si.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(([, text]) => decodeXmlAttribute(text)).join(""),
-  );
 }
 
 // A focused ledger's two blocks are stacked in one image, so both print at
@@ -760,7 +749,7 @@ async function isolateSheet(xlsxPath, sheetName, { ledger = null, columns = null
       if (!pagedAcross || ledger) sheetXml = widenedColumns(sheetXml);
       if (columns) sheetXml = onlyColumns(sheetXml, columns);
       if (ledger) {
-        const focused = focusedLedger(sheetXml, await sharedStringsOf(zip), ledger);
+        const focused = focusedLedger(sheetXml, await loadSharedStrings(zip), ledger);
         if (focused === null) return null;
         zip.file(path, fixedScalePage(focused));
       } else {

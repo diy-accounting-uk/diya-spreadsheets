@@ -80,8 +80,13 @@
     },
     {
       "field": "lineItemComment",
-      "products": ["bst", "taxi"],
-      "reason": "The single-file sales and purchases sheets carry a customer or supplier name and an invoice reference, and no description column beside them."
+      "products": ["bst"],
+      "reason": "The sales and purchases sheets carry a customer or supplier name and an invoice reference, and no description column beside them. The purchase of an asset reads back with the description that its row of the Fixed Assets sheet holds."
+    },
+    {
+      "field": "lineItemComment",
+      "products": ["taxi"],
+      "reason": "A day's row of the sales sheets has its customer's name in column C, and the purchases sheets a supplier's name, with no description column beside either. Three kinds of row do hold the text: the week's \"Rental due\" and \"Any other income\" rows say in column C who paid, and the purchase of an asset reads back with the description that its row of the Fixed Assets sheet holds. A reach names a product or a journal and no row of one, so those rows are not compared either."
     },
     {
       "field": "lineItemComment",
