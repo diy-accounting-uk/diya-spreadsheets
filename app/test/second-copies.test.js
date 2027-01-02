@@ -163,6 +163,46 @@ describe("a copy whose name says little", () => {
   );
 
   it(
+    "is told from the other bank workbooks by its own headings, in a package that words them in another way",
+    async () => {
+      const package_ = exampleFiles("ltd");
+      const banks = {
+        "Currentaccount.xlsx": "Money at the bank",
+        "Savingaccount.xlsx": "Money put by",
+        "Cashaccount.xlsx": "Money in the till",
+      };
+      const worded = { ...package_ };
+      for (const [file, words] of Object.entries(banks)) {
+        worded[file] = await applyCellWrites(package_[file], { Mar: { F2: words, D2: `${words}, paid in` } });
+      }
+      for (const file of Object.keys(banks)) {
+        const refusal = await refusalOf({ ...worded, "Another.xlsx": await otherBytes(worded[file]) });
+        expect(refusal.message).toBe(`This zip has two copies of ${file}. Which one is right?`);
+      }
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "is no copy of a bank workbook for having a tab a month and others beside them",
+    async () => {
+      const package_ = exampleFiles("ltd");
+      const zip = await JSZip.loadAsync(package_["Payslips.xlsx"]);
+      const workbook = await zip.file("xl/workbook.xml").async("string");
+      zip.file("xl/workbook.xml", workbook.replace('name="Employee"', 'name="Staff"'));
+      const read = await readZip({ ...package_, "Rota.xlsx": await zip.generateAsync({ type: "uint8array" }) });
+      expect(read.notRead).toEqual(["Rota.xlsx"]);
+      const more = await JSZip.loadAsync(package_["Savingaccount.xlsx"]);
+      const tabs = await more.file("xl/workbook.xml").async("string");
+      const first = /<sheet [^>]*name="Mar"[^>]*\/>/.exec(tabs)[0];
+      more.file("xl/workbook.xml", tabs.replace(first, `${first}${first.replace('name="Mar"', 'name="Notes"')}`));
+      const refusal = await refusalOf({ ...package_, "Santander.xlsx": await more.generateAsync({ type: "uint8array" }) });
+      expect(refusal.message).toContain("two copies of Savingaccount.xlsx");
+    },
+    TIMEOUT,
+  );
+
+  it(
     "is asked about where the accounts read it, and is read when it is picked",
     async () => {
       const package_ = exampleFiles("ltd");

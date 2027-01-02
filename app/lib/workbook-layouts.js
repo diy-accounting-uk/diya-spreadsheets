@@ -243,6 +243,52 @@ export function layoutOfFileNames(names) {
   return null;
 }
 
+// The names that only an older layout has, each with the file that took its
+// place: a Company's payroll was in a file for each tax year.
+const REPLACED_FILES = { ltd: [{ was: "Payrollyearto{ddmmyy}.xlsx", now: "Payslips.xlsx" }] };
+
+// The older layout that a file of its own names, in a package without the file that took its place.
+function layoutOfReplacedFile(names, product) {
+  for (const { was, now } of REPLACED_FILES[product] ?? []) {
+    if (names.some((name) => name.toLowerCase() === now.toLowerCase())) continue;
+    const replaced = names.filter((name) => patternOf(was).test(name));
+    if (replaced.length === 0) continue;
+    // A tax year ends up to a year after the company's own, so its date is past the start of the layout's years.
+    const taxYearEnd = yearEndOfNames(product, [replaced.sort().at(-1)], was);
+    const isOfIts = (layout) => layout.product === product && !layout.reads && withinYearEnds([layout.yearEnds[0]], taxYearEnd);
+    return { layout: SUPPORTED_WORKBOOK_LAYOUTS.find(isOfIts), yearEnd: null };
+  }
+  return null;
+}
+
+/**
+ * The layout of a package of several workbooks that this version knows and does not read, or null.
+ * It is asked before any question about a copy, so it reads only the workbooks with our own
+ * names that open, the first of two with one name.
+ * @param {Object} set - a workbook set, as the zip or the folder has it
+ * @param {"se"|"ltd"} product
+ * @returns {Promise<{layout: Object, yearEnd: string|null}|null>}
+ */
+export async function olderLayoutOf(set, product) {
+  const own = new Map();
+  for (const entry of set.entries()) {
+    const key = entry.name.toLowerCase();
+    if (own.has(key)) continue;
+    const opens = await set
+      .choosing([entry])
+      .zip(entry.name)
+      .then(buildSheetMap)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (opens) own.set(key, entry);
+  }
+  const known = await layoutByContent(set.choosing([...own.values()]), product);
+  if (known && !known.layout.reads) return known;
+  return layoutOfReplacedFile(set.names(), product);
+}
+
 // Where a package of each product states its year end.
 const YEAR_END_CELLS = {
   ltd: [HUB, "Admin", "F21"],

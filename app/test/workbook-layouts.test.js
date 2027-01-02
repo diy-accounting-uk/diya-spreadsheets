@@ -10,7 +10,13 @@ import { readFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from "f
 import { tmpdir } from "os";
 import { resolve } from "path";
 import JSZip from "jszip";
-import { readBookSource, openWorkbookPackage, ChangedPackageError, UnknownBookSourceError } from "../lib/diya-gl-interchange.js";
+import {
+  readBookSource,
+  openWorkbookPackage,
+  packageInFolder,
+  ChangedPackageError,
+  UnknownBookSourceError,
+} from "../lib/diya-gl-interchange.js";
 import {
   SUPPORTED_BOOK_FORMATS,
   SUPPORTED_WORKBOOK_LAYOUTS,
@@ -28,6 +34,7 @@ import { workbookSetFromZipBytes, workbookSetFromDirectory, workbookSetFromWorkb
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { PRODUCTS } from "../lib/products.js";
+import { companyWithYears, packageOfLayout } from "./helpers/every-layout.js";
 import { asAnyYearPackage, entriesOfYear, serialOf, todaysPackage, zipOfPackage } from "./helpers/any-year-package.js";
 
 const ROOT = process.cwd();
@@ -486,6 +493,82 @@ describe("the layouts before today's, made from today's package", () => {
     );
     expect(await taxiLayout(worked)).toBe("taxi-2024");
   });
+});
+
+describe("an unchanged package of each layout in the list", () => {
+  const openedFrom = async (set) => {
+    try {
+      const { layout, notRead } = await openWorkbookPackage(set);
+      return { layout, notRead };
+    } catch (error) {
+      if (!(error instanceof OlderPackageError)) throw error;
+      return { layout: error.layout, notRead: [] };
+    }
+  };
+
+  it.each(SUPPORTED_WORKBOOK_LAYOUTS.map(({ id, product }) => [id, product]))(
+    "says that it is %s, as a zip, in a folder of a zip and as a folder, and asks nothing",
+    async (id, product) => {
+      const files = await packageOfLayout(id);
+      const expected = { layout: id, notRead: [] };
+      expect(await openedFrom(await workbookSetFromZipBytes(await zipOfPackage(files)))).toEqual(expected);
+      const inFolder = Object.fromEntries(Object.entries(files).map(([name, bytes]) => [`GB Accounts/${name}`, bytes]));
+      expect(await openedFrom(await workbookSetFromZipBytes(await zipOfPackage(inFolder)))).toEqual(expected);
+
+      const directory = mkdtempSync(resolve(tmpdir(), "layout-"));
+      try {
+        for (const [name, bytes] of Object.entries(files)) writeFileSync(resolve(directory, name), bytes);
+        const set = await workbookSetFromDirectory(directory);
+        expect(await openedFrom(set)).toEqual(expected);
+        const { reads } = SUPPORTED_WORKBOOK_LAYOUTS.find((layout) => layout.id === id);
+        if (product !== "se" && product !== "ltd") return;
+        const settled = await packageInFolder(set, product).catch((error) => error);
+        if (reads) expect(settled.notRead).toEqual([]);
+        else expect(settled).toMatchObject({ name: "OlderPackageError", layout: id });
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    },
+    60000,
+  );
+
+  it.each([["2024-01-31"], ["2024-02-29"], ["2024-03-31"], ["2013-06-30"]])(
+    "names a Company package to %s, with its payroll in a file for each tax year, by its year end",
+    async (yearEnd) => {
+      const files = await companyWithYears(yearEnd);
+      expect(Object.keys(files).filter((name) => name.startsWith("Payrollyearto"))).toHaveLength(yearEnd.endsWith("03-31") ? 1 : 2);
+      expect(await refusalOf(read(files))).toMatchObject({ name: "OlderPackageError", layout: "company-years", yearEnd });
+    },
+    60000,
+  );
+
+  it("is known by a file name that only the older layout has, where the tabs are today's", async () => {
+    const { "Payslips.xlsx": payslips, ...today } = await todaysPackage("2026-04-30");
+    const replaced = (name) => refusalOf(read({ ...today, [name]: payslips }));
+    expect(await replaced("Payrollyearto050423.xlsx")).toMatchObject({ name: "OlderPackageError", layout: "company-years", yearEnd: null });
+    expect(await replaced("Payrollyearto050410.xlsx")).toMatchObject({ name: "OlderPackageError", layout: "company-2009" });
+  }, 60000);
+
+  it("is today's with one such file beside the one that took its place", async () => {
+    const today = await todaysPackage("2026-04-30");
+    const older = await companyWithYears("2024-03-31");
+    const both = { ...today, "Payrollyearto050424.xlsx": older["Payrollyearto050424.xlsx"] };
+    expect(await openedFrom(await workbookSetFromZipBytes(await zipOfPackage(both)))).toEqual({
+      layout: "company-2026-12",
+      notRead: ["Payrollyearto050424.xlsx"],
+    });
+  }, 60000);
+
+  it("is still the older one with a second copy, or with a file that does not open", async () => {
+    const files = await companyWithYears("2024-03-31");
+    for (const more of [
+      { "Purchases (1).xlsx": files["Sales.xlsx"] },
+      { "old/Sales.xlsx": files["Purchases.xlsx"] },
+      { "Sales.xlsx": Buffer.from("no") },
+    ]) {
+      expect(await refusalOf(read({ ...files, ...more }))).toMatchObject({ name: "OlderPackageError", yearEnd: "2024-03-31" });
+    }
+  }, 60000);
 });
 
 describe("a workbook that is none of ours", () => {

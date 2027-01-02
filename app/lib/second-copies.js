@@ -156,7 +156,7 @@ export function areNamesOfAPackage(names) {
 /** Whether a package of several workbooks is a Company's, by the files that no other package has. */
 export const isCompanyByNames = (names) => names.some((name) => fileByName(ONLY_A_COMPANY_HAS, name));
 
-const MONTH_TAB = /^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Month \d\d)$/;
+const MONTH_TAB = /^(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:\d\d)?|Month ?\d\d)$/;
 const HEADING_ROWS = 4;
 
 // A workbook by its insides: its tabs, and the headings of its first month,
@@ -184,13 +184,18 @@ async function insidesOf(set, { path }) {
 }
 
 // The file whose tabs a workbook has, and of those with the same tabs the one
-// with the most of its headings.
+// with the most of its headings. Every file with a tab a month has the tabs of a
+// bank workbook, so one with tabs of its own beside them has to have the
+// headings too: those of the file in this package, whatever its layout calls them.
 function fileByInsides(known, insides) {
   if (!insides) return undefined;
-  const has = (tabs) => tabs.every((tab) => insides.tabs.includes(tab));
-  const fitting = known.filter(({ tabs }) => has(tabs));
-  const most = Math.max(...fitting.map(({ tabs }) => tabs.length));
   const shared = ({ headings }) => [...headings].filter((heading) => insides.headings.has(heading)).length;
+  const fits = (file) => {
+    if (!file.tabs.every((tab) => insides.tabs.includes(tab))) return false;
+    return file.tabs.length === insides.tabs.length || shared(file) > file.headings.size / 2;
+  };
+  const fitting = known.filter(fits);
+  const most = Math.max(...fitting.map(({ tabs }) => tabs.length));
   return fitting.filter(({ tabs }) => tabs.length === most).sort((one, other) => shared(other) - shared(one))[0]?.file;
 }
 

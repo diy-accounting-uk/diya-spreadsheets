@@ -76,6 +76,8 @@ import {
   layoutOfPackage,
   refuseYearEndNotHeld,
   layoutOfFileNames,
+  olderLayoutOf,
+  OlderPackageError,
   setAsRead,
   shownTab,
   changedPackageInWords,
@@ -382,9 +384,11 @@ const withOtherCopies = ({ set, notRead, accountsReadOther }) => ({
  * @param {Object} set - a workbook set
  * @param {"se"|"ltd"} product
  * @param {{use?: string[]}} [options]
- * @returns {Promise<{set: Object, notRead: string[]}>} throws as withoutSecondCopies does
+ * @returns {Promise<{set: Object, notRead: string[]}>} throws OlderPackageError, and as withoutSecondCopies does
  */
 export async function packageInFolder(set, product, { use = [] } = {}) {
+  const older = datedLayoutOf(set.names()) ?? (await olderLayoutOf(set, product));
+  if (older) throw new OlderPackageError(older.layout, older.yearEnd);
   return withOtherCopies(await withoutSecondCopies(set, product, { use, countEntries: entryCounter(product) }));
 }
 
@@ -395,8 +399,9 @@ export async function packageInFolder(set, product, { use = [] } = {}) {
 // A set of one workbook is either Basic Sole Trader or Taxi Driver, told
 // apart by the sheets only the Taxi template carries. A set of several is a
 // Company package when it has a file that no other package has, such as
-// Currentaccount.xlsx, and Self Employed when it has none. The guard is what names a missing or changed file. A second copy of
-// a workbook is settled before any of them is read.
+// Currentaccount.xlsx, and Self Employed when it has none. The guard is what
+// names a missing or changed file. An older layout that we do not read is known
+// first, and then a second copy of a workbook is settled, before any is read.
 async function packageOf(zipped, { use: given, yearEnd }) {
   let set = zipped;
   let notRead = [];
@@ -408,6 +413,8 @@ async function packageOf(zipped, { use: given, yearEnd }) {
     if (dated) return { product: dated.layout.product, known: dated, set, notRead };
     if (PACKAGE_FILES.some((file) => set.has(file)) || areNamesOfAPackage(set.names())) {
       const product = productOfNames(set.names());
+      const older = await olderLayoutOf(set, product);
+      if (older) return { product, known: older, set, notRead };
       const settled = await withoutSecondCopies(set, product, { use, answered, countEntries: entryCounter(product, yearEnd) });
       const once = withOtherCopies(settled);
       return { product, known: await layoutOfPackage(once.set, product), ...once };
