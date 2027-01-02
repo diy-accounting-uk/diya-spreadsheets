@@ -59,6 +59,7 @@ import { runBookChecks, bookChecksJson } from "../lib/book-checks.js";
 import { loadTaxDataForBook, productOf } from "../lib/product-workbook.js";
 import {
   readBookSource,
+  packageInFolder,
   AnchorError,
   XlsBookSourceError,
   UnknownBookSourceError,
@@ -72,7 +73,7 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
-import { SecondCopyError, CopyNotUsableError, notReadInWords } from "../lib/second-copies.js";
+import { COPY_ERRORS, SecondCopyError, notReadInWords } from "../lib/second-copies.js";
 import { openingBalanceDifference, openingDifferenceInWords } from "../lib/diya-gl-edits-opening.js";
 import { leftOutReport } from "../lib/left-out-rows.js";
 import { placesInWords } from "../lib/unknown-fields.js";
@@ -109,8 +110,7 @@ const NAMED_BOOK_SOURCE_ERRORS = [
   PackagePartError,
   ProductNotAvailableError,
   PackageMismatchError,
-  SecondCopyError,
-  CopyNotUsableError,
+  ...COPY_ERRORS,
   UnknownNeedError,
 ];
 
@@ -118,7 +118,8 @@ const NAMED_BOOK_SOURCE_ERRORS = [
 export const YEAR_END_USAGE = "--year-end: the year end of a workbook whose own year end is not the one of its entries.";
 
 /** What --use is for, in the same place. */
-export const USE_USAGE = "--use: the copy to read of a workbook that the zip has twice, by its name. Give it once for each such workbook.";
+export const USE_USAGE =
+  "--use: what to read where a package has a workbook twice, by the name that the refusal gives. Give it once for each question.";
 
 function isNamedBookSourceError(err) {
   return NAMED_BOOK_SOURCE_ERRORS.some((ErrorClass) => err instanceof ErrorClass);
@@ -144,7 +145,7 @@ function parseArgs(argv) {
   const use = everyArg(args, "--use");
 
   const usage =
-    "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
+    "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path> [--use <name.xlsx>]\n" +
     "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>] [--year-end <YYYY-MM-DD>] [--use <name.xlsx>]\n" +
     `${YEAR_END_USAGE}\n${USE_USAGE}\n` +
     "Exit 3: the workbook has no entries yet.\n" +
@@ -161,10 +162,6 @@ function parseArgs(argv) {
   }
   if (sourceDir && yearEnd) {
     console.error("Error: --year-end goes with --file");
-    process.exit(1);
-  }
-  if (sourceDir && use.length > 0) {
-    console.error("Error: --use goes with --file");
     process.exit(1);
   }
   if (sourceDir && !packageName) {
@@ -395,8 +392,9 @@ function endOnAgreement(agreement) {
 function refusalLines(error) {
   const details = (error.details ?? []).map((line) => `  - ${line}`);
   if (error instanceof SecondCopyError) {
-    const names = error.copies.map(({ name }) => `--use ${JSON.stringify(name)}`);
-    return [error.message, ...details, `Run the command again with ${names.slice(0, -1).join(", ")} or ${names.at(-1)}.`];
+    const flags = ({ name }) => [...error.answered, name].map((one) => `--use ${JSON.stringify(one)}`).join(" ");
+    const choices = error.copies.map((copy) => `  ${flags(copy)}`);
+    return [error.message, ...details, `Run the command again with ${choices.length === 1 ? "this" : "one of these"}:`, ...choices];
   }
   if (!(error instanceof YearEndQuestionError)) return [error.message, ...details];
   const keep = error.stated ? `, or with --year-end ${error.stated} to keep the year end of the workbook` : "";
@@ -470,11 +468,13 @@ async function main() {
   console.log(`Source:     ${resolvedSource}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  const set = await workbookSetFromDirectory(resolvedSource);
-  if (set.names().length === 0) {
+  const inFolder = await workbookSetFromDirectory(resolvedSource);
+  if (inFolder.names().length === 0) {
     console.error(`No xlsx file found in ${resolvedSource}`);
     process.exit(1);
   }
+
+  const { set, notRead } = productMod.MULTI_FILE ? await packageInFolder(inFolder, packageName, { use }) : { set: inFolder, notRead: [] };
 
   const leftOut = [];
   const lines = await extractLines(set, packageName, undefined, leftOut);
@@ -482,7 +482,7 @@ async function main() {
   writeDiyaGlData(resolvedOutput, book, lines);
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
   const agreement = await workbookAgreement(set, packageName, book, lines);
-  sayWhatWasRead({ leftOut, agreement, openingBalances: openingBalanceDifference(book, lines) });
+  sayWhatWasRead({ leftOut, agreement, notRead, openingBalances: openingBalanceDifference(book, lines) });
   endOnAgreement(agreement);
 }
 

@@ -42,7 +42,7 @@ import {
   withInterestAnswer,
   withSaleChangedLater,
 } from "../../app/test/helpers/typed-over-accounts.js";
-import { linkedToCopy, savedOn } from "../../app/test/helpers/second-copies.js";
+import { linkedToCopy, readFromBoth, savedOn } from "../../app/test/helpers/second-copies.js";
 import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
@@ -1158,11 +1158,11 @@ for (const width of [1440, 390, 320]) {
     const dialog = page.locator("#second-copy-dialog");
     await expect(dialog).toContainText("This zip has two copies of Purchases.xlsx. Which one is right?", { timeout: 60_000 });
     await expect(dialog.locator("label")).toHaveText([
-      /^"Purchases\.xlsx", last saved 3 May 2026, \d+ entries$/,
-      /^"Purchases\(AutoRecovered\)\.xlsx", last saved 11 June 2026, \d+ entries, the accounts workbook was worked out with this one$/,
+      /^"Purchases\.xlsx", last saved 3 May 2026, \d+ entries that come to £[\d,.]+$/,
+      /^"Purchases\(AutoRecovered\)\.xlsx", last saved 11 June 2026, \d+ entries that come to £[\d,.]+, the accounts read every figure from it$/,
     ]);
     await expect(dialog.locator("input:checked")).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Read this copy" }).click();
+    await dialog.getByRole("button", { name: "Read this one" }).click();
     await expect(dialog.getByRole("alert")).toHaveText("Choose one of the copies.");
     expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     const { violations } = await new AxeBuilder({ page }).include("#second-copy-dialog").analyze();
@@ -1170,7 +1170,7 @@ for (const width of [1440, 390, 320]) {
     if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `second-copy-${width}.png`) });
 
     await dialog.getByLabel(RECOVERED).check();
-    await dialog.getByRole("button", { name: "Read this copy" }).click();
+    await dialog.getByRole("button", { name: "Read this one" }).click();
     await expect(page.locator("#workbook-note")).toContainText('Not read: "Mileage plan.xlsx", because it is no file of the package.', {
       timeout: 60_000,
     });
@@ -1185,9 +1185,75 @@ test("a zip with two copies of a workbook stays closed when the person leaves th
   await chooseFiles(page, "se", await withSecondCopy());
   await page.locator("#second-copy-cancel").click({ timeout: 60_000 });
   await expect(page.locator("#empty-state-message")).toHaveText(
-    "package.zip is not open, because it has a workbook twice. Open it again to choose one.",
+    "package.zip is not open, because you chose none of them. Open it again to choose one.",
   );
 });
+
+// A question or a refusal about the files of a package, at the width of a desk and of a phone.
+const COPY_MESSAGES = {
+  "two whole packages": {
+    files: async (package_) => ({
+      ...Object.fromEntries(Object.entries(package_).map(([name, bytes]) => [`2025/${name}`, bytes])),
+      ...Object.fromEntries(Object.entries(package_).map(([name, bytes]) => [`2026/${name}`, bytes])),
+      "2026/Purchases.xlsx": await savedOn(package_["Purchases.xlsx"], "2026-06-11"),
+    }),
+    question: "This zip has two packages, each in a folder. Which one is right?",
+    choices: [/^"2025\/", last saved .*, 702 entries that come to £[\d,.]+$/, /^"2026\/"/],
+  },
+  "months from each copy": {
+    files: async (package_) => ({
+      ...package_,
+      [RECOVERED]: await savedOn(package_["Purchases.xlsx"], "2026-06-11"),
+      "Financialaccounts.xlsx": await readFromBoth(package_["Financialaccounts.xlsx"], "Purchases.xlsx", RECOVERED, ["Feb", "Mar"]),
+    }),
+    question: "and the accounts read some months from each. Put the entries of both in one file, or choose the one to read.",
+    choices: [/the accounts read Apr to Jan from it$/, /the accounts read Feb and Mar from it$/],
+    after: "because they read part of Purchases.xlsx from another copy of it.",
+  },
+  "a copy that does not open": {
+    files: async (package_) => ({ ...package_, "Purchases (1).xlsx": Buffer.from("not a workbook") }),
+    question: "This zip has two copies of Purchases.xlsx. Which one is right?",
+    choices: [/^"Purchases\.xlsx"/, /^"Purchases \(1\)\.xlsx", does not open, because it has a password or is damaged$/],
+  },
+  "a file with another name": {
+    files: async (package_) =>
+      Object.fromEntries(Object.entries(package_).map(([name, bytes]) => [name === "Payslips.xlsx" ? "Payslips (1).xlsx" : name, bytes])),
+    refusal: 'Payslips.xlsx is not in this zip, and "Payslips (1).xlsx" is. Give it the name Payslips.xlsx,',
+  },
+  "a file that does not open": {
+    files: async (package_) => ({ ...package_, "Purchases.xlsx": Buffer.from("not a workbook") }),
+    refusal: '"Purchases.xlsx" does not open. It has a password, or it is damaged.',
+  },
+};
+
+for (const width of [1440, 390]) {
+  for (const [name, { files, question, choices, after, refusal }] of Object.entries(COPY_MESSAGES)) {
+    test(`${name}: the page says so in its own words, ${width} wide`, async ({ page }) => {
+      const shot = async (stage) => {
+        if (process.env.SHOTS_TO)
+          await page.screenshot({ path: path.join(process.env.SHOTS_TO, `${stage}-${name.replaceAll(" ", "-")}-${width}.png`) });
+      };
+      await page.setViewportSize({ width, height: 900 });
+      await chooseFiles(page, "se", await files(exampleFiles("se")));
+      if (refusal) {
+        await expect(page.locator("#empty-state-message")).toContainText(refusal, { timeout: 60_000 });
+        await shot("refused");
+        return;
+      }
+      const dialog = page.locator("#second-copy-dialog");
+      await expect(dialog).toContainText(question, { timeout: 60_000 });
+      await expect(dialog.locator("label")).toHaveText(choices);
+      expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await shot("asked");
+      await dialog.locator("input").first().check();
+      await dialog.getByRole("button", { name: "Read this one" }).click();
+      await openView(page, "year");
+      await expect(dialog).toHaveCount(0);
+      if (after) await expect(page.locator("#agreement-note")).toContainText(after);
+      await shot("read");
+    });
+  }
+}
 
 // ── Opening balances that do not balance ──
 

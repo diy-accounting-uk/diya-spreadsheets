@@ -259,6 +259,7 @@ export async function workbookAgreement(set, product, book, lines, { resources }
   }
 
   if (reason) return { state: AGREEMENT_STATES.notCompared, figures, reason };
+  if (set.accountsReadOther) return { state: AGREEMENT_STATES.notCompared, figures, reason: otherCopyInWords(set.accountsReadOther[0]) };
   if (!figures.some(({ workbook, error, ours }) => (workbook !== null || error !== undefined) && ours !== null)) {
     return { state: AGREEMENT_STATES.notCompared, figures, reason: "the workbook holds no saved figures" };
   }
@@ -267,6 +268,14 @@ export async function workbookAgreement(set, product, book, lines, { resources }
   if (behind) return { state: AGREEMENT_STATES.notWorkedOut, figures };
   const causes = await knownCauses(set, product, file, figures);
   return { state: AGREEMENT_STATES.differs, figures, ...(causes && { causes }) };
+}
+
+// Accounts that were worked out with a copy that is not the one read, whole or for some months.
+function otherCopyInWords({ file, isShared }) {
+  const then = `open all the files together in your spreadsheet program, point each link of ${HUB_FILE} at ${file}, and save them`;
+  return isShared
+    ? `they read part of ${file} from another copy of it. Put the entries of both copies in ${file}, ${then}`
+    : `they were worked out with another copy of ${file}. Keep one copy with the name ${file}, ${then}`;
 }
 
 /** The figures that differ by more than a penny, or show an error, in a workbook that was worked out. */

@@ -90,11 +90,14 @@ that is not the last day of a month. A few entries outside the year are no reaso
 diya-gl read-workbook --file my-package.zip --year-end 2025-10-31 --output-dir out
 ```
 
-A zip can hold a workbook of the package twice, such as `Purchases.xlsx` and the
-`Purchases(AutoRecovered).xlsx` that Excel left beside it. Each of these commands then stops, and gives
-each copy's name, the day it was last saved, how many entries it has, and which one the accounts
-workbook was worked out with. Run it again with `--use` and the name of the right one, once for each
-such workbook. A workbook that is no file of the package is not read, and the command names it.
+A zip, or a folder given to `--source-dir`, can hold a workbook of the package twice, such as
+`Purchases.xlsx` and the `Purchases(AutoRecovered).xlsx` that Excel left beside it. Each of these commands
+then stops, and gives each copy's name, the day it was last saved, how many entries it has, what they come
+to, and what the accounts workbook reads from it. Run it again with one of the lines that it ends on. They
+name the right copy with `--use`, once for each question. Where the accounts read some months from each
+copy, put the entries of both in one file first. A zip with two whole packages, each in a folder, is one
+question, and the files of the two never mix. Two files with the same bytes are no question. A workbook
+that is no file of the package is not read, and the command names it.
 
 ```
 diya-gl read-workbook --file my-package.zip --use "Purchases(AutoRecovered).xlsx" --output-dir out

@@ -104,7 +104,14 @@ export {
 
 // The workbooks of a zip as a set, and a zip that has one of them twice.
 export { workbookSetFromZipBytes, workbookSetFromWorkbook } from "./workbook-set.js";
-export { SecondCopyError, CopyNotUsableError, copyInWords, notReadInWords } from "./second-copies.js";
+export {
+  SecondCopyError,
+  CopyNotUsableError,
+  RenamedFilesError,
+  UnreadableWorkbookError,
+  copyInWords,
+  notReadInWords,
+} from "./second-copies.js";
 
 // The packages and book formats that this version reads, and the refusals of a package that it knows.
 export {

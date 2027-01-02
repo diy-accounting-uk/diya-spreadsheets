@@ -92,7 +92,7 @@ import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
 import { leftOutInWords } from "../left-out-rows.js";
-import { notReadInWords } from "../second-copies.js";
+import { notReadInWords, SecondCopyError } from "../second-copies.js";
 import { agreementInWords } from "../workbook-agreement.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
@@ -251,8 +251,14 @@ function diffFigures(beforeDocument, afterDocument) {
 }
 
 // A refusal with the list behind it, which an assistant has no "Details" to open for.
-const withItsDetails = (error) =>
-  error.details?.length > 0 ? new Error([error.message, ...error.details.map((line) => `- ${line}`)].join("\n"), { cause: error }) : error;
+function withItsDetails(error) {
+  const said = (error.details ?? []).map((line) => `- ${line}`);
+  if (error instanceof SecondCopyError) {
+    said.push("Ask the person, then call extract_book again with one of these:");
+    said.push(...error.copies.map(({ name }) => `use: ${JSON.stringify([...error.answered, name])}`));
+  }
+  return said.length > 0 ? new Error([error.message, ...said].join("\n"), { cause: error }) : error;
+}
 
 /**
  * extract_book: a .xlsx or .zip path in, D (book + lines, canonical and
@@ -929,7 +935,7 @@ const TOOL_DEFINITIONS = {
           type: "array",
           items: { type: "string" },
           description:
-            "Optional: of each workbook that the zip has twice, the name of the copy that the person picked, after a refusal that names the copies",
+            "Optional: what the person picked after each refusal that asks which copy is right, by the names that the refusal gives",
         },
       },
       required: ["path"],

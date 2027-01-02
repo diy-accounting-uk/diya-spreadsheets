@@ -60,7 +60,15 @@ import { sniffIxbrl, readIxbrlSet, checkSameReport, IxbrlError } from "./ixbrl-r
 import { mapIxbrlAccounts } from "./ixbrl-accounts.js";
 import { buildIxbrlSummaryBooks } from "./ixbrl-summary-book.js";
 import { workbookAgreement } from "./workbook-agreement.js";
-import { oneWorkbookOf, refuseUnused, withoutSecondCopies } from "./second-copies.js";
+import {
+  areNamesOfAPackage,
+  isCompanyByNames,
+  onePackageOf,
+  oneWorkbookOf,
+  refuseUnused,
+  UnreadableWorkbookError,
+  withoutSecondCopies,
+} from "./second-copies.js";
 import { BANK_ACCOUNT_FILES as LTD_BANK_FILES } from "./ltd-layout.js";
 import { BANK_ACCOUNT_FILES as SE_BANK_FILES } from "../products/se/layout.js";
 import {
@@ -223,6 +231,7 @@ async function zipKind(bytes) {
     !hasLines &&
     workbookEntries.length > 1 &&
     (workbookEntries.some((entry) => PACKAGE_FILES.includes(workbookBaseName(entry).toLowerCase())) ||
+      areNamesOfAPackage(workbookEntries.map(workbookBaseName)) ||
       layoutOfFileNames(workbookEntries.map(workbookBaseName)))
   ) {
     return "package-set";
@@ -331,20 +340,52 @@ function isEntryOf(product, file) {
   return account && ((line) => line.sourceJournalID === "bank" && (line["diya-gl:bankAccountID"] ?? line.accountMainID) === account);
 }
 
-// How many entries a file of a package has, to tell two copies of it apart: null
-// for one that holds none, such as the fixed assets, or for a copy that does not read.
+const sumOf = (lines) => Math.round(lines.reduce((total, { amount }) => total + amount, 0) * 100) / 100;
+
+// What a file of a package holds, to tell two copies of it apart: how many entries
+// and what they come to. Null for a file that holds none, such as the fixed assets, and
+// for one that does not read. With no file it is what the whole package holds.
 function entryCounter(product, yearEnd) {
   return async (set, file) => {
-    const isIts = product ? isEntryOf(product, file) : () => true;
+    const isIts = product && file ? isEntryOf(product, file) : () => true;
     if (!isIts) return null;
     try {
       const read = product ?? singleProductOf(await buildSheetMap(await set.zip(file)));
       const opened = await setAsRead(set, await layoutOfPackage(set, read), yearEnd);
-      return (await extractLines(opened, read)).filter(isIts).length;
+      const lines = (await extractLines(opened, read)).filter(isIts);
+      return { count: lines.length, total: sumOf(lines) };
     } catch {
       return null;
     }
   };
+}
+
+const productOfNames = (names) => (isCompanyByNames(names) ? "ltd" : "se");
+
+// A package from before 2024 has a date in the name of each file. One such name
+// among today's is a copy that a person dated, so the larger number decides.
+function datedLayoutOf(names) {
+  const isOurs = (name) => PACKAGE_FILES.includes(name.toLowerCase());
+  const isDated = (name) => PACKAGE_FILES.some((file) => new RegExp(`^${file.replace(".xlsx", "")}\\d{6}\\.xlsx$`, "i").test(name));
+  return names.filter(isOurs).length > names.filter(isDated).length ? null : layoutOfFileNames(names);
+}
+
+// The set goes on with what the accounts read from elsewhere, which the comparison with them has to know.
+const withOtherCopies = ({ set, notRead, accountsReadOther }) => ({
+  set: accountsReadOther.length > 0 ? { ...set, accountsReadOther } : set,
+  notRead,
+});
+
+/**
+ * A package of several workbooks with each file there once, for a command that
+ * knows the product and reads a folder.
+ * @param {Object} set - a workbook set
+ * @param {"se"|"ltd"} product
+ * @param {{use?: string[]}} [options]
+ * @returns {Promise<{set: Object, notRead: string[]}>} throws as withoutSecondCopies does
+ */
+export async function packageInFolder(set, product, { use = [] } = {}) {
+  return withOtherCopies(await withoutSecondCopies(set, product, { use, countEntries: entryCounter(product) }));
 }
 
 // Which product a set of workbooks came from, read from the files it carries
@@ -353,30 +394,40 @@ function entryCounter(product, yearEnd) {
 //
 // A set of one workbook is either Basic Sole Trader or Taxi Driver, told
 // apart by the sheets only the Taxi template carries. A set of several is a
-// Company package when it holds Currentaccount.xlsx, and Self Employed when it
-// does not. The guard is what names a missing or changed file. A second copy of
+// Company package when it has a file that no other package has, such as
+// Currentaccount.xlsx, and Self Employed when it has none. The guard is what names a missing or changed file. A second copy of
 // a workbook is settled before any of them is read.
-async function packageOf(zipped, { use, yearEnd }) {
+async function packageOf(zipped, { use: given, yearEnd }) {
   let set = zipped;
   let notRead = [];
   if (set.entries().length > 1) {
-    const dated = layoutOfFileNames(set.names());
+    const countAll = (alone) => entryCounter(productOfNames(alone.names()), yearEnd)(alone);
+    const { set: whole, use, answered } = await onePackageOf(set, { use: given, countAll });
+    set = whole;
+    const dated = datedLayoutOf(set.names());
     if (dated) return { product: dated.layout.product, known: dated, set, notRead };
-    if (PACKAGE_FILES.some((file) => set.has(file))) {
-      const product = set.has("Currentaccount.xlsx") ? "ltd" : "se";
-      const once = await withoutSecondCopies(set, product, { use, countEntries: entryCounter(product, yearEnd) });
+    if (PACKAGE_FILES.some((file) => set.has(file)) || areNamesOfAPackage(set.names())) {
+      const product = productOfNames(set.names());
+      const settled = await withoutSecondCopies(set, product, { use, answered, countEntries: entryCounter(product, yearEnd) });
+      const once = withOtherCopies(settled);
       return { product, known: await layoutOfPackage(once.set, product), ...once };
     }
     const ours = await singleWorkbooksOf(set);
     if (ours.length === 0) throw new UnknownBookSourceError();
     ({ set, notRead } = await oneWorkbookOf(set, ours, { use, countEntries: entryCounter(null, yearEnd) }));
   } else {
-    refuseUnused(use, []);
+    refuseUnused(given, []);
   }
   if (set.names().length !== 1) throw new UnknownBookSourceError();
 
   const workbookName = set.names()[0];
-  const sheetNames = new Set((await buildSheetMap(await set.zip(workbookName))).keys());
+  const sheets = await set
+    .zip(workbookName)
+    .then(buildSheetMap)
+    .catch(() => {
+      throw new UnreadableWorkbookError(workbookName);
+    });
+  const sheetNames = new Set(sheets.keys());
   const part = packagePartOf(sheetNames);
   if (part) throw new PackagePartError(workbookName, part);
 
@@ -401,7 +452,8 @@ async function packageOf(zipped, { use, yearEnd }) {
  */
 export async function openWorkbookPackage(zipped, { yearEnd, use = [] } = {}) {
   const { product, known, set, notRead } = await packageOf(zipped, { use, yearEnd });
-  const read = await setAsRead(set, known, yearEnd);
+  const { accountsReadOther } = set;
+  const read = { ...(await setAsRead(set, known, yearEnd)), ...(accountsReadOther && { accountsReadOther }) };
   return { product, layout: known?.layout.id ?? null, yearEnd: yearEnd ?? known?.yearEnd ?? null, set: read, notRead };
 }
 

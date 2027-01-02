@@ -3618,7 +3618,7 @@
     return attempt(answers).catch(function (error) {
       if (error.name === "SecondCopyError") {
         return askWhichCopy(error).then(function (name) {
-          if (!name) throw new Error(file.name + " is not open, because it has a workbook twice. Open it again to choose one.");
+          if (!name) throw new Error(file.name + " is not open, because you chose none of them. Open it again to choose one.");
           return askingAboutFile(file, attempt, Object.assign({}, answers, { use: answers.use.concat(name) }), question);
         });
       }
@@ -3676,7 +3676,7 @@
         return { radio: radio, name: copy.name };
       });
       var message = ui.add(dialog.box, "p", "", { id: "second-copy-message", class: "filing-dialog-message", role: "alert" });
-      var pressed = ui.buttons(dialog.box, { id: "second-copy-cancel", text: "Cancel" }, { id: "second-copy-go", text: "Read this copy" });
+      var pressed = ui.buttons(dialog.box, { id: "second-copy-cancel", text: "Cancel" }, { id: "second-copy-go", text: "Read this one" });
       choices[0].radio.focus();
       pressed.dismiss.addEventListener("click", dialog.close);
       pressed.act.addEventListener("click", function () {

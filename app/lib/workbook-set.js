@@ -120,10 +120,7 @@ export async function workbookSetFromDirectory(dir) {
   const { resolve } = await import("path");
   const sources = readdirSync(dir)
     .filter(isWorkbookEntry)
-    .map((name) => {
-      const path = resolve(dir, name);
-      return workbookSource(name, path, async () => readFileSync(path));
-    });
+    .map((name) => workbookSource(name, name, async () => readFileSync(resolve(dir, name))));
   return workbookSet(sources);
 }
 
