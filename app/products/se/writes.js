@@ -554,7 +554,7 @@ export function composeWrites(scenario, targetStartYear) {
       // Left-to-right column order (B, then C, then E) -- see the opening
       // asset writer above for why the order matters.
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      if (tx.supplier) fa[`C${row}`] = tx.supplier;
+      if (tx.description || tx.supplier) fa[`C${row}`] = tx.description || tx.supplier;
       fa[`E${row}`] = netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };

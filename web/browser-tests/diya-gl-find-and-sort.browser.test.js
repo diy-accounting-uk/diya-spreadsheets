@@ -131,6 +131,26 @@ test("a search finds a line of a closed month by name, reference, account and am
   await expect(search).toHaveValue("");
 });
 
+test("a search finds a bought asset by its name, says the name beside its supplier, and follows a new one", async ({ page }) => {
+  await openEntries(page, "se", "se-scenario-advanced", "purchases");
+  const search = page.getByLabel("Find a line");
+  await search.fill("office furniture");
+  await expect(found(page)).toHaveCount(1);
+  await expect(found(page).locator(".line-press-name")).toHaveText(/^IKEA\s*Office furniture, Purchases, /);
+  await search.fill("ikea furniture 1200");
+  await expect(found(page)).toHaveCount(1);
+  await found(page).click();
+  const name = page.locator("[data-asset-name-entry]").filter({ visible: true }).first();
+  await expect(name).toHaveValue("Office furniture");
+  await name.fill("Oak desk");
+  await name.press("Enter");
+  await expect(page.locator("#toast")).toContainText("asset name to Oak desk.", { timeout: 30_000 });
+  await search.fill("oak desk");
+  await expect(found(page)).toHaveCount(1);
+  await search.fill("office furniture");
+  await expect(page.locator(".line-found-count")).toHaveText("No line of the year matches.");
+});
+
 test("a search by an account's old number finds the lines its name finds", async ({ page }) => {
   await openEntries(page, "se", "se-scenario-advanced", "purchases");
   const search = page.getByLabel("Find a line");

@@ -17,6 +17,7 @@ import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { applyCellWrites, toExcelSerial } from "../lib/spreadsheet-runner.js";
 import { workbookSetFromZipBytes, workbookSetFromWorkbook } from "../lib/workbook-set.js";
+import { buildSheetMap, loadSharedStrings, readCellValue } from "../lib/xlsx-parts.js";
 import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
 import * as bst from "../products/bst.js";
 import * as taxi from "../products/taxi.js";
@@ -226,4 +227,62 @@ describe("a ladder package opened as a book", () => {
     },
     120000,
   );
+});
+
+// The name of an asset bought in the year, on the Schedule and on its purchase.
+describe.each([
+  ["se", "E"],
+  ["ltd", "D"],
+])("the name of an asset that the %s book buys", (product, purchasesColumn) => {
+  const SUPPLIER = "Birch Tools Ltd";
+  const purchase = (entryNumber, amount, lineItemComment) => ({
+    entryNumber,
+    sourceJournalID: "purchases",
+    postingDate: BOUGHT_ON,
+    accountMainID: "fixed-asset-purchases",
+    amount,
+    documentType: "invoice",
+    detailComment: SUPPLIER,
+    ...(lineItemComment && { lineItemComment }),
+  });
+  const SAW = purchase("E-1", 3250, "Table saw");
+  const UNNAMED = purchase("E-2", 900);
+
+  async function packageOf(lines) {
+    const rateData = parseTOML(readFileSync(resolve(ROOT, "app", "data", `${RATES[product]}.toml`), "utf8"));
+    const book = buildNewBook({ product, businessName: "Alder Joinery", yearEnd: "2027-03-31", vatRegistered: false }, rateData);
+    return (await saveWorkbookFiles(book, lines)).files;
+  }
+
+  async function wordsIn(files, name, sheet, ref) {
+    const zip = await JSZip.loadAsync(files.find((file) => file.name === name).bytes);
+    const xml = await zip.file((await buildSheetMap(zip)).get(sheet)).async("string");
+    return readCellValue(xml, ref, await loadSharedStrings(zip));
+  }
+
+  const namesOf = ({ lines, book }) => ({
+    entries: lines.filter((line) => line.sourceJournalID === "purchases").map((line) => line.lineItemComment),
+    register: book.fixedAssets.map((asset) => asset.description),
+  });
+
+  it("is in the Schedule's asset description, which has the supplier of an asset with no name", async () => {
+    const files = await packageOf([SAW, UNNAMED]);
+    expect(await wordsIn(files, "Fixedassets.xlsx", "Schedule", "C67")).toBe("Table saw");
+    expect(await wordsIn(files, "Fixedassets.xlsx", "Schedule", "C68")).toBe(SUPPLIER);
+    expect(await wordsIn(files, "Purchases.xlsx", "Jun", `${purchasesColumn}5`)).toBe("Table saw");
+    expect(namesOf(await readBack(product, files))).toEqual({ entries: ["Table saw", undefined], register: ["Table saw", SUPPLIER] });
+  }, 120000);
+
+  it("comes from the Purchases sheet where the Schedule has the supplier", async () => {
+    const files = await changed(await packageOf([SAW]), "Fixedassets.xlsx", { Schedule: { C67: SUPPLIER } });
+    expect(namesOf(await readBack(product, files))).toEqual({ entries: ["Table saw"], register: [SUPPLIER] });
+  }, 120000);
+
+  it("comes from the Schedule where the Purchases sheet has none, and stays the Purchases sheet's own where it has one", async () => {
+    const typed = { Schedule: { C67: "Panel saw" } };
+    const unnamed = await changed(await packageOf([UNNAMED]), "Fixedassets.xlsx", typed);
+    expect(namesOf(await readBack(product, unnamed)).entries).toEqual(["Panel saw"]);
+    const named = await changed(await packageOf([SAW]), "Fixedassets.xlsx", typed);
+    expect(namesOf(await readBack(product, named)).entries).toEqual(["Table saw"]);
+  }, 120000);
 });

@@ -2786,6 +2786,7 @@ export async function extractLines(set, product, extractionMap, leftOut = []) {
   await nameLoanFees(journalLines, await loanRegisterFrom(set, product));
   const { held, bought } = await fixedAssetRegisterFrom(set, product);
   nameStatedAssetPurchases(journalLines, bought);
+  describeUnnamedAssetPurchases(journalLines, bought);
   nameAssetDisposals(journalLines, product === "se" ? held : [], bought);
   const period = periodCovered(await extractPeriodStartMonth(set, product), journalLines, await statedAccountingPeriod(set, product));
   return journalLines.concat(
@@ -2829,15 +2830,34 @@ function isPurchaseOf(line, asset) {
 // the line takes it from the row: the purchase that names the asset, or the
 // earliest of its date and cost that names none.
 function describeAssetPurchases(lines, fixedAssets) {
-  const described = new Set();
+  for (const [asset, line] of purchasesOfAssets(lines, fixedAssets)) {
+    if (asset.description) line.lineItemComment = asset.description;
+  }
+}
+
+// A package's Purchases sheets have a description column, and the Schedule row
+// gives the name of an asset whose purchase has none there. The row of an asset
+// with no name holds its supplier.
+function describeUnnamedAssetPurchases(lines, fixedAssets) {
+  for (const [asset, line] of purchasesOfAssets(lines, fixedAssets)) {
+    if (line.lineItemComment === undefined && asset.description && asset.description !== line.detailComment) {
+      line.lineItemComment = asset.description;
+    }
+  }
+}
+
+function purchasesOfAssets(lines, fixedAssets) {
+  const found = new Map();
+  const taken = new Set();
   for (const asset of fixedAssets) {
     const line =
       lines.find((candidate) => candidate["diya-gl:assetID"] === asset.assetID) ??
-      lines.find((candidate) => candidate["diya-gl:assetID"] === undefined && !described.has(candidate) && isPurchaseOf(candidate, asset));
+      lines.find((candidate) => candidate["diya-gl:assetID"] === undefined && !taken.has(candidate) && isPurchaseOf(candidate, asset));
     if (!line) continue;
-    described.add(line);
-    if (asset.description) line.lineItemComment = asset.description;
+    taken.add(line);
+    found.set(asset, line);
   }
+  return found;
 }
 
 // The Sales sheet has no column for the asset a disposal sells. The register

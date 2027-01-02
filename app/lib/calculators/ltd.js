@@ -707,7 +707,7 @@ function buildSchedule(scenario, rate, depreciationRates, admin, period, rowEntr
         entryNumber: entryOf(transaction),
         asset_id: transaction.asset_id,
         purchasedOn: serialOf(parseDate(transaction.date)),
-        description: transaction.supplier,
+        description: transaction.description || transaction.supplier,
         cost: transaction.vat_exempt ? transaction.amount : writerNet(transaction.amount, transactionVatRate(transaction, rate)),
         depreciationBroughtForward: 0,
         taxWrittenDownValue: 0,

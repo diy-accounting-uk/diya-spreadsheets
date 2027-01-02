@@ -5110,11 +5110,11 @@
     return all;
   }
 
-  // Every word typed is in the line's name, reference or account, starts one of its amounts, or is
-  // its account's number in an earlier format.
+  // Every word typed is in the line's name, reference or account or in its asset's name, starts one
+  // of its amounts, or is its account's number in an earlier format.
   function matchesSearch(line, words, accountsAsked) {
     var r = line.r;
-    var text = [r.label, r.detail, r.account, accountName(r.account)].join(" ").toLowerCase();
+    var text = [r.label, r.detail, r.account, accountName(r.account), assetNameOf(r, line.journal.id)].join(" ").toLowerCase();
     var amounts = [Math.abs(r.amount).toFixed(2)];
     if (vatLineColumns(line.journal.id)) amounts.push(Math.abs(window.DiyaGlLineVat.figuresOf(r).net).toFixed(2));
     return words.every(function (word, index) {
@@ -5161,7 +5161,11 @@
             '</span><span class="line-press-name">' +
             esc(r.label || account) +
             '<span class="line-found-more">' +
-            esc([line.journal.label, account === line.journal.label ? "" : account, r.detail].filter(Boolean).join(", ")) +
+            esc(
+              [assetNameOf(r, line.journal.id), line.journal.label, account === line.journal.label ? "" : account, r.detail]
+                .filter(Boolean)
+                .join(", "),
+            ) +
             '</span></span><span class="line-press-amount">' +
             fmtMoney(r.reverses ? -r.amount : r.amount) +
             "</span></button></li>"
@@ -5814,7 +5818,7 @@
     if (column.id === "documentReference") return entryWordsCell(r, "reference", "entry-reference", r.detail, "Reference");
     if (column.id === "detail") {
       var words = entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
-      return namesAsset(journal, r.account) ? words.replace(/<\/td>$/, entryAssetName(r) + "</td>") : words;
+      return namesAsset(journal, r.account) ? words.replace(/<\/td>$/, entryAssetName(r, journal) + "</td>") : words;
     }
     if (column.id === "vatCode") return entryVatCodeCell(r);
     if (column.id === "amount") return entryAmountCell(r);
@@ -5851,9 +5855,13 @@
 
   var ASSET_NAME = "Asset name";
 
+  function assetNameOf(r, journal) {
+    return (namesAsset(journal, r.account) && lineByNumber(r.entryNumber).lineItemComment) || "";
+  }
+
   // What a bought asset is, under its supplier.
-  function entryAssetName(r) {
-    var name = lineByNumber(r.entryNumber).lineItemComment || "";
+  function entryAssetName(r, journal) {
+    var name = assetNameOf(r, journal);
     if (isOpenToEdits(r)) return assetNameLabel(entryWordsBox(r, "asset-name", "entry-detail", name, ASSET_NAME));
     return name ? '<span class="asset-said">' + esc(name) + "</span>" : "";
   }

@@ -817,7 +817,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       }
       const d = shiftDate(parseDate(tx.date));
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      if (tx.supplier) fa[`C${row}`] = tx.supplier;
+      if (tx.description || tx.supplier) fa[`C${row}`] = tx.description || tx.supplier;
       // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
       fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
