@@ -13,6 +13,13 @@
 // rules. A warning never blocks a save.
 
 import { accountOfLongCode } from "../account-codes.js";
+import { otherPairings, pairDisposalsWithAssets, pairsNotStated, pairsThatCanChange } from "../asset-disposals.js";
+import { inEntryOrder } from "../calculators/entry-order.js";
+import { ltdScheduleRows } from "../calculators/ltd.js";
+import { seScheduleRegister } from "../calculators/se.js";
+import { calculateFromDiyaGl } from "../diya-gl-calculator.js";
+import { bookAssetOf, diyaGlToScenario } from "../diya-gl-loader.js";
+import { entryOf } from "../entry-attribution.js";
 import { takesOff } from "../line-direction.js";
 import { assetPurchases } from "../register-in-step.js";
 import { vatInSheetOf } from "../sheet-vat.js";
@@ -147,6 +154,156 @@ function carVatWarning(ctx) {
   };
 }
 
+const LAND = "land";
+
+// The tax of each product's own accounts, and how much of a price a pool of it
+// takes: a Company's takes no more than the asset cost (CAA 2001 s.62).
+const TAX_OF_SALES = {
+  SelfEmployed: {
+    product: "se",
+    taxIn: (results) => results["Income Tax"].E18,
+    unstatedPairs: sePairsNotStated,
+    takenFrom: (price) => price,
+  },
+  Company: {
+    product: "ltd",
+    taxIn: (results) => results["PubP&L"].F50,
+    unstatedPairs: ltdPairsNotStated,
+    takenFrom: (price, cost) => Math.min(price, cost),
+  },
+};
+
+// Each pair has the sale's price, and the cost and the pool of the asset. An
+// asset with private use or a life of its own is a pool by itself.
+function sePairsNotStated(book, scenario, taxData) {
+  const { register } = seScheduleRegister(scenario, taxData);
+  const sold = register.filter(({ sale }) => sale);
+  const factsOf = new Map(
+    sold.map(({ openingAsset, purchase, sale, row }, index) => {
+      const asset = openingAsset ?? purchase;
+      const isLand = asset.category === "land" || asset.asset_class === "land";
+      const isAlone = asset.single_asset_pool === true || asset.private_use > 0;
+      const pool = isLand ? LAND : isAlone ? `alone ${index}` : (asset.pool ?? "main");
+      return [asset, { price: row.V, cost: row.E, pool, sale }];
+    }),
+  );
+  return pairsNotStated(new Map([...factsOf].map(([asset, { sale }]) => [sale, asset]))).map((pair) => ({
+    ...pair,
+    ...factsOf.get(pair.asset),
+  }));
+}
+
+function ltdPairsNotStated(book, scenario, taxData) {
+  const rows = ltdScheduleRows(book, taxData, scenario).filter((row) => row.openingAsset || !row.leaseID);
+  const rowOf = new Map(
+    [...rows.filter((row) => !row.acquiredInYear), ...rows.filter((row) => row.acquiredInYear)].map((row) => [
+      row.openingAsset ?? row,
+      row,
+    ]),
+  );
+  const sales = inEntryOrder(Object.values(scenario.sales ?? {}).flat()).filter(
+    ({ code, intangible_disposal: isIntangible }) => code === "fs" && !isIntangible,
+  );
+  const { assetOf } = pairDisposalsWithAssets(sales, [...rowOf.keys()]);
+  return pairsNotStated(assetOf).map((pair) => {
+    const { disposalProceeds, cost, assetClass, specialRate } = rowOf.get(pair.asset);
+    return { ...pair, price: disposalProceeds, cost, pool: assetClass === "land" ? LAND : specialRate ? "special" : "main" };
+  });
+}
+
+// What the sales take from each pool, as a text to compare two ways to pair
+// them by: no two ways of one text have another tax. Land is in no pool, and
+// its whole price is in its gain.
+function takenFromPools(pairs, priceOf, factsOf, takenFrom) {
+  const taken = {};
+  for (const { disposal, asset } of pairs) {
+    const { cost, pool } = factsOf.get(asset);
+    const price = priceOf.get(disposal);
+    taken[pool] = (taken[pool] ?? 0) + (pool === LAND ? price : takenFrom(price, cost));
+  }
+  return JSON.stringify(
+    Object.entries(taken)
+      .sort()
+      .map(([pool, amount]) => [pool, penceOf(amount)]),
+  );
+}
+
+// The lines with the asset of each pair named on its sale, and on the purchase of one bought in the year.
+function linesNaming(lines, pairs) {
+  const assetIDOf = new Map();
+  for (const { disposal, asset } of pairs) {
+    const boughtBy = asset.entryNumber ?? entryOf(asset);
+    const named = lines.find((line) => boughtBy !== undefined && line.entryNumber === boughtBy)?.["diya-gl:assetID"];
+    const assetID = bookAssetOf(asset)?.assetID ?? named ?? `bought by ${boughtBy}`;
+    assetIDOf.set(entryOf(disposal), assetID);
+    if (boughtBy !== undefined) assetIDOf.set(boughtBy, assetID);
+  }
+  return lines.map((line) => (assetIDOf.has(line.entryNumber) ? { ...line, "diya-gl:assetID": assetIDOf.get(line.entryNumber) } : line));
+}
+
+/**
+ * The sales that say nothing of their asset and were paired in order, when
+ * another order gives another tax; none when every order gives the same.
+ */
+function salesPairedByChance({ book, lines }, taxData) {
+  const rules = TAX_OF_SALES[book?.entityInformation?.["diya-gl:product"]];
+  if (!rules || !taxData) return [];
+  const account = accountOfLongCode(rules.product, "fixed-asset-sales");
+  const unnamed = lines.filter(
+    (line) => line.sourceJournalID === "sales" && String(line.accountMainID) === account && !line["diya-gl:assetID"],
+  );
+  if (unnamed.length < 2) return [];
+
+  const scenario = diyaGlToScenario(book, lines, rules.product);
+  const pairs = rules.unstatedPairs(book, scenario, taxData);
+  const lineOf = new Map(lines.map((line, index) => [line.entryNumber, index]));
+  const uncertain = pairsThatCanChange(pairs).sort(
+    (a, b) =>
+      dayOf(a.disposal.date).localeCompare(dayOf(b.disposal.date)) || lineOf.get(entryOf(a.disposal)) - lineOf.get(entryOf(b.disposal)),
+  );
+  if (uncertain.length === 0) return [];
+
+  const priceOf = new Map(pairs.map(({ disposal, price }) => [disposal, price]));
+  const factsOf = new Map(pairs.map((pair) => [pair.asset, pair]));
+  const taxOf = (pairing) => {
+    const named = linesNaming(lines, pairing);
+    return penceOf(rules.taxIn(calculateFromDiyaGl(book, named, rules.product, taxData, diyaGlToScenario(book, named, rules.product))));
+  };
+  const tax = taxOf(pairs);
+  const keyOf = (pairing) => takenFromPools(pairing, priceOf, factsOf, rules.takenFrom);
+  for (const pairing of otherPairings(pairs, keyOf)) if (taxOf(pairing) !== tax) return uncertain;
+  return [];
+}
+
+const nameOfAsset = (asset) => asset.description || asset.supplier || bookAssetOf(asset)?.assetID || entryOf(asset);
+
+function assetSalePairsWarning(ctx, taxData) {
+  const offenders = salesPairedByChance(ctx, taxData);
+  const warn = offenders.length > 0;
+  return {
+    id: "book-asset-sale-pairs",
+    tier: "warning",
+    label: "Your records say which asset each sale sells, where it changes your tax",
+    result: warn ? "warn" : "pass",
+    actual: offenders.length,
+    consequence: warn
+      ? `These sales do not say which asset they sell, so each one is taken with an asset in order of date: ${offenders
+          .map(({ disposal, asset }) => `${entryOf(disposal)} with ${nameOfAsset(asset)}`)
+          .join(", ")}. Another order gives another tax. Name the asset on each sale, and the order no longer counts.`
+      : null,
+    offenders: offenders.map(({ disposal, asset }) => {
+      const line = ctx.lines.find(({ entryNumber }) => entryNumber === entryOf(disposal));
+      return {
+        entryNumber: line.entryNumber,
+        postingDate: line.postingDate,
+        accountMainID: line.accountMainID,
+        detail: `Taken as the sale of ${nameOfAsset(asset)}`,
+        amount: line.amount,
+      };
+    }),
+  };
+}
+
 /**
  * What the person does when the vans bought in the year outnumber the
  * Schedule's van rows. A plant row cannot take the van instead: the Self
@@ -168,6 +325,7 @@ export function vansPastTheirRowsAdvice(book, offenders, rowCount) {
 
 export const BOUGHT_ASSET_WARNINGS = [boughtAssetWarning];
 export const CAR_VAT_WARNINGS = [carVatWarning];
+export const ASSET_SALE_WARNINGS = [assetSalePairsWarning];
 export const REGISTER_WARNINGS = [assetWithoutPurchaseWarning];
 
 export const REGISTER_BOOK_HELPERS = {

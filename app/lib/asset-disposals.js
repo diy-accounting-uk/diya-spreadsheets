@@ -102,6 +102,70 @@ export function pairDisposalsWithAssets(disposals, seated) {
 }
 
 /**
+ * The pairs that pairDisposalsWithAssets made for disposals that say nothing of
+ * their asset: no name, and no day that the asset's own entry gives.
+ * @param {Map<Object, Object>} assetOf
+ * @returns {Array<{disposal: Object, asset: Object}>}
+ */
+export function pairsNotStated(assetOf) {
+  return [...assetOf]
+    .map(([disposal, asset]) => ({ disposal, asset }))
+    .filter(({ disposal, asset }) => disposal.asset_id === undefined && declaredDisposalDayOf(asset) !== day(disposal.date));
+}
+
+const canTake = ({ disposal }, { asset }) => !(asset.date && day(asset.date) > day(disposal.date));
+
+/**
+ * The pairs that could each have had the asset of another one of them.
+ * @param {Array<{disposal: Object, asset: Object}>} pairs
+ * @returns {Array<{disposal: Object, asset: Object}>}
+ */
+export function pairsThatCanChange(pairs) {
+  return pairs.filter((one) => pairs.some((other) => other !== one && canTake(one, other) && canTake(other, one)));
+}
+
+/**
+ * Other ways to pair the same disposals with the same assets, for a caller that
+ * asks whether a total of the pairs depends on the way: two of them differ in
+ * the total whenever any two do. Each way of a total already given is left out.
+ * @param {Array<{disposal: Object, asset: Object}>} pairs
+ * @param {function} totalKeyOf - a text that is the same for ways of the same total, from a list of pairs
+ * @yields {Array<{disposal: Object, asset: Object}>}
+ */
+export function* otherPairings(pairs, totalKeyOf) {
+  const seen = new Set([totalKeyOf(pairs)]);
+  const byDay = (field) => (a, b) => day(a[field].date).localeCompare(day(b[field].date));
+  // Any two ways are joined by steps that change two pairs, so it is enough to
+  // try each change of two beside one way to pair the rest.
+  const restOf = (taken, given) => {
+    const sales = pairs.filter((pair) => !taken.includes(pair)).sort(byDay("disposal"));
+    const assets = pairs.filter((pair) => !given.includes(pair)).sort(byDay("asset"));
+    return sales.every((sale, index) => canTake(sale, assets[index])) ? joined(sales, assets) : null;
+  };
+  const joined = (sales, assets) => sales.map(({ disposal }, index) => ({ disposal, asset: assets[index].asset }));
+
+  for (const [i, first] of pairs.entries()) {
+    for (const second of pairs.slice(i + 1)) {
+      for (const [k, one] of pairs.entries()) {
+        for (const other of pairs.slice(k + 1)) {
+          if (![first, second].every((sale) => canTake(sale, one) && canTake(sale, other))) continue;
+          const ways = [joined([first, second], [one, other]), joined([first, second], [other, one])];
+          if (totalKeyOf(ways[0]) === totalKeyOf(ways[1])) continue;
+          const rest = restOf([first, second], [one, other]);
+          if (!rest) continue;
+          for (const way of ways.map((two) => [...two, ...rest])) {
+            const key = totalKeyOf(way);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            yield way;
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
  * The sale lines that are on no asset's row of a Self Employed or Company Schedule, for a check of the book to name.
  * @param {Object[]} saleLines
  * @param {Object[]} held - the register's assets brought forward that have a row

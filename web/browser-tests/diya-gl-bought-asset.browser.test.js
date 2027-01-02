@@ -476,6 +476,51 @@ test("the Checks page takes off an asset that has no purchase", async ({ page })
   expect((await book(page)).book.fixedAssets).toEqual([]);
 });
 
+test("the Checks page says which asset each sale was taken with when another order gives another tax", async ({ page }) => {
+  await newBook(page, "ltd");
+  await page.evaluate(async () => {
+    const { book } = window.DiyaGlPage.currentBook();
+    const held = (assetID, description, cost) => ({
+      assetID,
+      class: "plantMachinery",
+      description,
+      cost,
+      accumulatedDepreciation: 200,
+      taxWrittenDownValue: 500,
+      acquiredDate: "2022-05-01",
+    });
+    const sale = (entryNumber, postingDate, accountMainID, amount, more) => ({
+      entryNumber,
+      sourceJournalID: "sales",
+      postingDate,
+      accountMainID,
+      amount,
+      documentType: "invoice",
+      detailComment: "Example Buyer",
+      taxCode: "NA",
+      taxRate: 0,
+      ...more,
+    });
+    const bookId = "kept-with-two-asset-sales";
+    await window.DiyaGlAutosave.saveBook({
+      bookId,
+      savedAt: new Date().toISOString(),
+      book: { ...book, fixedAssets: [held("FA-001", "Press", 4000), held("FA-002", "Drill", 1000)] },
+      lines: [
+        sale("E-1", "2025-05-15", "sales-product-a", 50000),
+        sale("E-2", "2025-08-10", "fixed-asset-sales", 500),
+        sale("E-3", "2025-11-10", "fixed-asset-sales", 3000),
+      ],
+      source: { label: "kept", kind: "test" },
+    });
+    await window.DiyaGlPage.openSavedBook(bookId);
+  });
+  const check = (await checksTab(page)).locator('[data-book-check="book-asset-sale-pairs"]');
+  await expect(check).toHaveClass(/warn/);
+  await expect(check).toContainText("E-2 with Press, E-3 with Drill");
+  await expect(check).toContainText("Name the asset on each sale");
+});
+
 for (const [product, width] of [
   ["se", 1440],
   ["ltd", 390],
