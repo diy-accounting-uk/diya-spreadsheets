@@ -7,8 +7,8 @@
 // fails.
 
 import { describe, it, expect } from "vitest";
-import { execFileSync } from "child_process";
-import { mkdtempSync, readFileSync, rmSync } from "fs";
+import { execFileSync, spawnSync } from "child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
@@ -17,6 +17,8 @@ import { parse as parseTOML } from "smol-toml";
 import { createMethods } from "../lib/mcp/server.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../lib/diya-gl-roll-forward.js";
+import { saveWorkbookFiles } from "../lib/product-workbook.js";
+import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { taxTablesForProduct } from "../lib/xlsx-exporter.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { deriveVatReturn } from "../lib/derivations/vat-return.js";
@@ -34,6 +36,52 @@ async function callTool(name, args, methods = createMethods()) {
 
 const failing = (checks) => checks.filter((check) => check.result === "fail");
 const lineOn = (lines, account) => lines.filter((line) => line.sourceJournalID === "journal" && line.accountMainID === account);
+
+describe("a year with no business name", () => {
+  const WORDS = /^There is no business name in this year's records, and the next year's book needs one\. Type the name /;
+  const nameless = (path, name) => {
+    const { book, lines } = example(path);
+    const { organizationIdentifier, ...entityInformation } = book.entityInformation;
+    expect(organizationIdentifier).toBeTruthy();
+    return {
+      book: { ...book, entityInformation: { ...entityInformation, ...(name !== undefined && { organizationIdentifier: name }) } },
+      lines,
+    };
+  };
+
+  it.each([
+    ["brickwork-pro/ltd-nonvat", "ltd-2026"],
+    ["brickwork-pro/se-nonvat", "se-2026-2027"],
+    ["brickwork-pro/bst-nonvat", "se-2026-2027"],
+    ["basic-taxi-driver/taxi", "se-2026-2027"],
+  ])("is not rolled forward, and says so in plain words: %s", (path, rates) => {
+    for (const name of [undefined, "", " "]) {
+      const { book, lines } = nameless(path, name);
+      expect(() => rollForward(book, lines, rateData(rates))).toThrow(WORDS);
+    }
+  });
+
+  it("gives the command the same words for a workbook, and no file", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "roll-nameless-"));
+    try {
+      const { book, lines } = example("brickwork-pro/bst-nonvat");
+      const { files } = await saveWorkbookFiles(book, lines);
+      const path = join(dir, "book.xlsx");
+      writeFileSync(path, await applyCellWrites(files[0].bytes, { "Business Details": { C5: "" } }, { refreshFormulaResults: false }));
+      const out = join(dir, "next");
+      const ran = spawnSync(process.execPath, ["app/bin/roll-forward.js", "--data", path, "--output-dir", out], {
+        cwd: ROOT,
+        encoding: "utf8",
+      });
+      expect(ran.status).toBe(1);
+      expect(ran.stderr.trim().split("\n").at(-1)).toMatch(WORDS);
+      expect(ran.stderr).not.toContain("schema");
+      expect(existsSync(out)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60000);
+});
 
 describe("roll_forward on BrickWork Pro Ltd", async () => {
   const prior = example("brickwork-pro/ltd-nonvat");

@@ -66,6 +66,7 @@ import { BANK_ACCOUNT_FILES as SE_BANK_FILES } from "../products/se/layout.js";
 import {
   typedCellsOf,
   layoutOfPackage,
+  refuseYearEndNotHeld,
   layoutOfFileNames,
   setAsRead,
   shownTab,
@@ -751,7 +752,8 @@ export async function readBookSources(files, deps = {}) {
  *   iXBRL accounts file: what the page expects of the file (company number,
  *   period, regime), and the loader of the tax year's data. A workbook's own
  *   accounts are compared through that loader too. {yearEnd} is the year end, as
- *   YYYY-MM-DD, that a person confirmed after a YearEndQuestionError.
+ *   YYYY-MM-DD, that a person confirmed after a YearEndQuestionError. A file
+ *   that holds a book is refused for any year end but its own.
  *   unknown names the fields of a DIYA-GL book that this version does not know,
  *   each by its place. They are in the book, and each writer puts them back.
  *   {use} holds the names that a person picked after a SecondCopyError.
@@ -759,6 +761,16 @@ export async function readBookSources(files, deps = {}) {
  */
 export async function readBookSource(bytes, name, deps = {}) {
   const kind = await detectBookSource(bytes, name);
+  const source = await readSourceOfKind(kind, bytes, name, deps);
+  // A workbook's own reader has settled the year end with its entries.
+  const isBook = !source.workbookSet;
+  if (isBook && deps.yearEnd !== undefined) {
+    refuseYearEndNotHeld(deps.yearEnd, new Date(source.book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10));
+  }
+  return source;
+}
+
+async function readSourceOfKind(kind, bytes, name, deps) {
   switch (kind) {
     case "workbook":
     case "package-zip":

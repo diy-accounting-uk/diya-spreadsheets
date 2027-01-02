@@ -42,6 +42,14 @@
     return strings;
   }
 
+  // A date cell (t="d") holds its day as ISO 8601 text. It reads as the serial
+  // of that day, as app/lib/xlsx-parts.js reads it.
+  function valueOfDateCell(raw) {
+    const day = /^(\d{4})-(\d\d)-(\d\d)(?:T.*)?$/.exec(raw.trim());
+    if (!day) return raw;
+    return (Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])) - Date.UTC(1899, 11, 30)) / 86400000;
+  }
+
   // One cell's value from a sheet's raw XML, following the same <c r="..."
   // t="..."><v>...</v></c> shape spreadsheet-runner.js's readCellValue reads:
   // "s" is a shared-string index, "str"/"inlineStr" a formula/inline string
@@ -78,6 +86,7 @@
     }
     const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
     if (!value) return undefined;
+    if (type === "d") return valueOfDateCell(value[1]);
     const num = Number(value[1]);
     return Number.isFinite(num) ? num : value[1];
   }

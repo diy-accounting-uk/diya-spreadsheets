@@ -207,6 +207,79 @@ describe("other business income", () => {
   });
 });
 
+describe("the depreciation of an asset that is not owned for the whole year", () => {
+  // Plant is depreciated at a tenth of its cost a year, and a car at a quarter.
+  const plant = (date, amount) => cost(date, amount, "fixed-asset-purchases");
+  const heldCar = {
+    assetID: "CAR-1",
+    class: "motorVehicles",
+    description: "Van One",
+    cost: 8000,
+    accumulatedDepreciation: 2000,
+    taxWrittenDownValue: 6000,
+    acquiredDate: "2023-05-01",
+  };
+  const WHY = "depreciation from the quarter of a purchase to that of a sale, which the workbook spreads over the whole year";
+
+  const ownOfEach = (answer, field = "depreciation", section = "periodExpenses") => {
+    const totals = answer.periods.map((period) => period[section]?.[field] ?? 0);
+    return totals.map((total, index) => Math.round((total - (totals[index - 1] ?? 0)) * 100) / 100);
+  };
+
+  test.each([["standard"], ["calendar"]])(
+    "starts in the quarter of the purchase, in %s quarters, and comes to the year's charge",
+    async (quarterlyPeriodType) => {
+      const lines = [sale("2025-05-01", 5000), plant("2025-11-12", 2000), plant("2025-07-20", 1000)];
+      const answer = await update(bookOf("se"), lines, { quarterlyPeriodType });
+      expect(ownOfEach(answer)).toEqual([0, 33.33, 133.34, 133.33]);
+      expect(ownOfEach(answer, "depreciationDisallowable", "periodDisallowableExpenses")).toEqual(ownOfEach(answer));
+      expect(answer.periods.at(-1).periodExpenses.depreciation).toBe(300);
+
+      const [first, second] = answer.periods;
+      expect(first.workbookDifferences).toEqual([
+        {
+          field: "periodDisallowableExpenses.depreciationDisallowable",
+          figure: 0,
+          workbookFigure: 75,
+          causes: [{ reason: WHY, entries: ["T-3", "T-2"] }],
+        },
+        { field: "periodExpenses.depreciation", figure: 0, workbookFigure: 75, causes: [{ reason: WHY, entries: ["T-3", "T-2"] }] },
+      ]);
+      expect(second.workbookDifferences).toHaveLength(2);
+      expect(answer.periods.at(-1).workbookDifferences).toBeUndefined();
+    },
+  );
+
+  test("ends in the quarter of the sale", async () => {
+    const book = { ...bookOf("se"), fixedAssets: [heldCar] };
+    const sold = sale("2025-09-10", 4000, "fixed-asset-sales", { "diya-gl:assetID": "CAR-1" });
+    const held = ownOfEach(await update(book, [sale("2025-05-01", 5000)]));
+    const before = ownOfEach(await update(book, [sale("2025-05-01", 5000), sold]));
+    expect(held).toEqual([500, 500, 500, 500]);
+    // The charge is 2,000 in two quarters. The value left is 4,000, the price, so the sale makes no loss.
+    expect(before).toEqual([1000, 1000, 0, 0]);
+  });
+
+  test("is as it was for an asset owned all year, and for a book that gives one total of expenses", async () => {
+    const book = { ...bookOf("se"), fixedAssets: [heldCar] };
+    const answer = await update(book, [sale("2025-05-01", 5000)]);
+    expect(answer.periods.every((period) => period.workbookDifferences === undefined)).toBe(true);
+
+    const oneTotal = { ...bookOf("se"), tax: { ...bookOf("se").tax, selfEmployment: { consolidatedExpenses: true } } };
+    const [first] = (await update(oneTotal, [sale("2025-05-01", 5000), plant("2025-11-12", 2000)])).periods;
+    expect(first.periodExpenses.consolidatedExpenses).toBe(0);
+    expect(first.workbookDifferences).toBeUndefined();
+  });
+
+  test("follows the quarters of a year that crosses two tax years", async () => {
+    // Bought in the third quarter of a year from January, so half of the charge is in each of its last two.
+    const answer = await update(bookOf("se", "2025-12-31"), [sale("2025-05-01", 5000), plant("2025-07-20", 2000)], {
+      quarterlyPeriodType: "calendar",
+    });
+    expect(ownOfEach(answer)).toEqual([0, 100, 100]);
+  });
+});
+
 describe("calendar quarters", () => {
   test.each([
     ["2026-03-31", "2025-04-06"],

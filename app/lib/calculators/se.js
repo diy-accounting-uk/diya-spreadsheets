@@ -771,7 +771,11 @@ function buildSchedule(scenario, taxData, rate, entries) {
   ];
   const { assetOf } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated);
   const disposalByAsset = new Map();
-  for (const [sale, asset] of assetOf) disposalByAsset.set(asset, disposalOfSale.get(sale));
+  const saleByAsset = new Map();
+  for (const [sale, asset] of assetOf) {
+    disposalByAsset.set(asset, disposalOfSale.get(sale));
+    saleByAsset.set(asset, sale);
+  }
 
   const existingRows = [];
   const existingAssets = [];
@@ -863,8 +867,13 @@ function buildSchedule(scenario, taxData, rate, entries) {
     );
   }
   const register = [
-    ...existingRows.map((row, index) => ({ openingAsset: existingAssets[index], row })),
-    ...newRows.map((row, index) => ({ entryNumber: entryOf(newPurchases[index]), row })),
+    ...existingRows.map((row, index) => ({ openingAsset: existingAssets[index], sale: saleByAsset.get(existingAssets[index]), row })),
+    ...newRows.map((row, index) => ({
+      entryNumber: entryOf(newPurchases[index]),
+      purchase: newPurchases[index],
+      sale: saleByAsset.get(newPurchases[index]),
+      row,
+    })),
   ];
   // The private use share and single asset pool marker the writer puts on a
   // new car's row, with that row's AE and AG.

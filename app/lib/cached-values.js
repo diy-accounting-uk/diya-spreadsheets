@@ -29,7 +29,7 @@
 // from the templates stays the same bytes from one day to the next.
 
 import JSZip from "jszip";
-import { buildSheetMap, loadSharedStrings } from "./xlsx-parts.js";
+import { buildSheetMap, loadSharedStrings, valueOfDateCell } from "./xlsx-parts.js";
 import { sheetRound, sheetRoundUp, sheetRoundDown } from "./sheet-rounding.js";
 
 const MAX_ROW = 1048576;
@@ -508,7 +508,7 @@ function cachedValue(type, inner, sharedStrings) {
     case "e":
       return errorValue(raw);
     case "d":
-      return { unsupported: "ISO date cell" };
+      return valueOfDateCell(raw);
     default:
       return raw === "" ? null : Number(raw);
   }
@@ -1195,7 +1195,6 @@ class Evaluator {
   valueOf(sheet, cell, depth) {
     if (sheet.external || !cell.formula || (this.stale && !this.stale.has(cell))) {
       const cached = this.cachedValueOf(cell);
-      if (cached && cached.unsupported) throw new Unevaluable(cached.unsupported, { tainted: true });
       return cached;
     }
     const state = this.evaluateCell(sheet, cell, depth + 1);
@@ -2011,7 +2010,6 @@ export class Recalculation {
         }
         if (!hasValue(cell) && (state.value === null || state.value === undefined)) continue;
         const cached = evaluator.cachedValueOf(cell);
-        if (cached && cached.unsupported) continue;
         if (sameValue(cached, state.value)) continue;
         changed.push({ sheet: sheet.name, cell: cell.ref, from: cached, to: isError(state.value) ? state.value.code : state.value });
         if (!this.results.has(sheet.path)) this.results.set(sheet.path, { content: sheet.content, values: new Map() });

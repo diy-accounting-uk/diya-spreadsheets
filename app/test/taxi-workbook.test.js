@@ -8,6 +8,8 @@ import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 
+import { readBookSource } from "../lib/diya-gl-interchange.js";
+import { PRODUCTS } from "../lib/products.js";
 import { saveWorkbook, savePackageZip, taxYearFileName } from "../lib/product-workbook.js";
 import { generateSpreadsheet, packageNaming } from "../lib/generator.js";
 import { applyCellWrites, buildSheetMap, readCellValue, loadSharedStrings } from "../lib/spreadsheet-runner.js";
@@ -78,6 +80,18 @@ describe("saveWorkbook on a Taxi book", () => {
     const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples/basic-taxi-driver/taxi"));
     const { workbook } = await saveWorkbook(book, lines);
     expect(await readCell(workbook, "SalesMay", "A5")).toBe(45775);
+  }, 120000);
+
+  it("keeps who paid the rental and the other income, from the book to the workbook and back", async () => {
+    const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples/kestrel-executive-cars/taxi"));
+    const printed = (all) =>
+      all
+        .filter((line) => ["Rental due", "Any other income"].includes(line.detailComment))
+        .map((line) => [String(line.postingDate).slice(0, 7), line.amount, line.lineItemComment]);
+    const { workbook, filename } = await saveWorkbook(book, lines);
+    const read = await readBookSource(workbook, filename, { products: PRODUCTS });
+    expect(printed(read.lines)).toEqual(printed(lines));
+    expect(printed(read.lines).every(([, , payer]) => payer)).toBe(true);
   }, 120000);
 
   it("asks the spreadsheet app to recalculate on open", async () => {

@@ -15,7 +15,7 @@
 import mapping from "../../data/hmrc/sa103-mtd-mapping.json" with { type: "json" };
 import { accountOfLongCode } from "../account-codes.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
-import { calculateSeCells } from "./se.js";
+import { calculateSeCells, seScheduleRegister } from "./se.js";
 import { SE_YEAR_END_MONTH, SBA_CLAIM_ROWS } from "../../products/se.js";
 import { extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
@@ -389,7 +389,8 @@ export function quarterFinder(year, monthOffset, nominalBoundaries) {
 // map the engine uses, splits VAT at the book's own rate, and lands in
 // whichever quarter its (period-shifted) posting date falls in. Two things
 // the lines cannot carry are added separately: the depreciation pair, which
-// the schedule spreads evenly across the year regardless of period type, and
+// the Profit & Loss Account spreads over twelve equal months and
+// depreciationOwned then puts in the quarters that each asset is owned in, and
 // the stock movement, which sits wholly in the quarter holding the
 // accounting period end.
 function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates }) {
@@ -497,6 +498,56 @@ export function mileageClaims(milesByQuarter, rates) {
     claimed = claim;
     return own;
   });
+}
+
+const MONTHS_IN_QUARTER = 3;
+
+/**
+ * Each asset's charge of the year in the quarters that the business owns it
+ * in: in equal parts from the quarter of the purchase, or from the first for an
+ * asset brought forward, to the quarter of the sale or the last. The
+ * Profit & Loss Account spreads the whole charge over twelve equal months.
+ * @param {Object} scenario
+ * @param {Object} taxData
+ * @param {function} quarterOf - from quarterFinder
+ * @param {Object} year - from bookYearOnTaxYear
+ * @param {Array<{start: string, end: string}>} boundaries - the tax year's four quarters
+ * @param {number} monthOffset - from the book's own dates to the tax year's
+ * @returns {{charges: number[], causes: Array}} each quarter's charge, and the entries that part it from an equal one
+ */
+function depreciationOwned(scenario, taxData, quarterOf, year, boundaries, monthOffset) {
+  const inTaxYear = (date) => {
+    const moved = shiftMonths(parseDate(date), monthOffset);
+    return isoDate(moved.getUTCFullYear(), moved.getUTCMonth() + 1, moved.getUTCDate());
+  };
+  // A book whose year crosses two tax years has quarters of its own, so each
+  // quarter of the tax year takes the part of the book's quarter that it opens in.
+  const bookQuarterOn = (iso) => {
+    const [[fromYear, fromMonth, fromDay], [toYear, toMonth, toDay]] = [year.bookStart, iso].map((day) => day.split("-").map(Number));
+    const months = (toYear - fromYear) * 12 + toMonth - fromMonth - (toDay < fromDay ? 1 : 0);
+    return Math.floor(months / MONTHS_IN_QUARTER);
+  };
+  const placeOfQuarter = (quarter) => (year.isTaxYear ? quarter : bookQuarterOn(boundaries[quarter].start));
+  const placeOf = (date) => {
+    const quarter = quarterOf(date);
+    return quarter === null ? bookQuarterOn(inTaxYear(date)) : placeOfQuarter(quarter);
+  };
+
+  const charges = [0, 0, 0, 0];
+  const causes = [];
+  for (const { purchase, sale, row } of seScheduleRegister(scenario, taxData).register) {
+    if (typeof row.I !== "number" || row.I === 0) continue;
+    const first = purchase ? Math.max(0, placeOf(purchase.date)) : 0;
+    const last = sale ? Math.min(3, placeOf(sale.date)) : 3;
+    for (const quarter of [0, 1, 2, 3]) {
+      const place = placeOfQuarter(quarter);
+      if (place >= first && place <= last) charges[quarter] += row.I / (last - first + 1);
+    }
+    const reason = "depreciation from the quarter of a purchase to that of a sale, which the workbook spreads over the whole year";
+    if (first > 0) causes.push({ entry: entryOf(purchase) ?? null, key: "depreciation", amount: 0, reason });
+    if (last < 3) causes.push({ entry: entryOf(sale) ?? null, key: "depreciation", amount: 0, reason });
+  }
+  return { charges, causes };
 }
 
 const LOAN_INTEREST_ACCOUNT = accountOfLongCode("se", "interest-payable");
@@ -697,6 +748,15 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
 
   const shares = scenario.disallowable || {};
   const corrections = year && !options.asTheWorkbook ? correctionsOf(scenario, rate, quarterOf, shares) : [];
+  if (year && !options.asTheWorkbook) {
+    // The loss or profit on disposal (row 33) stays in equal parts, as the workbook has it.
+    const { charges, causes } = depreciationOwned(scenario, taxData, quarterOf, year, nominalBoundaries, monthOffset);
+    for (const key of ["depreciation", "depreciationDisallowable"]) {
+      quarterly[key] = charges.map((charge) => charge + pl.B33 / 4);
+    }
+    // One total of expenses has no depreciation in it, so nothing of this parts it from the workbook's.
+    if (!asksForOneTotalOfExpenses(book)) corrections.push(...causes);
+  }
   const corrected = {};
   for (const { key, quarter, amount } of corrections) {
     quarterly[key] = quarterly[key].map((value, index) => (index === quarter ? value + amount : value));

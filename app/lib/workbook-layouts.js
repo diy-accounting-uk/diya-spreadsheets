@@ -12,7 +12,6 @@
 import JSZip from "jszip";
 import supported from "../data/supported-versions.json" with { type: "json" };
 import { buildSheetMap, loadSharedStrings, readCellValue, decodeXmlEntities, escapeXml } from "./xlsx-parts.js";
-import { shortList } from "./anchors/run.js";
 import { BANK_LAYOUTS, monthTabOrder } from "./ltd-layout.js";
 import { customPropertyOf } from "./workbook-custom-properties.js";
 
@@ -156,6 +155,25 @@ export class YearEndNotUsableError extends Error {
         `Choose the year end again, such as ${dateInWords(suggested)}.`,
     );
   }
+}
+
+function refuseIfNoDate(yearEnd) {
+  if (isRealDate(yearEnd)) return;
+  throw new YearEndNotUsableError(`"${yearEnd}" is not a date. Give the year end as year, month and day, such as 2026-03-31.`);
+}
+
+/**
+ * Refuse the year end that a person gave for a DIYA-GL book when it is not
+ * the one that the book holds.
+ * @param {string} yearEnd - as the person gave it, YYYY-MM-DD
+ * @param {string} held - the year end of the book, YYYY-MM-DD
+ */
+export function refuseYearEndNotHeld(yearEnd, held) {
+  refuseIfNoDate(yearEnd);
+  if (yearEnd === held) return;
+  throw new YearEndNotUsableError(
+    `This DIYA-GL book holds the year to ${dateInWords(held)}, and no year to ${dateInWords(yearEnd)}. Open it with that year end, or with none.`,
+  );
 }
 
 // ============================================================================
@@ -621,9 +639,7 @@ export function yearEndOfNamedTabs({ isCompany, stated, monthIndex, dates, answe
  */
 export async function setAsRead(set, known, yearEnd) {
   if (known && !known.layout.reads) throw new OlderPackageError(known.layout, known.yearEnd);
-  if (yearEnd !== undefined && !isRealDate(yearEnd)) {
-    throw new YearEndNotUsableError(`"${yearEnd}" is not a date. Give the year end as year, month and day, such as 2026-03-31.`);
-  }
+  if (yearEnd !== undefined) refuseIfNoDate(yearEnd);
   // Its own year end is compared with its entries when the book is read, so the answer goes with the set.
   if (!known?.layout.yearEnd) return yearEnd === undefined ? set : { ...set, answeredYearEnd: yearEnd };
   // Without the sheet of the year end there is nothing to ask about: the guard
@@ -640,12 +656,11 @@ export async function setAsRead(set, known, yearEnd) {
 // ============================================================================
 
 function detailsOf(findings, tabOf) {
-  const lines = findings.map((finding) => {
+  return findings.map((finding) => {
     if (!finding.sheet) return `${finding.missingFile} is missing`;
     const place = `${finding.file ? `${finding.file}, ` : ""}sheet "${tabOf(finding)}"`;
     return finding.cell ? `${place}, cell ${finding.cell}: ${wordsFound(finding)}` : `${place} is missing`;
   });
-  return shortList(lines);
 }
 
 const wordsFound = ({ message }) => message.slice(message.indexOf("expected header"));

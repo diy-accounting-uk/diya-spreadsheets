@@ -25,6 +25,15 @@ const FORMS = {
       const turned = [...`${attributes}${isNumber ? ' t="n"' : ""}`.matchAll(/\s[\w:]+="[^"]*"/g)].reverse().join("");
       return `<c r="${ref}"${turned}${end === "/>" ? "></c>" : end}`;
     }),
+  // The dates of the packages here fall in these days, and no amount is a whole number among them.
+  "each date as a day in words, as a date cell holds it": (xml) =>
+    xml.replace(CELL, (cell, ref, attributes, end, content) => {
+      const serial = Number(/<v>(\d{5})<\/v>/.exec(content ?? "")?.[1]);
+      if (/\st="/.test(attributes.replace(' t="n"', "")) || !(serial > 45600 && serial < 47000)) return cell;
+      const day = new Date(Date.UTC(1899, 11, 30) + serial * 86400000).toISOString().slice(0, 10);
+      const text = serial % 2 ? day : `${day}T00:00:00`;
+      return `<c r="${ref}"${attributes.replace(' t="n"', "")} t="d"${end.replace(`<v>${serial}</v>`, `<v>${text}</v>`)}`;
+    }),
   "no number marked": (xml) => xml.replace(CELL, (cell, ref, attributes, end) => `<c r="${ref}"${attributes.replace(' t="n"', "")}${end}`),
 };
 

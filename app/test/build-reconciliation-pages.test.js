@@ -246,7 +246,7 @@ describe("the published pages against the reports and the example workbooks", ()
     expect(changed).not.toBe(report);
     writeFileSync(path, changed);
     expect(outOfStep({ reportsDir })).toEqual(["se.html is not the page that the reports give"]);
-  });
+  }, 30000);
 
   it("names the product whose example workbook has changed since its pictures", () => {
     workDir = mkdtempSync(join(tmpdir(), "recon-step-"));

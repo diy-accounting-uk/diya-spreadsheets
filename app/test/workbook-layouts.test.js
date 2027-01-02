@@ -398,15 +398,15 @@ describe("a package that a person changed", () => {
     await expect(read(rest)).rejects.toThrow(`${hub} is not in this zip.`);
   }, 60000);
 
-  it("lists ten lines, the last a count, where many sheets are missing", async () => {
+  it("lists each sheet that is missing, however many there are", async () => {
     const files = await todaysPackage("2026-04-30");
     const changed = { ...files };
     for (const name of ["Purchases.xlsx", "Currentaccount.xlsx"]) changed[name] = await withTabs(files[name], (tab) => `${tab} old`);
     const { details, message, findings } = await refusalOf(read(changed));
     expect(message).toContain(`is not in Purchases.xlsx. ${findings.length - 1} more sheets or headings are missing or changed. If you`);
-    expect(details).toHaveLength(10);
-    expect(details[0]).toMatch(/^Purchases\.xlsx, sheet "\w+" is missing$/);
-    expect(details[9]).toMatch(/^and \d+ more$/);
+    expect(details).toHaveLength(findings.length);
+    expect(details.length).toBeGreaterThan(20);
+    expect(details).toEqual(findings.map(({ file, sheet }) => `${file}, sheet "${sheet}" is missing`));
   }, 60000);
 });
 

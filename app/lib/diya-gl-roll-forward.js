@@ -91,6 +91,17 @@ function closingFlatRate(entity) {
   return last.percent > 0 ? { "diya-gl:vatFlatRatePercent": last.percent } : { "diya-gl:vatFlatRateScheme": false };
 }
 
+/** A book that names no business, which the book of the next year has to. */
+export class BusinessNameMissingError extends Error {
+  constructor() {
+    super(
+      "There is no business name in this year's records, and the next year's book needs one. " +
+        "Type the name in the workbook or in Business details, save, and roll the year forward again.",
+    );
+    this.name = "BusinessNameMissingError";
+  }
+}
+
 function productOfBook(book) {
   const product = productIdOf(book.entityInformation?.["diya-gl:product"]);
   if (!product)
@@ -854,6 +865,7 @@ function setOrDelete(target, key, value) {
  */
 export function rollForward(book, lines, rateData, deps = {}) {
   const product = productOfBook(book);
+  if (!book.entityInformation.organizationIdentifier?.trim()) throw new BusinessNameMissingError();
   const position = closingPosition(book, lines, product, deps.yearFiles);
   const { taxData, scenario, results } = position;
   const companyTax = product === "ltd" ? companyTaxOf(book, lines, position, deps) : undefined;

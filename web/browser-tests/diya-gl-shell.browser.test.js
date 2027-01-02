@@ -1131,8 +1131,8 @@ test("a Company package with a tab renamed is refused by that tab, and many miss
   await chooseFiles(page, "ltd", { ...files, "Purchases.xlsx": await renamed("Purchases.xlsx", /(<sheet [^>]*name=")/g, "$1Old ") });
   await expect(message).toContainText("is not in Purchases.xlsx", { timeout: 60_000 });
   await page.locator("#empty-state-details summary").click();
-  await expect(page.locator("#empty-state-details li")).toHaveCount(10);
-  await expect(page.locator("#empty-state-details li").last()).toHaveText(/^and \d+ more$/);
+  await expect(page.locator("#empty-state-details li")).toHaveCount(14);
+  await expect(page.locator("#empty-state-details li").last()).toHaveText('Purchases.xlsx, sheet "ClosingCreditors" is missing');
 });
 
 // ── A zip with a workbook of the package twice ──
