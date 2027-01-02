@@ -48,6 +48,7 @@ import {
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
   BUSINESS_UTR_CELL,
+  TRADITIONAL_ACCOUNTING_CELL,
   CURRENT_ACCOUNT,
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
@@ -335,6 +336,7 @@ export function composeWrites(scenario, targetStartYear) {
     if (biz.address) bd[BUSINESS_ADDRESS_CELL] = biz.address;
     if (biz.postcode) bd[BUSINESS_POSTCODE_CELL] = biz.postcode;
     if (biz.utr) bd[BUSINESS_UTR_CELL] = biz.utr;
+    if (biz.basis_of_accounting === "accrual") bd[TRADITIONAL_ACCOUNTING_CELL] = "X";
   }
   // The annual SA103F figures the trader states rather than the books
   // compute. Each lands on the box the return prints for it; the sheet's own

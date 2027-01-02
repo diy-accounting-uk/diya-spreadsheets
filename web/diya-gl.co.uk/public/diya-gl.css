@@ -687,6 +687,12 @@ div.workbook-note {
   padding-left: 0.75rem;
 }
 
+.upload-error-link {
+  display: block;
+  margin-top: 0.5rem;
+  color: inherit;
+}
+
 /* ============================== Empty state ============================= */
 
 /* The start page: what the site is and the kept book, then the three ways to a
@@ -1093,6 +1099,13 @@ div.workbook-note {
 .saved-book-actions {
   display: flex;
   gap: 0.5rem;
+}
+
+/* The list behind a message names everything, so a long one scrolls in its box. */
+.message-details {
+  max-height: 14rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 
 /* -- Drop zone (T7): the empty-state card doubles as a drop target while no
@@ -1958,15 +1971,6 @@ table.entries-table :is(input, select)[aria-invalid="true"] {
   text-align: right;
   white-space: nowrap;
 }
-.line-add {
-  position: fixed;
-  right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  z-index: 16;
-  min-height: 48px;
-  padding: 0 1.25rem;
-  box-shadow: var(--shadow);
-}
 .line-sheet {
   position: fixed;
   inset: 0;
@@ -2093,20 +2097,17 @@ html:has(.line-sheet, .paste-preview) {
 .line-sheet [data-add-entry] {
   width: 100%;
 }
-/* A box that takes the focus stops clear of the toast and the Add button below it, as it does of
-   the sticky bars above it (--sticky-bars-h). */
+/* A box that takes the focus stops clear of the toast below it, as it does of the sticky bars
+   above it (--sticky-bars-h). */
 html:has(.line-add) {
-  scroll-padding-bottom: 9rem;
+  scroll-padding-bottom: 6rem;
 }
 .line-sheet {
   scroll-padding: 5rem 0 1rem;
 }
-body:has(.line-add) {
-  padding-bottom: 5rem;
-}
 body:has(.line-add) #toast {
   top: auto;
-  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 /* While a toast shows, an open sheet ends above it, so its Add button is never under the words.
    The shadow is the sheet's own colour down to the foot of the screen. */

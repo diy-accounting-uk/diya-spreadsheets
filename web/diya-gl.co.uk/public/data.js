@@ -255,6 +255,11 @@
     });
   }
 
+  // A Self Employed workbook with box 10 blank states no basis. The smaller packages have only the one.
+  function statedBasis(entity) {
+    return entity["diya-gl:basisOfAccounting"] || (entity["diya-gl:product"] === "SelfEmployed" ? undefined : "cash");
+  }
+
   function buildBusinessDetails(book) {
     var entity = book.entityInformation || {};
     var info = book.documentInfo || {};
@@ -266,7 +271,7 @@
       organizationPostcode: entity.organizationPostcode || "",
       periodCoveredStart: isoDate(info.periodCoveredStart),
       periodCoveredEnd: isoDate(info.periodCoveredEnd),
-      basisOfAccounting: entity["diya-gl:basisOfAccounting"] || "cash",
+      basisOfAccounting: statedBasis(entity),
       vatRegistered: entity["diya-gl:vatRegistered"] === true,
     };
   }
@@ -792,7 +797,19 @@
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);
     snapshot.bookValidation = bookValidation;
     snapshot.linesValidation = linesValidation;
+    // It reads each formula of the package and of its templates, which takes
+    // seconds, so the page shows the book first and asks for this after.
+    snapshot.findTypedOver = function () {
+      return typedOverOf(engine, sniffed.opened, book, productMod.cellLabels(), loaded.resources);
+    };
     return snapshot;
+  }
+
+  // The formulas typed over in the workbook, in words and cell by cell, or null where there is none.
+  async function typedOverOf(engine, opened, book, reportLabels, resources) {
+    var overtyped = await engine.overtypedIn(opened, book, { reportLabels: reportLabels, resources: resources });
+    var cells = engine.typedOverList(overtyped, opened.set.names());
+    return cells.length > 0 ? { summary: engine.typedOverInWords(cells), cells: cells } : null;
   }
 
   // The workbook's own accounts against the figures of its entries, with the words the page shows for them.

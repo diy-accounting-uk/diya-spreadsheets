@@ -184,7 +184,10 @@ function isColumnTotal(xml, cellRef) {
   const content = new RegExp(`<c\\s+r="${cellRef}"[^>]*?(?:/>|>([\\s\\S]*?)</c>)`).exec(xml)?.[1] ?? "";
   return new RegExp(`<f[^>]*>\\s*SUM\\(${column}\\d+:${column}\\d+\\)`, "i").test(content);
 }
-const COLUMN_TOTAL_REASON = "its amount adds up other rows of the column";
+
+// Why a row was left out, as a code and the values that its sentence needs.
+// left-out-rows.js has the English sentence of each code.
+const because = (code, values = {}) => ({ code, values });
 
 // The entries of one block of rows: each row with a date and an amount, or with
 // a date and miles where the sheet prices the miles itself. A row left blank is
@@ -200,12 +203,12 @@ function entriesOf(xml, sharedStrings, { date, amount, miles, firstRow, lastRow 
     const driven = miles ? typedIn(xml, `${miles}${row}`, sharedStrings).number : undefined;
     const claimsMiles = driven > 0;
     if (paid.number !== undefined && !claimsMiles && isColumnTotal(xml, `${amount}${row}`)) {
-      if (dated.number > 0) leaveOut({ row, amount: paid.number, reason: COLUMN_TOTAL_REASON });
+      if (dated.number > 0) leaveOut({ row, amount: paid.number, ...because("column-total") });
       continue;
     }
     const hasFigure = claimsMiles || Boolean(paid.number) || paid.words !== undefined;
     const reason = whyNoEntry({ row, lastRow, dated, paid, claimsMiles, hasFigure });
-    if (reason) leaveOut({ row, amount: paid.number ?? null, reason });
+    if (reason) leaveOut({ row, amount: paid.number ?? null, ...reason });
     else if (dated.number > 0 && row <= lastRow)
       entries.push({ row, dateVal: dated.number, amount: paid.number, miles: claimsMiles ? driven : undefined });
   }
@@ -213,20 +216,20 @@ function entriesOf(xml, sharedStrings, { date, amount, miles, firstRow, lastRow 
 }
 
 function whyNoEntry({ row, lastRow, dated, paid, claimsMiles, hasFigure }) {
-  if (row > lastRow) return hasFigure ? `it is below row ${lastRow}, the last row that the sheet adds up` : undefined;
+  if (row > lastRow) return hasFigure ? because("below-last-row", { lastRow }) : undefined;
   if (!(dated.number > 0)) {
     if (!hasFigure) return undefined;
-    return dated.words ? `its date is "${dated.words}", which is not a date` : "it has no date";
+    return dated.words ? because("date-not-a-date", { typed: dated.words }) : because("no-date");
   }
   if (claimsMiles || paid.number !== undefined) return undefined;
-  return paid.words ? `its amount is "${paid.words}", which is not a number` : "it has a date and no amount";
+  return paid.words ? because("amount-not-a-number", { typed: paid.words }) : because("no-amount");
 }
 
-// The words of a row whose letter the chart does not have. The entry is read,
+// Why a row whose letter the chart does not have is named. The entry is read,
 // on the account that takes such rows.
-function unknownLetter(code, accountName) {
-  const words = String(code ?? "").trim();
-  return `${words ? `its letter is "${words}", which the sheet does not have` : "it has no letter"}, so it counts in ${accountName}`;
+function unknownLetter(typed, account) {
+  const letter = String(typed ?? "").trim();
+  return letter ? because("unknown-letter", { letter, account }) : because("no-letter", { account });
 }
 
 function hasCellFormula(xml, cellRef) {
@@ -581,7 +584,7 @@ export async function extractBstTransactions(xlsxBuffer, extractionMap, leftOut 
             leaveOut({
               row,
               amount,
-              reason: unknownLetter(typedCode(xml, `${column.expenseCode}${row}`, sharedStrings), "other expenses"),
+              ...unknownLetter(typedCode(xml, `${column.expenseCode}${row}`, sharedStrings), "other-expenses"),
               counted: true,
             });
           return basicSoleTrader("other-expenses");
@@ -691,18 +694,16 @@ function taxiFiguresLeftOut(row, lastRow, figures, { isDay, isRental, isOtherInc
   const { mileage, takings, otherIncome } = TAXI_SALES_COLUMNS;
   const taken = row > lastRow ? [] : isDay ? [mileage, takings, otherIncome] : isRental ? [takings] : isOtherIncomeRow ? [otherIncome] : [];
   const whyNot = () => {
-    if (row > lastRow) return `it is below row ${lastRow}, the last row that the sheet adds up`;
-    if (dateVal === undefined) return "it has no date";
-    if (isRental || isOtherIncomeRow) return `the row "${caption}" has no place for a figure in this column`;
-    return "the sheet has no day in column B of this row";
+    if (row > lastRow) return because("below-last-row", { lastRow });
+    if (dateVal === undefined) return because("no-date");
+    if (isRental || isOtherIncomeRow) return because("no-place-on-row", { caption });
+    return because("no-day");
   };
   return Object.entries(figures).flatMap(([column, { number, words }]) => {
     if (words !== undefined)
-      return row > lastRow || dateVal === undefined
-        ? []
-        : [{ amount: null, reason: `column ${column} holds "${words}", which is not a number` }];
+      return row > lastRow || dateVal === undefined ? [] : [{ amount: null, ...because("column-not-a-number", { column, typed: words }) }];
     if (!number || taken.includes(column)) return [];
-    return [{ amount: column === mileage ? null : number, reason: whyNot() }];
+    return [{ amount: column === mileage ? null : number, ...whyNot() }];
   });
 }
 
@@ -743,7 +744,6 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap, leftOut
     const salesPath = sheetMap.get(`Sales${month}`);
     if (salesPath) {
       const xml = await zip.file(salesPath).async("string");
-      const leaveOut = (row, amount, reason) => leftOut.push({ sheet: `Sales${month}`, row, amount, reason });
       const { mileage, takings: takingsColumn, otherIncome: otherIncomeColumn } = TAXI_SALES_COLUMNS;
       const lastRow = lastRowAddedUp(xml, takingsColumn);
       for (const row of rowNumbers(xml)) {
@@ -761,14 +761,14 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap, leftOut
         const isRental = dateVal !== undefined && caption === TAXI_RENTAL_CAPTION;
         const isOtherIncomeRow = dateVal !== undefined && caption === TAXI_OTHER_INCOME_CAPTION;
         if (row >= TAXI_SALES_FIRST_ROW) {
-          for (const { amount, reason } of taxiFiguresLeftOut(row, lastRow, figures, {
+          for (const left of taxiFiguresLeftOut(row, lastRow, figures, {
             isDay,
             isRental,
             isOtherIncomeRow,
             dateVal,
             caption,
           })) {
-            leaveOut(row, amount, reason);
+            leftOut.push({ sheet: `Sales${month}`, row, ...left });
           }
         }
         if (row > lastRow || (!isDay && !isRental && !isOtherIncomeRow)) continue;
@@ -864,7 +864,7 @@ export async function extractTaxiTransactions(xlsxBuffer, extractionMap, leftOut
             leaveOut({
               row,
               amount,
-              reason: unknownLetter(typedCode(xml, `${TAXI_PURCHASE_COLUMNS.code}${row}`, sharedStrings), "other expenses"),
+              ...unknownLetter(typedCode(xml, `${TAXI_PURCHASE_COLUMNS.code}${row}`, sharedStrings), "other-expenses"),
               counted: true,
             });
           return TAXI_OTHER_EXPENSES_ACCOUNT;
@@ -1065,7 +1065,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap, 
           leaveOut({
             row,
             amount,
-            reason: unknownLetter(typedCode(xml, `${codeCol}${row}`, salesStrings), "the first kind of sale"),
+            ...unknownLetter(typedCode(xml, `${codeCol}${row}`, salesStrings), "first-kind-of-sale"),
             counted: true,
           });
           return accountOfLongCode(product, "sales-product-a");
@@ -1146,7 +1146,7 @@ export async function extractMultiFileTransactions(set, product, extractionMap, 
             leaveOut({
               row,
               amount,
-              reason: unknownLetter(typedCode(xml, `${codeCol}${row}`, purchasesStrings), "other direct costs"),
+              ...unknownLetter(typedCode(xml, `${codeCol}${row}`, purchasesStrings), "other-direct-costs"),
               counted: true,
             });
           return accountOfLongCode(product, "other-direct-costs");
@@ -2762,7 +2762,7 @@ async function accountingPeriod(set, product, lines) {
  * @param {Object} set - the package's workbooks
  * @param {"bst"|"taxi"|"se"|"ltd"} product
  * @param {Object} [extractionMap] - which sheet cell produced which line
- * @param {Array} [leftOut] - filled with one { file, sheet, row, amount, reason }
+ * @param {Array} [leftOut] - filled with one { file, sheet, row, amount, code, values }
  *   for each row that a person began and no line takes. An entry with
  *   `counted` is a row that is read, on another account than its letter asks for
  * @returns {Promise<Array>}
@@ -3072,6 +3072,18 @@ const SE_TRADER_NAME_CELL = "C5";
 // The taxpayer's reference has a second box on the sole trader sheets. A person
 // who fills both splits it as they choose, so neither box is the reference.
 const UTR_SECOND_BOX_CELL = "R5";
+
+// Box 10 of the Self Employed return, and the line of its question that says
+// what an X in it means. An older form asks another question in the same place.
+const SE_TRADITIONAL_ACCOUNTING = { question: "C36", words: /traditional accounting/i, box: "C39" };
+
+// The basis that a Self Employed workbook states. A blank box stands for the
+// cash basis and for a form that is not filled in, so it states none.
+function basisOfAccountingAt({ xml, sharedStrings }) {
+  const { question, words, box } = SE_TRADITIONAL_ACCOUNTING;
+  const isAsked = words.test(textAt(xml, question, sharedStrings) ?? "");
+  return isAsked && /^x$/i.test(textAt(xml, box, sharedStrings) ?? "") ? "accrual" : undefined;
+}
 
 function organizationIdentifierAt(xml, sharedStrings, product) {
   const name = textAt(xml, ENTITY_CELLS[product].organizationIdentifier, sharedStrings);
@@ -4352,6 +4364,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
       if (field === "file" || field === "sheet") continue;
       assign(entityInformation, field, textAt(entitySheet.xml, cell, entitySheet.sharedStrings));
     }
+    if (product === "se") assign(entityInformation, "diya-gl:basisOfAccounting", basisOfAccountingAt(entitySheet));
     if (product !== "ltd" && textAt(entitySheet.xml, UTR_SECOND_BOX_CELL, entitySheet.sharedStrings)) {
       delete entityInformation.taxRegistrationNumber;
     }

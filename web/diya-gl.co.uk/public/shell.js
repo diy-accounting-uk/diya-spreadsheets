@@ -173,6 +173,7 @@
         needs: "To file, you sign in to Submit and need ",
       };
 
+  var openedSnapshot = null; // the book whose workbook is being looked through for formulas typed over
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
   var els = {};
 
@@ -1511,7 +1512,9 @@
     );
   }
 
-  var returnNoticeShown = false;
+  // The return that the person was asked to check, with their answer about the days that the book
+  // does not cover. The next press sends it, while the book is as it was.
+  var returnToCheck = null;
 
   function bindReturnBand() {
     var button = document.getElementById("return-band-button");
@@ -1521,7 +1524,27 @@
       var config = window.DIYA_GL_CLOUD_CONFIG || {};
       var current = currentBookAndLines();
       var message = document.getElementById("return-band-message");
+      var asked = { book: state.book, lines: state.lines };
+      function send(built) {
+        return withBookFields(built).then(function (travelling) {
+          message.textContent = FILING_WORDS.opening;
+          window.location.assign(
+            handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
+              medium: "return-band",
+              campaign: active.id,
+            }),
+          );
+        });
+      }
+      function sayWhy(error) {
+        message.textContent = error && error.message ? error.message : String(error);
+        button.disabled = false;
+      }
       button.disabled = true;
+      if (returnToCheck && returnToCheck.book === asked.book && returnToCheck.lines === asked.lines) {
+        send(returnToCheck.built).catch(sayWhy);
+        return;
+      }
       message.textContent = "Working out the figures for Submit…";
       summaryEngine()
         .then(function (loaded) {
@@ -1546,26 +1569,15 @@
             button.disabled = false;
             return;
           }
-          if (built.notice && !returnNoticeShown) {
-            returnNoticeShown = true;
+          if (built.notice) {
+            returnToCheck = Object.assign({ built: built }, asked);
             message.textContent = built.notice + " Check the figures, then press the button again.";
             button.disabled = false;
             return;
           }
-          return withBookFields(built).then(function (travelling) {
-            message.textContent = FILING_WORDS.opening;
-            window.location.assign(
-              handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
-                medium: "return-band",
-                campaign: active.id,
-              }),
-            );
-          });
+          return send(built);
         })
-        .catch(function (error) {
-          message.textContent = error && error.message ? error.message : String(error);
-          button.disabled = false;
-        });
+        .catch(sayWhy);
     });
   }
 
@@ -1898,6 +1910,9 @@
       renderSummaryBookBand() +
       renderOpeningDifferenceNote() +
       renderAgreementNote() +
+      '<div id="typed-over-place">' +
+      renderTypedOverNote() +
+      "</div>" +
       renderLeftOutNote() +
       renderWorkbookNote() +
       renderUnknownFieldsNote() +
@@ -2386,6 +2401,68 @@
     return value === null ? "No figure" : fmtMoney(value);
   }
 
+  // Fills the note's place on its own, so that nothing the person has begun on the page is drawn again.
+  function lookForTypedOver(opened) {
+    openedSnapshot = opened;
+    opened
+      .findTypedOver()
+      .catch(function (error) {
+        console.error(error);
+        return { summary: "This page could not check the formulas of your workbook. " + error.message, cells: [] };
+      })
+      .then(function (found) {
+        if (!found || openedSnapshot !== opened || !state.loaded) return;
+        state.typedOver = found;
+        var place = document.getElementById("typed-over-place");
+        if (!place) return;
+        place.innerHTML = renderTypedOverNote();
+        bindNote("typed-over-note", "typedOver");
+      });
+  }
+
+  // A package can lose a whole sheet of formulas, and the page would be one long list of them.
+  var TYPED_OVER_SHOWN = 100;
+
+  // The book takes none of its figures from these cells, so an edit of the book changes nothing here.
+  function renderTypedOverNote() {
+    if (!state.typedOver) return "";
+    var cells = state.typedOver.cells;
+    var close = '<button type="button" class="btn" id="typed-over-note-close">Close this note</button>';
+    if (cells.length === 0)
+      return '<p class="workbook-note" id="typed-over-note"><span>' + esc(state.typedOver.summary) + "</span> " + close + "</p>";
+    var more = cells.length - TYPED_OVER_SHOWN;
+    return (
+      '<div class="workbook-note" id="typed-over-note"><div><span>' +
+      esc(state.typedOver.summary) +
+      " This book works out its own figures, so it changes none of them. To put the workbook right, copy the formula back from a new download." +
+      '</span><details><summary>See which</summary><table class="drift-table"><caption>Formulas that are no longer in this workbook</caption>' +
+      '<thead><tr><th scope="col">Where</th><th scope="col">In its place</th></tr></thead>' +
+      cells.slice(0, TYPED_OVER_SHOWN).map(typedOverRows).join("") +
+      (more > 0 ? '<tbody><tr><td colspan="2">and ' + more + " more</td></tr></tbody>" : "") +
+      "</table></details></div>" +
+      close +
+      "</div>"
+    );
+  }
+
+  function typedOverRows(entry) {
+    var where = (active.multiFile ? entry.file + ", " : "") + entry.sheet + ", cell " + entry.cell;
+    return (
+      "<tbody>" +
+      (entry.label ? '<tr><th scope="rowgroup" colspan="2">' + esc(entry.label.replace(/\*\*/g, "")) + "</th></tr>" : "") +
+      "<tr><td>" +
+      esc(where) +
+      '</td><td class="num">' +
+      esc(inPlaceOfFormula(entry.value)) +
+      "</td></tr></tbody>"
+    );
+  }
+
+  function inPlaceOfFormula(value) {
+    if (value === null || value === "") return "Nothing";
+    return typeof value === "number" ? value.toLocaleString("en-GB", { maximumFractionDigits: 2 }) : String(value);
+  }
+
   // The rows of the opened workbook that no entry of the book takes. It stays until it is closed,
   // because the person can type each row in while they read it.
   function renderLeftOutNote() {
@@ -2408,11 +2485,48 @@
     return entry.counted === true;
   }
 
+  // The text in the reader's language where the page has siteText, and the English where it has not.
+  function textForReader(id, english, values) {
+    if (typeof siteText === "function") return siteText(id, english, values);
+    return english.replace(/\{([A-Za-z]+)\}/g, function (place, name) {
+      return values[name];
+    });
+  }
+
+  var LEFT_OUT_ACCOUNTS = {
+    "other-expenses": "other expenses",
+    "first-kind-of-sale": "the first kind of sale",
+    "other-direct-costs": "other direct costs",
+  };
+  // The sentence of each code that the engine gives for a row it left out.
+  var LEFT_OUT_REASONS = {
+    "column-total": "Its amount adds up other rows of the column",
+    "below-last-row": "It is below row {lastRow}, the last row that the sheet adds up",
+    "no-date": "It has no date",
+    "date-not-a-date": 'Its date is "{typed}", which is not a date',
+    "no-amount": "It has a date and no amount",
+    "amount-not-a-number": 'Its amount is "{typed}", which is not a number',
+    "column-not-a-number": 'Column {column} holds "{typed}", which is not a number',
+    "no-place-on-row": 'The row "{caption}" has no place for a figure in this column',
+    "no-day": "The sheet has no day in column B of this row",
+    "no-letter": "It has no letter, so it counts in {account}",
+    "unknown-letter": 'Its letter is "{letter}", which the sheet does not have, so it counts in {account}',
+    "final-trading-date": "Its final date of trading, {date}, is not in the book",
+    "final-trading-date-not-a-date": 'Its final date of trading, "{typed}", is not in the book',
+  };
+
+  function leftOutReason(entry) {
+    var values = Object.assign({}, entry.values);
+    if (values.account) values.account = textForReader("diya-gl.left-out.account-" + values.account, LEFT_OUT_ACCOUNTS[values.account], {});
+    if (values.date) values.date = fmtDate(values.date);
+    return textForReader("diya-gl.left-out." + entry.code, LEFT_OUT_REASONS[entry.code], values);
+  }
+
   // The reason has a row of its own, so that the table keeps its width on a narrow screen.
   function leftOutRows(entry) {
     return (
       '<tbody><tr><th scope="rowgroup" colspan="2">' +
-      esc(entry.reason.charAt(0).toUpperCase() + entry.reason.slice(1)) +
+      esc(leftOutReason(entry)) +
       "</th></tr><tr><td>" +
       esc((active.multiFile ? entry.file + ", " : "") + entry.sheet + ", row " + entry.row) +
       '</td><td class="num">' +
@@ -2436,6 +2550,7 @@
   function bindWorkbookNotes() {
     bindOpeningDifferenceNote();
     bindNote("agreement-note", "agreement");
+    bindNote("typed-over-note", "typedOver");
     bindNote("left-out-note", "leftOut");
     bindNote("workbook-note", "openedAs");
     bindNote("unknown-fields-note", "unknownFields");
@@ -3536,6 +3651,18 @@
     });
   }
 
+  var WHAT_OPENS_LINK = "https://spreadsheets.diyaccounting.co.uk/guides/what-diya-gl-opens.html";
+
+  // Ends the refusal of an older package with its link.
+  function showWhatOpensLink() {
+    var msg = document.getElementById("empty-state-message");
+    if (!msg) return;
+    msg.insertAdjacentHTML(
+      "beforeend",
+      '<a class="upload-error-link" href="' + WHAT_OPENS_LINK + '">Does DIYA-GL open my package or my book?</a>',
+    );
+  }
+
   // details: the lines behind a refusal that has more than one cause.
   function showEmptyStateMessage(text, isError, details) {
     var msg = document.getElementById("empty-state-message");
@@ -3548,13 +3675,13 @@
     if (!list) return;
     list.innerHTML =
       details && details.length > 0
-        ? "<details><summary>Details</summary><ul>" +
+        ? '<details><summary>Details</summary><div class="message-details" role="region" tabindex="0" aria-label="Details of the message"><ul>' +
           details
             .map(function (line) {
               return "<li>" + esc(line) + "</li>";
             })
             .join("") +
-          "</ul></details>"
+          "</ul></div></details>"
         : "";
   }
 
@@ -3607,6 +3734,7 @@
           });
         }
         showEmptyStateMessage(error && error.message ? error.message : String(error), true, error && error.details);
+        if (error && error.name === "OlderPackageError") showWhatOpensLink();
         return null;
       });
   }
@@ -3906,6 +4034,8 @@
     state.notRead = "";
     state.unknownFields = "";
     state.finalDateLeftOut = null;
+    openedSnapshot = null;
+    state.typedOver = null;
     state.leftOut = null;
     state.agreement = null;
     state.book = null;
@@ -3972,6 +4102,7 @@
     state.notRead = snapshot.notRead || "";
     state.unknownFields = snapshot.unknownFields || "";
     state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
+    state.typedOver = null;
     state.leftOut = snapshot.leftOut || null;
     state.agreement = snapshot.agreement || null;
     applySnapshot(snapshot, opts);
@@ -3984,6 +4115,7 @@
     setPickerBusy(false);
     render();
     scrollViewToTop();
+    if (snapshot.findTypedOver) lookForTypedOver(snapshot);
     // After the caller's own "Loaded" toast, so a refusal of the link is the message left showing.
     window.setTimeout(offerFilingFromLink, 0);
   }
@@ -4910,6 +5042,8 @@
             window.DiyaGlPasteLines.linesWord(lineCount) +
             (gridJournals().length === 1 ? " in " + esc(gridJournals()[0].label) : "")) +
         "</button>";
+      // In the flow of the page: over it, the button would stand on a line or a note at some place of the scroll.
+      if (open && showsCards()) toggleHtml += '<button type="button" class="btn btn-primary line-add" data-open-add>Add a line</button>';
       entriesHtml = open ? renderEntriesTables(entries, monthKey) : "";
     } else {
       entriesHtml = '<p class="entries-note">' + esc(monthMeta.label) + " carries no entries in this book.</p>";
@@ -5410,8 +5544,8 @@
     );
   }
 
-  // The open line or the empty line on a phone, over the page, with the Add button that opens the
-  // empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
+  // The open line or the empty line on a phone, over the page. The Add button at the head of the
+  // month opens the empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
   function renderLineSheet(view) {
     var year = yearState();
     var entries = view.id === "year" && showsCards() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
@@ -5419,11 +5553,10 @@
       year.sheet = null;
       return "";
     }
-    var addButton = '<button type="button" class="btn btn-primary line-add" data-open-add>Add a line</button>';
     var sheet = year.sheet;
     if (!sheet || sheet.monthKey !== state.openMonth) {
       year.sheet = null;
-      return addButton;
+      return "";
     }
     var body;
     if (sheet.key === null) {
@@ -5445,12 +5578,11 @@
       if (!r) {
         year.sheet = null;
         state.focusAfterSheet = "[data-open-add]";
-        return addButton;
+        return "";
       }
       body = sheetTable(sheet.journal, stackedEntry(r, sheet.journal));
     }
     return (
-      addButton +
       '<div class="line-sheet" role="dialog" aria-modal="true" aria-labelledby="line-sheet-title" tabindex="-1"><div class="line-sheet-head">' +
       '<h3 id="line-sheet-title">' +
       esc(sheet.key === null ? "Add a line" : journalById(sheet.journal).label + " line") +
@@ -7833,16 +7965,23 @@
     });
   }
 
-  var BASIS_OF_ACCOUNTING_TEXT = { cash: "Cash basis", accrual: "Accruals basis" };
+  var BASIS_OF_ACCOUNTING_TEXT = { cash: "Cash basis", accrual: "Traditional accounting" };
 
   function basisOfAccountingText(basis) {
     return BASIS_OF_ACCOUNTING_TEXT[basis] || basis;
   }
 
-  // No figure reads the basis: an invoice counts from its own date, paid or not.
+  var EVERY_INVOICE_COUNTS = "The figures count every invoice from its date, including one marked “Not paid yet”.";
+  var SELF_EMPLOYED_BASIS_HINT = {
+    accrual: "A van or equipment takes the annual investment allowance.",
+    cash: "The cash basis has no annual investment allowance, so enter a van or equipment on your return as an expense, for the same amount.",
+    notGiven: "On the return, a blank box 10 means the cash basis. Put an X in it if you use traditional accounting.",
+  };
+
+  // No figure reads the basis: an invoice counts from its own date, paid or not, and a van or
+  // equipment takes the investment allowance.
   function basisOfAccountingHint(basis) {
-    if (basis !== "cash") return "";
-    return "The figures count every invoice from its date, including one marked “Not paid yet”.";
+    return active.id === "se" ? EVERY_INVOICE_COUNTS + " " + SELF_EMPLOYED_BASIS_HINT[basis || "notGiven"] : EVERY_INVOICE_COUNTS;
   }
 
   // A detail the page shows and does not change: words under their label, with no box to type in.

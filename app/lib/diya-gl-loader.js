@@ -637,6 +637,7 @@ export function diyaGlToScenario(book, everyLine, product) {
   if (entity["diya-gl:vatNumber"]) business.vat_number = entity["diya-gl:vatNumber"];
   if (entity["diya-gl:companyNumber"]) business.company_number = entity["diya-gl:companyNumber"];
   if (entity.organizationTelephone) business.phone = entity.organizationTelephone;
+  if (entity["diya-gl:basisOfAccounting"]) business.basis_of_accounting = entity["diya-gl:basisOfAccounting"];
   // The number of companies associated with this one divides both marginal
   // relief limits, so a company that has associates and whose book cannot
   // say so is charged too little tax. The book states the count beside the

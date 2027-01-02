@@ -91,7 +91,7 @@ import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
-import { leftOutInWords } from "../left-out-rows.js";
+import { leftOutInWords, leftOutReason } from "../left-out-rows.js";
 import { notReadInWords, SecondCopyError } from "../second-copies.js";
 import { agreementInWords } from "../workbook-agreement.js";
 import { retention } from "../diya-gl-retention.js";
@@ -300,7 +300,10 @@ async function extractBook(session, { path, product, yearEnd, use }) {
       opened: packageInWords(productOf(book), new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10)),
     }),
     ...(agreement && { agreement: { ...agreement, summary: agreementInWords(agreement) } }),
-    ...(leftOut && { leftOut, leftOutSummary: leftOutInWords(leftOut) }),
+    ...(leftOut && {
+      leftOut: leftOut.map((entry) => ({ ...entry, reason: leftOutReason(entry) })),
+      leftOutSummary: leftOutInWords(leftOut),
+    }),
     ...(notRead?.length > 0 && { notRead, notReadSummary: notReadInWords(notRead) }),
     ...openingBalancesOut(book, lines),
     bookChecks: heldBack ? null : await bookChecksFor(book, lines),

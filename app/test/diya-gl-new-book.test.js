@@ -120,7 +120,13 @@ describe("new_book", () => {
     }
   });
 
-  it("starts a partnership book on its chosen basis and an LLP book on accruals, each with an empty partners register", async () => {
+  it("starts a Self Employed book on traditional accounting, a Basic Sole Trader or Taxi Driver book on the cash basis, and a Company with none stated", () => {
+    const basis = (product) =>
+      buildNewBook({ product, businessName: "Lark Lane", yearEnd: "2027-04-05" }).entityInformation["diya-gl:basisOfAccounting"];
+    expect(["se", "bst", "taxi", "ltd"].map(basis)).toEqual(["accrual", "cash", "cash", undefined]);
+  });
+
+  it("starts a partnership and an LLP book on traditional accounting, each with an empty partners register", async () => {
     const methods = createMethods();
     const partnership = await callTool(methods, "new_book", {
       product: "se",
@@ -129,7 +135,7 @@ describe("new_book", () => {
       businessStructure: "partnership",
     });
     expect(partnership.book.entityInformation["diya-gl:businessStructure"]).toBe("partnership");
-    expect(partnership.book.entityInformation["diya-gl:basisOfAccounting"]).toBe("cash");
+    expect(partnership.book.entityInformation["diya-gl:basisOfAccounting"]).toBe("accrual");
     expect(partnership.book.partners).toEqual([]);
     expect(validateBook(partnership.book).valid).toBe(true);
 

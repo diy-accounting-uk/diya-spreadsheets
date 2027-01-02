@@ -604,6 +604,22 @@ describe("breakability: a corrupted diya-gl book fails validation by name", () =
     await expect(readBookSource(cleanBytes, "clean.zip")).resolves.toBeDefined();
   });
 
+  it("lists every fault of a book behind one short message, however many there are", async () => {
+    let number = 0;
+    const brokenLines = referenceLinesJsonl.replace(/"accountMainID":"[^"]+"/g, (account) =>
+      number < 15 ? `"accountMainID":"none-${++number}"` : account,
+    );
+    const bytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": brokenLines });
+    const refusal = await readBookSource(bytes, "broken.zip").catch((error) => error);
+    expect(refusal.message).toMatch(/^This DIYA-GL book is not in the form that we read\. Open an earlier copy/);
+    for (let fault = 1; fault <= 15; fault++)
+      expect(
+        refusal.details.some((line) => line.includes(`none-${fault}`)),
+        `none-${fault}`,
+      ).toBe(true);
+    expect(refusal.details).toEqual(refusal.errors);
+  });
+
   it("opens a book with a field no published schema names, and names the field", async () => {
     const newer = writtenBookToml.replace("[entityInformation]\n", '[entityInformation]\n"diya-gl:notYetPublished" = true\n');
     expect(newer).not.toBe(writtenBookToml);

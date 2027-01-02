@@ -77,13 +77,8 @@ export { buildReportDocument, serializeReportDocument, slug, canonicalValue } fr
 // the raw double to Intl.NumberFormat.
 export { canonicalForUnit } from "./canonical-report-value.js";
 
-// overtypedCells (overtype-sidecar.js) is deliberately NOT re-exported here:
-// that module resolves its template path from import.meta.url at the top
-// level, outside any function, so merely importing it throws under the
-// bundle's browser stubs for path/url. Its own callers (export.js,
-// diya-gl-interchange.js, the MCP tools) reach it directly and stay off this
-// entry point, which is Node-only pipeline code with nothing bundle-side
-// depending on it yet.
+// The formulas that a person typed over in a workbook, against the template it was made from.
+export { overtypedIn, typedOverList, typedOverInWords } from "./overtype-sidecar.js";
 
 // Sniffing and reading any of the six kinds a byte array can be, and
 // writing D back out as a diya-gl zip or a single JSON file.

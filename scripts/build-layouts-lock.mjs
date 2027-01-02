@@ -714,21 +714,19 @@ function withNewReads(known, found, guardAlone) {
   return added;
 }
 
-// A cell that was added brings itself to the fixture, and a list column each of its cells.
-function withAddedCells(fixture, built, added) {
-  const grown = new Set();
-  for (const address of added) {
-    const [key, tab, cellRef] = address.split("!");
-    const name = Object.keys(built.files).find((file) => fileKey(built.product, file) === key);
-    const contents = built.files[name][tab] ?? {};
-    const [, column, firstRow] = LIST_COLUMN.exec(cellRef) ?? [];
-    const isAdded = (candidate) =>
-      column ? candidate.replace(/\d+$/, "") === column && placeOf(candidate).row >= Number(firstRow) : candidate === cellRef;
-    const sheet = (fixture.files[name][tab] ??= {});
-    for (const candidate of Object.keys(contents).filter(isAdded)) sheet[candidate] ??= contents[candidate];
-    grown.add(fixture.files[name]);
+// A cell can be in a list that the lock has and still be new to the importer, such as a heading in the list's column.
+function withMissingCells(fixture, built, locked) {
+  for (const [name, tabs] of Object.entries(built.files)) {
+    for (const [tab, cells] of Object.entries(tabs)) {
+      const known = locked[fileKey(built.product, name)]?.[tab];
+      for (const [cellRef, content] of Object.entries(cells)) {
+        if (known?.cells.get(cellRef)?.is !== "absent") (fixture.files[name][tab] ??= {})[cellRef] ??= content;
+      }
+    }
   }
-  for (const tabs of grown) for (const [tab, contents] of Object.entries(tabs)) tabs[tab] = inReadingOrder(contents);
+  for (const tabs of Object.values(fixture.files)) {
+    for (const [tab, contents] of Object.entries(tabs)) tabs[tab] = inReadingOrder(contents);
+  }
   return fixture;
 }
 
@@ -757,7 +755,7 @@ async function builtLayout(layout, today, lock) {
   const known = ofJson(lock[layout.id]);
   const guard = readSmall.guard;
   const added = withNewReads(known, found, (address, cellRef) => guard.get(address)?.cells.has(cellRef) ?? false);
-  return { lock: asJson(known), fixture: withAddedCells(fixtureOfLayout(layout.id), built, added), added };
+  return { lock: asJson(known), fixture: withMissingCells(fixtureOfLayout(layout.id), built, known), added };
 }
 
 /** Each layout's lock and fixture, built from today's templates and what is committed. */

@@ -153,6 +153,12 @@ export const ANNUAL_ADJUSTMENT_CELLS = {
   accountingAdjustment: "D210",
 };
 
+// Business Details!C39, box 10: "If you used traditional accounting rather
+// than cash basis to calculate your income and expenses, put 'X' in the box"
+// (C36:C37), read by SE Full!C42. A package from before that form asks in the
+// same place whether the accounting period has changed.
+export const TRADITIONAL_ACCOUNTING_CELL = "C39";
+
 // Business Details!O50, the "ENTER: Value of goods and services for your own
 // use" cell (label at N48), read by SE Full!D169 and SE Short!D94.
 export const GOODS_FOR_OWN_USE_CELL = "O50";

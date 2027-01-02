@@ -479,6 +479,37 @@ describe("the package the writer saves", () => {
     expect(reimported.book.tax.selfEmployment.adjustments).toEqual(book.tax.selfEmployment.adjustments);
   }, 600000);
 
+  // Box 10 of the saved package, after an edit of its Business Details sheet, as the book reads it back.
+  async function basisReadBack(cells) {
+    const { book, lines } = bookAt(BRICKWORK);
+    const entityInformation = { ...book.entityInformation, "diya-gl:basisOfAccounting": "accrual" };
+    const { files } = await saveWorkbookFiles({ ...book, entityInformation }, lines);
+    const zip = new JSZip();
+    for (const { name, bytes } of files) {
+      const edited = name === "Financialaccounts.xlsx" ? await applyCellWrites(Buffer.from(bytes), { "Business Details": cells }) : bytes;
+      zip.file(name, edited);
+    }
+    const zipPath = resolve(scratchDir("se-box-10-"), "package.zip");
+    writeFileSync(zipPath, await zip.generateAsync({ type: "nodebuffer" }));
+    return (await extractBookFromFile(zipPath, { product: "se" })).book.entityInformation["diya-gl:basisOfAccounting"];
+  }
+
+  it("marks box 10 for traditional accounting alone", () => {
+    const { book, lines } = bookAt(BRICKWORK);
+    const box10 = (basis) => {
+      const stated = { ...book, entityInformation: { ...book.entityInformation, "diya-gl:basisOfAccounting": basis } };
+      return cellWrites(diyaGlToScenario(stated, lines, "se"), targetStartYearOf(book))["Financialaccounts.xlsx"]["Business Details"].C39;
+    };
+    expect([box10("accrual"), box10("cash"), box10(undefined)]).toEqual(["X", undefined, undefined]);
+  });
+
+  it("reads an X in box 10 back as traditional accounting, and not where an older form asks about the period", async () => {
+    expect(await basisReadBack({})).toBe("accrual");
+    expect(await basisReadBack({ C39: "x" })).toBe("accrual");
+    expect(await basisReadBack({ C39: " " })).toBeUndefined();
+    expect(await basisReadBack({ C36: "If your accounting period has changed permanently" })).toBeUndefined();
+  }, 120000);
+
   it("puts each stated SA103F figure on the box the return prints for it", () => {
     const { book, lines } = bookAt(ADVANCED);
     const scenario = diyaGlToScenario(book, lines, "se");

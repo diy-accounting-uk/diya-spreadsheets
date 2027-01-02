@@ -25,13 +25,13 @@ import {
   BST_TRANSACTION_REGIONS,
 } from "../lib/xlsx-exporter.js";
 import { workbookSetFromWorkbook } from "../lib/workbook-set.js";
-import { overtypedCells, ltdOvertypeBaseline, BST_TEMPLATE_PATH } from "../lib/overtype-sidecar.js";
+import { overtypedCells, ltdOvertypeBaseline, BST_TEMPLATE_PATH, typedOverList, typedOverInWords } from "../lib/overtype-sidecar.js";
 import { parseCells, formulaCells, rangeCells, sortCellRefs, workbookFormulaMap } from "../lib/template-formula-map.js";
 import { cellLabels, CELL_MAP } from "../products/bst.js";
 import { cellLabels as taxiCellLabels } from "../products/taxi.js";
 import { cellLabels as ltdCellLabels } from "../products/ltd.js";
 import { monthTabOrder } from "../lib/ltd-layout.js";
-import { isSeInputCell, seTemplatePaths } from "../lib/anchors/se.js";
+import { isSeInputCell, SE_TEMPLATES } from "../lib/anchors/se.js";
 import { isTaxiInputCell } from "../lib/anchors/taxi.js";
 import { saveWorkbookFiles, saveWorkbook } from "../lib/product-workbook.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
@@ -156,7 +156,7 @@ describe("overtyped.json on an untouched package", () => {
     ["PurchasesJun", "E5", "the first purchase row's expense code letter"],
     ["PurchasesStock", "D30", "the closing stock value"],
   ])("does not count %s!%s, which is %s", async (sheet, cellRef) => {
-    const template = formulaCells(parseCells(await sheetXml(readFileSync(BST_TEMPLATE_PATH), sheet)));
+    const template = formulaCells(parseCells(await sheetXml(readFileSync(resolve(ROOT, "app", BST_TEMPLATE_PATH)), sheet)));
     expect(template.has(cellRef), `${sheet}!${cellRef} carries no template formula, so it proves nothing`).toBe(true);
     const upload = parseCells(await sheetXml(freshOriginal, sheet));
     expect(upload.get(cellRef)?.hasF ?? false, `${sheet}!${cellRef} still computes in the fixture`).toBe(false);
@@ -282,7 +282,7 @@ describe("attribution agrees with what CELL_MAP and the extraction map state", (
   const computedReportCells = [];
 
   beforeAll(async () => {
-    const templateBuffer = readFileSync(BST_TEMPLATE_PATH);
+    const templateBuffer = readFileSync(resolve(ROOT, "app", BST_TEMPLATE_PATH));
     const bySheet = new Map();
     for (const [sheet, cell] of CELL_MAP) {
       if (!bySheet.has(sheet)) bySheet.set(sheet, formulaCells(parseCells(await sheetXml(templateBuffer, sheet))));
@@ -406,7 +406,7 @@ describe("an SE upload's overtyped keys", () => {
     const { workbookSetFromZipBytes } = await import("../lib/workbook-set.js");
     const set = await workbookSetFromZipBytes(packageBytes);
 
-    const overtyped = await overtypedCells(set, { isInputCell: isSeInputCell, templates: await seTemplatePaths() });
+    const overtyped = await overtypedCells(set, { isInputCell: isSeInputCell, templates: SE_TEMPLATES });
     expect(Object.keys(overtyped)).toEqual(["Financialaccounts.xlsx!Profit & Loss Account!B9"]);
     expect(overtyped["Financialaccounts.xlsx!Profit & Loss Account!B9"].kind).toBe("literal");
   });
@@ -447,7 +447,7 @@ describe("a Taxi upload's overtyped keys", () => {
     return overtypedCells(set, {
       extractionMap: map,
       isInputCell: (file, taxiSheet, taxiCellRef) => isTaxiInputCell(taxiSheet, taxiCellRef),
-      templates: { "*": TAXI_XLSX },
+      templates: { "*": { key: "taxi:latest", load: async () => taxiOriginal } },
       reportLabels: taxiCellLabels(),
     });
   }
@@ -497,7 +497,7 @@ describe("a Taxi upload's overtyped keys", () => {
     const overtyped = await overtypedCells(set, {
       extractionMap: map,
       isInputCell: (file, sheet, cellRef) => isTaxiInputCell(sheet, cellRef),
-      templates: { "*": TAXI_XLSX },
+      templates: { "*": { key: "taxi:latest", load: async () => taxiOriginal } },
       reportLabels: taxiCellLabels(),
     });
     expect(overtyped).not.toHaveProperty("SalesMay!E5");
@@ -598,7 +598,7 @@ async function olderPackage(product, workbooks, layout) {
 }
 
 async function baselineOf(product, book) {
-  if (product === "se") return { isInputCell: isSeInputCell, templates: await seTemplatePaths() };
+  if (product === "se") return { isInputCell: isSeInputCell, templates: SE_TEMPLATES };
   if (product === "ltd") return { ...(await ltdOvertypeBaseline(book)), reportLabels: ltdCellLabels() };
   if (product === "bst") return {};
   const load = async () => Object.values((await blankPackage("taxi")).workbooks)[0].generateAsync({ type: "uint8array" });
@@ -838,17 +838,38 @@ describe("export.js --file writes the sidecar beside the rest", () => {
 
 describe("the template formula map", () => {
   it("resolves a shared follower's blank <f> to its group master's text", async () => {
-    const formulas = formulaCells(parseCells(await sheetXml(readFileSync(BST_TEMPLATE_PATH), "SalesApr")));
+    const formulas = formulaCells(parseCells(await sheetXml(readFileSync(resolve(ROOT, "app", BST_TEMPLATE_PATH)), "SalesApr")));
     expect(formulas.get("H4")).toEqual({ formula: 'IF((F4<>0),IF((D4>0)," ",F4)," ")', sharedMaster: null });
     expect(formulas.get("H10")).toEqual({ formula: 'IF((F4<>0),IF((D4>0)," ",F4)," ")', sharedMaster: "H4" });
   });
 
   it("reads a formula back the way the formula bar shows it, not XML-escaped", async () => {
-    const formulas = formulaCells(parseCells(await sheetXml(readFileSync(BST_TEMPLATE_PATH), "PurchasesApr")));
+    const formulas = formulaCells(parseCells(await sheetXml(readFileSync(resolve(ROOT, "app", BST_TEMPLATE_PATH)), "PurchasesApr")));
     expect(formulas.get("E6").formula).toBe('IF((G6<>0),"Enter Letter"," ")');
   });
 
   it("orders cell refs by row then column, the way a range reads", () => {
     expect(sortCellRefs(["B2", "AA1", "A10", "A2", "Z1"])).toEqual(["Z1", "AA1", "A2", "B2", "A10"]);
+  });
+});
+
+describe("the formulas typed over, for a person", () => {
+  const cell = (value, label) => ({ kind: value === null ? "cleared" : "literal", value, attribution: label ? { label } : null });
+  const overtyped = { "Accounts!C15": cell(9000, "Motor costs"), "Sales.xlsx!Month 02!F1": cell(null) };
+
+  it("are listed by file, sheet and cell, with what the spreadsheet calls them", () => {
+    expect(typedOverList(overtyped, ["Hub.xlsx"])).toEqual([
+      { file: "Hub.xlsx", sheet: "Accounts", cell: "C15", label: "Motor costs", value: 9000 },
+      { file: "Sales.xlsx", sheet: "Month 02", cell: "F1", label: null, value: null },
+    ]);
+  });
+
+  it("are counted in words", () => {
+    const [typed, gone] = typedOverList(overtyped, ["Hub.xlsx"]);
+    expect(typedOverInWords([])).toBe("");
+    expect(typedOverInWords([typed])).toBe("1 formula in your workbook has something typed over it.");
+    expect(typedOverInWords([typed, typed, gone, gone])).toBe(
+      "2 formulas in your workbook have something typed over them. 2 formulas in your workbook are gone, and the cells are empty.",
+    );
   });
 });

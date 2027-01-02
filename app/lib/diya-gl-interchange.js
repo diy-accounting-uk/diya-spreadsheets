@@ -23,13 +23,6 @@
 // --source-dir uses, over a workbook set built from the bytes themselves.
 // Nothing here touches fs, os or path, so the same read serves the CLI, the
 // MCP server and the page.
-//
-// overtype-sidecar.js is the one exception to a static import: it resolves
-// its template path from import.meta.url at its own module's top level, so
-// merely importing it -- not calling anything in it -- already fails under
-// a bundle's browser stubs for path/url. It is imported dynamically, inside
-// the one function that needs it, so loading this module never loads that
-// one until a workbook is actually read.
 
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
@@ -42,12 +35,13 @@ import {
   ltdNotCarried,
   statedFinalTradingDate,
 } from "./xlsx-exporter.js";
+import { overtypedIn } from "./overtype-sidecar.js";
 import { finalTradingDateLeftOut } from "./left-out-rows.js";
 import { BST_ANCHORS } from "./anchors/bst.js";
-import { TAXI_ANCHORS, isTaxiInputCell } from "./anchors/taxi.js";
-import { SE_ANCHORS, isSeInputCell, seTemplatePaths } from "./anchors/se.js";
+import { TAXI_ANCHORS } from "./anchors/taxi.js";
+import { SE_ANCHORS } from "./anchors/se.js";
 import { validateLtdAnchors } from "./anchors/ltd.js";
-import { AnchorError, shortList, validateAnchors } from "./anchors/run.js";
+import { AnchorError, validateAnchors } from "./anchors/run.js";
 import { workbookSetFromWorkbook, workbookSetFromZipBytes, workbookBaseName, isWorkbookEntry } from "./workbook-set.js";
 import { buildSheetMap } from "./spreadsheet-runner.js";
 import { bookFaults, unknownFields } from "./diya-gl-schema.js";
@@ -72,14 +66,12 @@ import {
 import { BANK_ACCOUNT_FILES as LTD_BANK_FILES } from "./ltd-layout.js";
 import { BANK_ACCOUNT_FILES as SE_BANK_FILES } from "../products/se/layout.js";
 import {
-  typedCellsOf,
   layoutOfPackage,
   refuseYearEndNotHeld,
   layoutOfFileNames,
   olderLayoutOf,
   OlderPackageError,
   setAsRead,
-  shownTab,
   changedPackageInWords,
   WHAT_WE_READ,
 } from "./workbook-layouts.js";
@@ -162,7 +154,7 @@ export class InvalidDiyaGlBookError extends Error {
     );
     this.name = "InvalidDiyaGlBookError";
     this.errors = errors;
-    this.details = errors.length === 1 ? [] : shortList(errors);
+    this.details = errors.length === 1 ? [] : errors;
   }
 }
 
@@ -486,50 +478,6 @@ export async function guardWorkbookPackage({ product, yearEnd, set }) {
   }
 }
 
-// The overtype sidecar's Taxi baseline: a workbook the generator builds
-// fresh for the book's own tax year, since taxi-excel.xlsx's own Sales
-// formulas sit on the wrong rows for any other year (the generator rebuilds
-// all twelve Sales sheets a package's own year runs against). Every other
-// sheet's formulas are the template's own, so this is the one baseline every
-// Taxi upload is read against, cached by tax year the way overtype-sidecar.js
-// caches a file path. Imported dynamically for the same reason
-// overtype-sidecar.js itself is: product-workbook.js's own dependents
-// resolve paths and read the filesystem, which the browser bundle's
-// node-absent stubs cannot do until a Taxi workbook is actually read.
-async function taxiOvertypeTemplate(book) {
-  const [{ generateSpreadsheet }, { loadTaxDataForBook, taxYearFileName }, { nodeResourceLoader }] = await Promise.all([
-    import("./generator.js"),
-    import("./product-workbook.js"),
-    import("./app-resources.js"),
-  ]);
-
-  const resources = nodeResourceLoader();
-  const taxYearName = taxYearFileName(new Date(book.documentInfo.periodCoveredEnd), "se");
-  const taxData = await loadTaxDataForBook(book, { resources, taxYearName });
-  const productMeta = parseTOML(await resources.readText("templates/taxi/meta.toml"));
-
-  return {
-    key: `taxi:${taxYearName}`,
-    load: async () => {
-      const templateBuffer = await resources.readBinary(`templates/taxi/${productMeta.template.spreadsheet}`);
-      return generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
-    },
-  };
-}
-
-// The cells typed over, each on the tab that the person sees, without the ones that the layout has typed.
-async function withShownTabs(set, layoutId, overtyped) {
-  const typedCells = await typedCellsOf(set, layoutId);
-  return Object.fromEntries(
-    Object.entries(overtyped)
-      .filter(([address]) => !typedCells.includes(address))
-      .map(([address, cell]) => {
-        const [file, sheet, cellRef] = address.split("!");
-        return [cellRef ? `${file}!${shownTab(set, file, sheet)}!${cellRef}` : address, cell];
-      }),
-  );
-}
-
 async function readWorkbookSource(kind, bytes, name, deps) {
   const products = deps.products ?? { bst };
   const uploaded = kind === "workbook" ? await workbookSetFromWorkbook(name, bytes) : await workbookSetFromZipBytes(bytes);
@@ -556,29 +504,11 @@ async function readWorkbookSource(kind, bytes, name, deps) {
     const { trialBalance } = await import("./book-queries.js");
     source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
   }
-  if (product === "bst") {
-    const { overtypedCells } = await import("./overtype-sidecar.js");
-    source.overtyped = await overtypedCells(set, { extractionMap, reportLabels: productMod.cellLabels() });
-  } else if (product === "se") {
-    const { overtypedCells } = await import("./overtype-sidecar.js");
-    source.overtyped = await overtypedCells(set, {
-      isInputCell: isSeInputCell,
-      templates: await seTemplatePaths(),
-      reportLabels: productMod.cellLabels(),
-    });
-  } else if (product === "taxi") {
-    const { overtypedCells } = await import("./overtype-sidecar.js");
-    source.overtyped = await overtypedCells(set, {
-      extractionMap,
-      isInputCell: (file, sheet, cellRef) => isTaxiInputCell(sheet, cellRef),
-      templates: { "*": await taxiOvertypeTemplate(book) },
-      reportLabels: productMod.cellLabels(),
-    });
-  } else if (product === "ltd") {
-    const { overtypedCells, ltdOvertypeBaseline } = await import("./overtype-sidecar.js");
-    const overtyped = await overtypedCells(set, { ...(await ltdOvertypeBaseline(book)), reportLabels: productMod.cellLabels() });
-    source.overtyped = await withShownTabs(set, layout, overtyped);
-  }
+  source.overtyped = await overtypedIn(opened, book, {
+    reportLabels: productMod.cellLabels(),
+    extractionMap,
+    resources: deps.resources,
+  });
   return source;
 }
 

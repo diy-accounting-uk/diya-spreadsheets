@@ -18,7 +18,7 @@ import JSZip from "jszip";
 import { buildSheetMap } from "../lib/spreadsheet-runner.js";
 import { workbookSetFromDirectory, workbookSetFromZipBytes } from "../lib/workbook-set.js";
 import { validateAnchors, AnchorError } from "../lib/anchors/run.js";
-import { SE_ANCHORS, isSeInputCell, seTemplatePaths } from "../lib/anchors/se.js";
+import { SE_ANCHORS, isSeInputCell, SE_TEMPLATES } from "../lib/anchors/se.js";
 import { overtypedCells } from "../lib/overtype-sidecar.js";
 import { loadDiyaGlData, diyaGlToScenario } from "../lib/diya-gl-loader.js";
 import { cellLabels, cellWrites } from "../products/se.js";
@@ -159,7 +159,7 @@ describe("a generated SE package carries no overtyped cell", () => {
     const [pkgDirName] = readdirSync(outputDir);
     const pkgDir = resolve(outputDir, pkgDirName);
 
-    const seOptions = { isInputCell: isSeInputCell, templates: await seTemplatePaths(), reportLabels: cellLabels() };
+    const seOptions = { isInputCell: isSeInputCell, templates: SE_TEMPLATES, reportLabels: cellLabels() };
 
     const cleanSet = await workbookSetFromDirectory(pkgDir);
     expect(await overtypedCells(cleanSet, seOptions)).toEqual({});

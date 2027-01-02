@@ -9,7 +9,6 @@
 // named.
 
 import { collectExternalCellRefs, externalLinks, HUB_FILE as HUB } from "./link-caches.js";
-import { shortList } from "./anchors/run.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "./xlsx-parts.js";
 
 // The files that a book is read from. A second copy of any other file of the
@@ -103,8 +102,7 @@ export class RenamedFilesError extends Error {
         `Give ${names.length === 1 ? "it" : "the right one"} the name ${file}, put all the workbooks in one zip, and open it again.${more}`,
     );
     this.name = "RenamedFilesError";
-    this.details =
-      others === 0 ? [] : shortList(renamed.map((one) => `${listed(one.names.map(quoted), "or")} must have the name ${one.file}`));
+    this.details = others === 0 ? [] : renamed.map((one) => `${listed(one.names.map(quoted), "or")} must have the name ${one.file}`);
   }
 }
 

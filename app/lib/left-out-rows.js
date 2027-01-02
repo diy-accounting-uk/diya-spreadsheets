@@ -16,8 +16,42 @@ const countOf = (count, one, many) => (count === 1 ? `1 ${one}` : `${count} ${ma
  * @returns {Object}
  */
 export function finalTradingDateLeftOut({ file, sheet, row, date, words }) {
-  return { file, sheet, row, amount: null, reason: `its final date of trading, ${words ? `"${words}"` : date}, is not in the book` };
+  const why = words
+    ? { code: "final-trading-date-not-a-date", values: { typed: words } }
+    : { code: "final-trading-date", values: { date } };
+  return { file, sheet, row, amount: null, ...why };
 }
+
+const ACCOUNT_WORDS = {
+  "other-expenses": "other expenses",
+  "first-kind-of-sale": "the first kind of sale",
+  "other-direct-costs": "other direct costs",
+};
+
+/** The English sentence of each reason, from the values that go with its code. */
+export const LEFT_OUT_REASONS = {
+  "column-total": () => "its amount adds up other rows of the column",
+  "below-last-row": ({ lastRow }) => `it is below row ${lastRow}, the last row that the sheet adds up`,
+  "no-date": () => "it has no date",
+  "date-not-a-date": ({ typed }) => `its date is "${typed}", which is not a date`,
+  "no-amount": () => "it has a date and no amount",
+  "amount-not-a-number": ({ typed }) => `its amount is "${typed}", which is not a number`,
+  "column-not-a-number": ({ column, typed }) => `column ${column} holds "${typed}", which is not a number`,
+  "no-place-on-row": ({ caption }) => `the row "${caption}" has no place for a figure in this column`,
+  "no-day": () => "the sheet has no day in column B of this row",
+  "no-letter": ({ account }) => `it has no letter, so it counts in ${ACCOUNT_WORDS[account]}`,
+  "unknown-letter": ({ letter, account }) =>
+    `its letter is "${letter}", which the sheet does not have, so it counts in ${ACCOUNT_WORDS[account]}`,
+  "final-trading-date": ({ date }) => `its final date of trading, ${date}, is not in the book`,
+  "final-trading-date-not-a-date": ({ typed }) => `its final date of trading, "${typed}", is not in the book`,
+};
+
+/**
+ * Why a row was left out, in English, for a command and for the assistant.
+ * @param {{code: string, values: Object}} entry
+ * @returns {string}
+ */
+export const leftOutReason = ({ code, values }) => LEFT_OUT_REASONS[code](values);
 
 /**
  * What was left out of a book, in one or two sentences for the owner of the workbook.
@@ -37,11 +71,11 @@ export function leftOutInWords(leftOut) {
 
 /**
  * One entry of the list as a line of text: where it is, the amount and the reason.
- * @param {{file: string, sheet: string, row: number, amount: number|null, reason: string}} entry
+ * @param {{file: string, sheet: string, row: number, amount: number|null, code: string, values: Object}} entry
  * @returns {string}
  */
-export function leftOutLine({ file, sheet, row, amount, reason }) {
-  return `${file}, sheet ${sheet}, row ${row}${amount === null ? "" : `, ${inPounds(amount)}`}: ${reason}`;
+export function leftOutLine({ file, sheet, row, amount, code, values }) {
+  return `${file}, sheet ${sheet}, row ${row}${amount === null ? "" : `, ${inPounds(amount)}`}: ${leftOutReason({ code, values })}`;
 }
 
 /**

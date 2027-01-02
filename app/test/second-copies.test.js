@@ -418,7 +418,7 @@ describe("a package with a copy in place of a file", () => {
   );
 
   it(
-    "lists each file where every one has another name, in ten lines at the most",
+    "lists each file where every one has another name",
     async () => {
       const refusal = await refusalOf(renamed(exampleFiles("ltd"), (file) => file.replace(".xlsx", " (1).xlsx")));
       expect(refusal.message).toBe(`${messageOf(HUB, "Financialaccounts (1).xlsx")} 9 more files have another name too.`);

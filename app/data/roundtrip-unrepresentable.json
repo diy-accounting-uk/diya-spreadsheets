@@ -267,7 +267,12 @@
     },
     {
       "path": "entityInformation.diya-gl:basisOfAccounting",
-      "products": ["bst", "taxi", "se"],
+      "products": ["se"],
+      "reason": "An X in box 10 of the return (Business Details!C39) reads back as traditional accounting. A blank box means the cash basis and an unfinished form alike, so a book on the cash basis comes back with none stated."
+    },
+    {
+      "path": "entityInformation.diya-gl:basisOfAccounting",
+      "products": ["bst", "taxi"],
       "reason": "The self-employment return carries the basis as a tick box (\"If you used traditional accounting rather than cash basis to calculate your income and expenses, put 'X' in the box\"). An unticked box means the cash basis and an unfinished form alike, so a blank states nothing to read back."
     },
     {

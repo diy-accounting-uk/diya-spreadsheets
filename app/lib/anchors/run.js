@@ -34,8 +34,8 @@ export function textAt(xml, cellRef, sharedStrings) {
 
 const LINES_SHOWN = 10;
 
-/** The list behind a message, for a person: its first lines and a count of the rest, in 10 lines at the most. */
-export function shortList(lines) {
+// The findings inside a message: the first lines and a count of the rest, in 10 lines at the most.
+function shortList(lines) {
   if (lines.length <= LINES_SHOWN) return lines;
   return [...lines.slice(0, LINES_SHOWN - 1), `and ${lines.length - LINES_SHOWN + 1} more`];
 }

@@ -311,6 +311,11 @@ test.describe("the way back to the VAT return from the DIYA-GL book", () => {
     await expect(band).toBeEnabled();
     await band.click();
     await dialog.getByRole("button", { name: "No. Fill the boxes from this book." }).click();
+    // February has a purchase under the reverse charge, so the press names it once the days are answered.
+    const message = page.locator("#return-band-message");
+    await expect(message).toContainText("not standard rated", { timeout: 30_000 });
+    await expect(message).toContainText("then press the button again.");
+    await band.click();
     const { sent } = await landOnSubmit(page);
     expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true }]);
   });
