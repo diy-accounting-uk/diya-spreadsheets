@@ -10,7 +10,8 @@
 //   node app/bin/update-tax-rates.js --sources-dir <submit>/.claude/skills/tax-sources/sources --summary <file>
 //
 // Exit codes: 0 when every call answered (whether or not a file changed), 1 when a
-// page list is empty or a model call fails twice.
+// page list is empty, a model call fails twice, or the two files of one year
+// would disagree on a rate that is one rule for both.
 
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -22,7 +23,7 @@ import {
   EXTRA_URLS,
   MODEL_ID,
   RATE_SOURCE_PREFIXES,
-  pageText,
+  readPage,
   summaryMarkdown,
   updateTaxRates,
 } from "../lib/tax-rate-update.js";
@@ -73,7 +74,7 @@ async function readPages(urls) {
       console.log(`skip ${response.status} ${url}`);
       continue;
     }
-    pages.push({ url, text: pageText(await response.text()) });
+    pages.push(readPage(url, await response.text()));
     console.log(`read ${url}`);
   }
   return pages;

@@ -377,7 +377,7 @@ describe("tax year 2027-28 (year end 2028-04-05)", () => {
     expect(taxData.depreciation.plant_and_machinery).toBe(0.1);
   });
 
-  it("states the frozen thresholds and the carried-forward Class 2 figures", () => {
+  it("states the frozen thresholds and the Class 2 figures of 2027 to 2028", () => {
     const file = parseTOML(readFileSync(resolve(ROOT, "app", "data", "se-2027-2028.toml"), "utf8"));
     expect(file.tax_year.label).toBe("2027-28");
     expect(file.income_tax).toMatchObject({
@@ -389,8 +389,8 @@ describe("tax year 2027-28 (year end 2028-04-05)", () => {
     expect(file.national_insurance).toMatchObject({
       class4_lower_limit: 12570,
       class4_upper_limit: 50270,
-      class2_weekly_rate: 3.65,
-      class2_small_profits_threshold: 7105,
+      class2_weekly_rate: 3.8,
+      class2_small_profits_threshold: 7355,
     });
     expect(file.mileage).toMatchObject({ higher_rate_pence: 0.55, lower_rate_pence: 0.25 });
     expect(file.vat.registration_threshold).toBe(90000);

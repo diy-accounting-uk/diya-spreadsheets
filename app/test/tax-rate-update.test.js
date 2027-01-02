@@ -4,11 +4,12 @@
 // tax-rate-update.test.js — the monthly tax-rate update: the line writer keeps
 // every current data file byte for byte, a run with no gov.uk change writes
 // nothing, a changed rate changes exactly its own line, and a figure whose
-// quote is not on the page or does not state it is never used. The Bedrock
-// call is a stub.
+// quote is not on the page, does not state it or is not of the file's year is
+// never used. Two files of one year that disagree on a shared rate stop the
+// run. The Bedrock call is a stub.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,13 +18,16 @@ import {
   MODEL_ID,
   RATES_TOOL,
   applyValues,
+  checkSharedRates,
   derivedValues,
+  figureYearPage,
   formatValue,
+  namedPeriods,
   parseFileName,
   quoteOnPage,
   quoteStatesFigure,
   readNumbers,
-  pageText,
+  readPage,
   updateTaxRates,
 } from "../lib/tax-rate-update.js";
 
@@ -36,8 +40,10 @@ function page(...paragraphs) {
   const html = `<html><head><title>Rates - GOV.UK</title></head><body><nav>Menu</nav><main id="content">${paragraphs
     .map((p) => `<p>${p}</p>`)
     .join("\n")}</main></body></html>`;
-  return [{ url: PAGE_URL, text: pageText(html) }];
+  return [readPage(PAGE_URL, html)];
 }
+
+const readPageText = (html) => readPage(PAGE_URL, html).text;
 
 function figure(field, value, quote, url = PAGE_URL) {
   return { field, value, quote, url };
@@ -144,22 +150,34 @@ describe("the quote check", () => {
 });
 
 describe("a run", () => {
-  const steadyPage = () => page("Corporation Tax main rate 25%", "Dividend ordinary rate 10.75%", "Personal Allowance £12,570");
+  const steadyRows = [
+    ["Corporation Tax main rate", "25%"],
+    ["Dividend ordinary rate", "10.75%"],
+    ["Personal Allowance", "£12,570"],
+  ];
+  const steadyPage = () => [
+    readPage(
+      PAGE_URL,
+      `<main><table><thead><tr><th></th><th>2026 to 2027</th><th>2027 to 2028</th></tr></thead><tbody>${steadyRows
+        .map(([label, figure]) => `<tr><th>${label}</th><td>${figure}</td><td>${figure}</td></tr>`)
+        .join("")}</tbody></table></main>`,
+    ),
+  ];
   const steadyAnswers = {
     "ltd-2026.toml": {
       figures: [
-        figure("corporation_tax.main_rate", 0.25, "Corporation Tax main rate 25%"),
-        figure("dividend_tax.basic_rate", 0.1075, "Dividend ordinary rate 10.75%"),
+        figure("corporation_tax.main_rate", 0.25, "Corporation Tax main rate 25% 25%"),
+        figure("dividend_tax.basic_rate", 0.1075, "Dividend ordinary rate 10.75% 10.75%"),
       ],
     },
     "ltd-2027.toml": {
       figures: [
-        figure("corporation_tax.main_rate", 0.25, "Corporation Tax main rate 25%"),
-        figure("dividend_tax.basic_rate", 0.1075, "Dividend ordinary rate 10.75%"),
+        figure("corporation_tax.main_rate", 0.25, "Corporation Tax main rate 25% 25%"),
+        figure("dividend_tax.basic_rate", 0.1075, "Dividend ordinary rate 10.75% 10.75%"),
       ],
     },
-    "se-2026-2027.toml": { figures: [figure("income_tax.personal_allowance", 12570, "Personal Allowance £12,570")] },
-    "se-2027-2028.toml": { figures: [figure("income_tax.personal_allowance", 12570, "Personal Allowance £12,570")] },
+    "se-2026-2027.toml": { figures: [figure("income_tax.personal_allowance", 12570, "Personal Allowance £12,570 £12,570")] },
+    "se-2027-2028.toml": { figures: [figure("income_tax.personal_allowance", 12570, "Personal Allowance £12,570 £12,570")] },
   };
 
   it("writes nothing on two runs with no gov.uk change", async () => {
@@ -205,7 +223,7 @@ describe("a run", () => {
     unchangedExcept(["ltd-2027.toml"]);
   });
 
-  it("asks for the reduced rate of VAT, and changes only its line", async () => {
+  it("asks for the reduced rate of VAT, and changes only its line in the two files of the year", async () => {
     const { client } = await run({}, steadyPage());
     const fieldsFor = (name) => {
       const call = client.send.mock.calls.find(([command]) => command.input.messages[0].content[0].text.startsWith(`Data file: ${name}`));
@@ -214,13 +232,17 @@ describe("a run", () => {
     expect(fieldsFor("ltd-2027.toml")).toContain("vat.reduced_rate");
     expect(fieldsFor("se-2027-2028.toml")).toContain("vat.reduced_rate");
 
-    const quote = "Reduced rate 6% Some goods and services, for example children's car seats and home energy";
-    const result = await run({ "ltd-2027.toml": { figures: [figure("vat.reduced_rate", 0.06, quote)] } }, page(quote));
-    expect(result.written).toEqual(["ltd-2027.toml"]);
-    expect(changedLines(originals["ltd-2027.toml"], readFileSync(join(dir, "ltd-2027.toml"), "utf8"))).toEqual([
-      ["reduced_rate = 0.05", "reduced_rate = 0.06"],
-    ]);
-    unchangedExcept(["ltd-2027.toml"]);
+    const quote = "Reduced rate from 1 April 2027 6% Some goods and services, for example children's car seats and home energy";
+    const answer = { figures: [figure("vat.reduced_rate", 0.06, quote)] };
+    const result = await run({ "ltd-2027.toml": answer, "se-2027-2028.toml": answer }, page(quote));
+    const names = ["ltd-2027.toml", "se-2027-2028.toml"];
+    expect(result.written).toEqual(names);
+    for (const name of names) {
+      expect(changedLines(originals[name], readFileSync(join(dir, name), "utf8"))).toEqual([
+        ["reduced_rate = 0.05", "reduced_rate = 0.06"],
+      ]);
+    }
+    unchangedExcept(names);
   });
 
   it("carries a financial year's corporation tax into the next year's previous-year section", async () => {
@@ -241,7 +263,7 @@ describe("a run", () => {
   it.each([
     [
       "a quote the page does not hold",
-      figure("dividend_tax.basic_rate", 0.1175, "The dividend ordinary rate is 11.75%."),
+      figure("dividend_tax.basic_rate", 0.1175, "The dividend ordinary rate for 2027 to 2028 is 11.75%."),
       "the quote is not on",
     ],
     ["a quote that is only the figure", figure("dividend_tax.basic_rate", 0.1075, "10.75%"), "the quote has no words besides figures"],
@@ -252,7 +274,7 @@ describe("a run", () => {
     ],
     [
       "a page the job did not read",
-      figure("dividend_tax.basic_rate", 0.1175, "The dividend ordinary rate is 11.75%.", "https://example.com/"),
+      figure("dividend_tax.basic_rate", 0.1175, "The dividend ordinary rate for 2027 to 2028 is 11.75%.", "https://example.com/"),
       "the quote is not on https://example.com/",
     ],
     ["a rate given as a percentage", figure("dividend_tax.basic_rate", 10.75, "The dividend ordinary rate is 10.75%."), "is not a rate"],
@@ -323,7 +345,7 @@ describe("a new year", () => {
 });
 
 describe("the quote check on table pages", () => {
-  const table = pageText(
+  const table = readPageText(
     "<main><table><tr><td>Main rate</td><td>(companies with profits over &pound;250,000)</td><td>25&nbsp;%</td><td>25%</td></tr>" +
       "<tr><td>Dividend allowance</td><td>of</td><td>&pound;500</td></tr></main>",
   );
@@ -334,9 +356,11 @@ describe("the quote check on table pages", () => {
   });
 
   it("uses a figure whose quote is on another page the job read", async () => {
-    const other = { url: "https://www.gov.uk/other", text: "The dividend ordinary rate is 11.75%." };
+    const other = readPage("https://www.gov.uk/other", "<p>The dividend ordinary rate for 2027 to 2028 is 11.75%.</p>");
     const result = await run(
-      { "ltd-2027.toml": { figures: [figure("dividend_tax.basic_rate", 0.1175, "The dividend ordinary rate is 11.75%.")] } },
+      {
+        "ltd-2027.toml": { figures: [figure("dividend_tax.basic_rate", 0.1175, "The dividend ordinary rate for 2027 to 2028 is 11.75%.")] },
+      },
       [...page("Nothing here."), other],
     );
     expect(result.rejected).toEqual([]);
@@ -344,14 +368,14 @@ describe("the quote check on table pages", () => {
   });
 
   it("refuses a quote that skips another column's figure", () => {
-    const years = pageText("<main><p>Main rate expenditure 14% 12%</p></main>");
+    const years = readPageText("<main><p>Main rate expenditure 14% 12%</p></main>");
     expect(quoteOnPage("Main rate expenditure 12%", years)).toBe(false);
     expect(quoteOnPage("Main rate expenditure 14% 12%", years)).toBe(true);
   });
 
   it("refuses a paraphrase and a quote whose words are far apart", () => {
     expect(quoteOnPage("The main rate of corporation tax is 25%", table)).toBe(false);
-    const far = pageText(`<main><p>Main rate ${"filler ".repeat(30)} 25%</p></main>`);
+    const far = readPageText(`<main><p>Main rate ${"filler ".repeat(30)} 25%</p></main>`);
     expect(quoteOnPage("Main rate 25%", far)).toBe(false);
   });
 
@@ -360,13 +384,15 @@ describe("the quote check on table pages", () => {
       send: vi.fn(async (command) => {
         const text = command.input.messages[0].content[0].text;
         if (!text.startsWith("Data file: ltd-2027.toml")) return converseReply({ figures: [] });
-        const quote = text.includes("not accepted") ? "The dividend ordinary rate is 11.75%." : "The dividend ordinary rate was 11.75%.";
+        const quote = text.includes("not accepted")
+          ? "The dividend ordinary rate for 2027 to 2028 is 11.75%."
+          : "The dividend ordinary rate for 2027 to 2028 was 11.75%.";
         return converseReply({ figures: [figure("dividend_tax.basic_rate", 0.1175, quote)] });
       }),
     };
     const result = await updateTaxRates({
       dataDir: dir,
-      pages: page("The dividend ordinary rate is 11.75%."),
+      pages: page("The dividend ordinary rate for 2027 to 2028 is 11.75%."),
       client,
       today: TODAY,
       log: () => {},
@@ -374,5 +400,170 @@ describe("the quote check on table pages", () => {
     expect(result.rejected).toEqual([]);
     expect(result.changes.map((c) => c.field)).toContain("dividend_tax.basic_rate");
     expect(client.send.mock.calls.some(([c]) => c.input.messages[0].content[0].text.includes("not accepted"))).toBe(true);
+  });
+});
+
+// The annex's table and the guide's sentence, as gov.uk prints them.
+const ANNEX_URL =
+  "https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances";
+const POOLS_URL = "https://www.gov.uk/work-out-capital-allowances/rates-and-pools";
+const ANNEX_QUOTE = "Plant and machinery: main rate expenditure 14% 12%";
+const POOLS_QUOTE = "main pool with a rate of 14% from April 2026, and 18% before";
+const annex = readPage(
+  ANNEX_URL,
+  `<main><h1>Annex A: rates and allowances</h1><h3>Class 2 thresholds (£ annual profit)</h3>
+  <table><thead><tr><td></td><th>Tax year 2026 to 2027</th><th>Tax year 2027 to 2028</th></tr></thead>
+  <tbody><tr><td>Small Profits Thresholds (<abbr>SPT</abbr>)</td><td>£7,105</td><td>£7,355</td></tr></tbody></table>
+  <h3>Corporation Tax allowance and reliefs</h3>
+  <table><thead><tr><td></td><th>Financial year 2026 to 2027</th><th>Financial year 2027 to 2028</th></tr></thead>
+  <tbody><tr><td>Plant and machinery: main rate expenditure</td><td>14%</td><td>12%</td></tr>
+  <tr><td>Plant and machinery: special rate expenditure</td><td>6%</td><td>6%</td></tr></tbody></table></main>`,
+);
+const pools = readPage(
+  POOLS_URL,
+  `<main><h1>Work out your writing down allowances</h1><h2>Rates and pools</h2><p>The 3 types of pool are the:</p>
+  <ul><li>main pool with a rate of 14% from April 2026, and 18% before</li><li>special rate pool with a rate of 6%</li></ul></main>`,
+);
+const MAIN_RATE = "capital_allowances.writing_down_allowance_main";
+const SE_MAIN_RATE = "capital_allowances.writing_down_allowance";
+
+describe("the periods a text names", () => {
+  it.each([
+    ["Tax year 2027 to 2028", [{ start: "2027-04-01", end: "2028-04-05" }]],
+    ["2027-28", [{ start: "2027-04-01", end: "2028-04-05" }]],
+    ["2027/28", [{ start: "2027-04-01", end: "2028-04-05" }]],
+    ["April 2027 to 2028", [{ start: "2027-04-01", end: "2028-04-05" }]],
+    ["Financial year 2027", [{ start: "2027-04-01", end: "2028-04-05" }]],
+    ["6 April 2027 to 5 April 2028", [{ start: "2027-04-06", end: "2028-04-05" }]],
+    ["14% from April 2026", [{ start: "2026-04-01", end: null }]],
+    ["To 31 March 2027", [{ start: null, end: "2027-03-31" }]],
+    ["To 31 March 2027 From 1 April 2027", [{ start: null, end: "2027-03-31" }, { start: "2027-04-01", end: null }]], // prettier-ignore
+    ["£12,570 and 3/200", []],
+  ])("reads %s", (text, periods) => {
+    expect(namedPeriods(text)).toEqual(periods);
+  });
+});
+
+describe("the year of a quote", () => {
+  const problem = (value, quote, url, year, pages = [annex, pools]) =>
+    figureYearPage(figure(MAIN_RATE, value, quote, url), "rate", year, pages).problem;
+
+  it("takes a table row's figure only from the column of the year", () => {
+    expect(problem(0.12, ANNEX_QUOTE, ANNEX_URL, 2027)).toBeUndefined();
+    expect(problem(0.14, ANNEX_QUOTE, ANNEX_URL, 2026)).toBeUndefined();
+    expect(problem(0.14, ANNEX_QUOTE, ANNEX_URL, 2027)).toBe("the column for 2027 to 2028 does not state 0.14");
+    expect(problem(0.12, ANNEX_QUOTE, ANNEX_URL, 2026)).toBe("the column for 2026 to 2027 does not state 0.12");
+    expect(problem(0.12, ANNEX_QUOTE, ANNEX_URL, 2028)).toBe("no column of the quote's table is 2028 to 2029");
+  });
+
+  it("takes a rate from a date for the year of that date, and for no later year", () => {
+    expect(problem(0.14, POOLS_QUOTE, POOLS_URL, 2026)).toBeUndefined();
+    expect(problem(0.14, POOLS_QUOTE, POOLS_URL, 2027)).toBe("the quote's words give a date or a year other than 2027 to 2028");
+    expect(problem(0.18, POOLS_QUOTE, POOLS_URL, 2026)).toBe("the quote gives the figure for the time before the date in it");
+  });
+
+  it("refuses a rate that starts after the year", () => {
+    const later = page("The main rate is 10% from 1 April 2028.");
+    expect(problem(0.1, "The main rate is 10% from 1 April 2028.", PAGE_URL, 2027, later)).toContain("other than 2027 to 2028");
+  });
+
+  it("reads the nearest heading or the caption that names a year", () => {
+    const headed = (html) => [readPage(PAGE_URL, `<main><h1>Rates 2026 to 2027</h1>${html}</main>`)];
+    const row = "<table><tr><th>Band</th><th>Rate</th></tr><tr><td>Main rate</td><td>12%</td></tr></table>";
+    expect(problem(0.12, "Main rate 12%", PAGE_URL, 2027, headed(row))).toBe("the heading above the quote is not 2027 to 2028");
+    expect(problem(0.12, "Main rate 12%", PAGE_URL, 2027, headed(`<h2>2027 to 2028</h2><h3>Pools</h3>${row}`))).toBeUndefined();
+    const captioned = row.replace("<table>", "<table><caption>2027 to 2028</caption>");
+    expect(problem(0.12, "Main rate 12%", PAGE_URL, 2027, headed(captioned))).toBeUndefined();
+  });
+
+  it("refuses a quote with no year in its words, its column or its headings", () => {
+    expect(problem(0.06, "special rate pool with a rate of 6%", POOLS_URL, 2027)).toBe(
+      "the quote's words, its column and its headings do not name 2027 to 2028",
+    );
+  });
+
+  it("keeps the columns in place under a cell that spans rows or columns", () => {
+    const spanned = [
+      readPage(
+        PAGE_URL,
+        `<main><table><thead><tr><th rowspan="2">Pool</th><th rowspan="2">Part</th><th colspan="2">Rate</th></tr>
+        <tr><th>2026 to 2027</th><th>2027 to 2028</th></tr></thead><tbody>
+        <tr><td rowspan="2">Plant</td><td>main</td><td>14%</td><td>12%</td></tr>
+        <tr><td>special</td><td>7%</td><td>6%</td></tr></tbody></table></main>`,
+      ),
+    ];
+    expect(problem(0.06, "special 7% 6%", PAGE_URL, 2027, spanned)).toBeUndefined();
+    expect(problem(0.07, "special 7% 6%", PAGE_URL, 2027, spanned)).toBe("the column for 2027 to 2028 does not state 0.07");
+  });
+});
+
+describe("the company rate of a year that the annex states", () => {
+  const wrong = figure(MAIN_RATE, 0.14, POOLS_QUOTE, POOLS_URL);
+  const right = figure(MAIN_RATE, 0.12, ANNEX_QUOTE, ANNEX_URL);
+
+  it("is not changed by a page that gives a rate from an earlier date", async () => {
+    const result = await run({ "ltd-2027.toml": { figures: [wrong] } }, [annex, pools]);
+    expect(result.written).toEqual([]);
+    expect(result.rejected).toEqual([
+      expect.objectContaining({
+        file: "ltd-2027.toml",
+        field: MAIN_RATE,
+        value: 0.14,
+        reason: expect.stringContaining("other than 2027 to 2028"),
+      }),
+    ]);
+    unchangedExcept([]);
+  });
+
+  it.each([
+    ["first", [wrong, right]],
+    ["last", [right, wrong]],
+  ])("is the annex's when the other page's rate comes %s", async (_, figures) => {
+    const held = originals["ltd-2027.toml"].replace("writing_down_allowance_main = 0.12", "writing_down_allowance_main = 0.13");
+    writeFileSync(join(dir, "ltd-2027.toml"), held);
+    const se = { figures: [figure(SE_MAIN_RATE, 0.12, ANNEX_QUOTE, ANNEX_URL)] };
+    const result = await run({ "ltd-2027.toml": { figures }, "se-2027-2028.toml": se }, [annex, pools]);
+    expect(result.written).toEqual(["ltd-2027.toml"]);
+    expect(readFileSync(join(dir, "ltd-2027.toml"), "utf8")).toBe(originals["ltd-2027.toml"]);
+  });
+
+  it("tells the model why a quote of another year is refused", async () => {
+    const { client } = await run({ "ltd-2027.toml": { figures: [wrong] } }, [annex, pools]);
+    const second = client.send.mock.calls.map(([c]) => c.input.messages[0].content[0].text).find((text) => text.includes("not accepted"));
+    expect(second).toContain(`"${POOLS_QUOTE}" (the quote's words give a date or a year other than 2027 to 2028)`);
+  });
+});
+
+describe("a rate that is one rule for a trader and a company", () => {
+  it("is the same in the two files of each year that the update reads", () => {
+    const files = DATA_FILES.map((name) => ({ ...parseFileName(name), text: originals[name] })).filter(({ year }) => year >= 2026);
+    expect(files.length).toBeGreaterThanOrEqual(4);
+    expect(() => checkSharedRates(files, new Map())).not.toThrow();
+  });
+
+  it("stops the run with both quotes when the two files disagree, and writes nothing", async () => {
+    const held = originals["ltd-2027.toml"].replace("writing_down_allowance_main = 0.12", "writing_down_allowance_main = 0.14");
+    writeFileSync(join(dir, "ltd-2027.toml"), held);
+    const seHeld = originals["se-2027-2028.toml"].replace("writing_down_allowance = 0.12", "writing_down_allowance = 0.14");
+    writeFileSync(join(dir, "se-2027-2028.toml"), seHeld);
+    const message = await run(
+      {
+        "se-2027-2028.toml": { figures: [figure(SE_MAIN_RATE, 0.12, ANNEX_QUOTE, ANNEX_URL)] },
+        "ltd-2027.toml": { figures: [figure(MAIN_RATE, 0.14, POOLS_QUOTE, POOLS_URL)] },
+      },
+      [annex, pools],
+    ).catch((error) => error.message);
+    expect(message).toContain(`se-2027-2028.toml ${SE_MAIN_RATE} = 0.12, quote: "${ANNEX_QUOTE}" (${ANNEX_URL})`);
+    expect(message).toContain(`ltd-2027.toml ${MAIN_RATE} = 0.14, quote: "${POOLS_QUOTE}" (${POOLS_URL})`);
+    expect(readFileSync(join(dir, "ltd-2027.toml"), "utf8")).toBe(held);
+    expect(readFileSync(join(dir, "se-2027-2028.toml"), "utf8")).toBe(seHeld);
+  });
+
+  it("says when a file holds a rate that the run has no quote for", async () => {
+    const quote = "Standard rate of VAT for 2027 to 2028: 21%";
+    await expect(run({ "se-2027-2028.toml": { figures: [figure("vat.standard_rate", 0.21, quote)] } }, page(quote))).rejects.toThrow(
+      "ltd-2027.toml vat.standard_rate = 0.2, this run has no quote for it",
+    );
+    unchangedExcept([]);
   });
 });

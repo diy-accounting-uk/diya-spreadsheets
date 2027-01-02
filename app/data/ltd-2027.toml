@@ -2,9 +2,8 @@
 # Copyright (C) 2006-2026 DIY Accounting Limited
 # UK Limited Company tax rates and thresholds for Financial Year 2027
 # (1 April 2027 – 31 March 2028)
-# Source: Rates carried forward from FY2026. HMRC has not yet published FY2027 rates.
-# Government committed to 25% main CT rate for this Parliament (Autumn Budget 2024).
-# PROVISIONAL — update when HMRC publishes official FY2027 rates.
+# Source: HMRC, Budget 2026 Annex A, rates and allowances, column "Financial year 2027 to 2028":
+# https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances
 
 [financial_year]
 label = "FY2027"
@@ -29,9 +28,11 @@ small_profits_limit = 50000
 main_rate_limit = 250000
 marginal_relief_fraction = 0.015
 
+# Annex A, "Corporation Tax allowance and reliefs": "Plant and machinery: main rate expenditure 14% 12%",
+# 14% for the financial year 2026 to 2027 and 12% for 2027 to 2028.
 [capital_allowances]
 annual_investment_allowance = 1.00
-writing_down_allowance_main = 0.14
+writing_down_allowance_main = 0.12
 writing_down_allowance_special = 0.06
 full_expensing_rate = 1.00         # companies only, main pool P&M
 

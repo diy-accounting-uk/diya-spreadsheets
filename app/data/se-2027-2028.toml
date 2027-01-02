@@ -2,7 +2,8 @@
 # Copyright (C) 2006-2026 DIY Accounting Limited
 # UK self-employment tax rates and thresholds for the 2027-28 tax year
 # Period: 6 April 2027 – 5 April 2028
-# Source: HMRC. Class 2 weekly rate and small profits threshold carried forward from 2026-27 (not yet published)
+# Source: HMRC, Budget 2026 Annex A, rates and allowances, column "2027 to 2028":
+# https://www.gov.uk/government/publications/budget-2026-overview-of-tax-legislation-and-rates-ootlar/annex-a-rates-and-allowances
 
 [tax_year]
 label = "2027-28"
