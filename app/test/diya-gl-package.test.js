@@ -15,7 +15,7 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync, spawnSync } from "child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { readFile } from "fs/promises";
 import { basename, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -276,6 +276,13 @@ describe("the packed diya-gl tarball", () => {
 
   it("ships no workbook template", () => {
     expect(packedPaths.filter((path) => path.includes("templates/"))).toEqual([]);
+  });
+
+  it("ships the list of supported versions, and not the lock of the layouts, which no file of it names", () => {
+    expect(packedPaths).toContain("dist/app/data/supported-versions.json");
+    expect(packedPaths.filter((path) => path.includes("layouts.lock"))).toEqual([]);
+    const readers = engineClosure(ROOT).filter((file) => readFileSync(resolve(ROOT, file), "utf8").includes("layouts.lock"));
+    expect(readers).toEqual([]);
   });
 
   it("ships no diya-gl page file", () => {

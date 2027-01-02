@@ -22,7 +22,7 @@ import {
   supportedVersionsInWords,
   yearEndOfNamedTabs,
 } from "../lib/workbook-layouts.js";
-import { SCHEMA_VERSIONS } from "../lib/app-resources.js";
+import { SCHEMA_VERSIONS, schemaVersionOf } from "../lib/app-resources.js";
 import { workbookSetFromZipBytes, workbookSetFromDirectory, workbookSetFromWorkbook } from "../lib/workbook-set.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
@@ -49,8 +49,13 @@ const withTabs = (bytes, rename) =>
   );
 
 describe("the list of supported versions", () => {
-  it("has each book format that has a schema, and writes the newest", () => {
-    expect(SUPPORTED_BOOK_FORMATS.map(({ schema }) => schema)).toEqual(SCHEMA_VERSIONS);
+  it("has each book format once with the schema that reads it, and writes the newest", () => {
+    const formats = SUPPORTED_BOOK_FORMATS.map(({ format }) => format);
+    expect(formats).toEqual([...new Set(formats)].sort());
+    expect([...new Set(SUPPORTED_BOOK_FORMATS.map(({ schema }) => schema))]).toEqual(SCHEMA_VERSIONS);
+    for (const { format, schema } of SUPPORTED_BOOK_FORMATS) {
+      expect(schemaVersionOf({ documentInfo: { "diya-gl:formatVersion": format } }), format).toBe(schema);
+    }
     expect(SUPPORTED_BOOK_FORMATS.filter(({ writes }) => writes).map(({ schema }) => schema)).toEqual([SCHEMA_VERSIONS.at(-1)]);
   });
 
