@@ -287,13 +287,13 @@ const todayIn = ({ multiFile, writes, today }, templateFile) => ((multiFile ? wr
 // One workbook of a package, open: the template with the year's rates in it,
 // moved to the year end being written for, carrying the book's own figures.
 async function composeWorkbook(inputs, templateFile, zip, recalculation) {
-  const { multiFile, taxData, yearInfo, endDate, yearEndMonth, productMeta, writes } = inputs;
+  const { product, multiFile, taxData, yearInfo, endDate, yearEndMonth, productMeta, writes } = inputs;
   const fileKey = templateFile.replace(".xlsx", "").toLowerCase();
   const sheetsConfig = multiFile ? productMeta.sheets?.[fileKey] : productMeta.sheets;
   const fileWrites = multiFile ? writes[templateFile] : writes;
 
-  if (sheetsConfig && Object.keys(sheetsConfig).length > 0) await generateSpreadsheet(zip, taxData, sheetsConfig);
-  else await applyCoreProperties(zip);
+  if (sheetsConfig && Object.keys(sheetsConfig).length > 0) await generateSpreadsheet(zip, taxData, sheetsConfig, { product });
+  else await applyCoreProperties(zip, { product });
   await applyYearEndSequence(zip, templateFile, sheetsConfig, yearEndMonth, endDate, yearInfo);
   if (fileWrites) {
     await recalculation.run();

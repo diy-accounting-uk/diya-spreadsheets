@@ -18,6 +18,7 @@ import {
   YearEndQuestionError,
   YearEndNotUsableError,
   layoutOfFileNames,
+  layoutWritten,
   openedPackageInWords,
   supportedVersionsInWords,
   yearEndOfNamedTabs,
@@ -67,6 +68,15 @@ describe("the list of supported versions", () => {
     ).toEqual([]);
     const words = supportedVersionsInWords().join("\n");
     for (const id of ids) expect(words).toContain(`  ${id}: `);
+  });
+
+  it("writes the first layout of each product, which is the newest, and no other", () => {
+    for (const product of Object.keys(PRODUCTS)) {
+      const ofProduct = SUPPORTED_WORKBOOK_LAYOUTS.filter((layout) => layout.product === product);
+      expect(ofProduct.filter(({ writes }) => writes).map(({ id }) => id)).toEqual([ofProduct[0].id]);
+      expect(layoutWritten(product)).toBe(ofProduct[0]);
+    }
+    expect(() => layoutWritten("payslip")).toThrow('No layout in the list is the one written for the product "payslip"');
   });
 
   it("knows every package in packages/ as the newest layout of its product", async () => {

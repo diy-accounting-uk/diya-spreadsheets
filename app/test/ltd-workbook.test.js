@@ -103,8 +103,8 @@ async function packageTheGeneratePathComposes(book, lines, taxYearName, yearEndM
     const sheetsConfig = productMeta.sheets[fileKey];
 
     let buffer = readFileSync(resolve(APP_DIR, "templates/ltd", templateFile));
-    if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig);
-    else buffer = await applyCoreProperties(buffer);
+    if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig, { product: "ltd" });
+    else buffer = await applyCoreProperties(buffer, { product: "ltd" });
     if (templateFile.endsWith(".xlsx")) {
       buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, taxData.financial_year);
       if (writes[templateFile])

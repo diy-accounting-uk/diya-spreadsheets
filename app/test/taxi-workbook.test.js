@@ -39,7 +39,7 @@ async function workbookTheGeneratePathComposes(book, lines) {
   );
 
   const templateBuffer = readFileSync(resolve(APP_DIR, "templates/taxi", productMeta.template.spreadsheet));
-  const generated = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
+  const generated = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets, { product: "taxi" });
   const workbook = await withoutAbsolutePaths(
     await withoutStaleCalcChainEntries(await applyCellWrites(generated, cellWrites(diyaGlToScenario(book, lines, "taxi")))),
   );

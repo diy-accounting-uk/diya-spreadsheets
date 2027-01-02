@@ -13,12 +13,27 @@ import JSZip from "jszip";
 import supported from "../data/supported-versions.json" with { type: "json" };
 import { buildSheetMap, loadSharedStrings, readCellValue, decodeXmlEntities, escapeXml } from "./xlsx-parts.js";
 import { BANK_LAYOUTS, monthTabOrder } from "./ltd-layout.js";
+import { customPropertyOf } from "./workbook-custom-properties.js";
 
 /** The DIYA-GL book formats that this version reads and writes. */
 export const SUPPORTED_BOOK_FORMATS = supported.bookFormats;
 
 /** The layouts of our packages, newest first within a product. */
 export const SUPPORTED_WORKBOOK_LAYOUTS = supported.workbookLayouts;
+
+/** The document property in which each workbook that we write states its layout. */
+export const LAYOUT_PROPERTY = "diya-gl:layout";
+
+/**
+ * The layout of the packages that we write for a product.
+ * @param {"bst"|"taxi"|"se"|"ltd"} product
+ * @returns {Object} its entry in the list
+ */
+export function layoutWritten(product) {
+  const layout = SUPPORTED_WORKBOOK_LAYOUTS.find((candidate) => candidate.product === product && candidate.writes);
+  if (!layout) throw new Error(`No layout in the list is the one written for the product "${product}"`);
+  return layout;
+}
 
 const HUB = "Financialaccounts.xlsx";
 
@@ -224,12 +239,39 @@ async function statedYearEnd(set, product, layout) {
 }
 
 /**
+ * The workbooks of a package that state another layout than the one their
+ * content has. The content decides, so a finding refuses nothing. A workbook
+ * that states none is an older one, or was saved by a program that keeps no
+ * such property.
+ * @param {Object} set - a workbook set
+ * @param {Object} layout - the one that the content has
+ * @returns {Promise<Array<{file: string, stated: string, message: string}>>}
+ */
+async function findingsOfStatedLayouts(set, layout) {
+  const stated = await Promise.all(
+    set.names().map(async (file) => ({ file, stated: await customPropertyOf(await set.zip(file), LAYOUT_PROPERTY) })),
+  );
+  return stated
+    .filter((entry) => entry.stated !== null && entry.stated !== layout.id)
+    .map((entry) => ({
+      ...entry,
+      message: `${entry.file} says that its layout is "${entry.stated}", and its content is that of "${layout.id}"`,
+    }));
+}
+
+/**
  * Which layout a package of a product has, by its content.
  * @param {Object} set - a workbook set
  * @param {"bst"|"taxi"|"se"|"ltd"} product
- * @returns {Promise<{layout: Object, yearEnd: string|null}|null>} null where no layout fits
+ * @returns {Promise<{layout: Object, yearEnd: string|null, findings: Array}|null>} null where no layout fits; findings
+ *   has one for each workbook that states another layout
  */
 export async function layoutOfPackage(set, product) {
+  const known = await layoutByContent(set, product);
+  return known && { ...known, findings: await findingsOfStatedLayouts(set, known.layout) };
+}
+
+async function layoutByContent(set, product) {
   for (const layout of SUPPORTED_WORKBOOK_LAYOUTS.filter((candidate) => candidate.product === product && candidate.knownBy.tabs)) {
     const { tabs, sheet, cell, is } = layout.knownBy;
     const fitting = await monthTabsFitting(set, product, tabs);

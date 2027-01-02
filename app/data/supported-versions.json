@@ -13,6 +13,7 @@
       "name": "Company package with a Journals sheet",
       "givenOut": ["2026-12-06", ""],
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "{mon}", "sheet": "Financialaccounts.xlsx!Journals" }
     },
     {
@@ -86,6 +87,7 @@
       "name": "Self Employed package with the structures and buildings rows",
       "givenOut": ["2026-09-15", ""],
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "{mon}", "cell": "Fixedassets.xlsx!Schedule!C114", "is": "Building name" }
     },
     {
@@ -125,6 +127,7 @@
       "product": "bst",
       "name": "Basic Sole Trader workbook with tabs SalesApr to SalesMar",
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "Sales{mon}" }
     },
     {
@@ -141,6 +144,7 @@
       "name": "Taxi Driver workbook with the heading Cars bought in the year",
       "givenOut": ["2026-12-14", ""],
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "Sales{mon}", "cell": "Fixed Assets!A46", "is": "Cars bought in the year" }
     },
     {
