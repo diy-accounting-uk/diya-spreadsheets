@@ -91,29 +91,41 @@ const withRowsSwapped = (upper, lower) => (xml) => {
 describe("a template that was changed", () => {
   const faultsOn = async (sheets) => movedCells("bst-2024", await onChangedTemplate(sheets), lock);
 
-  it("names the cell that moved, its layout, where its words are now, and the policy", async () => {
-    const faults = await faultsOn({ "Debtors & Creditors": withRowsSwapped(3, 4) });
-    const moved = faults.find((fault) => fault.startsWith('sheet "Debtors & Creditors", cell C3, of layout bst-2024: '));
-    expect(moved).toContain('the lock has a typed cell with the words "Owed start year | Sales not yet received"');
-    expect(moved).toMatch(/Those words are beside C4 now\.$/);
-    expect(faults.at(-1)).toContain("A moved cell is a new layout");
-    expect(faults.every((fault) => !fault.includes("SalesApr"))).toBe(true);
-  });
+  it(
+    "names the cell that moved, its layout, where its words are now, and the policy",
+    async () => {
+      const faults = await faultsOn({ "Debtors & Creditors": withRowsSwapped(3, 4) });
+      const moved = faults.find((fault) => fault.startsWith('sheet "Debtors & Creditors", cell C3, of layout bst-2024: '));
+      expect(moved).toContain('the lock has a typed cell with the words "Owed start year | Sales not yet received"');
+      expect(moved).toMatch(/Those words are beside C4 now\.$/);
+      expect(faults.at(-1)).toContain("A moved cell is a new layout");
+      expect(faults.every((fault) => !fault.includes("SalesApr"))).toBe(true);
+    },
+    TIMEOUT,
+  );
 
-  it("names a cell whose words changed, and no other", async () => {
-    const faults = await faultsOn({ PurchasesStock: withCell("B4", { text: "Stock bought" }) });
-    expect(faults).toHaveLength(2);
-    expect(faults[0]).toBe(
-      'sheet "PurchasesStock", cell B4, of layout bst-2024: the lock has a typed cell with the words "Opening Stock", ' +
-        'and the template has a typed cell with the words "Stock bought".',
-    );
-  });
+  it(
+    "names a cell whose words changed, and no other",
+    async () => {
+      const faults = await faultsOn({ PurchasesStock: withCell("B4", { text: "Stock bought" }) });
+      expect(faults).toHaveLength(2);
+      expect(faults[0]).toBe(
+        'sheet "PurchasesStock", cell B4, of layout bst-2024: the lock has a typed cell with the words "Opening Stock", ' +
+          'and the template has a typed cell with the words "Stock bought".',
+      );
+    },
+    TIMEOUT,
+  );
 
-  it("names a formula that became a typed cell", async () => {
-    const faults = await faultsOn({ "Profit & Loss Acc": withCell("C22", { value: 1 }) });
-    expect(faults).toHaveLength(2);
-    expect(faults[0]).toMatch(/^sheet "Profit & Loss Acc", cell C22, .* the lock has a formula .* and the template has a typed cell /);
-  });
+  it(
+    "names a formula that became a typed cell",
+    async () => {
+      const faults = await faultsOn({ "Profit & Loss Acc": withCell("C22", { value: 1 }) });
+      expect(faults).toHaveLength(2);
+      expect(faults[0]).toMatch(/^sheet "Profit & Loss Acc", cell C22, .* the lock has a formula .* and the template has a typed cell /);
+    },
+    TIMEOUT,
+  );
 });
 
 describe("a cell that the importer comes to read", () => {

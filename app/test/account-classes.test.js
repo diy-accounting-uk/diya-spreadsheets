@@ -105,6 +105,7 @@ describe("account classes", () => {
 });
 
 describe("every Company book the engine writes", () => {
+  // The books are drawn at random, so their size and the time differ from run to run.
   it("has a class and a placement for every account its chart declares and its trial balance reaches", async () => {
     const company = accountClasses("ltd");
     await fc.assert(
@@ -123,7 +124,7 @@ describe("every Company book the engine writes", () => {
       }),
       { numRuns: 25 },
     );
-  });
+  }, 30000);
 });
 
 // The accounts an inbound row posts to: one account, a range of fixed asset

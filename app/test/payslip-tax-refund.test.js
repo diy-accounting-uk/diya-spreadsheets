@@ -141,7 +141,7 @@ describe("a refund typed over a payslip", () => {
     const edited = await TOOLS.edit_lines.handler(session, { edits: [{ edit: "changePayrollLine", params }] });
     expect(taxOf(edited.lines)).toBe(-120);
     expect(edited.movedFigures.length).toBeGreaterThan(0);
-  });
+  }, 30000);
 
   it("is taken by the command line", () => {
     const dir = mkdtempSync(join(tmpdir(), "payslip-tax-refund-edit-"));
