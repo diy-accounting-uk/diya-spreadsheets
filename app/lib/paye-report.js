@@ -11,8 +11,14 @@
 // loans), less what a Company book's Employer Payment Summaries set off
 // against PAYE in that month (statutory pay recovered, the Employment
 // Allowance used, CIS deductions suffered), or, on a sole trader's book, the
-// Employment Allowance its summaries claim. A
-// payment coded RP pays the oldest tax month still owing, so a month is paid
+// Employment Allowance its summaries claim. A month whose refunds and set-offs
+// are more than that owes nothing, and the excess is a credit against the next
+// months of the same tax year, which the employer pays less for. What is left
+// when the tax year ends stays out of the next year's months: the employer
+// claims it from HMRC, which decides where it goes
+// (https://www.gov.uk/payroll-errors/correcting-payments-to-hmrc and
+// https://www.gov.uk/guidance/claim-for-a-refund-if-youve-paid-hmrc-too-much-on-your-paye-bill).
+// A payment coded RP pays the oldest tax month still owing, so a month is paid
 // in time when the payments allocated to it by its due day cover what it
 // owes. A month whose due day falls after the book's last day is not yet
 // judged.
@@ -46,6 +52,15 @@ const IN_THE_REGISTER = [
 
 const pence = (pounds) => Math.round(pounds * 100);
 const pounds = (amount) => amount / 100;
+const APRIL = 4;
+
+// The tax year a tax month is in, such as 2025-26 for 2025-04 to 2026-03.
+function taxYearOf(taxMonth) {
+  const [year, month] = taxMonth.split("-").map(Number);
+  const first = month >= APRIL ? year : year - 1;
+  return `${first}-${String(first + 1).slice(2)}`;
+}
+
 const isoDay = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10));
 
 /**
@@ -121,13 +136,31 @@ function allowanceUsedByTaxMonth(book, months) {
   return used;
 }
 
+// Takes each month's excess of refunds and set-offs off the next months of its
+// tax year. Returns the credit that each tax year ends with.
+function carryCredits(ordered) {
+  const left = new Map();
+  for (const month of ordered) {
+    const taxYear = taxYearOf(month.taxMonth);
+    const carried = left.get(taxYear) ?? 0;
+    month.credit = Math.max(0, -month.due);
+    month.due = Math.max(0, month.due);
+    month.creditUsed = Math.min(carried, month.due);
+    month.due -= month.creditUsed;
+    left.set(taxYear, carried - month.creditUsed + month.credit);
+  }
+  return [...left].filter(([, amount]) => amount > 0).map(([taxYear, amount]) => ({ taxYear, amount: pounds(amount) }));
+}
+
 /**
  * The PAYE a book's payroll lines owe for each tax month, by employee and in
  * total, and the payments coded to HMRC PAYE allocated oldest month first.
  * Figures are in pounds.
  * @param {Object} book
  * @param {Array} lines
- * @returns {{months: Array, payments: Array, unallocated: number}}
+ * @returns {{months: Array, creditsLeft: Array<{taxYear: string, amount: number}>, payments: Array, unallocated: number}}
+ *   a month's due is what it owes after creditUsed, the credit of earlier months; credit is its own excess. creditsLeft
+ *   is what each tax year of the book ends with, as far as the book goes
  */
 export function payeByTaxMonth(book, lines) {
   refuseFiguresOfUnknownNeeds(book);
@@ -183,6 +216,7 @@ export function payeByTaxMonth(book, lines) {
   }
 
   const ordered = [...months.values()].sort((a, b) => (a.taxMonth < b.taxMonth ? -1 : 1));
+  const creditsLeft = carryCredits(ordered);
   const payments = posted
     .filter((line) => line.sourceJournalID === "bank" && line["diya-gl:bankCode"] === PAYE_BANK_CODE)
     .map((line) => ({
@@ -228,6 +262,8 @@ export function payeByTaxMonth(book, lines) {
           postgraduateLoan: pounds(employee.postgraduateLoan),
         })),
         setOff: pounds(month.setOff),
+        creditUsed: pounds(month.creditUsed),
+        credit: pounds(month.credit),
         due: pounds(month.due),
         paid: pounds(month.paid),
         paidByDueDay: pounds(month.paidByDueDay),
@@ -236,6 +272,7 @@ export function payeByTaxMonth(book, lines) {
         differenceAtDueDay: judged ? pounds(month.due - month.paidByDueDay) : null,
       };
     }),
+    creditsLeft,
     payments: payments.map((payment) => ({ ...payment, amount: pounds(payment.amount) })),
     unallocated: pounds(unallocated),
   };

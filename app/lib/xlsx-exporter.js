@@ -117,7 +117,9 @@ function onItsSide(figure, side) {
 }
 
 // A payroll figure or a CIS deduction below nil has no form in a book: unlike
-// a sale or a bank row, no field of the line says which way it points.
+// a sale or a bank row, no field of the line says which way it points. A
+// payslip's income tax is the exception, because HMRC gives tax back through
+// it: that figure below nil is the refund.
 function refuseBelowNil(figure, name, place) {
   if (typeof figure !== "number" || Math.round(figure * 100) >= 0) return;
   const size = (-figure).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1394,6 +1396,7 @@ const WAGES_FIGURE_NAMES = {
   employeeNI: "employee's National Insurance",
   otherDeductions: "other deductions",
   employerNI: "employer's National Insurance",
+  studentLoan: "student loan repayment",
 };
 
 /**
@@ -1492,18 +1495,18 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
         return isCounted(column) ? total + sign * paidIn(column, directorsAlone) : total;
       }, 0),
     );
-  const figureAt = (cellRef, figureName) => {
+  const figureAt = (cellRef, field) => {
     const terms = payslipTermsOf(xml, cellRef, tab);
-    if (terms) return workedOut(terms, (ownCell) => figureAt(ownCell, figureName));
+    if (terms) return workedOut(terms, (ownCell) => figureAt(ownCell, field));
     if (textAt(xml, cellRef, sharedStrings) === undefined) return 0;
     const typed = numberAt(xml, cellRef, sharedStrings);
     if (typed === undefined) {
       throw new Error(
-        `${place(cellRef)}: the ${figureName} is "${textAt(xml, cellRef, sharedStrings)}", which is not a figure. ` +
+        `${place(cellRef)}: the ${WAGES_FIGURE_NAMES[field]} is "${textAt(xml, cellRef, sharedStrings)}", which is not a figure. ` +
           "Change the figure in the workbook, then open the workbook again.",
       );
     }
-    refuseBelowNil(typed, figureName, place(cellRef));
+    if (field !== "incomeTax") refuseBelowNil(typed, WAGES_FIGURE_NAMES[field], place(cellRef));
     return typed;
   };
   // The student loans inside the other deductions, on a sheet that adds the two.
@@ -1520,12 +1523,10 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
     return { ...inBlock, loansApart: paid(PAYSLIPS_DEDUCTION_COLUMNS.studentLoan), loansInDeductions: 0 };
   };
   const onTheSheet = (row) => {
-    const figures = Object.fromEntries(
-      Object.entries(columns).map(([field, column]) => [field, figureAt(`${column}${row}`, WAGES_FIGURE_NAMES[field])]),
-    );
+    const figures = Object.fromEntries(Object.entries(columns).map(([field, column]) => [field, figureAt(`${column}${row}`, field)]));
     return {
       ...figures,
-      loansApart: loanColumn ? figureAt(`${loanColumn}${row}`, "student loan repayment") : 0,
+      loansApart: loanColumn ? figureAt(`${loanColumn}${row}`, "studentLoan") : 0,
       loansInDeductions: Math.min(figures.otherDeductions, loansWithin(`${columns.otherDeductions}${row}`)),
     };
   };
@@ -1535,11 +1536,11 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
     // The employees' formula is the payslips less the directors, so directors'
     // pay typed above it leaves the employees below nil. Their own payslips
     // still say what they were paid, which is nothing where there are none.
-    const isCutShort = Object.values(sheetFigures).some(isBelowNil);
+    const { incomeTax: _refundedOrTaken, ...neverBelowNil } = sheetFigures;
+    const isCutShort = Object.values(neverBelowNil).some(isBelowNil);
     const { loansApart, loansInDeductions, ...figures } = isCutShort ? ownPayslipsOf(block) : sheetFigures;
-    // Employer's National Insurance typed with no pay is a cost all the same.
-    const isEmployerNITyped = figures.employerNI > 0 && !payslipTermsOf(xml, `${columns.employerNI}${row}`, tab);
-    if (figures.grossPay === 0 && !isEmployerNITyped) return [];
+    // A month with no pay can still have employer's National Insurance, tax or a refund of tax.
+    if (loansApart === 0 && Object.values(figures).every((figure) => figure === 0)) return [];
     const dateCell = `${WAGES_MONTH_END_COLUMN}${row}`;
     const postingDate = dateAt(xml, dateCell, sharedStrings);
     if (!postingDate) throw new Error(`${place(dateCell)}: there is no date for the wages of ${tab}`);
@@ -1622,6 +1623,18 @@ function payrollBlocksOf(xml, sharedStrings, tab) {
   return { weekly: headed(PAYROLL_BLOCK_HEADINGS.weekly), monthly };
 }
 
+const DEDUCTED_COLUMNS = [
+  PAYSLIPS_ENTRY_COLUMNS.incomeTax,
+  PAYSLIPS_ENTRY_COLUMNS.employeeNI,
+  PAYSLIPS_DEDUCTION_COLUMNS.studentLoan,
+  PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions,
+];
+
+// What a payslip pays out: the gross pay less what it takes, and with a refund of
+// tax more than the gross.
+const netPayOf = (figures) =>
+  nilOrMore(toPence(DEDUCTED_COLUMNS.reduce((net, column) => net - (figures[column] ?? 0), figures[PAYSLIPS_ENTRY_COLUMNS.grossPay] ?? 0)));
+
 // One payslip row's figures by column, or null for a row that states none. A
 // row with no pay can still take tax, National Insurance or a loan, and the
 // tab's totals add them. Its net pay is worked out from the rest.
@@ -1629,13 +1642,14 @@ function payslipAt(xml, row, sharedStrings, tab) {
   const figures = {};
   for (const [column, figureName] of Object.entries(PAYSLIP_FIGURE_NAMES)) {
     figures[column] = numberAt(xml, `${column}${row}`, sharedStrings);
-    refuseBelowNil(figures[column], figureName, `Payslips.xlsx, sheet ${tab}, row ${row}`);
+    if (column !== PAYSLIPS_ENTRY_COLUMNS.incomeTax) refuseBelowNil(figures[column], figureName, `Payslips.xlsx, sheet ${tab}, row ${row}`);
   }
   // The statutory pay kind names the field its amount came from.
   const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
   const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
   const amount = figures[PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay];
   const statutoryPay = field && amount ? { field, amount } : null;
+  figures[PAYSLIPS_ENTRY_COLUMNS.netPay] ??= netPayOf(figures);
   const { [PAYSLIPS_ENTRY_COLUMNS.netPay]: _netPay, [PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay]: _amount, ...stated } = figures;
   return statutoryPay || Object.values(stated).some(Boolean) ? { figures, statutoryPay } : null;
 }
@@ -1683,6 +1697,7 @@ function weeklyPayslipsByEmployee(weeklyPayslips) {
     for (const column of Object.keys(PAYSLIP_FIGURE_NAMES)) {
       figures[column] = toPence(payslips.reduce((total, payslip) => total + (payslip.figures[column] ?? 0), 0));
     }
+    figures[PAYSLIPS_ENTRY_COLUMNS.netPay] = netPayOf(figures);
     return {
       name,
       figures,

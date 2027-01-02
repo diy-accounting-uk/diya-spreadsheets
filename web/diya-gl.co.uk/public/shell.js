@@ -1593,6 +1593,10 @@
   function fmtMoney(n) {
     return moneyFmt.format(Number(SNAPSHOT.context.engine.canonicalForUnit(String(n), "money")));
   }
+  // Income tax below nil on a payslip is tax given back to the employee.
+  function fmtPayslipFigure(id, n) {
+    return id === "incomeTax" && n < 0 ? fmtMoney(-n) + " refund" : fmtMoney(n);
+  }
   function fmtWhole(n) {
     return moneyWholeFmt.format(Math.round(n));
   }
@@ -5282,7 +5286,7 @@
     var readers = pasteReaders(paste.journal);
     function print(column, value, values) {
       if (column.id === "date") return fmtDate(value);
-      if (column.figure) return fmtMoney(value || 0);
+      if (column.figure) return fmtPayslipFigure(column.id, value || 0);
       var options = readers.options(column, values);
       if (!options) return value;
       return options.filter(function (option) {
@@ -5841,7 +5845,7 @@
   // A column the journal's manifest names: the line's own value, in the words its add row uses.
   function entryOwnCell(r, journal, column) {
     var value = r.own[column.id];
-    if (column.figure) return '<td class="entry-amount">' + fmtMoney(Number(value) || 0) + "</td>";
+    if (column.figure) return '<td class="entry-amount">' + fmtPayslipFigure(column.id, Number(value) || 0) + "</td>";
     if (column.id === "employee") return entryTextCell("entry-detail", r.label, entryStandingMark(r));
     var fixed = (column.id === "code" || column.id === "direction") && isOpeningBankBalance(r);
     if (fixed && column.id === "code") return entryTextCell("entry-own", "Opening balance (" + value + ")");
@@ -6222,6 +6226,7 @@
       '<div class="entry-add-payrun-groups"><fieldset class="entry-add-payrun-group"><legend>Pay</legend>' +
       employeeSelect +
       figures +
+      '<p class="entry-payslip-net">A refund of income tax is a figure below nil, such as -120.00.</p>' +
       '<p class="entry-payslip-net">Net pay ' +
       fmtMoney(Number(line["diya-gl:netPay"]) || 0) +
       "</p></fieldset></div>" +
@@ -7154,8 +7159,10 @@
           var figure = PAYSLIP_FIGURES[i];
           var raw = rawOf(figure.id).trim();
           var amount = raw === "" && figure.id !== "grossPay" ? 0 : parseAmount(raw);
-          if (amount === null || amount < 0) {
-            showToast(figure.label + " is not an amount of nil or more. The line is unchanged.");
+          if (amount === null || (amount < 0 && figure.id !== "incomeTax")) {
+            showToast(
+              figure.label + " is not an amount" + (figure.id === "incomeTax" ? "" : " of nil or more") + ". The line is unchanged.",
+            );
             return;
           }
           if (amount !== line["diya-gl:" + figure.id]) figures[figure.id] = amount;
@@ -7363,7 +7370,8 @@
 
       function figureProblem(column, typed) {
         if (typed === "") return column.id === "amount" ? "This line needs an amount." : null;
-        var isNil = column.id === "amount" && parseAmount(typed) === 0;
+        var isRefundAlone = isPayrollJournal(journal) && parseAmount(typedIn("incomeTax")) < 0;
+        var isNil = column.id === "amount" && parseAmount(typed) === 0 && !isRefundAlone;
         return amountProblem(typed) || (isNil ? "This line needs an amount other than nil." : null);
       }
 
@@ -9965,6 +9973,7 @@
     cellKey: cellKey,
     sectionKey: sectionKey,
     fmtMoney: fmtMoney,
+    fmtPayslipFigure: fmtPayslipFigure,
     fmtCell: fmtCell,
     wholePoundsNote: wholePoundsNote,
     fmtDate: fmtDate,

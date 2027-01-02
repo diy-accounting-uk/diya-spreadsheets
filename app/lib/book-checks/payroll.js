@@ -12,6 +12,7 @@
 // a book with no payroll passes each one.
 
 import { isPosted } from "../posting-status.js";
+import { employmentAllowanceOf } from "../posting-rules.js";
 import { taxMonthDays, taxPeriodOf } from "../tax-calendar.js";
 
 const PAYROLL = "payroll";
@@ -395,8 +396,8 @@ function epsMatchesWarning(ctx) {
 
     const claim = ordered.find((summary) => summary.employmentAllowance === true);
     if (!claim) continue;
-    const allowance = book.tax && book.tax.nationalInsurance && book.tax.nationalInsurance.employmentAllowance;
-    if (typeof allowance !== "number") {
+    const allowance = employmentAllowanceOf(book, taxYear);
+    if (allowance === undefined) {
       offend(claim, "The summary claims the Employment Allowance and the book states no tax.nationalInsurance.employmentAllowance.");
       continue;
     }

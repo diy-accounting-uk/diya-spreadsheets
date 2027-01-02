@@ -151,7 +151,7 @@ describe("the v5 schemas", () => {
   // The names of the files, and the descriptions, which name accounts by their ids.
   const isWording = (entry) => /^\/(\$id|title) = |\/description = /.test(entry);
 
-  it("widen the nine account ids of the book, add the needs, and change nothing else but their own names", () => {
+  it("widen the nine account ids of the book, add the needs, take a refund of tax, and change nothing else but their own names", () => {
     const found = differences(read("v4", "book"), read("v5", "book")).filter((entry) => !isWording(entry));
     const isNeeds = (entry) => entry.includes("/diya-gl:needs");
     expect(found.filter(isNeeds)).not.toEqual([]);
@@ -166,10 +166,14 @@ describe("the v5 schemas", () => {
         `/properties/diya-gl:importLog/items/properties/bankAccountID/pattern = ${ACCOUNT_ID}`,
         "/properties/diya-gl:statementBalances/patternProperties/{account}",
         "/properties/documentInfo/properties/diya-gl:formatVersion/const = diya-gl/5",
+        "/properties/employees/items/properties/taxYearToDate/properties/incomeTax/minimum = undefined",
         "/properties/openingBalances/properties/bankAccounts/patternProperties/{account}",
       ].sort(),
     );
-    expect(differences(read("v4", "lines"), read("v5", "lines")).filter((entry) => !isWording(entry))).toEqual([]);
+    expect(differences(read("v4", "lines"), read("v5", "lines")).filter((entry) => !isWording(entry))).toEqual([
+      "/properties/diya-gl:incomeTax/minimum = undefined",
+      "/properties/diya-gl:yearToDate/properties/incomeTax/minimum = undefined",
+    ]);
   });
 
   it("name no account by a number", () => {

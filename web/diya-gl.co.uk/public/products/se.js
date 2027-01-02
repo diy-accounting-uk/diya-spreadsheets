@@ -1620,7 +1620,7 @@
               '</td><td class="num">' +
               helpers.fmtMoney(row.grossPay) +
               '</td><td class="num">' +
-              helpers.fmtMoney(row.incomeTax) +
+              helpers.fmtPayslipFigure("incomeTax", row.incomeTax) +
               '</td><td class="num">' +
               helpers.fmtMoney(row.employeeNI) +
               '</td><td class="num">' +

@@ -572,7 +572,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:bankAccountID`      | The bank account's long code                 | .jsonl    |
 | `diya-gl:employeeID`         | Employee identifier (matches employees[])    | .jsonl    |
 | `diya-gl:grossPay`           | Gross pay for payroll period                 | .jsonl    |
-| `diya-gl:incomeTax`          | PAYE income tax deducted                     | .jsonl    |
+| `diya-gl:incomeTax`          | PAYE income tax deducted; below nil, a refund | .jsonl    |
 | `diya-gl:employeeNI`         | Employee NI deducted                         | .jsonl    |
 | `diya-gl:employerNI`         | Employer NI contribution                     | .jsonl    |
 | `diya-gl:netPay`             | Net pay (gross less every deduction)         | .jsonl    |
@@ -656,7 +656,7 @@ optional:
 | `hoursBand` | `A` to `E`, HMRC's band for hours normally worked |
 | `irregularPayment` | the FPS irregular payment pattern indicator |
 | `starterDeclaration` | `A`, `B` or `C`, the starter checklist statement |
-| `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate` |
+| `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate`. Income tax alone can be below nil, when the year has given back more than it took |
 | `benefitsInKind` | an array of tables, one a benefit not taxed through payroll: `taxYear` (such as `2026-27`), `section` (the P11D section, `A` to `N`), `description`, `cost`, `amountMadeGood`, `cashEquivalent` (the figure the section's rules give; without it, cost less amount made good) and `class1A` (without it, as the section is: `B`, `C`, `E` and `N` are not liable). 2026-27 is the last tax year a P11D is filed for; from 6 April 2027 benefits go through payroll |
 
 ```toml
@@ -719,6 +719,11 @@ A summary is judged once the book's lines reach the end of its tax month.
 
 The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, both NI
 figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
+When the refunds of income tax and the set-offs are more than the rest, the month owes nothing and
+the excess comes off the next months of the same tax year
+([You paid HMRC the wrong amount](https://www.gov.uk/payroll-errors/correcting-payments-to-hmrc)). A credit
+that is left on 5 April does not reduce a month of the next tax year: the employer claims it from HMRC
+([Claim for a refund](https://www.gov.uk/guidance/claim-for-a-refund-if-youve-paid-hmrc-too-much-on-your-paye-bill)).
 
 Each summary posts its increase over the one before it in the same tax year: statutory
 pay recovered debits PAYE (`paye-and-ni-liability`) and credits `statutory-pay-recovered`, and CIS deductions
@@ -931,6 +936,10 @@ payroll line only. Amounts are pounds, nil or above:
 | `diya-gl:class1ANI` | the employer's Class 1A NI on payrolled benefits this period |
 | `diya-gl:otherDeductions` | deductions from net pay paid to a third party, such as an attachment of earnings |
 | `diya-gl:yearToDate` | the year-to-date figures as filed on the payment's FPS: `taxablePay`, `incomeTax`, `employeeNI`, `employerNI`, `studentLoan`, `postgraduateLoan`, `pensionNetPay`, `pensionNotNetPay`, `payrolledBenefits` and each statutory pay |
+
+`diya-gl:incomeTax` below nil is a refund of tax that the payslip pays to the employee. Every total takes it
+with its sign. The published engines up to version 1.2.131 refuse a book that holds one. It needs no name in
+`diya-gl:needs`, because an engine that cannot take the figure refuses it and never leaves it out of a total.
 
 `diya-gl:netPay` is `grossPay` less `incomeTax`, `employeeNI`, `studentLoan`,
 `postgraduateLoan`, `pensionEmployee` and `otherDeductions`. A Company payroll line posts:

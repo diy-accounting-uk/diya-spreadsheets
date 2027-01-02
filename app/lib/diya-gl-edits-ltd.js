@@ -95,7 +95,10 @@ export function changePayrollLine(book, lines, params) {
     if (typeof params[name] !== "number" || !Number.isFinite(params[name])) {
       throw new Error(`changePayrollLine expects ${name} to be a number, got "${params[name]}"`);
     }
-    if (params[name] < 0) throw new Error(`changePayrollLine expects ${name} to be nil or above, got ${params[name]}`);
+    // Income tax below nil is tax given back to the employee.
+    if (params[name] < 0 && name !== "incomeTax") {
+      throw new Error(`changePayrollLine expects ${name} to be nil or above, got ${params[name]}`);
+    }
     changed[field] = params[name];
   }
   for (const name of PAY_RUN_FIELDS) {

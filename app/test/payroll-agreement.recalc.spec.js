@@ -146,6 +146,24 @@ describe.each(PRODUCTS_WITH_PAYROLL)("a payslip row of a %s package", (product) 
     },
     TIMEOUT,
   );
+
+  it(
+    "gives back tax on a weekly row with no pay, beside the month's payslip of the same employee",
+    async () => {
+      const { workbook, ours, payroll } = await readFromTyped(product, "weekly-refund", {
+        employees: [ANN, BEN],
+        writes: { [PAYSLIPS]: { Apr: { N11: -260, ...payNamed(51, "Ann Example", 1000) } } },
+      });
+      expect(workbook.payeSchedule).toBe(100 + 50 + 125 - 260);
+      expect(ours).toEqual(workbook);
+      const paid = payroll.map((line) => [line.detailComment, line.amount, line["diya-gl:incomeTax"], line["diya-gl:netPay"]]);
+      expect(paid).toEqual([
+        ["Ann Example", 1000, 100, 850],
+        ["Ann Example", 0, -260, 260],
+      ]);
+    },
+    TIMEOUT,
+  );
 });
 
 describe.each(PRODUCTS_WITH_PAYROLL)("the statutory pay of one employee and month in a %s package", (product) => {

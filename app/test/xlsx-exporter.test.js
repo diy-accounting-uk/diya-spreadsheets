@@ -1150,7 +1150,6 @@ describe("a payroll figure below nil", () => {
 
   it.each([
     ["grossPay", "gross pay"],
-    ["incomeTax", "income tax"],
     ["employeeNI", "employee's National Insurance"],
     ["employerNI", "employer's National Insurance"],
     ["netPay", "net pay"],
@@ -1170,8 +1169,21 @@ describe("a payroll figure below nil", () => {
   });
 
   it("is refused on a row with no gross pay, which would otherwise go unread", async () => {
-    const taxBack = { ...paid, grossPay: 0, incomeTax: -1040, employeeNI: 0, employerNI: 0, netPay: 1040 };
-    await expect(exportedPayroll({ Jun: payslipBlock(58, taxBack) })).rejects.toThrow("the income tax is -£1,040.00");
+    const unpaid = { ...paid, grossPay: 0, incomeTax: 0, employeeNI: -40, employerNI: 0, netPay: 0 };
+    await expect(exportedPayroll({ Jun: payslipBlock(58, unpaid) })).rejects.toThrow("the employee's National Insurance is -£40.00");
+  });
+
+  it.each([
+    ["with pay", { ...paid, incomeTax: -120, netPay: 3420 }],
+    ["with no pay", { ...paid, grossPay: 0, incomeTax: -1040, employeeNI: 0, employerNI: 0, netPay: 1040 }],
+  ])("is a refund of tax in the income tax column, on a row %s", async (_row, slip) => {
+    const [line] = await exportedPayroll({ Jun: payslipBlock(58, slip) });
+    expect(line).toMatchObject({
+      "amount": slip.grossPay,
+      "diya-gl:grossPay": slip.grossPay,
+      "diya-gl:incomeTax": slip.incomeTax,
+      "diya-gl:netPay": slip.netPay,
+    });
   });
 });
 

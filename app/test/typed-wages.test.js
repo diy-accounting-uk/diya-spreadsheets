@@ -169,6 +169,22 @@ describe("wages typed in the Company accounts", () => {
   );
 
   it(
+    "take a refund of tax with its sign, in a month with pay and in one without",
+    async () => {
+      const wages = { C4: 3000, D4: -400, E4: 150, F4: 50, H4: 200, C17: 1000, D17: 0, E17: 0, F17: 0, H17: 10 };
+      const withPay = inMonth(payrollOf(await read(typed(wages))), "2025-04");
+      expect(withPay.map((line) => line["diya-gl:incomeTax"])).toEqual([-400, 0]);
+      expect(withPay[0]["diya-gl:netPay"]).toBe(3200);
+      const refundAlone = inMonth(payrollOf(await read(typed({ ...wages, C4: 0, E4: 0, F4: 0, H4: 0 }))), "2025-04");
+      expect(refundAlone.map((line) => [line.amount, line["diya-gl:incomeTax"], line["diya-gl:netPay"]])).toEqual([
+        [0, -400, 400],
+        [1000, 0, 1000],
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  it(
     "point back at the cells they came from",
     async () => {
       const set = await workbookSetFromZipBytes(await withTyped(typed({ C4: 3000 })));

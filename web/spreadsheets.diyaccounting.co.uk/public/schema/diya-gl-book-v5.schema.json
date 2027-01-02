@@ -431,7 +431,10 @@
             "properties": {
               "taxYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The tax year, such as 2027-28" },
               "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
-              "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+              "incomeTax": {
+                "type": "number",
+                "description": "Year to date: income tax, and below nil when the year has given back more than it took"
+              },
               "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
               "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
               "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },

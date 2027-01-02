@@ -273,6 +273,26 @@ describe("each payroll warning flips on one corrupted input, and nothing else do
     );
   });
 
+  it("an Employment Allowance used above the limit of an earlier tax year warns, whatever the book's own year allows", () => {
+    const overTwoYears = ({ book, lines }, used) => ({
+      book: {
+        ...book,
+        documentInfo: { ...book.documentInfo, periodCoveredStart: "2024-07-01", periodCoveredEnd: "2025-06-30" },
+        tax: { ...book.tax, nationalInsurance: { ...book.tax.nationalInsurance, employmentAllowance: 10500 } },
+        employerPaymentSummaries: [
+          { taxYear: "2024-25", taxMonth: 4, employmentAllowance: true, employmentAllowanceUsedBroughtForward: used },
+        ],
+      },
+      lines,
+    });
+    const reasonsFor = (used) =>
+      resultFor(resultsOf(overTwoYears(baseline(), used)), "book-payroll-eps-matches").offenders.map(({ reason }) => reason);
+    const aboveTheLimit = (amount) =>
+      `Tax month 4 of 2024-25: The Employment Allowance used, ${amount}, is more than the allowance of 5000.00.`;
+    expect(reasonsFor(5500)).toContain(aboveTheLimit("5500.00"));
+    expect(reasonsFor(5000)).not.toContain(aboveTheLimit("5000.00"));
+  });
+
   it("a Company book claiming the Employment Allowance with no allowance stated runs the checks and warns of the gap", () => {
     const { book, lines } = baseline();
     const { employmentAllowance, ...nationalInsurance } = book.tax.nationalInsurance;

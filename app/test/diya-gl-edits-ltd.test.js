@@ -203,7 +203,15 @@ describe("changePayrollLine", () => {
     );
   });
 
-  it("refuses a negative figure, naming it", () => {
+  it("takes an income tax below nil as a refund, which the net pay has", () => {
+    const changed = changePayrollLine(book, lines, { entryNumber: PAYSLIP.entryNumber, incomeTax: -120 });
+    const before = lines.find(({ entryNumber }) => entryNumber === PAYSLIP.entryNumber);
+    const line = changed.find(({ entryNumber }) => entryNumber === PAYSLIP.entryNumber);
+    expect(line["diya-gl:incomeTax"]).toBe(-120);
+    expect(line["diya-gl:netPay"]).toBeCloseTo(before["diya-gl:netPay"] + before["diya-gl:incomeTax"] + 120, 2);
+  });
+
+  it("refuses any other negative figure, naming it", () => {
     expect(() => changePayrollLine(book, lines, { entryNumber: PAYSLIP.entryNumber, employeeNI: -1 })).toThrow(
       "changePayrollLine expects employeeNI to be nil or above, got -1",
     );
