@@ -172,7 +172,7 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
 - **edit** makes one named edit (`--edit`, any edit `edit_lines` takes, with its `--params` as
   JSON) to a book folder holding `book.toml` and `lines.jsonl`, and writes both back. The edit is
   recorded in the book's history with `--by`, which is required, the route `cli` and `--reason`,
-  which `removeLine`, `reverseEntry`, `closePeriod` and `reopenPeriod` need. In a git folder,
+  which `removeLine`, `reverseEntry`, `closePeriod`, `reopenPeriod` and `setOpeningBalances` need. In a git folder,
   commit the two files after each edit with the event's reason as the message, so the commit and
   the event tell the same story. A change made to the files by hand writes no event; git records
   it. It answers: how do I change a line from the command line, and how is it recorded who
@@ -788,6 +788,23 @@ its statement with the open items between them; `markCleared` marks the lines a 
 and `signOffBankReconciliation` records a month's reconciliation and closes the month.
 `vatControlAccount` and `controlAccounts` read a Company's VAT account and control accounts
 (`app/lib/diya-gl-reconcile.js`).
+
+### `setOpeningBalances(book, lines, { balances, reason })`
+
+Sets the balances a year starts with, and returns `{ book, lines }`, because a balance stands in the
+book's `openingBalances` table, in a Company's opening journal and in a bank account's opening line.
+`balances` names them as the table does, in pounds, each positive on the side it normally stands:
+`{ "longTermDebtors": 500, "bankAccounts": { "savings-account": 2000 }, "retainedEarnings": 2500 }`.
+The ones not named stay as they are, and one set to 0 goes. A Company takes every name of the table,
+and the edit refuses a set whose debits and credits differ, naming the difference. A Self Employed
+book takes `bankAccounts` and `stock`, a Basic Sole Trader book `tradeDebtors` and `tradeCreditors`;
+neither has a balance sheet to hold them to. A Taxi Driver book has no opening balances. A period
+close or an accounts filing over the first day locks them. The MCP `edit_lines` tool and the command
+`edit` offer it:
+
+```bash
+diya-gl edit my-book --edit setOpeningBalances --params '{"balances":{"longTermDebtors":500,"retainedEarnings":2500}}' --by "Sam Ledger" --reason "Left out of last year's sheet"
+```
 
 ### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures?, revises? })`
 

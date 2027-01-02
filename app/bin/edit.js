@@ -26,7 +26,8 @@ import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 const USAGE = [
   "Usage: diya-gl edit <book directory> --edit <name> --params <json> --by <name> [--reason <text>]",
   `Edits: ${EDIT_NAMES.join(", ")}`,
-  "Answers: How do I change a line from the command line? How do I record who changed my book and why?",
+  `Opening balances: --edit setOpeningBalances --params '{"balances":{"longTermDebtors":500,"retainedEarnings":2500}}' --by <name> --reason <text>`,
+  "Answers: How do I change a line from the command line? How do I record who changed my book and why? How do I set or correct an opening balance?",
 ].join("\n");
 
 const FLAGS = { "--edit": "edit", "--params": "params", "--by": "by", "--reason": "reason" };

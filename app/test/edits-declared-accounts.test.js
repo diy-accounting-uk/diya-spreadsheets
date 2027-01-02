@@ -174,6 +174,7 @@ const CASES = {
   setMembers: { params: { members: company.book.members.map((member) => ({ ...member, shares: 50 })) } },
   setCharges: { params: { charges: [{ chargeDate: "2025-05-01", valuation: 100, holder: "Bank" }] } },
   setStatementBalance: { params: { account: "current-account", date: "2025-04-30", balance: 10 } },
+  setOpeningBalances: { params: { balances: { longTermDebtors: 500, directorsLoan: 500 }, reason: "Left out of last year's sheet" } },
   setPartners: {
     params: {
       partners: [

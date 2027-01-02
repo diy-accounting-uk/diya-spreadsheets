@@ -62,6 +62,7 @@ import {
   setBudget,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
+import { OPENING_BALANCE_EDITS } from "../diya-gl-edits-opening.js";
 import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
 import { RECEIPT_LINE_EDITS } from "../diya-gl-edits-receipt.js";
 import { PAYROLL_JOURNAL_EDITS } from "../payroll-journal-import.js";
@@ -104,7 +105,8 @@ import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-l
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
 // registers, the project register, the filings and the period closes)
-// returns a new book instead. recordedEdit tells them apart by what comes back.
+// returns a new book instead. The opening balances stand in both, so that edit
+// returns { book, lines }. recordedEdit tells them apart by what comes back.
 export const EDITS = {
   addSaleLine,
   addPurchaseLine,
@@ -128,6 +130,7 @@ export const EDITS = {
   setBudget,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
+  ...OPENING_BALANCE_EDITS,
   ...PARTNERSHIP_BOOK_EDITS,
   ...RECEIPT_LINE_EDITS,
   ...PAYROLL_JOURNAL_EDITS,
@@ -983,7 +986,7 @@ const TOOL_DEFINITIONS = {
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
       EDIT_NAMES.join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages or directors' wages and credits accruals and deferred income.",
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. setOpeningBalances sets the balances the year starts with: params.balances by name, in pounds, each positive on its normal side, the ones not named kept as they are and a nil one taken off, such as {\"longTermDebtors\": 500, \"bankAccounts\": {\"savings-account\": 250}, \"retainedEarnings\": 750}. A Company also takes stock, tradeDebtors, tradeCreditors, directorsLoan, shareCapital, fixedAssetCost, fixedAssetDepreciation and the other names of the book's openingBalances table, and the edit refuses a set whose debits and credits differ and names the difference: ask the person which other balance changes, and never choose it for them. A Self Employed book takes bankAccounts and stock, a Basic Sole Trader book tradeDebtors and tradeCreditors, and a Taxi Driver book none. It needs a reason. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages or directors' wages and credits accruals and deferred income.",
     inputSchema: {
       type: "object",
       properties: {
@@ -999,7 +1002,7 @@ const TOOL_DEFINITIONS = {
               reason: {
                 type: "string",
                 description:
-                  "Optional: why, kept in the book's history. reverseEntry, removeLine, closePeriod and reopenPeriod need one, here or as params.reason",
+                  "Optional: why, kept in the book's history. reverseEntry, removeLine, closePeriod, reopenPeriod and setOpeningBalances need one, here or as params.reason",
               },
             },
             required: ["edit", "params"],
