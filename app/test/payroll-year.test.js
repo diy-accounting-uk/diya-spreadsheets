@@ -15,7 +15,14 @@ import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { generateSpreadsheet, toExcelSerial } from "../lib/generator.js";
 import { EMPLOYMENT_ALLOWANCES } from "../lib/posting-rules.js";
-import { payrollYear, payrollYearFileName, statutoryPayRecoveryRate, payrollStartYearOf } from "../lib/payroll-year.js";
+import {
+  SMALL_EMPLOYERS_RECOVERED_PERCENT,
+  payrollYear,
+  payrollYearFileName,
+  payrollStartYearOf,
+  statutoryPayReclaim,
+  statutoryPayRecoveryRate,
+} from "../lib/payroll-year.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DATA_DIR = resolve(ROOT, "app", "data");
@@ -42,6 +49,24 @@ describe("each tax year's payroll rules", () => {
       payrollYear(Number(year)).employment_allowance.amount,
     ]);
     expect(EMPLOYMENT_ALLOWANCES).toEqual(Object.fromEntries(ofFiles));
+  });
+
+  it("give the small employer's recovery that the book is worked out with in each tax year", () => {
+    const percents = Object.fromEntries(
+      Object.entries(GOV_UK).map(([year, { smallEmployers }]) => [
+        `${year}-${String((Number(year) + 1) % 100).padStart(2, "0")}`,
+        Math.round(smallEmployers * 1000) / 10,
+      ]),
+    );
+    expect(SMALL_EMPLOYERS_RECOVERED_PERCENT).toEqual(percents);
+  });
+
+  it("give back 92% of statutory pay, or for a small employer all of it and the compensation of its tax year", () => {
+    expect(statutoryPayReclaim(700, "2025-26", false)).toEqual({ reclaimed: 644 });
+    expect(statutoryPayReclaim(700, "2024-25", true)).toEqual({ reclaimed: 700, compensation: 21 });
+    expect(statutoryPayReclaim(700, "2025-26", true)).toEqual({ reclaimed: 700, compensation: 59.5 });
+    expect(statutoryPayReclaim(700, "2026-27", true)).toEqual({ reclaimed: 700, compensation: 63 });
+    expect(() => statutoryPayReclaim(700, "2019-20", true)).toThrow("No Small Employers' Relief rate is known for the tax year 2019-20");
   });
 
   it("are held for every tax year from 2020-21, one file each", () => {

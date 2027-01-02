@@ -17,6 +17,7 @@ import {
   LTD_SALES_CODE_MAP,
   SALES_CODE_MAP,
   PAYSLIPS_STATUTORY_PAY_KINDS,
+  RECOVERED_STATUTORY_PAY,
 } from "./scenario-extractor.js";
 import { calculateMileageAllowance } from "./tax/mileage.js";
 import { REDUCED_VAT_RATE } from "./product-sheets/vat-rate.js";
@@ -63,6 +64,7 @@ import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 import { chartNamedBy, chartOfLetters } from "./workbook-chart.js";
 import { shownTab, yearEndOfNamedTabs, yearEndsToMonth, yearOfMostEntries } from "./workbook-layouts.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
+import { statutoryPayReclaim } from "./payroll-year.js";
 import { POSTING_ACCOUNTS, employmentAllowanceOf, payrollSetOffsByMonth } from "./posting-rules.js";
 
 const company = (longCode) => accountOfLongCode("ltd", longCode);
@@ -1540,7 +1542,8 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
     const isCutShort = Object.values(neverBelowNil).some(isBelowNil);
     const { loansApart, loansInDeductions, ...figures } = isCutShort ? ownPayslipsOf(block) : sheetFigures;
     // A month with no pay can still have employer's National Insurance, tax or a refund of tax.
-    if (loansApart === 0 && Object.values(figures).every((figure) => figure === 0)) return [];
+    const isNil = loansApart === 0 && Object.values(figures).every((figure) => figure === 0);
+    if (isNil && !isCutShort) return [];
     const dateCell = `${WAGES_MONTH_END_COLUMN}${row}`;
     const postingDate = dateAt(xml, dateCell, sharedStrings);
     if (!postingDate) throw new Error(`${place(dateCell)}: there is no date for the wages of ${tab}`);
@@ -1552,6 +1555,7 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
           `because the directors' wages typed below them are more than the payslips. The book takes the ${inPounds(figures.grossPay)} of the ${block}' own payslips.`,
       });
     }
+    if (isNil) return [];
     return [
       {
         block,
@@ -1562,6 +1566,34 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
         studentLoan: loansInDeductions + loansApart,
       },
     ];
+  });
+}
+
+const PAYE_COLUMNS = [
+  PAYSLIPS_ENTRY_COLUMNS.incomeTax,
+  PAYSLIPS_ENTRY_COLUMNS.employeeNI,
+  PAYSLIPS_ENTRY_COLUMNS.employerNI,
+  PAYSLIPS_DEDUCTION_COLUMNS.studentLoan,
+];
+
+// The PAYE schedule adds up the payslips alone, so what is typed in the
+// accounts is due to HMRC and is not on it.
+function namePayeOffTheSchedule(typedWages, product, payslips, named) {
+  if (typedWages.length === 0) return;
+  const [{ row, postingDate }] = typedWages;
+  const typed = toPence(
+    typedWages.reduce((sum, wages) => sum + wages.incomeTax + wages.employeeNI + wages.employerNI + wages.studentLoan, 0),
+  );
+  const onPayslips = toPence(
+    payslips.reduce((sum, { figures }) => PAYE_COLUMNS.reduce((total, column) => total + (figures[column] ?? 0), sum), 0),
+  );
+  if (typed === onPayslips) return;
+  named.push({
+    path: "lines[payroll].diya-gl:incomeTax",
+    reason:
+      `Financialaccounts.xlsx, sheet ${WAGES_SHEETS[product].sheet}, row ${row}: the wages of ${monthInWords(postingDate)} are typed in the accounts, ` +
+      `with ${inPounds(typed)} of tax, National Insurance and student loans. The Payment sheet of Payslips.xlsx has the ${inPounds(onPayslips)} of the payslips, ` +
+      `and the book has the ${inPounds(typed)}.`,
   });
 }
 
@@ -1638,16 +1670,27 @@ const netPayOf = (figures) =>
 // One payslip row's figures by column, or null for a row that states none. A
 // row with no pay can still take tax, National Insurance or a loan, and the
 // tab's totals add them. Its net pay is worked out from the rest.
-function payslipAt(xml, row, sharedStrings, tab) {
+function payslipAt(xml, row, sharedStrings, tab, named = []) {
   const figures = {};
   for (const [column, figureName] of Object.entries(PAYSLIP_FIGURE_NAMES)) {
     figures[column] = numberAt(xml, `${column}${row}`, sharedStrings);
     if (column !== PAYSLIPS_ENTRY_COLUMNS.incomeTax) refuseBelowNil(figures[column], figureName, `Payslips.xlsx, sheet ${tab}, row ${row}`);
   }
-  // The statutory pay kind names the field its amount came from.
-  const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
-  const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
+  // The statutory pay kind names the field its amount came from. The sheet's IF
+  // takes capitals and small letters as the same, and a space as a difference.
+  const kind = String(readCellValue(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings) ?? "");
+  const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find(
+    (name) => PAYSLIPS_STATUTORY_PAY_KINDS[name].toLowerCase() === kind.toLowerCase(),
+  );
   const amount = figures[PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay];
+  if (amount && !field && kind.trim()) {
+    named.push({
+      path: "employerPaymentSummaries[].statutoryPayRecovered",
+      reason:
+        `Payslips.xlsx, sheet ${tab}, row ${row}: the sheet does not know the kind of statutory pay "${kind}", so nothing of the ${inPounds(amount)} ` +
+        "is recovered from HMRC, in the workbook or in the book. Choose the kind from the cell's list.",
+    });
+  }
   const statutoryPay = field && amount ? { field, amount } : null;
   figures[PAYSLIPS_ENTRY_COLUMNS.netPay] ??= netPayOf(figures);
   const { [PAYSLIPS_ENTRY_COLUMNS.netPay]: _netPay, [PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay]: _amount, ...stated } = figures;
@@ -1662,23 +1705,28 @@ function payslipNameAt(xml, row, position, employeeNames, sharedStrings) {
   return typedName ?? employeeNames[position] ?? "";
 }
 
-// The place on the Employee sheet of the employee whose row has another name
-// typed on it, such as a new surname, or undefined where the name is an
-// employee's own or the row has no employee.
-const positionUnderAnotherName = (name, position, employeeNames) =>
-  employeeNames[position] && !employeeNames.includes(name) ? position : undefined;
+// The place on the Employee sheet of the employee that a row pays, where its name
+// does not say who that is: another name is typed on the row, such as a new
+// surname, or two employees have the name. Undefined where the name says it, and
+// where the row has no employee.
+function positionWhereNameFails(name, position, employeeNames) {
+  const own = employeeNames[position];
+  const isShared = own === name && employeeNames.indexOf(name) !== employeeNames.lastIndexOf(name);
+  return own && (isShared || !employeeNames.includes(name)) ? position : undefined;
+}
 
 /**
  * The payslips of a tab's weekly blocks.
  * @param {string[]} employeeNames - by the employee's place on the Employee sheet
+ * @param {Array} [named] - takes each kind of statutory pay that the sheet does not know
  * @returns {Array<{row: number, name: string, employeePosition: number|undefined, figures: Object, statutoryPay: Object|null}>} in week order
  */
-function weeklyPayslipsOf(xml, sharedStrings, blockRows, employeeNames, tab) {
+function weeklyPayslipsOf(xml, sharedStrings, blockRows, employeeNames, tab, named) {
   return blockRows.flatMap((blockRow) =>
     payrollBlockEntryRows(blockRow).flatMap((row, position) => {
-      const payslip = payslipAt(xml, row, sharedStrings, tab);
+      const payslip = payslipAt(xml, row, sharedStrings, tab, named);
       const name = payslipNameAt(xml, row, position, employeeNames, sharedStrings);
-      return payslip ? [{ row, name, employeePosition: positionUnderAnotherName(name, position, employeeNames), ...payslip }] : [];
+      return payslip ? [{ row, name, employeePosition: positionWhereNameFails(name, position, employeeNames), ...payslip }] : [];
     }),
   );
 }
@@ -1770,7 +1818,7 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
   const employeeNames = await employeeNamesOf(zip);
   const wagesSheet = await wagesSheetOf(set, product);
   const lines = [];
-  const underAnotherName = [];
+  const paidByPlace = [];
   const nextEntryNumber = entryNumbering();
 
   const columns = PAYSLIPS_ENTRY_COLUMNS;
@@ -1795,13 +1843,20 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
     const region = { sheet: sheetName, sourceJournalID: "payroll", columns: payrollRegionColumns };
 
     const payslips = payrollBlockEntryRows(blocks.monthly).flatMap((row, position) => {
-      const payslip = payslipAt(xml, row, sharedStrings, sheetName);
+      const payslip = payslipAt(xml, row, sharedStrings, shownTab(set, "Payslips.xlsx", sheetName), named);
       const name = payslipNameAt(xml, row, position, employeeNames, sharedStrings);
-      const employeePosition = positionUnderAnotherName(name, position, employeeNames);
+      const employeePosition = positionWhereNameFails(name, position, employeeNames);
       return payslip ? [{ row, name, employeePosition, director: directorLines.has(position), ...payslip }] : [];
     });
     // The directors' total of a tab adds its monthly rows alone.
-    const weeklyPayslips = weeklyPayslipsOf(xml, sharedStrings, blocks.weekly, employeeNames, sheetName);
+    const weeklyPayslips = weeklyPayslipsOf(
+      xml,
+      sharedStrings,
+      blocks.weekly,
+      employeeNames,
+      shownTab(set, "Payslips.xlsx", sheetName),
+      named,
+    );
     const everyPayslip = [...payslips, ...weeklyPayslips.map((payslip) => ({ ...payslip, director: false }))];
     const monthLines = [];
     const addLine = (line, director) => {
@@ -1864,12 +1919,13 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
       for (const { field, amount } of statutoryPay) line[field] = amount;
       const reference = textAt(xml, `${columns.reference}${row}`, sharedStrings);
       if (reference) line.documentReference = reference;
-      if (employeePosition !== undefined) underAnotherName.push({ line, employeePosition });
+      if (employeePosition !== undefined) paidByPlace.push({ line, employeePosition });
       return line;
     }
 
     const typedWages = wagesSheet && typedWagesOf(wagesSheet, product, monthIndex, sheetName, everyPayslip, named);
     if (typedWages) {
+      namePayeOffTheSchedule(typedWages, product, everyPayslip, named);
       const typedLines = typedWagesLines(typedWages, product, everyPayslip, nextEntryNumber);
       for (const [index, line] of typedLines.entries()) {
         const { block, row } = typedWages[index] ?? typedWages[0];
@@ -1888,8 +1944,8 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
       const weekly = weeklyPayslipsByEmployee(weeklyPayslips).map((payslip) => ({ ...payslip, director: false }));
       for (const { name, employeePosition, figures } of weekly) {
         const grossPay = figures[columns.grossPay];
-        const isDirectors = employeeNames.some((employee, position) => employee === name && directorLines.has(position));
-        if (!grossPay || !(isDirectors || directorLines.has(employeePosition))) continue;
+        const position = employeePosition ?? employeeNames.indexOf(name);
+        if (!grossPay || !directorLines.has(position)) continue;
         named.push({
           path: "lines[payroll].diya-gl:grossPay",
           reason:
@@ -1917,9 +1973,9 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
     }
   }
 
-  if (underAnotherName.length > 0) {
+  if (paidByPlace.length > 0) {
     const ids = employeeIdsOnSheet(await openSheet(zip, "Employee"), employeeIdsByName(lines));
-    for (const { line, employeePosition } of underAnotherName) {
+    for (const { line, employeePosition } of paidByPlace) {
       const id = ids[employeePosition];
       if (ids.indexOf(id) === ids.lastIndexOf(id)) line["diya-gl:employeeID"] = id;
     }
@@ -3863,16 +3919,46 @@ const setOffsByTaxYear = (setOffs) => {
   return [...byTaxYear.values()];
 };
 
+// The statutory pay that the payslips recover in each tax month, as a summary
+// states it: each kind's year to date. Keyed by tax year, then by tax month. A
+// tax month that opens before the book has no summary in it.
+function recoveredByTaxYear(lines, smallEmployersRelief, periodStart) {
+  const byTaxYear = new Map();
+  const paying = lines.filter((line) => line.sourceJournalID === "payroll");
+  for (const [field, kind] of RECOVERED_STATUTORY_PAY) {
+    const paidToDate = new Map();
+    for (const line of paying.filter((one) => one[field]).sort((a, b) => a.postingDate.localeCompare(b.postingDate))) {
+      const { taxYear, taxMonth } = taxPeriodOf(line.postingDate);
+      if (taxMonthDays(taxYear, taxMonth).first < periodStart) continue;
+      const toDate = toPence((paidToDate.get(taxYear) ?? 0) + line[field]);
+      paidToDate.set(taxYear, toDate);
+      if (!byTaxYear.has(taxYear)) byTaxYear.set(taxYear, new Map());
+      const byTaxMonth = byTaxYear.get(taxYear);
+      byTaxMonth.set(taxMonth, { ...byTaxMonth.get(taxMonth), [kind]: statutoryPayReclaim(toDate, taxYear, smallEmployersRelief) });
+    }
+  }
+  return byTaxYear;
+}
+
 /**
- * The Employer Payment Summaries behind the set-offs of the Company's wages
- * sheet. A summary's CIS deductions are the tax year's to date.
+ * The Employer Payment Summaries behind what a package takes off PAYE: the
+ * statutory pay that its payslips recover, at the rate that the Employee sheet
+ * chooses, and on a Company's wages sheet the Employment Allowance and the CIS
+ * deductions. A summary's statutory pay and CIS deductions are the tax year's
+ * to date.
  */
-async function employerPaymentSummariesFrom(set, book, lines) {
+async function employerPaymentSummariesFrom(set, product, book, lines) {
+  const periodStart = book.documentInfo.periodCoveredStart;
+  const smallEmployersRelief = await recoversAsSmallEmployer(set);
+  const setOffs = product === "ltd" ? setOffsByTaxYear(await payrollSetOffsFrom(set, periodStart)) : [];
+  const monthsByTaxYear = new Map(setOffs.map((months) => [months[0].taxYear, months]));
+  const recovered = recoveredByTaxYear(lines, smallEmployersRelief, periodStart);
   const summaries = [];
-  for (const months of setOffsByTaxYear(await payrollSetOffsFrom(set, book.documentInfo.periodCoveredStart))) {
+  for (const taxYear of [...new Set([...monthsByTaxYear.keys(), ...recovered.keys()])].sort()) {
+    const months = monthsByTaxYear.get(taxYear) ?? [];
     const byTaxMonth = new Map();
     const summaryOf = (taxMonth) => {
-      if (!byTaxMonth.has(taxMonth)) byTaxMonth.set(taxMonth, { taxYear: months[0].taxYear, taxMonth });
+      if (!byTaxMonth.has(taxMonth)) byTaxMonth.set(taxMonth, { taxYear, taxMonth });
       return byTaxMonth.get(taxMonth);
     };
     let cisToDate = 0;
@@ -3881,40 +3967,25 @@ async function employerPaymentSummariesFrom(set, book, lines) {
       cisToDate = toPence(cisToDate + cisSetOff);
       summaryOf(taxMonth).cisDeductionsSuffered = cisToDate;
     }
+    for (const [taxMonth, statutoryPayRecovered] of recovered.get(taxYear) ?? []) {
+      summaryOf(taxMonth).statutoryPayRecovered = statutoryPayRecovered;
+    }
     const claim = months.some(({ employmentAllowance }) => employmentAllowance !== 0) && employmentAllowanceClaim(book, lines, months);
     if (claim) summaryOf(claim.taxMonth).employmentAllowance = true;
     const ofYear = [...byTaxMonth.values()].sort((a, b) => a.taxMonth - b.taxMonth);
-    // A later summary with no CIS figure would take the deductions back.
+    // A later summary with no figure would take the deductions or the statutory pay back.
     let suffered;
+    let recoveredToDate = {};
     for (const summary of ofYear) {
       suffered = summary.cisDeductionsSuffered ?? suffered;
       if (suffered !== undefined) summary.cisDeductionsSuffered = suffered;
+      recoveredToDate = { ...recoveredToDate, ...summary.statutoryPayRecovered };
+      if (Object.keys(recoveredToDate).length > 0) summary.statutoryPayRecovered = recoveredToDate;
     }
     if (claim?.broughtForward) ofYear[0].employmentAllowanceUsedBroughtForward = claim.broughtForward;
     summaries.push(...ofYear);
   }
-  return summaries;
-}
-
-// The statutory pay kinds that HMRC pays back.
-const RECOVERED_STATUTORY_PAY = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).filter((field) => PAYSLIPS_STATUTORY_PAY_KINDS[field] !== "SSP");
-
-/**
- * The summaries of a business whose Employee sheet says that it recovers its
- * statutory pay under Small Employers' Relief. A book states the relief on a
- * summary, so a tax year that paid some and has none gets one.
- */
-function withSmallEmployersRelief(summaries, lines) {
-  const added = new Map();
-  for (const line of lines) {
-    if (line.sourceJournalID !== "payroll" || !RECOVERED_STATUTORY_PAY.some((field) => line[field])) continue;
-    const { taxYear, taxMonth } = taxPeriodOf(line.postingDate);
-    if (summaries.some((summary) => summary.taxYear === taxYear)) continue;
-    added.set(taxYear, { taxYear, taxMonth: Math.min(taxMonth, added.get(taxYear)?.taxMonth ?? taxMonth) });
-  }
-  return [...summaries, ...added.values()]
-    .sort((a, b) => a.taxYear.localeCompare(b.taxYear) || a.taxMonth - b.taxMonth)
-    .map((summary) => ({ ...summary, smallEmployersRelief: true }));
+  return smallEmployersRelief ? summaries.map((summary) => ({ ...summary, smallEmployersRelief: true })) : summaries;
 }
 
 // Each month whose Employment Allowance on the wages sheet is not what the
@@ -3969,6 +4040,9 @@ async function employeeNamesOf(payslipsZip) {
   return sheet ? EMPLOYEE_BASE_ROWS.map((base) => employeeNameAt(sheet, base)) : [];
 }
 
+// The id of an employee who shares a name: the place on the Employee sheet.
+const idOfPlace = (position) => String(position + 1);
+
 // What each weekly employee is paid for the first week that pays them, by name.
 async function firstWeeklyPayOf(payslipsZip) {
   const sheetMap = await buildSheetMap(payslipsZip);
@@ -4015,10 +4089,12 @@ function typedWagesEmployees(employees, payrollLines) {
 // Each employee's id by their place on the Employee sheet, undefined for a block with no name.
 function employeeIdsOnSheet(sheet, idsByName) {
   let employees = 0;
-  return EMPLOYEE_BASE_ROWS.map((base) => {
-    const name = employeeNameAt(sheet, base);
+  const names = EMPLOYEE_BASE_ROWS.map((base) => employeeNameAt(sheet, base));
+  return EMPLOYEE_BASE_ROWS.map((base, position) => {
+    const name = names[position];
     if (!name) return undefined;
     employees += 1;
+    if (names.indexOf(name) !== names.lastIndexOf(name)) return idOfPlace(position);
     const payrollNumber = textAt(sheet.xml, `D${base + EMPLOYEE_OFFSETS.employeeID}`, sheet.sharedStrings);
     return idsByName.get(name) || payrollNumber || String(employees);
   });
@@ -4097,6 +4173,18 @@ function accountNameSource(table, code, account) {
   const opening = OA_JOURNAL_MAP.find((mapping) => mapping.accountMainID === code);
   if (opening) return `The account is named after the opening balance sheet cell it opens from, OpenAccounts!${opening.cell}`;
   return "No sheet names the account";
+}
+
+/**
+ * What a Self Employed package's payroll says that the book read from it does
+ * not hold as the workbook does, each as {path, reason}.
+ * @param {Object} set - the package's workbooks
+ * @returns {Promise<Array<{path: string, reason: string}>>}
+ */
+export async function sePayrollNotCarried(set) {
+  const entries = [];
+  await extractPayrollTransactions(set, "se", undefined, entries);
+  return entries;
 }
 
 const NOT_CARRIED_INVENTORY_PRODUCT = "ltd";
@@ -4650,8 +4738,7 @@ export async function extractBook(set, product, lines, cellMap, options = {}) {
     if (companySecretaryZip) Object.assign(book, await registersFrom(companySecretaryZip));
   }
 
-  const setOffs = product === "ltd" ? await employerPaymentSummariesFrom(set, { ...book, tax }, lines) : [];
-  const summaries = (await recoversAsSmallEmployer(set)) ? withSmallEmployersRelief(setOffs, lines) : setOffs;
+  const summaries = await employerPaymentSummariesFrom(set, product, { ...book, tax }, lines);
   if (summaries.length > 0) book.employerPaymentSummaries = summaries;
 
   const sample = await sampleMarkerOf(hubZip);

@@ -258,3 +258,38 @@ describe("business entertainment in a Basic Sole Trader or Taxi Driver book", ()
     }
   }, 60000);
 });
+
+describe.each([
+  ["ltd", "casual-wages"],
+  ["se", "wages-and-salaries"],
+])("a payslip of a %s book that takes more than its pay", (product, account) => {
+  const ann = { employeeID: "E1", name: "Ann Example", grossPay: 100, payFrequency: "monthly", taxCode: "1257L" };
+  const payslip = (entryNumber, gross, taken) => ({
+    entryNumber,
+    "sourceJournalID": "payroll",
+    "postingDate": "2025-04-30",
+    "accountMainID": account,
+    "amount": gross,
+    "detailComment": ann.name,
+    "diya-gl:employeeID": ann.employeeID,
+    "diya-gl:grossPay": gross,
+    "diya-gl:incomeTax": 0,
+    "diya-gl:employeeNI": 0,
+    "diya-gl:employerNI": 0,
+    "diya-gl:netPay": Math.max(0, gross - taken),
+    "diya-gl:otherDeductions": taken,
+  });
+  const book = { ...newBook(product), employees: [ann] };
+
+  it("is refused at the save, by the name, the month and the two figures", async () => {
+    await expect(savePackageZip(book, [payslip("P-1", 100, 135)])).rejects.toThrow(
+      "The payslip of Ann Example in April 2025 takes £135.00 from £100.00 of pay. Take no more than the pay, then save again.",
+    );
+  });
+
+  it("is saved where it takes the whole pay, or where there is no pay", async () => {
+    for (const line of [payslip("P-1", 100, 100), payslip("P-1", 0, 40)]) {
+      expect((await resolveInputs(book, [line])).writes["Payslips.xlsx"]).toBeDefined();
+    }
+  });
+});

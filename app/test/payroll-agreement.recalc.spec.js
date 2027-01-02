@@ -19,6 +19,7 @@ import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { HUB_WORKBOOK, recalculateSet, sheetCells } from "../lib/workbook-recalc.js";
+import { payeByTaxMonth } from "../lib/paye-report.js";
 import { pageOf } from "./helpers/recalculated-book.js";
 import { RUN_PRODUCTS } from "./helpers/workbook-recalc-books.js";
 
@@ -98,7 +99,9 @@ async function workedOut(product, name, workbooks) {
   const files = await recalculateSet(workbooks, dir);
   const [hub, payslips] = await Promise.all([sheetCells(files[HUB_WORKBOOK]), sheetCells(files[PAYSLIPS])]);
   const valueAt = (place) => (place.startsWith(PAYSLIPS) ? payslips.get(place.slice(PAYSLIPS.length + 1)) : hub.get(place))?.value;
-  return { files, figures: figuresOf(product, valueAt) };
+  // What the PAYE schedule asks for in each month, with a month below nil as a credit.
+  const schedule = SCHEDULE_ROWS.map((row) => Math.round((Number(valueAt(`${PAYSLIPS}!Payment!I${row}`)) || 0) * 100) / 100 || 0);
+  return { files, figures: figuresOf(product, valueAt), schedule };
 }
 
 async function onPage(product, source) {
@@ -127,7 +130,21 @@ async function readFromTyped(product, name, { writes, ...start }) {
   expect(again.figures).toEqual(ours);
   const payroll = source.lines.filter((line) => line.sourceJournalID === "payroll");
   const named = (path) => (source.notCarried ?? []).filter((entry) => entry.path === path).map(({ reason }) => reason);
-  return { workbook: before.figures, ours, payroll, named, book: source.book };
+  const due = ({ book, lines }) => payeByTaxMonth(book, lines);
+  const second = new JSZip();
+  for (const [file, bytes] of Object.entries(again.files)) second.file(file, bytes);
+  const secondSource = await readBookSource(await second.generateAsync({ type: "uint8array" }), "package.zip", { products: PRODUCTS });
+  return {
+    workbook: before.figures,
+    schedule: before.schedule,
+    ours,
+    payroll,
+    named,
+    book: source.book,
+    paye: due(source),
+    payeAgain: due(secondSource),
+    payrollAgain: secondSource.lines.filter((line) => line.sourceJournalID === "payroll"),
+  };
 }
 
 const PRODUCTS_WITH_PAYROLL = RUN_PRODUCTS.filter((product) => FIGURES[product]);
@@ -336,6 +353,124 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("the Employment Allowance of a Comp
       expect({ workbook: workbook.employersNI, ours: ours.employersNI }).toEqual(costs);
       expect(Math.round((ours.profit - workbook.profit) * 100) / 100).toBe(costs.workbook - costs.ours);
       expect(named(SUMMARIES)).toEqual(reasons.map((reason) => `${reason}, ${because}`));
+    },
+    TIMEOUT,
+  );
+});
+
+const HMRC_MONTHS = ["2025-04", "2025-05", "2025-06"];
+// What each month is due, or is in credit, before a credit of an earlier month is used.
+const ownDue = ({ months }) =>
+  Object.fromEntries(
+    months.map(({ taxMonth, due, creditUsed, credit }) => [taxMonth, Math.round((due + creditUsed - credit) * 100) / 100]),
+  );
+
+describe.each(PRODUCTS_WITH_PAYROLL)("the PAYE that is due with statutory pay in a %s package", (product) => {
+  const maternity = (row, kind = "SMP") => ({
+    ...payNamed(row, "Ann Example", 800, { tax: 80, ni: 40, employerNI: 100 }),
+    [`H${row}`]: 700,
+    [`G${row}`]: kind,
+  });
+  const later = (row) => payNamed(row, "Ann Example", 1000);
+
+  it.each([
+    ["at 92%", "N", { reclaimed: 644 }, { reclaimed: 1288 }, -424],
+    ["at the small employer's 108.5%", "Y", { reclaimed: 700, compensation: 59.5 }, { reclaimed: 1400, compensation: 119 }, -539.5],
+  ])(
+    "is the schedule's, with the recovery %s in a summary",
+    async (_rate, relief, toApril, toJune, april) => {
+      const { schedule, paye, payeAgain, book } = await readFromTyped(product, `due-with-smp-${relief}`, {
+        employees: [ANN, BEN],
+        writes: { [PAYSLIPS]: { Employee: { M11: relief }, Apr: maternity(51), May: later(51), Jun: maternity(61) } },
+      });
+      expect(schedule.slice(0, 3)).toEqual([april, 275, april]);
+      expect(ownDue(paye)).toEqual(Object.fromEntries(HMRC_MONTHS.map((month, index) => [month, schedule[index]])));
+      expect(paye.creditsLeft).toEqual([{ taxYear: "2025-26", amount: -schedule.slice(0, 3).reduce((sum, due) => sum + due, 0) }]);
+      expect(payeAgain).toEqual(paye);
+      const ofRelief = relief === "Y" ? { smallEmployersRelief: true } : {};
+      expect(book.employerPaymentSummaries).toEqual([
+        { taxYear: "2025-26", taxMonth: 1, statutoryPayRecovered: { smp: toApril }, ...ofRelief },
+        { taxYear: "2025-26", taxMonth: 3, statutoryPayRecovered: { smp: toJune }, ...ofRelief },
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  it.each([
+    ["smp", -424, []],
+    [
+      "SMP ",
+      220,
+      [
+        'Payslips.xlsx, sheet Apr, row 51: the sheet does not know the kind of statutory pay "SMP ", so nothing of the £700.00 is recovered from HMRC, ' +
+          "in the workbook or in the book. Choose the kind from the cell's list.",
+      ],
+    ],
+  ])(
+    'reads a kind typed as "%s" as the sheet does',
+    async (kind, due, reasons) => {
+      const { workbook, ours, schedule, paye, named } = await readFromTyped(product, `kind-${kind.trim()}-${kind.length}`, {
+        employees: [ANN, BEN],
+        writes: { [PAYSLIPS]: { Apr: maternity(51, kind) } },
+      });
+      expect(schedule[0]).toBe(due);
+      expect(ownDue(paye)).toEqual({ "2025-04": due });
+      expect(ours).toEqual(workbook);
+      expect(named("employerPaymentSummaries[].statutoryPayRecovered")).toEqual(reasons);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "names the wages typed in the accounts that the schedule does not have",
+    async () => {
+      const sheet = product === "ltd" ? "WagesInterface" : "Wagesinterface";
+      const { schedule, paye, named } = await readFromTyped(product, "typed-off-schedule", {
+        employees: [ANN, BEN],
+        writes: { [HUB_WORKBOOK]: { [sheet]: { C4: 1000, D4: 100, E4: 50, H4: 125 } } },
+      });
+      expect(schedule[0]).toBe(0);
+      expect(ownDue(paye)).toEqual({ "2025-04": 275 });
+      expect(named("lines[payroll].diya-gl:incomeTax")).toEqual([
+        `Financialaccounts.xlsx, sheet ${sheet}, row 4: the wages of April 2025 are typed in the accounts, with £275.00 of tax, National Insurance and ` +
+          "student loans. The Payment sheet of Payslips.xlsx has the £0.00 of the payslips, and the book has the £275.00.",
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "keeps a payslip for each of two employees of one name",
+    async () => {
+      const { workbook, ours, payroll, payrollAgain } = await readFromTyped(product, "one-name", {
+        employees: [ANN, person(2, "Ann Example")],
+        writes: { [PAYSLIPS]: { Apr: { ...payNamed(51, "Ann Example", 1000), ...payNamed(52, "Ann Example", 1500) } } },
+      });
+      expect(ours).toEqual(workbook);
+      const paid = (lines) => lines.map((line) => [line["diya-gl:employeeID"], line.amount]);
+      expect(paid(payroll)).toEqual([
+        ["1", 1000],
+        ["2", 1500],
+      ]);
+      expect(paid(payrollAgain)).toEqual(paid(payroll));
+    },
+    TIMEOUT,
+  );
+});
+
+describe.runIf(RUN_PRODUCTS.includes("ltd"))("directors' wages typed in a Company's accounts with no payslips", () => {
+  it(
+    "name the employees' wages that they leave below nil",
+    async () => {
+      const { workbook, ours, named } = await readFromTyped("ltd", "directors-typed-alone", {
+        employees: [person(1, "Dee Director", { isDirector: true }), BEN],
+        writes: { [HUB_WORKBOOK]: { WagesInterface: { C17: 1000, D17: -400, E17: 50, H17: 125 } } },
+      });
+      expect([workbook.employeesWages, ours.employeesWages, ours.directorsWages]).toEqual([-1000, 0, 1000]);
+      expect(named("lines[payroll].diya-gl:grossPay")).toEqual([
+        "Financialaccounts.xlsx, sheet WagesInterface, cell C4: the employees' wages of April 2025 are -£1,000.00, because the directors' wages typed " +
+          "below them are more than the payslips. The book takes the £0.00 of the employees' own payslips.",
+      ]);
     },
     TIMEOUT,
   );

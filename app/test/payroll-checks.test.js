@@ -250,10 +250,10 @@ describe("each payroll warning flips on one corrupted input, and nothing else do
     expect(flipped(baseline(), corrupted)).toEqual(["book-payroll-eps-matches"]);
   });
 
-  it("Small Employers' Relief reclaims 100% and 9% compensation, and warns without the compensation", () => {
+  it("Small Employers' Relief reclaims 100% and the compensation of the tax year, and warns without the compensation", () => {
     const relief = withSummary(baseline(), {
       smallEmployersRelief: true,
-      statutoryPayRecovered: { smp: { reclaimed: 1000, compensation: 90 } },
+      statutoryPayRecovered: { smp: { reclaimed: 1000, compensation: 85 } },
     });
     expect(resultFor(resultsOf(relief), "book-payroll-eps-matches").result).toBe("pass");
     const corrupted = withSummary(relief, { statutoryPayRecovered: { smp: { reclaimed: 1000 } } });

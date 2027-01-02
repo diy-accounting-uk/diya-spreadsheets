@@ -14,6 +14,7 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { workbookSetFromZipBytes } from "../lib/workbook-set.js";
 import { bstExtractionMap, extractPayrollTransactions, TYPED_WAGES_NAMES } from "../lib/xlsx-exporter.js";
+import { payeByTaxMonth } from "../lib/paye-report.js";
 import { PRODUCTS } from "../lib/products.js";
 import { rewrittenPackage, withCell } from "./helpers/older-packages.js";
 import { payRunBook, PAY_RUN } from "./helpers/ltd-pay-run.js";
@@ -115,7 +116,42 @@ describe("a Company pay run saved as a package", () => {
       const totalOf = (field) => source.lines.reduce((total, line) => total + (line[field] ?? 0), 0);
       expect(totalOf("diya-gl:pensionEmployer")).toBe(PAY_RUN.pensionEmployer);
       expect(totalOf("diya-gl:class1ANI")).toBe(PAY_RUN.class1ANI);
-      expect(source.book.employerPaymentSummaries).toEqual([{ taxYear: "2025-26", taxMonth: 1, employmentAllowance: true }]);
+      expect(source.book.employerPaymentSummaries).toEqual([
+        { taxYear: "2025-26", taxMonth: 1, employmentAllowance: true, statutoryPayRecovered: { smp: { reclaimed: 276 } } },
+      ]);
+    },
+    TIMEOUT,
+  );
+});
+
+describe("a Company book with a refund of tax, maternity pay that it recovers and the Employment Allowance in one month", () => {
+  it(
+    "ends with the same credit after it is saved and read back",
+    async () => {
+      const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
+      const [payslip] = lines.filter(inApril);
+      const paid = (entryNumber, postingDate, gross, figures) => ({
+        ...payslip,
+        entryNumber,
+        postingDate,
+        "amount": gross,
+        "diya-gl:grossPay": gross,
+        "diya-gl:incomeTax": gross / 10,
+        "diya-gl:employeeNI": gross / 20,
+        "diya-gl:employerNI": gross / 8,
+        "diya-gl:netPay": gross * 0.85,
+        ...figures,
+      });
+      const april = { "diya-gl:incomeTax": -300, "diya-gl:netPay": 1060, "diya-gl:statutoryMaternityPay": 700 };
+      const payroll = [paid("P-1", "2025-04-30", 800, april), paid("P-2", "2025-05-30", 1000)];
+      const summary = { taxYear: "2025-26", taxMonth: 1, employmentAllowance: true, statutoryPayRecovered: { smp: { reclaimed: 644 } } };
+      const own = { ...book, employerPaymentSummaries: [summary] };
+      const ownLines = [...lines.filter((line) => line.sourceJournalID !== "payroll"), ...payroll];
+      const { zip, filename } = await savePackageZip(own, ownLines);
+      const source = await readBookSource(zip, filename, { products: PRODUCTS });
+      const left = (one, all) => payeByTaxMonth(one, all).creditsLeft;
+      expect(left(own, ownLines)).toEqual([{ taxYear: "2025-26", amount: 754 }]);
+      expect(left(source.book, source.lines)).toEqual(left(own, ownLines));
     },
     TIMEOUT,
   );

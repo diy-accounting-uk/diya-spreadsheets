@@ -8,10 +8,8 @@
 // PAYE is due by the 22nd of the month it ends in, the day an electronic
 // payment reaches HMRC. What a month owes is what its payroll lines credit
 // to PAYE (income tax, both NI figures, Class 1A, student and postgraduate
-// loans), less what a Company book's Employer Payment Summaries set off
-// against PAYE in that month (statutory pay recovered, the Employment
-// Allowance used, CIS deductions suffered), or, on a sole trader's book, the
-// Employment Allowance its summaries claim. A month whose refunds and set-offs
+// loans), less the statutory pay that the employer recovers, the Employment
+// Allowance used and, on a Company book, the CIS deductions suffered. A month whose refunds and set-offs
 // are more than that owes nothing, and the excess is a credit against the next
 // months of the same tax year, which the employer pays less for. What is left
 // when the tax year ends stays out of the next year's months: the employer
@@ -27,10 +25,13 @@ import { accountOfLongCode } from "./account-codes.js";
 import { trialBalance } from "./book-queries.js";
 import { employerPaymentSummaryPostings } from "./posting-rules.js";
 import { isPosted } from "./posting-status.js";
-import { taxMonthDays } from "./tax-calendar.js";
+import { RECOVERED_STATUTORY_PAY } from "./scenario-extractor.js";
+import { statutoryPayReclaim } from "./payroll-year.js";
+import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const PAYE_ACCOUNT = accountOfLongCode("ltd", "paye-and-ni-liability");
+const STATUTORY_PAY_ACCOUNT = "statutory-pay-recovered";
 const PAYE_BANK_CODE = "RP";
 const DUE_DAY = 22;
 const COMPANY_PRODUCT = "Company";
@@ -113,13 +114,8 @@ function withStatedAllowance(book) {
 function allowanceUsedByTaxMonth(book, months) {
   const allowance = book.tax?.nationalInsurance?.employmentAllowance;
   if (typeof allowance !== "number") return [];
-  const byTaxYear = new Map();
-  for (const summary of book.employerPaymentSummaries || []) {
-    byTaxYear.set(summary.taxYear, [...(byTaxYear.get(summary.taxYear) || []), summary]);
-  }
   const used = [];
-  for (const [taxYear, summaries] of byTaxYear) {
-    const ordered = [...summaries].sort((a, b) => a.taxMonth - b.taxMonth);
+  for (const [taxYear, ordered] of summariesByTaxYear(book)) {
     const claim = ordered.find((summary) => summary.employmentAllowance === true);
     if (!claim) continue;
     let remaining = pence(allowance - (ordered[0].employmentAllowanceUsedBroughtForward || 0));
@@ -134,6 +130,59 @@ function allowanceUsedByTaxMonth(book, months) {
     }
   }
   return used;
+}
+
+const summariesByTaxYear = (book) => {
+  const byTaxYear = new Map();
+  for (const summary of book.employerPaymentSummaries || []) {
+    byTaxYear.set(summary.taxYear, [...(byTaxYear.get(summary.taxYear) || []), summary]);
+  }
+  for (const summaries of byTaxYear.values()) summaries.sort((a, b) => a.taxMonth - b.taxMonth);
+  return byTaxYear;
+};
+
+// The statutory pay that each tax month recovers from HMRC. A kind that the
+// tax year's summaries state is recovered as they state it, in the month of
+// each summary, and their figures are the year's to date. A kind that they do
+// not state, and the pay of the months after the last one, are recovered in
+// the month of the payslip. Amounts are in pence, keyed by the tax month's name.
+function recoveredByTaxMonth(book, posted) {
+  const byTaxYear = summariesByTaxYear(book);
+  const isSmallEmployer = (taxYear) =>
+    (byTaxYear.get(taxYear) ?? book.employerPaymentSummaries ?? []).some((summary) => summary.smallEmployersRelief === true);
+  const first = isoDay(book.documentInfo?.periodCoveredStart);
+  const last = isoDay(book.documentInfo?.periodCoveredEnd);
+  const recovered = [];
+  for (const [field, kind] of RECOVERED_STATUTORY_PAY) {
+    const statedTo = new Map();
+    for (const [taxYear, summaries] of byTaxYear) {
+      if (!summaries.some((summary) => summary.statutoryPayRecovered?.[kind])) continue;
+      let before = 0;
+      for (const { taxMonth, statutoryPayRecovered } of summaries) {
+        const { reclaimed = 0, compensation = 0 } = statutoryPayRecovered?.[kind] ?? {};
+        const toDate = pence(reclaimed) + pence(compensation);
+        const opens = taxMonthDays(taxYear, taxMonth).first;
+        if (opens >= first && opens <= last) recovered.push([taxMonthOf(opens), toDate - before]);
+        before = toDate;
+      }
+      statedTo.set(taxYear, summaries.at(-1).taxMonth);
+    }
+    const paidToDate = new Map();
+    const paying = posted.filter((line) => line.sourceJournalID === "payroll" && line[field]);
+    for (const line of paying.sort((a, b) => isoDay(a.postingDate).localeCompare(isoDay(b.postingDate)))) {
+      const { taxYear, taxMonth } = taxPeriodOf(line.postingDate);
+      if (taxMonth <= (statedTo.get(taxYear) ?? 0)) continue;
+      const backFor = (paid) => {
+        const { reclaimed, compensation = 0 } = statutoryPayReclaim(pounds(paid), taxYear, isSmallEmployer(taxYear));
+        return pence(reclaimed) + pence(compensation);
+      };
+      const before = paidToDate.get(taxYear) ?? 0;
+      const toDate = before + pence(line[field]);
+      paidToDate.set(taxYear, toDate);
+      recovered.push([taxMonthOf(line.postingDate), backFor(toDate) - backFor(before)]);
+    }
+  }
+  return recovered;
 }
 
 // Takes each month's excess of refunds and set-offs off the next months of its
@@ -200,6 +249,7 @@ export function payeByTaxMonth(book, lines) {
   }
   if (book.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT) {
     for (const entry of employerPaymentSummaryPostings(withStatedAllowance(book), lines)) {
+      if (entry.postings.some((posting) => posting.account === STATUTORY_PAY_ACCOUNT)) continue;
       const toPaye = entry.postings
         .filter((posting) => posting.account === PAYE_ACCOUNT)
         .reduce((total, posting) => total + posting.debit - posting.credit, 0);
@@ -208,6 +258,7 @@ export function payeByTaxMonth(book, lines) {
   } else {
     for (const [taxMonth, used] of allowanceUsedByTaxMonth(book, months)) months.get(taxMonth).setOff += used;
   }
+  for (const [taxMonth, recovered] of recoveredByTaxMonth(book, posted)) monthOf(taxMonth).setOff += recovered;
   for (const month of months.values()) {
     for (const employee of month.employees.values()) {
       for (const field of PAYE_FIELDS) month.due += employee[field];

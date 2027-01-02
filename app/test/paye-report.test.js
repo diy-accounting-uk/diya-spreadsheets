@@ -256,3 +256,93 @@ describe("a tax month whose refunds are more than its PAYE", () => {
     expect(short.offenders.map(({ taxMonth, difference }) => [taxMonth, difference])).toEqual([["2026-02", 10]]);
   });
 });
+
+describe.each(["Company", "SelfEmployed"])("the statutory pay that a %s book recovers", (product) => {
+  const GROSS = { "diya-gl:incomeTax": 80, "diya-gl:employeeNI": 40, "diya-gl:employerNI": 100 };
+  const bookWith = (summaries, more) => ({
+    documentInfo: { periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-03-31" },
+    entityInformation: { "diya-gl:product": product },
+    employees: [{ employeeID: "E1", name: "Ann Example" }],
+    ...(summaries && { employerPaymentSummaries: summaries }),
+    ...more,
+  });
+  const payslip = (postingDate, statutoryPay = {}) => ({
+    "entryNumber": `P-${postingDate}`,
+    "sourceJournalID": "payroll",
+    postingDate,
+    "accountMainID": "wages-and-salaries",
+    "amount": 1500,
+    "diya-gl:employeeID": "E1",
+    "diya-gl:grossPay": 1500,
+    ...GROSS,
+    ...statutoryPay,
+  });
+  const SMP = { "diya-gl:statutoryMaternityPay": 700 };
+  const setOffs = (book, payroll) => payeByTaxMonth(book, payroll).months.map(({ taxMonth, setOff }) => [taxMonth, setOff]);
+  const payroll = [payslip("2025-04-30", SMP), payslip("2025-05-30", SMP), payslip("2025-06-30")];
+  const summary = (taxMonth, reclaimed, more) => ({ taxYear: "2025-26", taxMonth, statutoryPayRecovered: { smp: { reclaimed } }, ...more });
+
+  it("comes off the month of the payslip where no summary states it", () => {
+    const months = [
+      ["2025-04", 644],
+      ["2025-05", 644],
+      ["2025-06", 0],
+    ];
+    expect(setOffs(bookWith(), payroll)).toEqual(months);
+    expect(setOffs(bookWith([{ taxYear: "2025-26", taxMonth: 1 }]), payroll)).toEqual(months);
+    const [april] = payeByTaxMonth(bookWith(), payroll).months;
+    expect(april).toMatchObject({ due: 0, credit: 424 });
+  });
+
+  it("comes off once, as the summary states it and in the summary's month", () => {
+    expect(setOffs(bookWith([summary(1, 644), summary(2, 1288)]), payroll)).toEqual([
+      ["2025-04", 644],
+      ["2025-05", 644],
+      ["2025-06", 0],
+    ]);
+    expect(setOffs(bookWith([summary(3, 1288)]), payroll)).toEqual([
+      ["2025-04", 0],
+      ["2025-05", 0],
+      ["2025-06", 1288],
+    ]);
+  });
+
+  it("comes off by the payslips after the last summary, and for a kind that no summary states", () => {
+    expect(setOffs(bookWith([summary(1, 644)]), payroll)).toEqual([
+      ["2025-04", 644],
+      ["2025-05", 644],
+      ["2025-06", 0],
+    ]);
+    const withPaternity = [...payroll, { ...payslip("2025-04-29", { "diya-gl:statutoryPaternityPay": 100 }) }];
+    expect(setOffs(bookWith([summary(2, 1288)]), withPaternity)).toEqual([
+      ["2025-04", 92],
+      ["2025-05", 1288],
+      ["2025-06", 0],
+    ]);
+  });
+
+  it("is a small employer's share of each tax year, and nothing of sick pay", () => {
+    const relief = [{ taxYear: "2025-26", taxMonth: 1, smallEmployersRelief: true }];
+    const lastYear = { documentInfo: { periodCoveredStart: "2024-07-01", periodCoveredEnd: "2025-06-30" } };
+    const both = [payslip("2025-03-28", SMP), payslip("2025-04-30", SMP), payslip("2025-05-30", { "diya-gl:statutorySickPay": 200 })];
+    expect(setOffs(bookWith(relief, lastYear), both)).toEqual([
+      ["2025-03", 721],
+      ["2025-04", 759.5],
+      ["2025-05", 0],
+    ]);
+  });
+
+  it("is a payment in time when the person pays what the workbook asks for", () => {
+    const paid = {
+      "entryNumber": "B-1",
+      "sourceJournalID": "bank",
+      "postingDate": "2025-05-20",
+      "accountMainID": "current-account",
+      "amount": 131,
+      "debitCreditCode": "C",
+      "diya-gl:bankCode": "RP",
+    };
+    const part = [payslip("2025-04-30", { "diya-gl:statutoryMaternityPay": 96.74 }), paid];
+    expect(payeByTaxMonth(bookWith(), part).months[0]).toMatchObject({ due: 131, paidByDueDay: 131, differenceAtDueDay: 0 });
+  });
+});

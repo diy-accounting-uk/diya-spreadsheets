@@ -863,6 +863,11 @@ export const PAYSLIPS_STATUTORY_PAY_KINDS = {
   "diya-gl:statutoryNeonatalCarePay": "SNCP",
 };
 
+/** The kinds that HMRC pays back, as [the pay-run field, the key on an Employer Payment Summary]. */
+export const RECOVERED_STATUTORY_PAY = Object.entries(PAYSLIPS_STATUTORY_PAY_KINDS)
+  .filter(([, kind]) => kind !== "SSP")
+  .map(([field, kind]) => [field, kind.toLowerCase()]);
+
 /**
  * A payroll line's other Payslips figures: the other deductions column (Q,
  * the employee's pension and any other deduction from net pay), the

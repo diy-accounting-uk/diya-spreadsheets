@@ -35,7 +35,7 @@ import { workbookBytes } from "./open-workbook.js";
 import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
-import { linesWhoseCodeIsLost, linesWithoutAPlace } from "./lines-without-a-place.js";
+import { linesWhoseCodeIsLost, linesWithoutAPlace, refusePayBelowNil } from "./lines-without-a-place.js";
 import { postedLines } from "./posting-status.js";
 import { payslipTabMonth, payslipsInAnotherTaxMonth } from "./product-sheets/payslips.js";
 import { linesOutsideYear, linesTheYearCounts } from "./year-lines.js";
@@ -237,6 +237,7 @@ export async function resolveInputs(book, lines, options = {}) {
   if (fares.length > 0) throw new TaxiDateOffGridError([...new Set(fares.map((line) => line.date))].sort());
 
   const scenario = diyaGlToScenario(book, lines, product);
+  refusePayBelowNil(scenario, product);
   const multiFile = Boolean(productMod.MULTI_FILE);
   // The tax year the writes are dated into: the year a statutory year opened
   // in, and for a company the year before the one its year end falls in, which

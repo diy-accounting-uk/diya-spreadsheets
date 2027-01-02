@@ -56,6 +56,31 @@ function reasonWithoutAPlace(book, product, line, lines) {
   return owned ? `its journal entry is on ${owned.account}, whose figure comes from ${owned.register}.` : null;
 }
 
+const DEDUCTED = ["incomeTax", "employeeNI", "studentLoan", "otherDeductions"];
+const inPounds = (amount) => amount.toLocaleString("en-GB", { style: "currency", currency: "GBP" });
+
+/**
+ * Refuses a payslip whose deductions are more than its pay: the workbook would
+ * hold a net pay below nil, and DIYA-GL would not open it again.
+ * @param {Object} scenario - from diyaGlToScenario
+ * @param {string} product - bst, taxi, se or ltd
+ */
+export function refusePayBelowNil(scenario, product) {
+  for (const entries of Object.values(scenario.payroll ?? {})) {
+    const payslips =
+      product === "ltd" ? payslipLines(scenario.employees ?? [], entries).flatMap((line) => (line ? [line.entry] : [])) : entries;
+    for (const payslip of payslips.filter(({ name }) => !isTypedTotal({ detailComment: name }))) {
+      const taken = DEDUCTED.reduce((total, name) => total + (payslip[name] ?? 0), 0);
+      if (!(payslip.grossPay > 0) || Math.round((payslip.grossPay - taken) * 100) >= 0) continue;
+      const month = new Date(payslip.date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+      throw new Error(
+        `The payslip of ${payslip.name || payslip.employeeID} in ${month} takes ${inPounds(taken)} from ${inPounds(payslip.grossPay)} of pay. ` +
+          "Take no more than the pay, then save again.",
+      );
+    }
+  }
+}
+
 /**
  * The posted lines of the book's year that the workbook does not hold.
  * @param {Object} book

@@ -217,7 +217,10 @@ describe.each(RUN_PRODUCTS.filter((product) => PROFIT[product]))("the payroll of
       const { workbooks } = await workbooksOf(book, lines);
       const marked = { [PAYSLIPS]: { Employee: { M11: "Y" }, Jul: { G51: "SMP", H51: 400 } } };
       const { source, before } = await sameProfit(product, "small-employer", await withWrites(workbooks, marked));
-      expect(source.book.employerPaymentSummaries).toEqual([{ taxYear: "2025-26", taxMonth: 4, smallEmployersRelief: true }]);
+      const statutoryPayRecovered = { smp: { reclaimed: 400, compensation: 34 } };
+      expect(source.book.employerPaymentSummaries).toEqual([
+        { taxYear: "2025-26", taxMonth: 4, statutoryPayRecovered, smallEmployersRelief: true },
+      ]);
       const unmarked = await recalculated(
         product,
         "larger-employer",
