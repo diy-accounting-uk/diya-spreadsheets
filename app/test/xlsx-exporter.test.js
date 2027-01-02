@@ -1119,9 +1119,13 @@ describe("extractMetadata — Taxi reads its description off C8, not C7", () => 
 
 const PAYSLIP_MONTH_TABS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 
-// One employee's line on a month's block, plus the wages-paid date above it.
+// The words that open a tab's monthly block. Every package's tab has them, and the exporter finds the block by them.
+const monthlyHeading = (blockRow) => ({ [`B${blockRow}`]: "MONTHLY PAYROLL" });
+
+// One employee's line on a month's block, under the block's heading and the wages-paid date.
 function payslipBlock(blockRow, { paidOn, name, grossPay, incomeTax, employeeNI, netPay, employerNI, reference }) {
   return {
+    ...monthlyHeading(blockRow),
     [`M${blockRow + 1}`]: paidOn,
     [`F${blockRow + 3}`]: name,
     [`M${blockRow + 3}`]: grossPay,
@@ -1136,7 +1140,7 @@ function payslipBlock(blockRow, { paidOn, name, grossPay, incomeTax, employeeNI,
 async function exportedPayroll(blocksByTab) {
   const dir = mkdtempSync(join(tmpdir(), "xlsx-exporter-payslips-"));
   const sheets = { Employee: {} };
-  for (const tab of PAYSLIP_MONTH_TABS) sheets[tab] = blocksByTab[tab] || {};
+  for (const tab of PAYSLIP_MONTH_TABS) sheets[tab] = blocksByTab[tab] || monthlyHeading(48);
   writeFileSync(join(dir, "Payslips.xlsx"), await buildWorkbook(sheets));
   return extractPayrollTransactions(await workbookSetFromDirectory(dir), "ltd");
 }
@@ -1243,8 +1247,15 @@ describe("extractPayrollTransactions — the month's own block row", () => {
   });
 
   it("takes no line from a block row the sheet holds no pay on", async () => {
-    const lines = await exportedPayroll({ Jun: { M59: 45838, N61: 0, O61: 0, T61: 0 } });
+    const lines = await exportedPayroll({ Jun: { ...monthlyHeading(58), M59: 45838, N61: 0, O61: 0, T61: 0 } });
     expect(lines).toEqual([]);
+  });
+
+  it("refuses a tab whose monthly heading is gone, naming the tab and the words to put back", async () => {
+    const { B58: _heading, ...block } = payslipBlock(58, { paidOn: 45838, ...employee });
+    await expect(exportedPayroll({ Jun: block })).rejects.toThrow(
+      'Payslips.xlsx, sheet Jun: the heading "MONTHLY PAYROLL" is not in column B. Put our words back, save, and open the workbook again.',
+    );
   });
 });
 
@@ -1281,8 +1292,8 @@ function employeeSheetBlock(base, { surname, forenames, startDateSerial, weekly 
 async function ltdRegistersPackage({
   registerofMembers = {},
   directorsAndSecretary = {},
-  payslipsApril = {},
-  payslipsMay = {},
+  payslipsApril = monthlyHeading(48),
+  payslipsMay = monthlyHeading(48),
   employee = {},
 } = {}) {
   return writePackage({
@@ -1411,7 +1422,7 @@ describe("extractBook — the Ltd payroll register", () => {
   it("falls back to the sheet's own payroll number when no payslip names the employee", async () => {
     const dir = await ltdRegistersPackage({
       employee: employeeSheetBlock(13, { surname: "Johnson", forenames: "Alice", startDateSerial: BOB_JOINED }),
-      payslipsApril: {},
+      payslipsApril: monthlyHeading(48),
     });
     const lines = [...(await payrollLinesFor(dir)), DUMMY_POSTING];
     const book = await extractBook(await workbookSetFromDirectory(dir), "ltd", lines, LTD_CELL_MAP);

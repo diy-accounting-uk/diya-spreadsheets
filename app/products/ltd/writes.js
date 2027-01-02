@@ -41,7 +41,7 @@ import { leaseAtCommencement } from "../../lib/leases.js";
 import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
 import { inEntryOrder } from "../../lib/calculators/entry-order.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
-import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
+import { ACCOUNT_ID_COLUMN, TYPED_WAGES_NAMES } from "../../lib/xlsx-exporter.js";
 import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "./reads.js";
 import {
   BOARD_MINUTE_CELLS,
@@ -84,6 +84,8 @@ import {
   SCHEDULE_OWN_RATE_COLUMN,
   SPECIAL_RATE_POOL_MARKER,
   SPECIAL_RATE_POOL_MARKER_COLUMN,
+  WAGES_INTERFACE_TYPED_COLUMNS,
+  WAGES_INTERFACE_TYPED_ROWS,
 } from "./layout.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "../../lib/ltd-layout.js";
 
@@ -104,6 +106,45 @@ export function payrollYearFromAccountingYearEnd(yearEndDate) {
   const targetStartYear = yearEndDate.getUTCFullYear() - 1;
   const yearEndMonth = yearEndDate.getUTCMonth() + 1;
   return yearEndMonth <= 3 ? targetStartYear : targetStartYear + 1;
+}
+
+const isTypedTotal = (entry) => Object.values(TYPED_WAGES_NAMES).includes(entry.name);
+const WAGES_INTERFACE_STUDENT_LOAN_COLUMN = "M";
+const TYPED_WAGES_FIGURES = { ...WAGES_INTERFACE_TYPED_COLUMNS, studentLoan: WAGES_INTERFACE_STUDENT_LOAN_COLUMN };
+
+// A month tab holds five employees, so a total typed in the accounts workbook
+// has no row in a book that already has five. A total of no pay carries the
+// employer's own costs alone, which have cells on WagesInterface.
+function typedTotalsWithNoRow(employees, entries) {
+  return entries.filter(
+    (entry) =>
+      isTypedTotal(entry) &&
+      Object.keys(TYPED_WAGES_FIGURES).some((figure) => entry[figure]) &&
+      !payslipLines(employees, [entry]).some(Boolean),
+  );
+}
+
+function refuseUnlessWholeMonthTyped(entries, total) {
+  if (entries.every((entry) => isTypedTotal(entry) && !entry.statutoryPay)) return;
+  const month = parseDate(total.date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const amount = (total.grossPay || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  throw new Error(
+    `The package has no row for "${total.name}" in ${month}, £${amount}: a Payslips tab holds five employees, ` +
+      "and the month has payslips or statutory pay as well. Put the month's whole pay on payslips, or all of it in totals.",
+  );
+}
+
+// A month of typed totals as WagesInterface takes it from a person: the figures
+// over the sheet's own formulas, in both blocks.
+function typedWagesCells(employees, entries, monthIndex) {
+  const cells = {};
+  for (const [block, rows] of Object.entries(WAGES_INTERFACE_TYPED_ROWS)) {
+    const ofBlock = entries.filter((entry) => isDirectorsPayslip(employees, entry) === (block === "directors"));
+    for (const [figure, column] of Object.entries(TYPED_WAGES_FIGURES)) {
+      cells[`${column}${rows[monthIndex]}`] = Math.round(ofBlock.reduce((total, entry) => total + (entry[figure] || 0), 0) * 100) / 100;
+    }
+  }
+  return cells;
 }
 
 // The row, tax week and day offset from B2 that each payroll month opens on.
@@ -578,9 +619,17 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   }
 
   // Payslips.xlsx monthly payroll data, on the month tab's own monthly block.
+  const typedWages = {};
   if (scenario.payroll) {
     for (const entries of Object.values(scenario.payroll)) {
       if (entries.length === 0) continue;
+      const withNoRow = typedTotalsWithNoRow(scenario.employees || [], entries);
+      if (withNoRow.length > 0) {
+        refuseUnlessWholeMonthTyped(entries, withNoRow[0]);
+        const month = shiftDate(parseDate(entries[0].date)).getUTCMonth();
+        Object.assign(typedWages, typedWagesCells(scenario.employees || [], entries, (month - targetStartMonth + 12) % 12));
+        continue;
+      }
       // The tab follows the pay date, the same rule the other journals use, so
       // the date the tab shows is always the date the tab was chosen from.
       const paidOn = shiftDate(parseDate(entries[0].date));
@@ -633,7 +682,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     // employer's pension, split between the employees' and directors' blocks
     // as the tabs split the pay, and in the employees' row the Class 1A NI and
     // the Employment Allowance and CIS deductions set off against PAYE.
-    const wages = {};
+    const wages = typedWages;
     const add = (cell, amount) => {
       if (amount) wages[cell] = (wages[cell] || 0) + amount;
     };

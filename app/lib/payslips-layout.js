@@ -24,6 +24,18 @@ export const PAYROLL_WEEKS_PER_MONTH = [4, 4, 5, 4, 4, 5, 4, 4, 5, 4, 4, 6];
  */
 export const monthlyPayrollBlockRow = (monthIndex) => 8 + 10 * PAYROLL_WEEKS_PER_MONTH[monthIndex];
 
+// The words in column B that open each payroll block of a month tab. The tax
+// calendar gives some payroll years other numbers of weeks, and there the
+// headings say where a tab's blocks are.
+export const PAYROLL_BLOCK_HEADING_COLUMN = "B";
+export const PAYROLL_BLOCK_HEADINGS = { weekly: "WEEKLY PAYROLL", monthly: "MONTHLY PAYROLL" };
+
+/** The cell of a weekly or monthly payroll block that closes its period. */
+export const payrollBlockDateCell = (blockRow) => `M${blockRow + 1}`;
+
+/** The five employee rows of a weekly or monthly payroll block. */
+export const payrollBlockEntryRows = (blockRow) => [0, 1, 2, 3, 4].map((i) => blockRow + 3 + i);
+
 /**
  * The cell holding the date the month's wages were paid, one row below the
  * block start. It closes the period the block opens with three columns to
@@ -32,7 +44,7 @@ export const monthlyPayrollBlockRow = (monthIndex) => 8 + 10 * PAYROLL_WEEKS_PER
  * @param {number} monthIndex - 0-11
  * @returns {string}
  */
-export const payslipsWagesPaidCell = (monthIndex) => `M${monthlyPayrollBlockRow(monthIndex) + 1}`;
+export const payslipsWagesPaidCell = (monthIndex) => payrollBlockDateCell(monthlyPayrollBlockRow(monthIndex));
 
 /**
  * The cell a month tab's monthly payroll block opens its period in, on the
@@ -70,7 +82,7 @@ export function payslipsMonthPeriod(periodStart, monthIndex, payrollYearStart) {
  * @param {number} monthIndex - 0-11
  * @returns {number[]}
  */
-export const payslipsMonthEntryRows = (monthIndex) => [0, 1, 2, 3, 4].map((i) => monthlyPayrollBlockRow(monthIndex) + 3 + i);
+export const payslipsMonthEntryRows = (monthIndex) => payrollBlockEntryRows(monthlyPayrollBlockRow(monthIndex));
 
 // The columns one employee's payslip row carries: D the tax code (headed
 // "Tax Code" in D3, which heads every weekly and monthly block on the tab),
