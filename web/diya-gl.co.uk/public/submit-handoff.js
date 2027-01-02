@@ -420,13 +420,16 @@
    * @param {{vat: object, notCovered: object[]}} answer - as vat-gaps.js gives it
    */
   function withAnswer(built, answer) {
-    return Object.assign({}, built, {
+    var answered = Object.assign({}, built, {
       vat: answer.vat,
       figures: vatFigures(answer.vat),
       box5: answer.vat.boxes.box5,
       notCovered: answer.notCovered,
       hmrcExact: answer.vat.hmrcExact,
     });
+    delete answered.notice;
+    if (answer.vat.workbookDifference) answered.notice = answer.vat.workbookDifference;
+    return answered;
   }
 
   // resources is the loader the engine reads tax data through; omitted under Node.

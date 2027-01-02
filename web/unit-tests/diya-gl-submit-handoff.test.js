@@ -216,6 +216,15 @@ describe("the figures a book hands over", () => {
     expect(inside).not.toHaveProperty("hmrcExact");
   });
 
+  it("VAT: the notice is the one of the return that the person answered with", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const built = { ...(await handoff.buildHandoff(engine, "vat", book, lines, "2026-04-30", source)), notice: "Of the first book." };
+    const noticeOf = (workbookDifference) =>
+      handoff.withAnswer(built, { vat: { ...built.vat, workbookDifference }, notCovered: built.notCovered }).notice;
+    expect(noticeOf("Of both books.")).toBe("Of both books.");
+    expect(noticeOf(null)).toBeUndefined();
+  });
+
   it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
     const quarters = [

@@ -226,7 +226,8 @@
   }
 
   /**
-   * The return with the lines that another book has for the days that this one does not cover.
+   * The return with the lines that another book has for the days that this one does not cover. Its
+   * months stay those of the first book, and notCovered the days that the other book answered.
    * @param {object} loaded - { engine, resources }
    * @param {{book: object, lines: object[]}} own
    * @param {object} vat - the engine's answer for own
@@ -254,6 +255,22 @@
         }, 0) / 100,
       );
     });
+    // Each book's boxes part from its own workbook by what they do, whatever rounding the sum needs.
+    var workbookBoxes = {};
+    Object.keys(boxes).forEach(function (name) {
+      var apart = vat.workbookBoxes[name] - vat.boxes[name] + (rest.workbookBoxes[name] - rest.boxes[name]);
+      workbookBoxes[name] = Math.round((boxes[name] + apart) * 100) / 100;
+    });
+    var warnings = (vat.warnings || []).concat(rest.warnings || []);
+    var joined = Object.assign({}, vat);
+    // The VAT of the two books can come to nil, and then the sum has no such field.
+    delete joined.reverseChargeUnsaid;
+    delete joined.workbookParts;
+    if (warnings.length) joined.warnings = warnings;
+    var words = loaded.engine.vatWordsOfBooks([
+      { book: own.book, vat: vat },
+      { book: other.book, vat: rest },
+    ]);
     var hmrc = {
       vatDueSales: boxes.box1,
       vatDueAcquisitions: boxes.box2,
@@ -270,13 +287,15 @@
       hmrcExact[id] = vat.hmrcExact[id] + rest.hmrcExact[id];
     });
     return {
-      vat: Object.assign({}, vat, {
+      vat: Object.assign(joined, words, {
         boxes: boxes,
         hmrc: hmrc,
         hmrcExact: hmrcExact,
         lines: both,
         leftOut: vat.leftOut.concat(rest.leftOut),
         sideUnclear: vat.sideUnclear.concat(rest.sideUnclear),
+        followsTaxCodes: vat.followsTaxCodes || rest.followsTaxCodes,
+        workbookBoxes: workbookBoxes,
       }),
       added: lines.filter(function (line) {
         return line.sourceJournalID === "sales" || line.sourceJournalID === "purchases";

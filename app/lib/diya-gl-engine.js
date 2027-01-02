@@ -442,7 +442,7 @@ export {
 export { quarterlyUpdateTaxYears } from "./derivations/itsa.js";
 
 // The VAT periods a return can be worked out for, and the Flat Rate Scheme a book declares, for the page's quick entry.
-export { vatPeriodFault, vatQuarterEnding } from "./derivations/vat-return.js";
+export { vatPeriodFault, vatQuarterEnding, vatWordsOfBooks } from "./derivations/vat-return.js";
 export { flatRateSchemeOf, leavesSchemeUnsaid } from "./flat-rate-scheme.js";
 
 export { PROVENANCE_DATA } from "./provenance-data.js";

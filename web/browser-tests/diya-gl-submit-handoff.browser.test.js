@@ -13,6 +13,8 @@ import { startStaticServer } from "./serve.js";
 import AxeBuilder from "@axe-core/playwright";
 import { loadDiyaGlData } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-engine.js";
+import { buildNewBook } from "../../app/lib/diya-gl-new-book.js";
+import { savePackageZip } from "../../app/lib/product-workbook.js";
 import { allowSubmit, submitTakes } from "./submit-answer.js";
 import { openedBy, readSaveLink, openView } from "./diya-gl-views.js";
 
@@ -251,6 +253,59 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(sent.kind).toBe("vat");
     expect(sent.period.periodEnd).toBe("2025-12-31");
     expect(Object.keys(sent.figures)).toHaveLength(7);
+  });
+
+  // A spreadsheet package of the company's year, with one sale and one purchase of a sub-contractor with no VAT.
+  async function packageOf(yearEnd, day, purchase) {
+    const book = buildNewBook({ product: "ltd", businessName: "Example Builders", yearEnd, vatRegistered: true });
+    const line = (entryNumber, sourceJournalID, accountMainID, amount, more) => ({
+      entryNumber,
+      sourceJournalID,
+      postingDate: day,
+      accountMainID,
+      amount,
+      detailComment: `On ${entryNumber}`,
+      documentReference: entryNumber,
+      documentType: "invoice",
+      ...more,
+    });
+    const { zip } = await savePackageZip(book, [
+      line("S-1", "sales", "sales-product-a", 1200, { taxCode: "S", taxRate: 0.2 }),
+      line("P-1", "purchases", "subcontractors", purchase.amount, { taxCode: "RC", documentType: purchase.documentType }),
+    ]);
+    return { name: `to-${yearEnd}.zip`, mimeType: "application/zip", buffer: Buffer.from(zip) };
+  }
+
+  test("the quarter that two spreadsheets share has one notice of the purchases in both", async ({ page }) => {
+    test.setTimeout(240_000);
+    await openFile(page, await packageOf("2026-03-31", "2026-03-10", { amount: 3000, documentType: "invoice" }), "ltd");
+    await openBookTab(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: VAT return" }).click();
+    await chooseAnotherPeriodEnd(page);
+    await page.locator("#submit-handoff-period-date").fill("2026-04-30");
+    const dialog = page.locator("#submit-handoff");
+    const message = page.locator("#submit-handoff-message");
+    const addTheOther = async (file) => {
+      await dialog.getByRole("button", { name: "Yes, and it is in another DIYA-GL book or spreadsheet." }).click({ timeout: 30_000 });
+      const chooser = page.waitForEvent("filechooser");
+      await dialog.getByRole("button", { name: "Choose that file" }).click();
+      await (await chooser).setFiles(file);
+      await expect(page.locator("#submit-handoff-said")).toContainText("from 1 to 30 April 2026", { timeout: 60_000 });
+    };
+
+    // 20% of 3,000 and of 1,000.
+    await addTheOther(await packageOf("2027-03-31", "2026-04-10", { amount: 1000, documentType: "invoice" }));
+    await expect(message).toContainText(
+      /^2 construction purchases have no VAT \(.* in the DIYA-GL book to 31 March 2026; .* to 31 March 2027\)/,
+    );
+    await expect(message).toContainText("box 1 and box 4 are each £800.00 too low");
+    await expect(message).not.toContainText("£600.00");
+
+    // A credit note as large as the bill leaves no VAT to say.
+    await dialog.getByRole("button", { name: "Change that answer" }).click();
+    await addTheOther(await packageOf("2027-03-31", "2026-04-10", { amount: 3000, documentType: "credit-note" }));
+    await expect(message).toBeEmpty();
+    await expect(page.locator("#submit-handoff-go")).toBeEnabled();
   });
 
   test("a VAT return whose boxes follow the lines' tax codes says how they differ from the workbook before it opens Submit", async ({
