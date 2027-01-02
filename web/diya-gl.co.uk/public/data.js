@@ -718,10 +718,14 @@
    * @param {Object} manifest
    */
   async function loadSniffed(sniffed, manifest) {
-    if (sniffed.book) return computeAndAssemble(sniffed.name, sniffed.book, sniffed.lines, sniffed.kind, manifest);
-
     var loaded = await loadEngineAndResources();
     var engine = loaded.engine;
+    if (sniffed.book) {
+      var opened = await computeAndAssemble(sniffed.name, sniffed.book, sniffed.lines, sniffed.kind, manifest);
+      opened.unknownFields = engine.placesInWords(engine.unknownFields(sniffed.book, sniffed.lines));
+      return opened;
+    }
+
     var productMod = engine.productModule(manifest.id);
     var set = sniffed.opened.set;
 

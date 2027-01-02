@@ -684,7 +684,10 @@ function buildPage() {
         A book can hold a field that the schemas do not name, because a later version or another program put it there. A reader keeps it,
         says which field it is, and refuses nothing for it. Each writer puts it back where it stood, in <code>book.toml</code>, in
         <code>lines.jsonl</code> and in the single JSON file. A spreadsheet has no place for it. A field that the schemas do name is refused
-        when its value is wrong.
+        when its value is wrong. It keeps the value and not every form of it: <code>5.0</code> is written as <code>5</code>, and a day or a
+        time is text after the single JSON file, which has no dates. A field that holds <code>inf</code>, <code>nan</code>, an empty value, a
+        whole number that is not exact in 53 bits, or lists and tables more than 900 deep is refused. An edit that reverses a line leaves the
+        field off the new line.
       </p>
       <p>
         A field that changes a figure is also named in <code>diya-gl:needs</code>, with words for a person. A program that does not know a

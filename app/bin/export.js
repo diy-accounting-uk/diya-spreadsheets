@@ -75,7 +75,8 @@ import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js
 import { SecondCopyError, CopyNotUsableError, notReadInWords } from "../lib/second-copies.js";
 import { openingBalanceDifference, openingDifferenceInWords } from "../lib/diya-gl-edits-opening.js";
 import { leftOutReport } from "../lib/left-out-rows.js";
-import { figuresHeldBack } from "../lib/book-needs.js";
+import { placesInWords } from "../lib/unknown-fields.js";
+import { figuresHeldBack, UnknownNeedError } from "../lib/book-needs.js";
 import { OlderPackageError, YearEndQuestionError, YearEndNotUsableError, packageInWords } from "../lib/workbook-layouts.js";
 import { workbookAgreement, differingFigures, agreementReport } from "../lib/workbook-agreement.js";
 
@@ -110,6 +111,7 @@ const NAMED_BOOK_SOURCE_ERRORS = [
   PackageMismatchError,
   SecondCopyError,
   CopyNotUsableError,
+  UnknownNeedError,
 ];
 
 /** What --year-end is for, in the usage of each command that reads a workbook. */
@@ -370,7 +372,8 @@ function sayLeftOut(leftOut = []) {
  * @param {string[]} [unknown] - from readBookSource or unknownFields
  */
 export function sayUnknownFields(unknown = []) {
-  if (unknown.length > 0) console.error(`This version of DIYA-GL does not know these fields. The book keeps them: ${unknown.join(", ")}.`);
+  if (unknown.length > 0)
+    console.error(`This version of DIYA-GL does not know these fields. The book keeps them: ${placesInWords(unknown)}.`);
 }
 
 /**

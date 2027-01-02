@@ -8,7 +8,10 @@
 
 import { buildSaveArtifact, downloadArtifact } from "./save.js";
 
-const COLUMNS = ["Date", "Journal", "Account", "Detail", "Amount (£)"];
+const COLUMNS = ["Date", "Journal", "Account", "Detail", "Side", "Amount (£)"];
+
+// A sale or a purchase states no side, because its document says which way it goes.
+const SIDES = { D: "Debit", C: "Credit" };
 
 const isoDay = (date) => (date instanceof Date ? date.toISOString() : String(date ?? "")).slice(0, 10);
 
@@ -63,6 +66,7 @@ export function showHeldBackBook(container, { book, lines }) {
             line.sourceJournalID,
             names.get(line.accountMainID) ?? line.accountMainID,
             line.detailComment ?? "",
+            SIDES[line.debitCreditCode] ?? "",
             Number(line.amount).toFixed(2),
           ],
           "td",

@@ -734,6 +734,9 @@ function bstLedgerClosing(book, ledger) {
   };
 }
 
+// An invoice left open goes to the next year with every field that it has, and
+// one that was paid leaves nothing there.
+const CARRIED_WHOLE = new Set(["debtors", "creditors"]);
 function rolledLedger(entries) {
   if (!entries) return undefined;
   const carried = entries.filter((entry) => entry.timing === "closing").map((entry) => ({ ...entry, timing: "opening" }));
@@ -955,7 +958,8 @@ export function rollForward(book, lines, rateData, deps = {}) {
     delete rolled.openingBalances;
   }
 
-  const nextYear = withUnknownFieldsOf(withDayDates(rolled), book, unknownPlacesOf(book));
+  const places = unknownPlacesOf(book).filter(([table]) => !CARRIED_WHOLE.has(table));
+  const nextYear = withUnknownFieldsOf(withDayDates(rolled), book, places);
   return migrateToV5(withAccountsInKeyOrder(nextYear), rolledLines);
 }
 

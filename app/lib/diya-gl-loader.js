@@ -54,6 +54,7 @@ import { payrollSetOffsByMonth } from "./posting-rules.js";
 import { leaseOnBalanceSheet } from "./leases.js";
 import { withLoanYearEndLines } from "./loans.js";
 import { MATCH_FIELD, pence, settledPence } from "./diya-gl-match.js";
+import { keptBook } from "./unknown-fields.js";
 import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const TURNOVER_CODES = ["sales-product-a", "sales-product-b", "sales-product-c", "other-income"];
@@ -413,7 +414,7 @@ export function parseDiyaGlData(bookToml, linesRaw, offset) {
  * @returns {{ book: Object, lines: Array }}
  */
 export function readDiyaGlFiles(bookToml, linesRaw, offset) {
-  const book = parseTOML(bookToml);
+  const book = keptBook(() => parseTOML(bookToml, { integersAsBigInt: "asNeeded" }));
 
   let lines = linesRaw
     .split("\n")

@@ -17,6 +17,7 @@ import { canonicalBookToml } from "../lib/diya-gl-canonical.js";
 import * as engine from "../lib/diya-gl-engine.js";
 import { readBookSource, writeBookJson, writeDiyaGlZip } from "../lib/diya-gl-interchange.js";
 import { FINAL_TRADING_DATE_FIELD } from "../lib/final-trading-date.js";
+import { bankLedgerBalance, bankReconciliation } from "../lib/diya-gl-reconcile.js";
 import { ledgerReport } from "../lib/ledger-reports.js";
 import { directorsLoanStatement, dividendsAgainstReserves } from "../lib/directors-loan.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
@@ -113,6 +114,14 @@ describe("the needs that the writer states", () => {
   });
 });
 
+it.each(["constructor", "toString", "valueOf"])("a need named %s is held back and saved, as any other", async (name) => {
+  const { book, lines } = await needing("bst", { [name]: WORDS });
+  expect(unknownNeeds(book)).toEqual([{ name, words: WORDS }]);
+  expect(() => engine.spendByCategory(book, lines)).toThrow(HELD);
+  expect((await read(writeBookJson(book, lines))).book.documentInfo[NEEDS_FIELD]).toEqual({ [name]: WORDS });
+  expect(canonicalBookToml(book)).toContain(`"${name}" = "${WORDS}"`);
+});
+
 describe.each(PRODUCTS)("a %s book that needs what this version does not know", (product) => {
   it("opens with its lines, and is saved with the need", async () => {
     const source = await needing(product);
@@ -148,6 +157,8 @@ describe.each(PRODUCTS)("a %s book that needs what this version does not know", 
       agedBalances: () => engine.agedBalances(book, lines, "sales"),
       projectCosts: () => engine.projectCosts(book, lines),
       ledgerReport: () => ledgerReport(book, lines, taxData, { report: "cashFlow" }),
+      bankLedgerBalance: () => bankLedgerBalance(book, lines, "current-account", "2026-03-31"),
+      bankReconciliation: () => bankReconciliation(book, lines, { account: "current-account", date: "2026-03-31" }),
       payeReport: () => engine.payeReport(book, lines),
       payeByTaxMonth: () => engine.payeByTaxMonth(book, lines),
       cisReport: () => engine.cisReport(book, lines),
@@ -228,6 +239,16 @@ describe("the commands and the tools", () => {
     ]);
   });
 
+  it("write no workbook, and say why in one line", () => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [resolve(ROOT, "app/bin/write-workbook.js"), "--file", join(dir, "book.json"), "--output-dir", join(dir, "workbook")],
+      { encoding: "utf8" },
+    );
+    expect(stderr).toBe(`${HELD}\n`);
+    expect(status).toBe(1);
+  });
+
   it("open, edit and save the book, and answer every report in the same words", async () => {
     const session = createSession();
     const opened = await TOOLS.extract_book.handler(session, { path: join(dir, "book.json") });
@@ -245,6 +266,7 @@ describe("the commands and the tools", () => {
       ["report", {}],
       ["checks", {}],
       ["ledger", { report: "spend" }],
+      ["reconciliation", { kind: "bank" }],
       ["save_workbook", { format: "zip" }],
       ["roll_forward", {}],
     ]) {

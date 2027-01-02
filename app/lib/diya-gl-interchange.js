@@ -53,6 +53,7 @@ import { buildSheetMap } from "./spreadsheet-runner.js";
 import { bookFaults, unknownFields } from "./diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl, lineOrderOf, orderedBookTopLevel, orderedLine } from "./diya-gl-canonical.js";
 import { serializeReportDocument } from "./report-serializer.js";
+import { UnkeptValueError } from "./unknown-fields.js";
 import { readDiyaGlFiles } from "./diya-gl-loader.js";
 import { migrateToV5, stampV5 } from "./diya-gl-v5.js";
 import { sniffIxbrl, readIxbrlSet, checkSameReport, IxbrlError } from "./ixbrl-reader.js";
@@ -538,6 +539,15 @@ function validated(kind, book, lines) {
   return { kind, ...current, ...(unknown.length > 0 && { unknown }) };
 }
 
+function filesOfBook(bookToml, linesRaw) {
+  try {
+    return readDiyaGlFiles(bookToml, linesRaw);
+  } catch (error) {
+    if (error instanceof UnkeptValueError) throw new InvalidDiyaGlBookError([error.message]);
+    throw error;
+  }
+}
+
 async function readDiyaGlZipSource(bytes) {
   const zip = await JSZip.loadAsync(bytes);
   const entries = Object.keys(zip.files).filter((name) => !zip.files[name].dir);
@@ -549,7 +559,7 @@ async function readDiyaGlZipSource(bytes) {
   }
   const bookToml = await zip.file(bookEntry).async("string");
   const linesRaw = await zip.file(linesEntry).async("string");
-  const { book, lines } = readDiyaGlFiles(bookToml, linesRaw);
+  const { book, lines } = filesOfBook(bookToml, linesRaw);
   const source = validated("diya-gl-zip", book, lines);
   // A zip carries no product of its own beside the book, the way the JSON
   // form does, so the book's own field is the only thing that names it.

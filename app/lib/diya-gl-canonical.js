@@ -33,7 +33,7 @@ import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
 import { KEYED_BY_ACCOUNT, accountOrderOf, isKeyedByAccount, withAccountsInKeyOrder } from "./account-codes.js";
 import { withNeedsStated } from "./book-needs.js";
-import { unknownNamesIn } from "./unknown-fields.js";
+import { keptValue, unknownNamesIn } from "./unknown-fields.js";
 
 let schemas = null;
 
@@ -246,14 +246,7 @@ export function canonicalLinesJsonl(lines, book) {
  */
 export function orderedLine(line, book) {
   const { lines: linesSchema } = compiled()[schemaVersionOf(book)];
-  const ordered = {};
-  for (const field of Object.keys(linesSchema.properties)) {
-    if (field in line && line[field] !== undefined) ordered[field] = line[field];
-  }
-  for (const field of Object.keys(line)) {
-    if (!(field in ordered)) ordered[field] = line[field];
-  }
-  return ordered;
+  return inSchemaOrder(line, linesSchema.properties);
 }
 
 // ============================================================================
@@ -362,7 +355,7 @@ function tomlUnknown(value) {
 }
 
 const unknownRows = (table, properties) =>
-  unknownNamesIn(table, properties).map((name) => `${tomlKey(name)} = ${tomlUnknown(table[name])}`);
+  unknownNamesIn(table, properties).map((name) => `${tomlKey(name)} = ${tomlUnknown(keptValue(name, table[name]))}`);
 
 // The chart of accounts nests one level deeper than every other book table:
 // section, then account code, then the accountDefinition fields. Nothing
@@ -520,6 +513,13 @@ function renderArrayOfTables(bookSchema, key, items, itemSchema, lines, byAccoun
   }
 }
 
+// The fields of a table in the order of its schema, and then the ones that the schema does not name.
+function inSchemaOrder(table, properties) {
+  const named = Object.keys(properties).filter((field) => Object.hasOwn(table, field) && table[field] !== undefined);
+  const others = Object.keys(table).filter((field) => !Object.hasOwn(properties, field));
+  return Object.fromEntries([...named, ...others].map((field) => [field, table[field]]));
+}
+
 /**
  * Render a parsed book.toml in canonical form: tables and their keys in
  * schema order, every array-of-tables sorted by its id field, money and
@@ -566,12 +566,5 @@ export function canonicalBookToml(bookAsGiven) {
 export function orderedBookTopLevel(book) {
   const { book: bookSchema } = compiled()[schemaVersionOf(book)];
   const tables = withAccountsInKeyOrder(withNeedsStated(book));
-  const ordered = {};
-  for (const key of Object.keys(bookSchema.properties)) {
-    if (tables[key] !== undefined) ordered[key] = tables[key];
-  }
-  for (const key of Object.keys(tables)) {
-    if (!(key in ordered)) ordered[key] = tables[key];
-  }
-  return ordered;
+  return inSchemaOrder(tables, bookSchema.properties);
 }

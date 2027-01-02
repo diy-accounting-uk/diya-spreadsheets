@@ -110,6 +110,7 @@
     autosaving: false,
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
+    unknownFields: "", // the fields of the opened book that no schema names, in words, until their note is closed
     notRead: "", // the workbooks of the opened zip that are no file of the package, in words
     openedAs: null, // the package a workbook was opened as, in words, until its note is closed
     finalDateLeftOut: false,
@@ -1899,6 +1900,7 @@
       renderAgreementNote() +
       renderLeftOutNote() +
       renderWorkbookNote() +
+      renderUnknownFieldsNote() +
       renderFinalDateNote() +
       renderView(view) +
       renderViewSheets(view) +
@@ -2274,6 +2276,16 @@
     );
   }
 
+  function renderUnknownFieldsNote() {
+    if (!state.unknownFields) return "";
+    return (
+      '<p class="workbook-note" id="unknown-fields-note"><span>This page does not know these fields, and no figure uses them. The book keeps them: ' +
+      esc(state.unknownFields) +
+      ".</span> " +
+      '<button type="button" class="btn" id="unknown-fields-note-close">Close this note</button></p>'
+    );
+  }
+
   // In pounds. A larger difference is a balance to find, and no rounding.
   var SMALL_OPENING_DIFFERENCE = 5;
 
@@ -2428,6 +2440,7 @@
     bindNote("agreement-note", "agreement");
     bindNote("left-out-note", "leftOut");
     bindNote("workbook-note", "openedAs");
+    bindNote("unknown-fields-note", "unknownFields");
     bindNote("final-date-note", "finalDateLeftOut");
   }
 
@@ -3881,6 +3894,7 @@
     state.autosaveFailed = false;
     state.openedAs = null;
     state.notRead = "";
+    state.unknownFields = "";
     state.finalDateLeftOut = null;
     state.leftOut = null;
     state.agreement = null;
@@ -3946,6 +3960,7 @@
     state.autosaveFailed = false;
     state.openedAs = snapshot.openedAs || null;
     state.notRead = snapshot.notRead || "";
+    state.unknownFields = snapshot.unknownFields || "";
     state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
     state.leftOut = snapshot.leftOut || null;
     state.agreement = snapshot.agreement || null;

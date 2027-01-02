@@ -9,7 +9,7 @@
 // book (the books page, the MCP edit tool, the CLI, the hosted connector)
 // writes its event through these two. Nothing here reads or writes a file.
 
-import { refuseIfItWouldNotOpen } from "./book-opens.js";
+import { PUTS_BACK_OPS, refuseIfItWouldNotOpen } from "./book-opens.js";
 import { enteredEdit } from "./diya-gl-edits.js";
 import { refuseUnlistedInLines } from "./closed-lists.js";
 import { stampV5 } from "./diya-gl-v5.js";
@@ -26,9 +26,6 @@ export const REASON_REQUIRED_OPS = ["reverseEntry", "removeLine", "closePeriod",
 // itself, and an undo (a saved version restored, or the last change put
 // back from the history), which puts back the lines as they were.
 const KEEPS_APPROVAL_OPS = new Set(["approveEntry", "restore", "undoLastChange"]);
-
-// Ops that put a book back as it was, its register with its lines.
-const PUTS_BACK_OPS = new Set(["restore", "undoLastChange"]);
 
 const APPROVAL_FIELDS = ["diya-gl:approvedBy", "diya-gl:approvedDate"];
 

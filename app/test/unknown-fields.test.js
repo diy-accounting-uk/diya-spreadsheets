@@ -6,7 +6,7 @@
 // year. The reader names it by its place and refuses nothing for it.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, join, resolve } from "path";
@@ -16,15 +16,15 @@ import { parse as parseTOML } from "smol-toml";
 
 import { BookWouldNotOpenError } from "../lib/book-opens.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
-import { recordedEdit } from "../lib/diya-gl-history.js";
-import { changeLineAmount } from "../lib/diya-gl-edits.js";
+import { recordChange, recordedEdit } from "../lib/diya-gl-history.js";
+import { changeLineAmount, setKeepUntil, setMatchRule, setPaymentTerms } from "../lib/diya-gl-edits.js";
 import { InvalidDiyaGlBookError, readBookSource, writeBookJson, writeDiyaGlZip } from "../lib/diya-gl-interchange.js";
 import { parseDiyaGlData } from "../lib/diya-gl-loader.js";
 import { rollForward } from "../lib/diya-gl-roll-forward.js";
 import { unknownFields, validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { SCHEMA_RESOURCES, resourcePathWithinRoot } from "../lib/app-resources.js";
-import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
-import { unknownPlaceOf } from "../lib/unknown-fields.js";
+import { TOOLS, createSession, runEdit } from "../lib/mcp/diya-gl-tools.js";
+import { placesInWords, unknownPlaceOf, withUnknownFieldsOf } from "../lib/unknown-fields.js";
 import { smallBook } from "./helpers/layout-books.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -145,10 +145,96 @@ it("keeps the one of an account whose name is a number in the next year", async 
   expect(next.accounts.sales[4999]["diya-gl:shelf"]).toBe(3);
 });
 
+describe("the next year's list of an invoice number that is there twice", () => {
+  const invoice = (timing, amount, more) => ({ counterparty: "Example Wholesale", invoice: "EW-1", amount, timing, ...more });
+  const openedWith = async (creditors) => {
+    const { book, lines } = smallBook("ltd");
+    return (await rolled({ book: { ...book, creditors }, lines })).book.creditors;
+  };
+
+  it("has the field of the invoice that is still open", async () => {
+    const both = [invoice("opening", 3700, { "diya-gl:paint": 1 }), invoice("closing", 6290, { "diya-gl:paint": 2 })];
+    expect(await openedWith(both)).toEqual([invoice("opening", 6290, { "diya-gl:paint": 2 })]);
+  });
+
+  it("has no field of the one that was paid, also where the two are alike", async () => {
+    const paidAlone = [invoice("opening", 6290, { "diya-gl:paint": 1 }), invoice("closing", 6290)];
+    expect(await openedWith(paidAlone)).toEqual([invoice("opening", 6290)]);
+  });
+});
+
+describe("a book made from another", () => {
+  const places = (...entries) => entries.map((index) => ["charges", index, "paint"]);
+  const from = (source, next, ...entries) => withUnknownFieldsOf({ charges: next }, { charges: source }, places(...entries)).charges;
+
+  it("takes the field of the record that has the same words and days", () => {
+    const source = [
+      { holder: "A", date: new Date("2026-01-02"), paint: 1 },
+      { holder: "B", date: "2026-01-02", paint: 2 },
+    ];
+    expect(
+      from(
+        source,
+        [
+          { holder: "B", date: "2026-01-02" },
+          { holder: "A", date: "2026-01-02" },
+        ],
+        0,
+        1,
+      ),
+    ).toEqual([
+      { holder: "B", date: "2026-01-02", paint: 2 },
+      { holder: "A", date: "2026-01-02", paint: 1 },
+    ]);
+  });
+
+  it("takes none for a record with another word, one that is there twice, or one that has its own", () => {
+    expect(from([{ holder: "A", terms: "x", paint: 1 }], [{ holder: "A", terms: "y" }], 0)).toEqual([{ holder: "A", terms: "y" }]);
+    expect(from([{ holder: "A", paint: 1 }, { holder: "A" }], [{ holder: "A" }], 0)).toEqual([{ holder: "A" }]);
+    expect(from([{ holder: "A", paint: 1 }], [{ holder: "A", paint: 2 }], 0)).toEqual([{ holder: "A", paint: 2 }]);
+  });
+});
+
 async function rolled(source) {
   const rates = parseTOML(readFileSync(resolve(ROOT, "app", "data", "ltd-2026.toml"), "utf8"));
   return rollForward(source.book, source.lines, rates);
 }
+
+// Names that an object has of itself, which a book can use for its fields too.
+const withNames = (names) => {
+  const { book, lines } = smallBook("ltd");
+  const fields = Object.fromEntries(names.map((name) => [name, "blue"]));
+  return {
+    names,
+    book: {
+      ...book,
+      ...fields,
+      entityInformation: { ...book.entityInformation, ...fields },
+      employees: book.employees.map((employee) => ({ ...employee, startDate: "2024-06-01" })),
+    },
+    lines: lines.map((line) => ({ ...line, ...fields })),
+    count: names.length * (2 + lines.length),
+  };
+};
+const ownIn = (table, names) => names.filter((name) => Object.hasOwn(table, name) && table[name] === "blue");
+
+describe.each([["JSON"], ["a zip"]])("a field with a name that every object has, in %s", (form) => {
+  const write = ({ book, lines }) => (form === "JSON" ? writeBookJson(book, lines) : writeDiyaGlZip({ book, lines }));
+  it("is kept at the top of the book, in a table and in each line", async () => {
+    const { names, count, ...source } = withNames(["constructor", "toString", "valueOf", "hasOwnProperty"]);
+    const again = await read(await write(source));
+    for (const table of [again.book, again.book.entityInformation, ...again.lines]) expect(ownIn(table, names)).toEqual(names);
+    expect(again.unknown).toHaveLength(count);
+  });
+
+  it("is kept and named when it is the name of an object's prototype", async () => {
+    const { names, count, ...source } = withNames(["__proto__"]);
+    const again = await read(await write(source));
+    for (const table of [again.book, again.book.entityInformation, ...again.lines]) expect(ownIn(table, names)).toEqual(names);
+    expect(again.unknown).toHaveLength(count);
+    expect({}.blue).toBeUndefined();
+  });
+});
 
 describe("the values of an unknown field", () => {
   const withField = (toml) => {
@@ -180,6 +266,49 @@ describe("the values of an unknown field", () => {
     await expect(read(json)).rejects.toThrow(
       /entityInformation\.diya-gl:later is a field that this version does not know, and it holds an empty value/,
     );
+  });
+});
+
+describe("a value that a book cannot keep", () => {
+  const { book, lines } = smallBook("bst");
+  const toml = canonicalBookToml(book);
+  const jsonl = canonicalLinesJsonl(lines, book);
+  const zipWith = (value) =>
+    zipOfFiles({ "book.toml": toml.replace("[entityInformation]\n", `[entityInformation]\nlater = ${value}\n`), "lines.jsonl": jsonl });
+  const nested = (depth, open, close) => `${open.repeat(depth)}1${close.repeat(depth)}`;
+  const jsonWith = (value) => writeBookJson({ ...book, later: "LATER" }, lines).replace('"LATER"', value);
+  const DEEP = "holds lists or tables more than 900 deep, which a book cannot keep";
+
+  it.each([
+    ["inf", "entityInformation.later is a field that this version does not know, and it holds a number that has no end (inf)"],
+    ["-inf", "holds a number that has no end (-inf), which a book cannot keep"],
+    ["nan", "holds a value that is no number (nan), which a book cannot keep"],
+    [
+      "9223372036854775807",
+      "entityInformation.later holds a whole number that is too long (9223372036854775807), which a book cannot keep",
+    ],
+    ["[{ a = -9223372036854775807 }]", "entityInformation.later[0].a holds a whole number that is too long (-9223372036854775807)"],
+  ])("%s is refused by what it is", async (value, words) => {
+    await expect(read(await zipWith(value))).rejects.toThrow(InvalidDiyaGlBookError);
+    await expect(read(await zipWith(value))).rejects.toThrow(words);
+  });
+
+  it("is refused in the same words when it is opened from either form, edited or saved", async () => {
+    await expect(read(jsonWith(nested(901, "[", "]")))).rejects.toThrow(DEEP);
+    await expect(read(jsonWith(nested(5000, '{"a":', "}")))).rejects.toThrow(DEEP);
+    await expect(read(await zipWith(nested(901, "[", "]")))).rejects.toThrow(DEEP);
+    await expect(read(await zipWith(nested(2000, "[", "]")))).rejects.toThrow(DEEP);
+    const later = JSON.parse(nested(901, "[", "]"));
+    expect(() => canonicalBookToml({ ...book, later })).toThrow(DEEP);
+    const sale = lines.find(({ sourceJournalID }) => sourceJournalID === "sales");
+    const put = () => lines.map((line) => (line === sale ? { ...line, later } : line));
+    expect(() => recordedEdit(put, book, lines, {}, WHO)).toThrow(DEEP);
+  });
+
+  it("is none for a field as deep as a book can hold, which opens from both forms", async () => {
+    const source = await read(jsonWith(nested(900, "[", "]")));
+    const again = await read(await writeDiyaGlZip(source));
+    expect(JSON.stringify(again.book.later)).toBe(nested(900, "[", "]"));
   });
 });
 
@@ -223,6 +352,104 @@ describe("what is still refused", () => {
     const sale = came.find(({ sourceJournalID }) => sourceJournalID === "sales");
     const edited = recordedEdit(changeLineAmount, book, came, { entryNumber: sale.entryNumber, newAmount: 5 }, WHO);
     expect(edited.lines.every((line) => line.marmalade === 1)).toBe(true);
+  });
+});
+
+describe("an edit that writes a record anew keeps the field that it has", () => {
+  const { book, lines } = smallBook("ltd");
+  const paint = { "diya-gl:paint": "blue" };
+  const charge = { chargeDate: "2025-05-01", valuation: 100, holder: "Example Bank" };
+  const member = { memberID: "M1", name: "A. Example", shares: 50, nominalValue: 1 };
+  const partner = { partnerID: "A", name: "A. Example", profitShare: 100 };
+  const rule = { ruleID: "r1", contains: "EXAMPLE", costKind: "Something else", accountMainID: Object.keys(book.accounts.purchases)[0] };
+  const bought = Object.keys(book.accounts.purchases)[0];
+  const ofBook = { book, lines };
+
+  it.each([
+    ["setProject", "projects", { projectID: "P1", name: "Yard" }, (held) => ({ project: { ...held, name: "New yard" } }), ofBook],
+    ["setMembers", "members", member, (held) => ({ members: [{ ...held, shares: 51 }] }), ofBook],
+    ["setCharges", "charges", charge, (held) => ({ charges: [{ ...held, valuation: 90 }] }), ofBook],
+    ["setDividend", "dividends", { boardMeetingDate: "2026-02-01", amount: 10 }, (held) => ({ ...held, amount: 12 }), ofBook],
+    ["setBudget", "budget", { accountMainID: bought, month: "2025-08", amount: 60 }, (held) => ({ ...held, amount: 70 }), ofBook],
+    ["setPartners", "partners", partner, (held) => ({ partners: [{ ...held, name: "A. B. Example" }] }), partnership()],
+  ])("%s", (edit, table, record, paramsOf, state) => {
+    const before = { ...state.book, [table]: [{ ...record, ...paint }] };
+    const { book: after } = runEdit(edit, before, state.lines, paramsOf(record), WHO);
+    expect(after[table]).toHaveLength(1);
+    expect(after[table][0]).toMatchObject(paint);
+    expect(after[table][0]).not.toEqual(before[table][0]);
+  });
+
+  it("setStatementBalance, for the balance of the same day alone", () => {
+    const at = (date, balance, more) => ({ date, balance, ...more });
+    const before = { ...book, "diya-gl:statementBalances": { "current-account": [at("2025-04-30", 10, paint)] } };
+    const set = (date) => runEdit("setStatementBalance", before, lines, { account: "current-account", date, balance: 11 }, WHO).book;
+    expect(set("2025-04-30")["diya-gl:statementBalances"]["current-account"]).toEqual([at("2025-04-30", 11, paint)]);
+    expect(set("2025-05-31")["diya-gl:statementBalances"]["current-account"]).toEqual([at("2025-04-30", 10, paint), at("2025-05-31", 11)]);
+  });
+
+  it.each([
+    [setKeepUntil, "diya-gl:keepUntil", { date: "2040-01-01", reason: "Grant" }, { keepUntil: { date: "2041-01-01", reason: "Grant" } }],
+    [setPaymentTerms, "diya-gl:paymentTerms", { salesDays: 30 }, { salesDays: 14 }],
+  ])("%o", (edit, table, record, params) => {
+    expect(edit({ ...book, [table]: { ...record, ...paint } }, lines, params)[table]).toMatchObject(paint);
+  });
+
+  it("setMatchRule", () => {
+    const before = { ...book, "diya-gl:matchRules": [{ ...rule, ...paint }] };
+    const changed = { ...rule, contains: "EXAMPLE 2" };
+    expect(setMatchRule(before, lines, { rule: changed })["diya-gl:matchRules"]).toEqual([{ ...paint, ...changed }]);
+  });
+
+  it("goes with a record that the edit leaves out", () => {
+    const before = { ...book, members: [{ ...member, ...paint }] };
+    const { book: after } = runEdit("setMembers", before, lines, { members: [{ ...member, memberID: "M2" }] }, WHO);
+    expect(after.members).toEqual([{ ...member, memberID: "M2" }]);
+  });
+});
+
+function partnership() {
+  const { book, lines } = smallBook("se");
+  return { book: { ...book, entityInformation: { ...book.entityInformation, "diya-gl:businessStructure": "partnership" } }, lines };
+}
+
+it("leaves the field off a reversal, and on the line that is reversed", () => {
+  const { book, lines } = smallBook("ltd");
+  const sale = lines.find(({ sourceJournalID }) => sourceJournalID === "sales");
+  const documents = [
+    { file: "documents/000000000000-a.pdf", sha256: "0".repeat(64), size: 1, mediaType: "application/pdf", name: "a", feedID: "F2" },
+  ];
+  const fed = lines.map((line) => (line === sale ? { ...line, "bankFeedID": "F1", "diya-gl:documents": documents } : line));
+  const { lines: after } = runEdit("reverseEntry", book, fed, { entryNumber: sale.entryNumber, reason: "Entered twice" }, WHO);
+  expect(unknownFields(book, after)).toEqual(unknownFields(book, fed));
+  expect(unknownFields(book, after)).toHaveLength(2);
+  const reversal = after.find((line) => line["diya-gl:reversesEntry"] === sale.entryNumber);
+  expect(reversal).not.toHaveProperty("bankFeedID");
+  expect(reversal["diya-gl:documents"][0].name).toBe("a");
+});
+
+describe("an undo puts back a record that alone had the field", () => {
+  const { book, lines } = smallBook("ltd");
+  const withProject = { ...book, projects: [{ "projectID": "P1", "name": "Example Yard", "diya-gl:paint": "blue" }] };
+  const removed = () => runEdit("removeProject", withProject, lines, { projectID: "P1" }, WHO);
+
+  it("from the history", () => {
+    const { book: after, lines: left } = removed();
+    expect(after.projects).toBeUndefined();
+    expect(runEdit("undoLastChange", after, left, {}, WHO).book.projects).toEqual(withProject.projects);
+  });
+
+  it("from the state that a page keeps", () => {
+    const back = recordChange({ before: removed(), after: { book: withProject, lines }, op: "restore", ...WHO });
+    expect(back.book.projects).toEqual(withProject.projects);
+  });
+
+  it("when the record is a line", () => {
+    const sale = lines.find(({ sourceJournalID }) => sourceJournalID === "sales");
+    const proposed = lines.map((line) => (line === sale ? { ...line, "postingStatus": "proposed", "diya-gl:paint": "blue" } : line));
+    const gone = runEdit("removeLine", book, proposed, { entryNumber: sale.entryNumber, reason: "Entered twice" }, WHO);
+    expect(gone.lines).toHaveLength(lines.length - 1);
+    expect(runEdit("undoLastChange", gone.book, gone.lines, {}, WHO).lines).toEqual(proposed);
   });
 });
 
@@ -297,6 +524,22 @@ describe("the commands and the tools", () => {
       JSON.stringify({ entryNumber: sale.entryNumber, newAmount: 48000 }),
     );
     expect(valuesIn(inFolder())).toEqual(VALUES);
+  }, 30000);
+
+  it("name ten of the fields, and count the rest", () => {
+    const places = Array.from({ length: 736 }, (_, index) => `lines[${index}].diya-gl:paint`);
+    expect(placesInWords(places)).toBe(`${places.slice(0, 10).join(", ")} and 726 more`);
+    expect(placesInWords(places.slice(0, 10))).toBe(places.slice(0, 10).join(", "));
+    const painted = lines.map((line) => ({ ...line, "diya-gl:paint": 1 }));
+    writeFileSync(join(dir, "painted.json"), writeBookJson(book, painted));
+    const said = spawnSync(process.execPath, [
+      resolve(ROOT, "app/bin/export.js"),
+      "--file",
+      join(dir, "painted.json"),
+      "--output-dir",
+      join(dir, "painted"),
+    ]).stderr.toString();
+    expect(said).toMatch(/The book keeps them: (\S+, ){9}\S+ and \d+ more\.\n/);
   }, 30000);
 
   it("name the ones that a workbook leaves out", async () => {

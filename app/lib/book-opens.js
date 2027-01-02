@@ -30,6 +30,9 @@ function faultsOnceSaved({ book, lines }, asRead = new Set()) {
   return [...new Set([...inMemory, ...bookFaults(saved.book, saved.lines)])];
 }
 
+/** Ops that put a book back as it was, its register with its lines. */
+export const PUTS_BACK_OPS = new Set(["restore", "undoLastChange"]);
+
 // The unknown fields that the change put in, by name whatever their place, because a line moves when another goes.
 function unknownFieldsAdded(before, after) {
   const nameOf = (place) => place.replace(/\[\d+\]/g, "[]");
@@ -83,7 +86,9 @@ export class BookWouldNotOpenError extends Error {
  * @throws {BookWouldNotOpenError}
  */
 export function refuseIfItWouldNotOpen(before, after, op) {
-  const faults = [...faultsOnceSaved(after, new Set(before.lines)), ...unknownFieldsAdded(before, after)];
+  // What an undo puts back was in the book before, an unknown field with it.
+  const added = PUTS_BACK_OPS.has(op) ? [] : unknownFieldsAdded(before, after);
+  const faults = [...faultsOnceSaved(after, new Set(before.lines)), ...added];
   if (faults.length === 0 || faultsOnceSaved(before).length > 0) return;
   throw new BookWouldNotOpenError(op, faults, whatToDo(faults, before, after));
 }

@@ -14,12 +14,13 @@
 // money as banked, so every one not paid in cash moves the one account
 // BOOK_BANK_ACCOUNT. Nothing here reads or writes a file.
 
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 import { accountOfLongCode } from "./account-codes.js";
 import { isPosted } from "./posting-status.js";
 import { takesOff } from "./line-direction.js";
 import { trialBalance, trialBalanceAccountLines } from "./book-queries.js";
 import { closePeriod, periodClosesOf, isoDay, filingsOf } from "./diya-gl-filings.js";
-import { validateBook } from "./diya-gl-schema.js";
+import { unknownFieldsAt, validateBook } from "./diya-gl-schema.js";
 import { accountNameOf } from "./book-checks/account-names.js";
 import { isOpeningBankLine } from "./opening-bank-line.js";
 import { UnknownAccountError } from "./unknown-account.js";
@@ -114,6 +115,7 @@ function statementOn(book, account, day) {
  * @returns {number} in pounds
  */
 export function bankLedgerBalance(book, lines, account, day) {
+  refuseFiguresOfUnknownNeeds(book);
   refuseUnknownAccount(book, account, "bankLedgerBalance");
   let total = 0;
   if (!declaresBankAccounts(book)) {
@@ -147,6 +149,7 @@ function previousDay(day) {
  *   statementBalance: number|null, difference: number|null, reconciled: boolean}}
  */
 export function bankReconciliation(book, lines, { account, date, statementBalance }) {
+  refuseFiguresOfUnknownNeeds(book);
   refuseUnknownAccount(book, account, "bankReconciliation");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw new Error(`bankReconciliation expects date as YYYY-MM-DD, got "${date}"`);
   const ledgerBalance = bankLedgerBalance(book, lines, account, date);
@@ -299,8 +302,11 @@ export function signOffBankReconciliation(book, lines, params) {
       `signOffBankReconciliation refuses ${accountNameOf(book, account)} at ${date}: the statement shows ${reconciliation.statementBalance} and the book with its open items ${reconciliation.expectedStatement}, a difference of ${reconciliation.difference}`,
     );
   }
-  const recorded = (book[RECONCILIATIONS_FIELD] || []).filter((one) => !(one.account === account && dayOf(one.date) === date));
+  const held = book[RECONCILIATIONS_FIELD] || [];
+  const at = held.findIndex((one) => one.account === account && dayOf(one.date) === date);
+  const recorded = held.filter((_, index) => index !== at);
   const record = {
+    ...unknownFieldsAt(book, [RECONCILIATIONS_FIELD, at]),
     account,
     date,
     statementBalance: reconciliation.statementBalance,

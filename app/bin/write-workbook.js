@@ -24,6 +24,7 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { saveWorkbook, saveWorkbookFiles, savePackageZip, productOf } from "../lib/product-workbook.js";
 import { productModule, PRODUCTS } from "../lib/products.js";
 import { unknownFields } from "../lib/diya-gl-schema.js";
+import { placesInWords } from "../lib/unknown-fields.js";
 import { endOnError, everyArg, sayWhatWasRead, USE_USAGE, YEAR_END_USAGE } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
@@ -105,7 +106,7 @@ async function main() {
   const { book, lines } = await loadBookAndLines(dataDir, file, offset, { yearEnd, use });
   const product = productModule(productOf(book));
   const unknown = unknownFields(book, lines);
-  if (unknown.length > 0) console.warn(`  Left out, because a workbook has no place for them: ${unknown.join(", ")}`);
+  if (unknown.length > 0) console.warn(`  Left out, because a workbook has no place for them: ${placesInWords(unknown)}`);
 
   mkdirSync(resolvedOutput, { recursive: true });
 

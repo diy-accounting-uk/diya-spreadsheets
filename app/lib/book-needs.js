@@ -34,7 +34,7 @@ export function unknownNeeds(book) {
   const stated = book?.documentInfo?.[NEEDS_FIELD];
   if (!isTable(stated)) return [];
   return Object.entries(stated)
-    .filter(([name]) => !(name in KNOWN_NEEDS))
+    .filter(([name]) => !Object.hasOwn(KNOWN_NEEDS, name))
     .map(([name, words]) => ({ name, words: String(words) }));
 }
 

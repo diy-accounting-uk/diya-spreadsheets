@@ -1390,6 +1390,9 @@ tfoot.year-totals th {
   padding: 0.25rem 0.75rem 0.25rem 0;
   vertical-align: top;
 }
+.held-back-lines td:first-child {
+  white-space: nowrap;
+}
 .held-back-lines th:last-child,
 .held-back-lines td:last-child {
   text-align: right;

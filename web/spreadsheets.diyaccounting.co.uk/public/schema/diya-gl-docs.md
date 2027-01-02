@@ -1234,6 +1234,11 @@ A workbook has no place for an unknown field, so writing one names the fields th
 An empty list says that there are none, which a book with no list does not say. Each writer keeps it:
 in `book.toml` it is `employees = []`, before the first table.
 
+The engine keeps the value of such a field and not every form of it: `5.0` is written as `5`, and a
+day or a time is text after the single JSON file, which has no dates. It refuses a field that holds
+`inf`, `nan`, an empty value, a whole number that is not exact in 53 bits, or lists and tables more than
+900 deep. An edit that reverses a line leaves the field off the new line.
+
 A field that changes a figure is also named in `diya-gl:needs` of `documentInfo` (section 9.4).
 An engine that does not know a name there opens the book, shows its lines and saves it, and
 gives no figure, report, check or workbook from it. A writer states a need from the release after

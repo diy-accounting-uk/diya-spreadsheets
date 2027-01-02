@@ -32,7 +32,7 @@ import { finalTradingDateFaults } from "./final-trading-date.js";
 import { importLogFaults } from "./diya-gl-import-log.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD } from "./property-accounts.js";
-import { placeInWords, unkeptFaults, unknownPlaceOf } from "./unknown-fields.js";
+import { DEEPEST, placeInWords, unkeptFaults, unknownPlaceOf, withoutPlace } from "./unknown-fields.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -217,6 +217,33 @@ export function unknownPlacesOf(book) {
 }
 
 /**
+ * The fields of one table of a book that the schema does not name, for an edit
+ * that writes the table anew: whoever makes the edit cannot know of them.
+ * @param {Object} book - parsed book.toml
+ * @param {Array<string|number>} table - its place, such as ["projects", 0]; one that the book does not have has none
+ * @returns {Object} the fields with their values
+ */
+export function unknownFieldsAt(book, table) {
+  const held = table.reduce((current, step) => current?.[step], book);
+  if (held === undefined) return {};
+  const names = unknownPlacesOf(book)
+    .filter((place) => place.length === table.length + 1 && table.every((step, index) => step === place[index]))
+    .map((place) => place.at(-1));
+  return Object.fromEntries(names.map((name) => [name, held[name]]));
+}
+
+/**
+ * A line without the fields that the schema does not name, for a new line made from it.
+ * @param {Object} line - of lines.jsonl
+ * @param {Object} book - parsed book.toml, which says the version of the schema
+ * @returns {Object}
+ */
+export function withoutUnknownFields(line, book) {
+  const { places } = judged(compiled()[schemaVersionOf(book)].lines, line, "");
+  return places.reduce(withoutPlace, line);
+}
+
+/**
  * The fields of a book and its lines that the schemas of its version do not name.
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
@@ -226,18 +253,21 @@ export function unknownFields(book, lines) {
   return [...validateBook(book).unknown, ...validateLines(lines, book).unknown];
 }
 
+// The tables of a book that an unknown field can stand in are fewer than this.
+const DEEPEST_OF_BOOK = DEEPEST + 20;
+
 // TOML dates parse to JS Date instances (smol-toml, and every other TOML
 // parser this book format has used), never to strings. The schema declares
 // them as ISO 8601 strings, matching lines.jsonl and the schema's own JSON
 // Schema "date" format, so a book fresh off the parser is walked once to
 // turn every Date into the string the schema expects before it is checked.
-function withIsoDates(value) {
+function withIsoDates(value, depth = 0) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
-  if (Array.isArray(value)) return value.map(withIsoDates);
+  // What is deeper than a book can hold is a fault, whatever is in it.
+  if (depth > DEEPEST_OF_BOOK) return value;
+  if (Array.isArray(value)) return value.map((entry) => withIsoDates(entry, depth + 1));
   if (value && typeof value === "object") {
-    const out = {};
-    for (const [key, v] of Object.entries(value)) out[key] = withIsoDates(v);
-    return out;
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, withIsoDates(v, depth + 1)]));
   }
   return value;
 }

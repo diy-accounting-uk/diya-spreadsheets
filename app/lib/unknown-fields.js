@@ -25,6 +25,15 @@ const isKeyedTable = (place) =>
 export const placeInWords = (place) =>
   place.reduce((words, step) => (typeof step === "number" ? `${words}[${step}]` : words ? `${words}.${step}` : step), "");
 
+const PLACES_SHOWN = 10;
+
+/** The places of the unknown fields for a person: ten of them at the most, and the count of the rest. */
+export function placesInWords(places) {
+  const shown = places.slice(0, PLACES_SHOWN).join(", ");
+  const more = places.length - PLACES_SHOWN;
+  return more > 0 ? `${shown} and ${more} more` : shown;
+}
+
 // An account can have digits for its name, so the book says whether a step is a position.
 function stepsOf(pointer, data) {
   let current = data;
@@ -50,13 +59,74 @@ export function unknownPlaceOf(error, data) {
   return isKeyedTable(table) ? null : [...table, error.params.additionalProperty];
 }
 
+// An assignment to the name of an object's prototype sets no field.
+const setOwn = (table, name, value) => Object.defineProperty(table, name, { value, enumerable: true, writable: true, configurable: true });
+
 const valueAt = (value, place) => place.reduce((current, step) => current?.[step], value);
 
-/** Whether a value can stand in each form of a book. TOML has no null, and JSON has no infinity. */
-function canBeKept(value) {
-  if (Array.isArray(value)) return value.every(canBeKept);
-  if (isTable(value)) return Object.values(value).every((member) => member === undefined || canBeKept(member));
-  return value !== null && (typeof value !== "number" || Number.isFinite(value));
+/** How many lists and tables of an unknown field can stand one in the other. The TOML parser stops at 1,000 for the whole book. */
+export const DEEPEST = 900;
+const TOO_DEEP = `lists or tables more than ${DEEPEST} deep`;
+
+// What a value holds that a form of a book cannot keep, or null. TOML has no
+// empty value, JSON has no inf and no nan, and a number here is exact up to
+// 9,007,199,254,740,991.
+function unkeptPart(value, depth = 0) {
+  if (value === null) return "an empty value";
+  if (typeof value === "bigint") return `a whole number that is too long (${value})`;
+  if (Number.isNaN(value)) return "a value that is no number (nan)";
+  if (value === Infinity || value === -Infinity) return `a number that has no end (${value > 0 ? "inf" : "-inf"})`;
+  if (!Array.isArray(value) && !isTable(value)) return null;
+  if (depth === DEEPEST) return TOO_DEEP;
+  for (const member of Object.values(value)) {
+    const part = member === undefined ? null : unkeptPart(member, depth + 1);
+    if (part) return part;
+  }
+  return null;
+}
+
+/** A book that holds what no form of a book can keep. */
+export class UnkeptValueError extends Error {
+  constructor(where, part) {
+    super(`${where} holds ${part}, which a book cannot keep`);
+    this.name = "UnkeptValueError";
+  }
+}
+
+/** The value of an unknown field for a writer, which puts down nothing that no reader takes. */
+export function keptValue(name, value) {
+  const part = unkeptPart(value);
+  if (part) throw new UnkeptValueError(name, part);
+  return value;
+}
+
+/**
+ * A book.toml read by a parser that gives a long whole number as a bigint.
+ * @param {Function} parse - () => Object
+ * @returns {Object} the book
+ * @throws {UnkeptValueError} for what the parser cannot give as it stands
+ */
+export function keptBook(parse) {
+  let book;
+  try {
+    book = parse();
+  } catch (error) {
+    if (/excessively nested/.test(error.message)) throw new UnkeptValueError("book.toml", TOO_DEEP);
+    throw error;
+  }
+  const place = placeOfBigint(book);
+  if (place) throw new UnkeptValueError(placeInWords(place), unkeptPart(valueAt(book, place)));
+  return book;
+}
+
+function placeOfBigint(value) {
+  if (typeof value === "bigint") return [];
+  if (!Array.isArray(value) && !isTable(value)) return null;
+  for (const [name, member] of Object.entries(value)) {
+    const place = placeOfBigint(member);
+    if (place) return [Array.isArray(value) ? Number(name) : name, ...place];
+  }
+  return null;
 }
 
 /**
@@ -66,25 +136,48 @@ function canBeKept(value) {
  * @returns {string[]} what to tell the person
  */
 export function unkeptFaults(table, places) {
-  return places
-    .filter((place) => !canBeKept(valueAt(table, place)))
-    .map(
-      (place) => `${placeInWords(place)} is a field that this version does not know, and it holds an empty value, which a book cannot keep`,
-    );
+  return places.flatMap((place) => {
+    const part = unkeptPart(valueAt(table, place));
+    return part
+      ? [`${placeInWords(place)} is a field that this version does not know, and it holds ${part}, which a book cannot keep`]
+      : [];
+  });
 }
 
-// The entry of a list that stands for one of another list: the one with the
-// same ID, or the same words where the entries have none.
-function counterpartOf(list, entry) {
-  const names = Object.keys(entry).filter((key) => typeof entry[key] === "string");
-  const ids = names.filter((key) => /(ID|Ref)$/.test(key)).slice(0, 1);
-  const keys = ids.length > 0 ? ids : names;
-  return keys.length === 0 ? undefined : list.find((other) => keys.every((key) => other[key] === entry[key]));
+const textOf = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : value);
+
+/** A table without the field at one place in it. */
+export function withoutPlace(table, [step, ...rest]) {
+  if (Array.isArray(table)) return table.map((entry, index) => (index === step ? withoutPlace(entry, rest) : entry));
+  const fields = Object.entries(table);
+  const left =
+    rest.length === 0
+      ? fields.filter(([name]) => name !== step)
+      : fields.map(([name, value]) => [name, name === step ? withoutPlace(value, rest) : value]);
+  return Object.fromEntries(left);
 }
+
+// The entry of a list that is the same record as one of another list: every
+// word and day that the two have is the same, apart from the unknown fields,
+// and no other entry of either list has them all.
+function counterpartOf(list, entries, index, unknownNames) {
+  const wordsOf = (entry) => Object.keys(entry).filter((key) => typeof textOf(entry[key]) === "string" && !unknownNames.has(key));
+  const entry = entries[index];
+  const names = wordsOf(entry);
+  const isSame = (other) => [...new Set([...names, ...wordsOf(other)])].every((key) => textOf(other[key]) === textOf(entry[key]));
+  const found = list.filter(isSame);
+  return names.length > 0 && found.length === 1 && entries.filter(isSame).length === 1 ? found[0] : undefined;
+}
+
+// The unknown fields that the entries of a list have.
+const unknownNamesOfEntries = (places, list) =>
+  new Set(
+    places.filter((place) => place.length === list.length + 2 && list.every((step, at) => step === place[at])).map((place) => place.at(-1)),
+  );
 
 /**
  * A book made from another with the other's unknown fields in it again, in
- * each table that it still has.
+ * each table that it still has. A table that has the field keeps its own.
  * @param {Object} book - changed in place
  * @param {Object} source - the book that it was made from
  * @param {Array<Array<string|number>>} places - the unknown fields of source
@@ -92,13 +185,17 @@ function counterpartOf(list, entry) {
  */
 export function withUnknownFieldsOf(book, source, places) {
   for (const place of places) {
+    const name = place.at(-1);
     let from = source;
     let to = book;
-    for (const step of place.slice(0, -1)) {
-      to = typeof step === "number" ? counterpartOf(Array.isArray(to) ? to : [], from[step]) : to?.[step];
+    place.slice(0, -1).forEach((step, depth) => {
+      const isEntry = typeof step === "number";
+      to = isEntry
+        ? counterpartOf(Array.isArray(to) ? to : [], from, step, unknownNamesOfEntries(places, place.slice(0, depth)))
+        : to?.[step];
       from = from[step];
-    }
-    if (isTable(to)) to[place.at(-1)] = from[place.at(-1)];
+    });
+    if (isTable(to) && !Object.hasOwn(to, name)) setOwn(to, name, from[name]);
   }
   return book;
 }
