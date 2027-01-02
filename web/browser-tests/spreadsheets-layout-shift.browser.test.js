@@ -127,7 +127,7 @@ test.describe("on a phone with a slow connection", () => {
     await page.goto(`${site.baseUrl}/donate.html?product=Company&filename=company.zip`, { waitUntil: "load" });
     await expectStill(page);
     await page.locator("#skip-donate-link").click();
-    await expect(page.locator("#after-download-filing iframe")).toHaveAttribute("src", /youtube-nocookie/);
+    await expect(page.locator("#after-download-filing .submit-step-video-play")).toBeVisible();
     await expectStill(page, { afterInput: false });
   });
 

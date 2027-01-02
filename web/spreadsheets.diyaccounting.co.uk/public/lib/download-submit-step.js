@@ -75,30 +75,54 @@ function embedAddress(videos, id) {
   return SUBMIT_VIDEO_EMBED_BASE + encodeURIComponent(video.youtubeId) + "?rel=0";
 }
 
-// Show the step's video after its link, made once per section and kept in step with the product. The frame is there
-// before the list has come, so that what is below the step does not move when the video does.
-async function renderSubmitVideo(section, video) {
-  section.dataset.video = video.id;
-  var frame = section.querySelector("iframe.submit-step-video");
-  if (!frame) {
-    frame = document.createElement("iframe");
-    frame.className = "submit-step-video";
-    frame.setAttribute("loading", "lazy");
-    frame.setAttribute("allow", "encrypted-media; picture-in-picture; fullscreen");
-    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    section.appendChild(frame);
-  }
-  frame.setAttribute("title", video.title);
+function submitVideoPlayer(src, title) {
+  var frame = document.createElement("iframe");
+  frame.className = "submit-step-video-player";
+  frame.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture; fullscreen");
+  frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  frame.setAttribute("title", title);
+  frame.setAttribute("src", src);
+  return frame;
+}
+
+// Put YouTube's player in the place of the pressed button.
+async function playSubmitVideo(box, button, video) {
+  button.disabled = true;
   var src;
   try {
     src = embedAddress(await loadSiteVideos(), video.id);
   } catch (error) {
-    frame.remove();
+    button.remove();
     throw error;
   }
   // The reader can have picked another product while the list was on its way.
-  if (section.dataset.video !== video.id) return;
-  if (frame.getAttribute("src") !== src) frame.setAttribute("src", src);
+  if (button.parentNode !== box) return;
+  var frame = submitVideoPlayer(src + "&autoplay=1", video.title);
+  button.replaceWith(frame);
+  frame.focus();
+}
+
+// Show the step's video after its link: a button of the player's size that names the video, and under it a link that
+// opens the video on its own page. A frame is empty until YouTube answers, and stays empty when the browser blocks
+// YouTube, so the player comes only after a press.
+function renderSubmitVideo(section, video) {
+  var box = section.querySelector(".submit-step-video");
+  if (box && box.dataset.video === video.id) return;
+  if (box) box.remove();
+  box = document.createElement("div");
+  box.className = "submit-step-video";
+  box.dataset.video = video.id;
+  var button = document.createElement("button");
+  button.type = "button";
+  button.className = "submit-step-video-play";
+  button.textContent = "Play the video: " + video.title;
+  button.addEventListener("click", function () {
+    playSubmitVideo(box, button, video);
+  });
+  var line = document.createElement("p");
+  line.append(guideLink(WATCH_ADDRESS + video.id, "Open the video on its own page"));
+  box.append(button, line);
+  section.append(box);
 }
 
 // Fill one step section from its step, or hide the section when there is none.
@@ -106,9 +130,8 @@ function renderSubmitStep(section, step) {
   if (!section) return;
   if (!step) {
     // A hidden frame keeps playing its sound, so the video goes with the step.
-    var frame = section.querySelector("iframe.submit-step-video");
-    if (frame) frame.remove();
-    delete section.dataset.video;
+    var video = section.querySelector(".submit-step-video");
+    if (video) video.remove();
     section.classList.add("hidden");
     return;
   }

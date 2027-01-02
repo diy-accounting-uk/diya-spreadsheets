@@ -133,8 +133,11 @@ async function expectAfterDownload(page, product, submitStep) {
     return;
   }
   await expect(submitStep.getByRole("heading")).toHaveText(product.submit);
-  await expect(submitStep.getByRole("link")).toHaveAttribute("href", /^https:\/\/submit\.diyaccounting\.co\.uk\//);
-  await expect(submitStep.locator("iframe.submit-step-video")).toHaveCount(1);
+  await expect(submitStep.getByRole("link", { name: "File with DIY Accounting Submit" })).toHaveAttribute(
+    "href",
+    /^https:\/\/submit\.diyaccounting\.co\.uk\//,
+  );
+  await expect(submitStep.getByRole("button", { name: /^Play the video: / })).toHaveCount(1);
 }
 
 async function returnFromDonation(page, product, query = "stripe=success") {
@@ -223,7 +226,7 @@ for (const colorScheme of ["light", "dark"]) {
     await downloadFree(page, PRODUCTS[1]);
     await expect(page.locator("#after-download")).toBeVisible();
     await look("free");
-    const player = await page.locator("iframe.submit-step-video").boundingBox();
+    const player = await page.locator(".submit-step-video-play").boundingBox();
     expect(Math.min(player.width, player.height), "YouTube's smallest player, at 320 wide").toBeGreaterThanOrEqual(200);
     await returnFromDonation(page, PRODUCTS[1]);
     await expect(page.locator("#after-download")).toBeVisible();

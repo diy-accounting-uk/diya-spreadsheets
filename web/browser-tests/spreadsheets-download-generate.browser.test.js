@@ -10,6 +10,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
+import { contrastOf, coloursOf } from "./computed-colours.js";
 import { GENERATE_PACKAGE_WELSH } from "../unit-tests/generate-package-welsh.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../../app/lib/xlsx-parts.js";
 
@@ -180,6 +181,34 @@ async function downloadedZip(page, donation = "0") {
 }
 
 test.describe("Download page generate option", () => {
+  test("the Generate button changes its words, fill and edge together in each state", async ({ page }) => {
+    const teal = [21, 132, 132];
+    const darkTeal = [16, 104, 104];
+    const pointedAt = { words: darkTeal, fill: [230, 245, 245], edge: darkTeal };
+    const atRest = { words: teal, fill: [255, 255, 255], edge: teal };
+    await page.addInitScript(() => localStorage.setItem("consent.analytics", "denied"));
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(pdfAnswer)));
+    const button = page.locator("#company-generate-btn");
+    const expectColours = async (state, colours) => {
+      const shown = await coloursOf(button);
+      expect(shown, state).toEqual(colours);
+      expect(contrastOf(shown), state).toBeGreaterThanOrEqual(4.5);
+    };
+
+    await expectColours("at rest", atRest);
+    await button.focus();
+    await expectColours("with the focus", atRest);
+    await expect(button).toHaveCSS("outline", "3px solid rgb(21, 132, 132)");
+    await button.hover();
+    await expectColours("under the pointer", pointedAt);
+    await page.mouse.down();
+    await expectColours("pressed", pointedAt);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await button.evaluate((element) => (element.disabled = true));
+    await expectColours("disabled", { words: [74, 85, 104], fill: [223, 227, 234], edge: [138, 148, 166] });
+  });
+
   test("a company with filed iXBRL accounts gets a package to download", async ({ page }) => {
     const requests = [];
     page.on("request", (request) => requests.push(request.url()));
