@@ -57,7 +57,7 @@ test.describe("DIYA-GL Company page — an iXBRL accounts document from the file
 
     await expect(page.locator("#app-title")).toContainText("EXAMPLE MAISON LTD", { timeout: 60_000 });
     await expect(page.locator("#toast")).toContainText(
-      "differ in 2 places: Current year: the book's profit and loss account is 84728.15 and the file's 87068. Current year: the book's net assets are 84729.15 and the file's 87069.",
+      "differ in 2 places: Current year: the book's profit and loss account is £84,728.15 and the file's £87,068. Current year: the book's net assets are £84,729.15 and the file's £87,069.",
     );
   });
 
@@ -69,7 +69,7 @@ test.describe("DIYA-GL Company page — an iXBRL accounts document from the file
     await page.locator("#file-picker").setInputFiles(path.join(fixtureDir, "adp-small-full.xhtml"));
 
     expect((await sentences).status()).toBe(200);
-    await expect(page.locator("#toast")).toContainText("the book's net assets are 84729.15 and the file's 87069.", { timeout: 60_000 });
+    await expect(page.locator("#toast")).toContainText("the book's net assets are £84,729.15 and the file's £87,069.", { timeout: 60_000 });
   });
 
   test("a document that cannot be read is refused with the sentence of its reason", async ({ page }) => {
