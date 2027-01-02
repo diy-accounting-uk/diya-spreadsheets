@@ -14,6 +14,7 @@ import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { generateSpreadsheet, toExcelSerial } from "../lib/generator.js";
+import { EMPLOYMENT_ALLOWANCES } from "../lib/posting-rules.js";
 import { payrollYear, payrollYearFileName, statutoryPayRecoveryRate, payrollStartYearOf } from "../lib/payroll-year.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -35,6 +36,14 @@ const GOV_UK = {
 };
 
 describe("each tax year's payroll rules", () => {
+  it("give the Employment Allowance that the posting rules set off in each tax year", () => {
+    const ofFiles = Object.keys(GOV_UK).map((year) => [
+      `${year}-${String((Number(year) + 1) % 100).padStart(2, "0")}`,
+      payrollYear(Number(year)).employment_allowance.amount,
+    ]);
+    expect(EMPLOYMENT_ALLOWANCES).toEqual(Object.fromEntries(ofFiles));
+  });
+
   it("are held for every tax year from 2020-21, one file each", () => {
     const files = readdirSync(DATA_DIR).filter((name) => /^payroll-\d{4}-\d{4}\.toml$/.test(name));
     expect(files.sort()).toEqual(Object.keys(GOV_UK).map((year) => `${payrollYearFileName(Number(year))}.toml`));

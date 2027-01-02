@@ -20,6 +20,7 @@ import {
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
+  weeklyPayrollRow,
 } from "../../lib/payslips-layout.js";
 import { accountOfLongCode } from "../../lib/account-codes.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
@@ -666,6 +667,18 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
         if (e.statutoryPayKind) {
           sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
           sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
+        }
+        // The tab recovers statutory pay from its weekly rows too, so a kind
+        // that the row has no room for goes on a week's row with no pay of
+        // its own: the gross above has it already.
+        for (const [weeksBack, { kind, amount }] of lines[i].furtherStatutoryPay.entries()) {
+          const weekRow = weeklyPayrollRow(blockRow, weeksBack, i);
+          if (weekRow === undefined) {
+            throw new Error(`${e.name} has more kinds of statutory pay in ${tabName} than the Payslips tab has rows for`);
+          }
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${weekRow}`] = kind;
+          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${weekRow}`] = amount;
+          sheet[`M${weekRow}`] = 0;
         }
         // Column S is a blank spacer in the template (self-closing, no
         // formula, never summed) -- the payslip's own reference goes there,

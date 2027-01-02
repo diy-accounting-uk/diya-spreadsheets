@@ -158,13 +158,22 @@ function employeePositionOf(employees, entry) {
 }
 
 /**
- * Whether a payslip belongs to a director, from the payslip's own employee.
+ * Whether an employee's pay counts as directors' pay. A month tab adds up its
+ * directors from the monthly rows alone, and a monthly row has no director
+ * flag for an employee paid weekly.
+ * @param {Object|undefined} employee - one of the book's employees
+ * @returns {boolean}
+ */
+export const isPaidAsDirector = (employee) => employee?.isDirector === true && employee.payFrequency !== "weekly";
+
+/**
+ * Whether a payslip is directors' pay, from the payslip's own employee.
  * @param {Array} employees - the book's employees, in Employee sheet order
  * @param {Object} entry - a scenario payroll entry
  * @returns {boolean}
  */
 export function isDirectorsPayslip(employees, entry) {
-  return employees[employeePositionOf(employees, entry)]?.isDirector === true;
+  return isPaidAsDirector(employees[employeePositionOf(employees, entry)]);
 }
 
 /**
@@ -197,21 +206,30 @@ const SUMMED_PAYSLIP_FIELDS = [
   "netPay",
   "studentLoan",
   "otherDeductions",
-  "statutoryPay",
   "pensionEmployer",
   "class1ANI",
 ];
 
+// The statutory pay of several payslips, by its kind, in the order it is met.
+function statutoryPayByKind(entries) {
+  const byKind = new Map();
+  for (const { statutoryPayKind: kind, statutoryPay: amount } of entries) {
+    if (kind) byKind.set(kind, Math.round(((byKind.get(kind) ?? 0) + amount) * 100) / 100);
+  }
+  return [...byKind].map(([kind, amount]) => ({ kind, amount }));
+}
+
 /**
  * A month's payslips on the month tab's employee lines, one slot per line:
  * each payslip on its own employee's line, and two payslips of one employee
- * summed onto that line. A payslip whose employee has no line stays off the
+ * summed onto that line. A line has one kind of statutory pay, so any further
+ * kind stays apart from it: HMRC pays back some kinds and not others. A payslip whose employee has no line stays off the
  * tab: the book check book-ltd-payroll-line-names-employee reports one that
  * names no declared employee, and addPayrollLine refuses one past the fifth.
  * @param {Array} employees - the book's employees, in Employee sheet order
  * @param {Array} entries - a month's scenario payroll entries
- * @returns {Array<{entry: Object, entries: Array}|undefined>} the line's
- *   payslip, and the payslips it sums
+ * @returns {Array<{entry: Object, entries: Array, furtherStatutoryPay: Array<{kind: string, amount: number}>}|undefined>}
+ *   the line's payslip, the payslips it sums, and the statutory pay of other kinds
  */
 export function payslipLines(employees, entries) {
   const lines = new Array(PAYSLIPS_EMPLOYEE_BASE_ROWS.length).fill(undefined);
@@ -220,16 +238,18 @@ export function payslipLines(employees, entries) {
     if (position < 0 || position >= lines.length) continue;
     const held = lines[position];
     if (!held) {
-      lines[position] = { entry, entries: [entry] };
+      lines[position] = { entry, entries: [entry], furtherStatutoryPay: [] };
       continue;
     }
     const summed = { ...held.entry };
     for (const field of SUMMED_PAYSLIP_FIELDS) {
       if (entry[field] !== undefined) summed[field] = (summed[field] || 0) + entry[field];
     }
-    summed.statutoryPayKind = held.entry.statutoryPayKind || entry.statutoryPayKind;
+    const entriesOfLine = [...held.entries, entry];
+    const [ofLine, ...furtherStatutoryPay] = statutoryPayByKind(entriesOfLine);
+    if (ofLine) Object.assign(summed, { statutoryPayKind: ofLine.kind, statutoryPay: ofLine.amount });
     summed.reference = [...new Set([held.entry.reference, entry.reference].filter(Boolean))].join(", ") || undefined;
-    lines[position] = { entry: summed, entries: [...held.entries, entry] };
+    lines[position] = { entry: summed, entries: entriesOfLine, furtherStatutoryPay };
   }
   return lines;
 }

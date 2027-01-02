@@ -27,6 +27,7 @@ import { accountOfJournalCell } from "./journal-codes.js";
 import { everyLeaseOnBalanceSheet, leaseAt } from "./leases.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX } from "./loans.js";
 import { bookAsV5 } from "./diya-gl-v5.js";
+import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { asReadFromWorkbook } from "./year-lines.js";
 import { FINAL_TRADING_DATE_CELLS } from "./final-trading-date.js";
 import { NoEntriesError } from "./no-entries-error.js";
@@ -62,8 +63,7 @@ import { SAMPLE_PROPERTY, sampleMarkerOf } from "./workbook-sample-marker.js";
 import { chartNamedBy, chartOfLetters } from "./workbook-chart.js";
 import { shownTab, yearEndOfNamedTabs, yearEndsToMonth, yearOfMostEntries } from "./workbook-layouts.js";
 import { NEW_BOOK_CHARTS } from "./diya-gl-new-book.js";
-import { POSTING_ACCOUNTS, payrollSetOffsByMonth } from "./posting-rules.js";
-import { taxPeriodOf } from "./tax-calendar.js";
+import { POSTING_ACCOUNTS, employmentAllowanceOf, payrollSetOffsByMonth } from "./posting-rules.js";
 
 const company = (longCode) => accountOfLongCode("ltd", longCode);
 const selfEmployed = (longCode) => accountOfLongCode("se", longCode);
@@ -1412,7 +1412,11 @@ const TYPED_WAGES_ACCOUNTS = {
 };
 
 const toPence = (figure) => Math.round(figure * 100) / 100;
+const inPounds = (figure) =>
+  figure.toLocaleString("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nilOrMore = (figure) => Math.max(0, figure);
+const isBelowNil = (figure) => Math.round(figure * 100) < 0;
+const monthInWords = (iso) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 // One term of a wages formula: a total on a Payslips month tab, whose row 1 is
 // everybody and row 2 the directors, or a cell of the wages sheet itself.
@@ -1445,6 +1449,14 @@ async function wagesSheetOf(set, product) {
   return hubZip ? openSheet(hubZip, WAGES_SHEETS[product].sheet) : null;
 }
 
+const OWN_PAYSLIP_COLUMNS = {
+  grossPay: PAYSLIPS_ENTRY_COLUMNS.grossPay,
+  incomeTax: PAYSLIPS_ENTRY_COLUMNS.incomeTax,
+  employeeNI: PAYSLIPS_ENTRY_COLUMNS.employeeNI,
+  otherDeductions: PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions,
+  employerNI: PAYSLIPS_ENTRY_COLUMNS.employerNI,
+};
+
 /**
  * A month's wages as the accounts workbook holds them, one entry for each block
  * that has pay, or null where the month's formulas are all still there and the
@@ -1455,8 +1467,9 @@ async function wagesSheetOf(set, product) {
  * @param {number} monthIndex - the month's place in the package's year
  * @param {string} tab - the month's Payslips tab
  * @param {Array<{director: boolean, figures: Object}>} payslips - the tab's payslips, their figures by column
+ * @param {Array<{path: string, reason: string}>} named - takes each block whose own payslips stand for a figure below nil
  */
-function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips) {
+function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips, named) {
   const { sheet, rows, columns, studentLoan: loanColumn } = WAGES_SHEETS[product];
   const blocks = Object.entries(rows).map(([block, blockRows]) => ({ block, row: blockRows[monthIndex] }));
   // Some packages have no loans column, and its cells there are empty.
@@ -1499,20 +1512,45 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
     return terms ? workedOut(terms, loansWithin, (column) => column === PAYSLIPS_DEDUCTION_COLUMNS.studentLoan) : 0;
   };
 
-  return blocks.flatMap(({ block, row }) => {
+  // What a block's own payslips pay, whatever is typed in the other block.
+  const ownPayslipsOf = (block) => {
+    const own = payslips.filter(({ director }) => director === (block === "directors"));
+    const paid = (column) => toPence(own.reduce((total, { figures }) => total + (figures[column] ?? 0), 0));
+    const inBlock = Object.fromEntries(Object.entries(OWN_PAYSLIP_COLUMNS).map(([field, column]) => [field, paid(column)]));
+    return { ...inBlock, loansApart: paid(PAYSLIPS_DEDUCTION_COLUMNS.studentLoan), loansInDeductions: 0 };
+  };
+  const onTheSheet = (row) => {
     const figures = Object.fromEntries(
-      Object.entries(columns).map(([field, column]) => [field, nilOrMore(figureAt(`${column}${row}`, WAGES_FIGURE_NAMES[field]))]),
+      Object.entries(columns).map(([field, column]) => [field, figureAt(`${column}${row}`, WAGES_FIGURE_NAMES[field])]),
     );
+    return {
+      ...figures,
+      loansApart: loanColumn ? figureAt(`${loanColumn}${row}`, "student loan repayment") : 0,
+      loansInDeductions: Math.min(figures.otherDeductions, loansWithin(`${columns.otherDeductions}${row}`)),
+    };
+  };
+
+  return blocks.flatMap(({ block, row }) => {
+    const sheetFigures = onTheSheet(row);
     // The employees' formula is the payslips less the directors, so directors'
-    // pay typed with no payslips leaves the employees below nil and unpaid.
+    // pay typed above it leaves the employees below nil. Their own payslips
+    // still say what they were paid, which is nothing where there are none.
+    const isCutShort = Object.values(sheetFigures).some(isBelowNil);
+    const { loansApart, loansInDeductions, ...figures } = isCutShort ? ownPayslipsOf(block) : sheetFigures;
     // Employer's National Insurance typed with no pay is a cost all the same.
     const isEmployerNITyped = figures.employerNI > 0 && !payslipTermsOf(xml, `${columns.employerNI}${row}`, tab);
     if (figures.grossPay === 0 && !isEmployerNITyped) return [];
     const dateCell = `${WAGES_MONTH_END_COLUMN}${row}`;
     const postingDate = dateAt(xml, dateCell, sharedStrings);
     if (!postingDate) throw new Error(`${place(dateCell)}: there is no date for the wages of ${tab}`);
-    const loansInDeductions = Math.min(figures.otherDeductions, nilOrMore(loansWithin(`${columns.otherDeductions}${row}`)));
-    const loansApart = loanColumn ? nilOrMore(figureAt(`${loanColumn}${row}`, "student loan repayment")) : 0;
+    if (isCutShort) {
+      named.push({
+        path: "lines[payroll].diya-gl:grossPay",
+        reason:
+          `${place(`${columns.grossPay}${row}`)}: the ${block}' wages of ${monthInWords(postingDate)} are ${inPounds(sheetFigures.grossPay)}, ` +
+          `because the directors' wages typed below them are more than the payslips. The book takes the ${inPounds(figures.grossPay)} of the ${block}' own payslips.`,
+      });
+    }
     return [
       {
         block,
@@ -1526,11 +1564,25 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
   });
 }
 
+const statutoryPayByKind = (payslips) => {
+  const byField = new Map();
+  for (const { statutoryPay: paid } of payslips) {
+    if (paid) byField.set(paid.field, toPence((byField.get(paid.field) ?? 0) + paid.amount));
+  }
+  return [...byField].map(([field, amount]) => ({ field, amount }));
+};
+
 // A month's typed wages as payroll lines, one a block. The accounts still take
 // off the statutory pay that the month's payslips recover, so the first line
-// carries it.
+// carries it, and a line of no pay carries each further kind.
 function typedWagesLines(typedWages, product, payslips, nextEntryNumber) {
-  return typedWages.map(({ block, postingDate, grossPay, incomeTax, employeeNI, employerNI, otherDeductions, studentLoan }, index) => {
+  const [firstKind, ...furtherKinds] = typedWages.length > 0 ? statutoryPayByKind(payslips) : [];
+  const noPay = { grossPay: 0, incomeTax: 0, employeeNI: 0, employerNI: 0, otherDeductions: 0, studentLoan: 0 };
+  const entries = [
+    ...typedWages.map((typed, index) => ({ ...typed, statutoryPay: index === 0 ? firstKind : undefined })),
+    ...furtherKinds.map((statutoryPay) => ({ ...typedWages[0], ...noPay, statutoryPay })),
+  ];
+  return entries.map(({ block, postingDate, grossPay, incomeTax, employeeNI, employerNI, otherDeductions, studentLoan, statutoryPay }) => {
     const line = {
       "sourceJournalID": "payroll",
       postingDate,
@@ -1546,11 +1598,7 @@ function typedWagesLines(typedWages, product, payslips, nextEntryNumber) {
     };
     if (studentLoan !== 0) line["diya-gl:studentLoan"] = studentLoan;
     if (otherDeductions !== 0) line["diya-gl:otherDeductions"] = otherDeductions;
-    if (index === 0) {
-      for (const { statutoryPay } of payslips) {
-        if (statutoryPay) line[statutoryPay.field] = toPence((line[statutoryPay.field] ?? 0) + statutoryPay.amount);
-      }
-    }
+    if (statutoryPay) line[statutoryPay.field] = statutoryPay.amount;
     return line;
   });
 }
@@ -1574,19 +1622,22 @@ function payrollBlocksOf(xml, sharedStrings, tab) {
   return { weekly: headed(PAYROLL_BLOCK_HEADINGS.weekly), monthly };
 }
 
-// One payslip row's figures by column, or null for a row that pays nothing.
+// One payslip row's figures by column, or null for a row that states none. A
+// row with no pay can still take tax, National Insurance or a loan, and the
+// tab's totals add them. Its net pay is worked out from the rest.
 function payslipAt(xml, row, sharedStrings, tab) {
   const figures = {};
   for (const [column, figureName] of Object.entries(PAYSLIP_FIGURE_NAMES)) {
     figures[column] = numberAt(xml, `${column}${row}`, sharedStrings);
     refuseBelowNil(figures[column], figureName, `Payslips.xlsx, sheet ${tab}, row ${row}`);
   }
-  if (!figures[PAYSLIPS_ENTRY_COLUMNS.grossPay] && !figures[PAYSLIPS_ENTRY_COLUMNS.employerNI]) return null;
   // The statutory pay kind names the field its amount came from.
   const kind = textAt(xml, `${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`, sharedStrings);
   const field = Object.keys(PAYSLIPS_STATUTORY_PAY_KINDS).find((name) => PAYSLIPS_STATUTORY_PAY_KINDS[name] === kind);
   const amount = figures[PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay];
-  return { figures, statutoryPay: field && amount ? { field, amount } : null };
+  const statutoryPay = field && amount ? { field, amount } : null;
+  const { [PAYSLIPS_ENTRY_COLUMNS.netPay]: _netPay, [PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay]: _amount, ...stated } = figures;
+  return statutoryPay || Object.values(stated).some(Boolean) ? { figures, statutoryPay } : null;
 }
 
 // The employee a payslip row pays. The sheet's own formula gives the surname
@@ -1611,25 +1662,31 @@ function weeklyPayslipsOf(xml, sharedStrings, blockRows, employeeNames, tab) {
   );
 }
 
-// An employee's weekly payslips of one month as one payslip. The accounts take
+// One employee's weekly payslips of a month, apart by the kind of statutory pay
+// where the month pays more than one. The weeks with none are with the first.
+function apartByStatutoryPay(payslips) {
+  const kinds = [...new Set(payslips.flatMap(({ statutoryPay }) => (statutoryPay ? [statutoryPay.field] : [])))];
+  if (kinds.length < 2) return [payslips];
+  return kinds.map((kind) => payslips.filter(({ statutoryPay }) => (statutoryPay?.field ?? kinds[0]) === kind));
+}
+
+// An employee's weekly payslips of one month as one payslip, or as one for each
+// kind of statutory pay, because a payroll line holds one kind. The accounts take
 // the month's whole pay, a package written again has one row for it, and on a
 // tab of a year end other than March the weeks carry the dates of other months.
 function weeklyPayslipsByEmployee(weeklyPayslips) {
   const byName = new Map();
   for (const payslip of weeklyPayslips) byName.set(payslip.name, [...(byName.get(payslip.name) ?? []), payslip]);
-  return [...byName].map(([name, payslips]) => {
+  const ofOneLine = [...byName].flatMap(([name, payslips]) => apartByStatutoryPay(payslips).map((part) => [name, part]));
+  return ofOneLine.map(([name, payslips]) => {
     const figures = {};
     for (const column of Object.keys(PAYSLIP_FIGURE_NAMES)) {
       figures[column] = toPence(payslips.reduce((total, payslip) => total + (payslip.figures[column] ?? 0), 0));
     }
-    const statutoryPay = new Map();
-    for (const { statutoryPay: paid } of payslips) {
-      if (paid) statutoryPay.set(paid.field, toPence((statutoryPay.get(paid.field) ?? 0) + paid.amount));
-    }
     return {
       name,
       figures,
-      statutoryPay: [...statutoryPay].map(([field, amount]) => ({ field, amount })),
+      statutoryPay: statutoryPayByKind(payslips),
       rows: payslips.map(({ row }) => row),
     };
   });
@@ -1677,7 +1734,7 @@ function addEmployerCosts(monthLines, { xml, sharedStrings }, product, monthInde
  *   above the block (wagesPaidCell) rather than beside the entry row, so it
  *   is not one of the region's own columns and carries no line attribution.
  */
-export async function extractPayrollTransactions(set, product, extractionMap) {
+export async function extractPayrollTransactions(set, product, extractionMap, named = []) {
   if (!set.has("Payslips.xlsx")) return [];
 
   const zip = await set.zip("Payslips.xlsx");
@@ -1782,12 +1839,13 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
       return line;
     }
 
-    const typedWages = wagesSheet && typedWagesOf(wagesSheet, product, monthIndex, sheetName, everyPayslip);
+    const typedWages = wagesSheet && typedWagesOf(wagesSheet, product, monthIndex, sheetName, everyPayslip, named);
     if (typedWages) {
       const typedLines = typedWagesLines(typedWages, product, everyPayslip, nextEntryNumber);
       for (const [index, line] of typedLines.entries()) {
-        addLine(line, typedWages[index].block === "directors");
-        if (extractionMap) extractionMap.recordLine(line, typedRegion, typedWages[index].row, lines.length - 1, "Financialaccounts.xlsx");
+        const { block, row } = typedWages[index] ?? typedWages[0];
+        addLine(line, block === "directors");
+        if (extractionMap) extractionMap.recordLine(line, typedRegion, row, lines.length - 1, "Financialaccounts.xlsx");
       }
     } else {
       const monthly = payslips.map(({ row, name, director, figures, statutoryPay }) => ({
@@ -1797,10 +1855,17 @@ export async function extractPayrollTransactions(set, product, extractionMap) {
         figures,
         statutoryPay: statutoryPay ? [statutoryPay] : [],
       }));
-      const weekly = weeklyPayslipsByEmployee(weeklyPayslips).map((payslip) => ({
-        ...payslip,
-        director: employeeNames.some((name, position) => name === payslip.name && directorLines.has(position)),
-      }));
+      const weekly = weeklyPayslipsByEmployee(weeklyPayslips).map((payslip) => ({ ...payslip, director: false }));
+      for (const { name, figures } of weekly) {
+        const grossPay = figures[columns.grossPay];
+        if (!grossPay || !employeeNames.some((employee, position) => employee === name && directorLines.has(position))) continue;
+        named.push({
+          path: "lines[payroll].diya-gl:grossPay",
+          reason:
+            `Payslips.xlsx, sheet ${shownTab(set, "Payslips.xlsx", sheetName)}: ${name} is a director paid monthly, with ${inPounds(grossPay)} on weekly rows. ` +
+            "The accounts add it to the employees' wages, and the book to the directors'.",
+        });
+      }
       for (const payslip of [...monthly, ...weekly]) {
         const line = payslipLine(payslip);
         addLine(line, payslip.director);
@@ -3680,13 +3745,14 @@ const isSameMoney = (a, b) => Math.abs(a - b) < 0.005;
  * book says from which tax month the allowance is claimed, and the employer's
  * National Insurance of its payslips says how much of it each month uses. So
  * the claim is the one that uses what the sheet has in each month, or else what
- * it has in the whole year, as when a person types the year's use in one cell.
- * @returns {{taxMonth: number, broughtForward: number}|null} null where no claim uses that much
+ * it has in the whole year, as when a person types the year's use in one cell,
+ * or else the nearest one, as when a person types whole pounds.
+ * @returns {{taxMonth: number, broughtForward: number}|null} null where no claim is nearer than none
  */
 function employmentAllowanceClaim(book, lines, months) {
   const total = months.reduce((sum, { employmentAllowance }) => sum + employmentAllowance, 0);
-  const allowance = book.tax?.nationalInsurance?.employmentAllowance;
-  if (typeof allowance !== "number") return null;
+  const allowance = employmentAllowanceOf(book, months[0].taxYear);
+  if (allowance === undefined) return null;
   const usedWith = ({ taxMonth, broughtForward }) => {
     const claimed = {
       taxYear: months[0].taxYear,
@@ -3697,6 +3763,8 @@ function employmentAllowanceClaim(book, lines, months) {
     const setOffs = payrollSetOffsByMonth({ ...book, employerPaymentSummaries: [claimed] }, lines);
     return months.map(({ key }) => setOffs[key]?.employmentAllowance ?? 0);
   };
+  const apartFromSheet = (claim) =>
+    usedWith(claim).reduce((sum, used, index) => sum + Math.abs(used - months[index].employmentAllowance), 0);
   const inEachMonth = (claim) => usedWith(claim).every((used, index) => isSameMoney(used, months[index].employmentAllowance));
   const inTheYear = (claim) =>
     isSameMoney(
@@ -3705,12 +3773,17 @@ function employmentAllowanceClaim(book, lines, months) {
     );
 
   const first = months.find(({ employmentAllowance }) => employmentAllowance !== 0).taxMonth;
-  const spentBefore = toPence(allowance - total);
+  // Nothing was used before the book in a tax year that opens inside it.
+  const spentBefore = months[0].taxMonth === 1 ? 0 : toPence(allowance - total);
   const [claim] = [
     { taxMonth: first, broughtForward: 0 },
     ...(spentBefore > 0 ? [{ taxMonth: first, broughtForward: spentBefore }] : []),
   ].filter(inEachMonth);
-  return claim ?? months.map(({ taxMonth }) => ({ taxMonth, broughtForward: 0 })).find(inTheYear) ?? null;
+  const claims = months.map(({ taxMonth }) => ({ taxMonth, broughtForward: 0 }));
+  const same = claim ?? claims.find(inTheYear);
+  if (same) return same;
+  const nearest = claims.reduce((best, other) => (apartFromSheet(other) < apartFromSheet(best) ? other : best));
+  return apartFromSheet(nearest) < total ? nearest : null;
 }
 
 const setOffsByTaxYear = (setOffs) => {
@@ -3773,14 +3846,22 @@ function withSmallEmployersRelief(summaries, lines) {
     .map((summary) => ({ ...summary, smallEmployersRelief: true }));
 }
 
-// Each Employment Allowance figure of the wages sheet whose tax year has no claim in the book.
-async function employmentAllowanceNotCarried(set, book) {
-  const claimed = new Set(
-    (book.employerPaymentSummaries ?? []).filter((summary) => summary.employmentAllowance).map(({ taxYear }) => taxYear),
-  );
-  return (await payrollSetOffsFrom(set, book.documentInfo.periodCoveredStart)).filter(
-    ({ taxYear, employmentAllowance }) => employmentAllowance !== 0 && !claimed.has(taxYear),
-  );
+// Each month whose Employment Allowance on the wages sheet is not what the
+// book's claim uses, in a tax year whose two totals differ.
+async function employmentAllowanceNotCarried(set, book, lines) {
+  const ofBook = payrollSetOffsByMonth(book, lines);
+  const months = (await payrollSetOffsFrom(set, book.documentInfo.periodCoveredStart)).map((month) => ({
+    ...month,
+    claimed: toPence(ofBook[month.key]?.employmentAllowance ?? 0),
+  }));
+  const isSameYear = (ofYear) =>
+    isSameMoney(
+      ofYear.reduce((sum, { employmentAllowance, claimed }) => sum + employmentAllowance - claimed, 0),
+      0,
+    );
+  return setOffsByTaxYear(months)
+    .filter((ofYear) => !isSameYear(ofYear))
+    .flatMap((ofYear) => ofYear.filter(({ employmentAllowance, claimed }) => !isSameMoney(employmentAllowance, claimed)));
 }
 
 async function recoversAsSmallEmployer(set) {
@@ -3789,13 +3870,17 @@ async function recoversAsSmallEmployer(set) {
   return sheet ? textAt(sheet.xml, PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL, sheet.sharedStrings)?.toUpperCase() === "Y" : false;
 }
 
-// The lines of a month tab's block that the Employee sheet marks as a
-// director's, by the employee's place on that sheet.
+// The lines of a month tab's monthly block that count as directors' pay, by the
+// employee's place on the Employee sheet: marked as a director's there, and not
+// paid weekly, because the block gives a weekly employee no director flag.
 async function directorLinesOf(payslipsZip) {
   const sheet = await openSheet(payslipsZip, "Employee");
   if (!sheet) return new Set();
   const positions = EMPLOYEE_BASE_ROWS.map((base, position) =>
-    textAt(sheet.xml, `D${base + EMPLOYEE_OFFSETS.niCategory}`, sheet.sharedStrings) === "D" ? position : undefined,
+    textAt(sheet.xml, `D${base + EMPLOYEE_OFFSETS.niCategory}`, sheet.sharedStrings) === "D" &&
+    textAt(sheet.xml, `D${base + EMPLOYEE_OFFSETS.payFrequency}`, sheet.sharedStrings)?.toUpperCase() !== "W"
+      ? position
+      : undefined,
   );
   return new Set(positions.filter((position) => position !== undefined));
 }
@@ -4009,12 +4094,15 @@ export async function ltdNotCarried(set, book, trialBalanceAccounts = []) {
     });
   }
 
-  for (const { row, employmentAllowance } of await employmentAllowanceNotCarried(set, book)) {
+  const payrollLines = await extractPayrollTransactions(set, "ltd", undefined, entries);
+
+  for (const { row, taxYear, taxMonth, employmentAllowance, claimed } of await employmentAllowanceNotCarried(set, book, payrollLines)) {
     entries.push({
       path: "employerPaymentSummaries[].employmentAllowance",
       reason:
-        `WagesInterface!${WAGES_SHEETS.ltd.employmentAllowance}${row} uses £${employmentAllowance.toFixed(2)} of the Employment Allowance, ` +
-        "and no claim against the employer's National Insurance of the payslips uses what the year's cells add up to.",
+        `WagesInterface!${WAGES_SHEETS.ltd.employmentAllowance}${row} uses ${inPounds(employmentAllowance)} of the Employment Allowance ` +
+        `in ${monthInWords(taxMonthDays(taxYear, taxMonth).first)}, and the book uses ${inPounds(claimed)}, ` +
+        "because a claim takes each month's whole employer's National Insurance until the year's allowance is spent.",
     });
   }
 

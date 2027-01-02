@@ -37,6 +37,18 @@ export const payrollBlockDateCell = (blockRow) => `M${blockRow + 1}`;
 export const payrollBlockEntryRows = (blockRow) => [0, 1, 2, 3, 4].map((i) => blockRow + 3 + i);
 
 /**
+ * An employee's row in a weekly block, counted back from the tab's last week.
+ * @param {number} monthlyRow - the row that opens the tab's monthly block
+ * @param {number} weeksBack - 0 for the last week of the tab
+ * @param {number} line - the employee's place on the Employee sheet, 0 to 4
+ * @returns {number|undefined} undefined where the tab has no such week
+ */
+export const weeklyPayrollRow = (monthlyRow, weeksBack, line) => {
+  const blockRow = monthlyRow - 10 * (weeksBack + 1);
+  return blockRow < 8 ? undefined : payrollBlockEntryRows(blockRow)[line];
+};
+
+/**
  * The cell holding the date the month's wages were paid, one row below the
  * block start. It closes the period the block opens with three columns to
  * its left, and a book overwrites it with the day the wages actually went
