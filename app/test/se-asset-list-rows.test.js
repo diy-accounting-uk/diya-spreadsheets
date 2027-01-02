@@ -42,10 +42,11 @@ describe("the Self Employed page's asset lists", () => {
     "hold each asset of %s at the year end",
     (dir) => {
       const { broughtForward, additions, schedule } = pageOf(example(dir));
+      const all = [...broughtForward, ...additions];
       expect(sum(broughtForward, "cost")).toBeCloseTo(schedule.E57, 2);
-      if (additions.length > 0) return;
-      expect(sum(broughtForward, "accumulatedDepreciation")).toBeCloseTo(schedule.J1, 2);
-      expect(sum(broughtForward, "writtenDownValue")).toBeCloseTo(schedule.K1, 2);
+      expect(sum(additions, "cost")).toBeCloseTo(schedule.E110, 2);
+      expect(sum(all, "accumulatedDepreciation")).toBeCloseTo(schedule.J1, 2);
+      expect(sum(all, "writtenDownValue")).toBeCloseTo(schedule.K1, 2);
     },
   );
 
@@ -79,6 +80,6 @@ describe("the Self Employed page's asset lists", () => {
       lines: naming("BOUGHT-1").map((line) => (line === purchase ? { ...line, "diya-gl:assetID": "BOUGHT-1" } : line)),
     });
     expect(soldNames(broughtForward)).toEqual([]);
-    expect(soldNames(additions)).toEqual([`${purchase.detailComment} (sold)`]);
+    expect(soldNames(additions)).toEqual([`${purchase.lineItemComment} (sold)`]);
   });
 });

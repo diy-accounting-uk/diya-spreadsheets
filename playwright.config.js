@@ -49,6 +49,7 @@ export default defineConfig({
         "**/diya-gl-runner.browser.test.js",
         "**/diya-gl-save.browser.test.js",
         "**/diya-gl-bought-asset.browser.test.js",
+        "**/diya-gl-asset-rows.browser.test.js",
         "**/diya-gl-left-out-of-workbook.browser.test.js",
         "**/diya-gl-held-back-book.browser.test.js",
         "**/diya-gl-donation.browser.test.js",

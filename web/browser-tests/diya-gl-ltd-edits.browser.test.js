@@ -645,10 +645,8 @@ test.describe("DIYA-GL Ltd page — finding (a): the entity fields reach OpenAcc
 });
 
 // ============================== finding (c): Fixed assets' Class column ==============================
-// ltd-ledger.js's renderFixedAssets printed asset.assetClass raw -- the
-// book schema's own enum ("motorVehicles", "landBuildings"), never a label a
-// reader would recognise. Fixed with a small local translation through
-// SCHEDULE_ASSET_CLASSES' own labels (assetClassLabel, ltd-ledger.js).
+// The Class column has the words of the Schedule sheet, and not the book
+// schema's own enum ("motorVehicles", "landBuildings").
 
 test.describe("DIYA-GL Ltd page — finding (c): the Fixed assets Class column reads as a label", () => {
   test("the brought-forward table shows Schedule labels, not the book's own class enum", async ({ page }) => {

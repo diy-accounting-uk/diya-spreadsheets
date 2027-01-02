@@ -521,18 +521,31 @@
         return line.sourceJournalID === "purchases" && codeMaps(ctx).purchases[String(line.accountMainID)] === FIXED_ASSET_PURCHASE_CODE;
       })
       .map(function (line) {
+        var row = rowOf(function (entry) {
+          return entry.entryNumber !== undefined && entry.entryNumber === line.entryNumber;
+        });
+        var said = window.DiyaGlEntryForms.boughtAssetSaid(ctx.book, line);
         return {
-          description: named(
-            line.detailComment || "Fixed asset",
-            rowOf(function (entry) {
-              return entry.entryNumber !== undefined && entry.entryNumber === line.entryNumber;
-            }),
-          ),
-          said: window.DiyaGlEntryForms.boughtAssetSaid(ctx.book, line),
+          description: named(line.lineItemComment || (said ? "" : "No description"), row).trim(),
+          said: said,
+          supplier: line.detailComment,
           cost: line.amount - Math.abs(vatIn(line)),
+          accumulatedDepreciation: row ? num(row.J) : null,
+          writtenDownValue: row ? num(row.K) : null,
           postingDate: line.postingDate,
         };
       });
+    function totalsOf(isBroughtForward) {
+      var rows = scheduleRows.filter(function (entry) {
+        return (entry.openingAsset !== undefined) === isBroughtForward;
+      });
+      function sumOf(column) {
+        return rows.reduce(function (total, entry) {
+          return total + num(entry.row[column]);
+        }, 0);
+      }
+      return { accumulatedDepreciation: sumOf("J"), writtenDownValue: sumOf("K") };
+    }
     var agreements = (ctx.book.hpAgreements || []).map(function (agreement, index) {
       return {
         agreementID: agreement.agreementID,
@@ -542,7 +555,13 @@
         row: HP_ROWS[index] || null,
       };
     });
-    return { broughtForward: broughtForward, additions: additions, agreements: agreements };
+    return {
+      broughtForward: broughtForward,
+      broughtForwardTotals: totalsOf(true),
+      additions: additions,
+      additionsTotals: totalsOf(false),
+      agreements: agreements,
+    };
   }
 
   function buildBank(ctx) {
@@ -1125,6 +1144,24 @@
     function yearEndMoney(value) {
       return value === null ? "—" : helpers.fmtMoney(value);
     }
+    // The cost is the sheet's own total of the block, so a row that is not on the sheet is not in it.
+    function totalsRow(nameColumns, costCell, totals, emptyColumns) {
+      return (
+        '<tfoot><tr class="total"><th' +
+        (nameColumns > 1 ? ' colspan="' + nameColumns + '"' : "") +
+        '>Total on the Schedule sheet</th><td class="num"' +
+        cellRk(snap, helpers, SCHEDULE_SHEET, costCell) +
+        ">" +
+        helpers.fmtMoney(cellValue(snap.results, SCHEDULE_SHEET, costCell)) +
+        '</td><td class="num">' +
+        helpers.fmtMoney(totals.accumulatedDepreciation) +
+        '</td><td class="num">' +
+        helpers.fmtMoney(totals.writtenDownValue) +
+        "</td>" +
+        (emptyColumns ? '<td colspan="' + emptyColumns + '"></td>' : "") +
+        "</tr></tfoot>"
+      );
+    }
     var broughtForward = assets.broughtForward.length
       ? assets.broughtForward
           .map(function (asset) {
@@ -1157,13 +1194,19 @@
               "</td><td>" +
               helpers.esc(asset.description) +
               (asset.said ? '<span class="asset-said">' + helpers.esc(asset.said) + "</span>" : "") +
+              "</td><td>" +
+              helpers.esc(asset.supplier || "—") +
               '</td><td class="num">' +
               helpers.fmtMoney(asset.cost) +
+              '</td><td class="num">' +
+              yearEndMoney(asset.accumulatedDepreciation) +
+              '</td><td class="num">' +
+              yearEndMoney(asset.writtenDownValue) +
               "</td></tr>"
             );
           })
           .join("")
-      : '<tr><td colspan="3">No assets bought during the year.</td></tr>';
+      : '<tr><td colspan="6">No assets bought during the year.</td></tr>';
 
     var scheduleRows = SCHEDULE_CELLS.map(function (cell) {
       var label = labelFor(productMod, SCHEDULE_SHEET, cell, SCHEDULE_CELL_LABEL_OVERRIDES[cell] || SCHEDULE_SHEET + "!" + cell);
@@ -1224,9 +1267,11 @@
       scrollBox(
         helpers,
         "Assets brought into the year",
-        '<table class="register-table"><thead><tr><th>Asset</th><th>Cost</th><th>Depreciation</th><th>Written down</th><th>Pool</th><th>Special rate WDA</th></tr></thead><tbody>' +
+        '<table class="register-table"><thead><tr><th>Asset</th><th>Cost</th><th>Depreciation at year end</th><th>Written down at year end</th><th>Pool</th><th>Special rate WDA</th></tr></thead><tbody>' +
           broughtForward +
-          "</tbody></table>",
+          "</tbody>" +
+          (assets.broughtForward.length ? totalsRow(1, "E57", assets.broughtForwardTotals, 2) : "") +
+          "</table>",
       ) +
       window.DiyaGlEntryForms.wayIn(
         "An asset you owned when the year began goes on the Schedule sheet of Fixedassets.xlsx. Type it there, then open the workbooks here.",
@@ -1234,9 +1279,15 @@
       ) +
       "</div>" +
       '<div class="panel-card"><h3>Bought during the year</h3>' +
-      '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
-      additions +
-      "</tbody></table>" +
+      scrollBox(
+        helpers,
+        "Assets bought during the year",
+        '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th class="text">Supplier</th><th>Cost</th><th>Depreciation at year end</th><th>Written down at year end</th></tr></thead><tbody>' +
+          additions +
+          "</tbody>" +
+          (assets.additions.length ? totalsRow(3, "E110", assets.additionsTotals, 0) : "") +
+          "</table>",
+      ) +
       window.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
         {
           label: "Add an asset you bought",
