@@ -797,6 +797,92 @@
 
   // ============================== the product manifest ==============================
 
+  // The balances of the OpenAccounts sheet, in its order.
+  var OPENING_BALANCES = {
+    isBalanceSheet: true,
+    notes: [
+      "Type last year's closing balance sheet, in pounds and pence. What the company owes goes in as it stands, with no minus. An overdrawn bank account, a credit card with money owed on it and a loss carried forward take a minus.",
+    ],
+    groups: [
+      {
+        title: "Fixed assets",
+        balances: [
+          { path: ["fixedAssetCost", "landBuildings"], label: "Land and buildings, cost" },
+          { path: ["fixedAssetCost", "plantMachinery"], label: "Plant and machinery, cost" },
+          { path: ["fixedAssetCost", "fixturesFittings"], label: "Fixtures and fittings, cost" },
+          { path: ["fixedAssetCost", "computerTechnology"], label: "Computer technology, cost" },
+          { path: ["fixedAssetCost", "motorVehicles"], label: "Motor vehicles, cost" },
+          { path: ["intangibleAssetCost"], label: "Intangible assets, cost" },
+          { path: ["fixedAssetDepreciation", "landBuildings"], label: "Land and buildings, depreciation" },
+          { path: ["fixedAssetDepreciation", "plantMachinery"], label: "Plant and machinery, depreciation" },
+          { path: ["fixedAssetDepreciation", "fixturesFittings"], label: "Fixtures and fittings, depreciation" },
+          { path: ["fixedAssetDepreciation", "computerTechnology"], label: "Computer technology, depreciation" },
+          { path: ["fixedAssetDepreciation", "motorVehicles"], label: "Motor vehicles, depreciation" },
+          { path: ["intangibleAssetAmortisation"], label: "Intangible assets, amortisation" },
+        ],
+      },
+      {
+        title: "Current assets",
+        balances: [
+          { path: ["stock"], label: "Stock at cost" },
+          { path: ["tradeDebtors"], label: "Trade debtors" },
+          { path: ["prepaymentsAccruedIncome"], label: "Prepayments and accrued income" },
+        ],
+      },
+      {
+        title: "Cash and bank balances",
+        balances: [
+          { path: ["bankAccounts", "current-account"], label: "Current account" },
+          { path: ["bankAccounts", "savings-account"], label: "Savings account" },
+          { path: ["bankAccounts", "credit-card-account"], label: "Credit card account" },
+          { path: ["bankAccounts", "cash-account"], label: "Cash account" },
+        ],
+      },
+      {
+        title: "Current liabilities",
+        balances: [
+          { path: ["tradeCreditors"], label: "Trade creditors" },
+          { path: ["netWagesDue"], label: "Net wages due" },
+          { path: ["wageDeductionsDue"], label: "Wage deductions due" },
+          { path: ["dividendsDue"], label: "Dividends due" },
+          { path: ["corporationTaxDue"], label: "Corporation tax" },
+          { path: ["pensionContributionsDue"], label: "Pension contributions due" },
+          { path: ["payeDue"], label: "PAYE due to HMRC" },
+          { path: ["vatDue"], label: "VAT due to HMRC" },
+          { path: ["cisDue"], label: "CIS due to HMRC" },
+          { path: ["accrualsDeferredIncome"], label: "Accruals and deferred income" },
+        ],
+      },
+      {
+        title: "Long term debtors and other creditors",
+        balances: [
+          { path: ["longTermDebtors"], label: "Long term debtors" },
+          { path: ["directorsLoan"], label: "Directors' loan account, owed by the company" },
+          { path: ["loansDueWithinOneYear"], label: "Loans due within one year" },
+          { path: ["longTermCreditors"], label: "Long term creditors" },
+          { path: ["financeLeaseLiabilities"], label: "Finance leases" },
+        ],
+      },
+      {
+        title: "Capital and reserves",
+        balances: [
+          { path: ["shareCapital"], label: "Called up share capital" },
+          { path: ["retainedEarnings"], label: "Retained profit" },
+          { path: ["capitalReserves"], label: "Capital reserves" },
+        ],
+      },
+      {
+        title: "Other balances",
+        balances: [
+          { path: ["provisionsForLiabilities"], label: "Provisions for liabilities" },
+          { path: ["deferredTax"], label: "Deferred tax" },
+          { path: ["shareCapitalNotPaid"], label: "Share capital not paid" },
+          { path: ["doubtfulDebtsProvision"], label: "Doubtful debts provision" },
+        ],
+      },
+    ],
+  };
+
   global.DiyaGlProducts.ltd = {
     id: PRODUCT_ID,
     schemaName: SCHEMA_NAME,
@@ -804,6 +890,7 @@
     page: "ltd.html",
     stylesheet: "ltd.css",
     multiFile: true,
+    openingBalances: OPENING_BALANCES,
     submitActivities: ["vat", "micro-entity-accounts", "ct600"],
     vatQuickEntry: true,
     // The VAT returns view's quarters, the period choices for a VAT handoff.

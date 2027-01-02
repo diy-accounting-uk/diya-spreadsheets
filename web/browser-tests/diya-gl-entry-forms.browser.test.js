@@ -6,7 +6,9 @@
 // The bank statement and the journal dialogs, in each product that offers them. A statement's
 // lines are proposed, the person takes or leaves each, a second import of the file adds nothing,
 // one undo takes the import back, and no check on the package fails. A journal enters only when it
-// balances. An example takes neither, and a closed period refuses its days and says why.
+// balances. An example takes neither, and a closed period refuses its days and says why. The
+// opening balances of each product that has them are set in one form, and a Company's only as a set
+// that balances.
 
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -624,7 +626,7 @@ for (const product of ["bst", "taxi"]) {
   test(`${product}: a book with no bank and no trial balance offers neither`, async ({ page }) => {
     await newBook(page, product);
     await openView(page, "year");
-    await expect(page.locator("[data-entry-window]")).toHaveCount(0);
+    await expect(page.locator('[data-entry-window="statement"], [data-entry-window="journal"]')).toHaveCount(0);
     await expect(page.locator('[data-file-action="statement"]')).toHaveCount(0);
   });
 }
@@ -654,3 +656,191 @@ for (const colorScheme of ["light", "dark"]) {
     }
   });
 }
+
+// ── The opening balances ──
+
+const box = (page, ...path) => dialogOf(page).locator(`#opening-${path.join("-")}`);
+const saveBalances = (page) => dialogOf(page).getByRole("button", { name: "Save the opening balances" }).click();
+
+async function typeBalances(page, balances, reason = "Left out of last year's sheet") {
+  for (const [path, amount] of balances) await box(page, ...path).fill(amount);
+  await box(page, "reason").fill(reason);
+}
+
+const OPENING = {
+  ltd: {
+    typed: [
+      [["bankAccounts", "current-account"], "2,500.00"],
+      [["tradeCreditors"], "400"],
+      [["retainedEarnings"], "£2,100"],
+    ],
+    table: { bankAccounts: { "current-account": 2500 }, tradeCreditors: 400, retainedEarnings: 2100 },
+  },
+  se: {
+    typed: [
+      [["bankAccounts", "current-account"], "1250.50"],
+      [["stock"], "300"],
+    ],
+    table: { bankAccounts: { "current-account": 1250.5 }, stock: 300 },
+  },
+  bst: {
+    typed: [
+      [["tradeDebtors"], "640"],
+      [["tradeCreditors"], "75.25"],
+    ],
+    table: { tradeDebtors: 640, tradeCreditors: 75.25 },
+  },
+};
+
+for (const [product, { typed, table }] of Object.entries(OPENING)) {
+  test(`${product}: the opening balances enter with a reason, the book passes its checks, and undo takes them back`, async ({ page }) => {
+    await newBook(page, product);
+    const before = { book: await book(page), lines: await lines(page) };
+    await fromRecords(page, "Opening balances");
+    await typeBalances(page, typed, "");
+    await saveBalances(page);
+    await expect(dialogOf(page).locator("#opening-message")).toContainText("Say why the opening balances change");
+    await expect(box(page, "reason")).toBeFocused();
+    await box(page, "reason").fill("Left out of last year's sheet");
+    await saveBalances(page);
+    await expect(page.locator("#toast")).toContainText("Changed the opening balances.", { timeout: 30_000 });
+    await expect(page.locator('[aria-controls="tab-group-records"]')).toBeFocused();
+
+    const after = await book(page);
+    expect(after.openingBalances).toEqual(table);
+    expect(after["diya-gl:history"].at(-1).reason).toBe("Left out of last year's sheet");
+    await expectNoCheckFails(page);
+
+    await fromRecords(page, "Opening balances");
+    for (const [path, amount] of typed) {
+      const pounds = Number(amount.replace(/[£,]/g, "")).toLocaleString("en-GB", { minimumFractionDigits: 2 });
+      await expect(box(page, ...path)).toHaveValue(`£${pounds}`);
+    }
+    await dialogOf(page).getByRole("button", { name: "Cancel" }).click();
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    expect((await book(page)).openingBalances).toEqual(before.book.openingBalances);
+    expect(await lines(page)).toEqual(before.lines);
+  });
+}
+
+test("a Company's form adds up both sides as the person types, and saves only a set that balances", async ({ page }) => {
+  await newBook(page, "ltd");
+  await openView(page, "business-details");
+  await page.getByRole("button", { name: "Type the opening balances" }).click();
+  const totals = dialogOf(page).locator("#opening-totals");
+  await expect(totals).toHaveText("Assets less debts come to £0.00, share capital and reserves to £0.00. They balance.");
+  await typeBalances(page, [
+    [["fixedAssetCost", "plantMachinery"], "3000"],
+    [["fixedAssetDepreciation", "plantMachinery"], "1000"],
+    [["directorsLoan"], "500"],
+    [["shareCapital"], "100"],
+    [["retainedEarnings"], "1300"],
+  ]);
+  const apart = "Assets less debts come to £1,500.00, share capital and reserves to £1,400.00. They are £100.00 apart.";
+  await expect(totals).toHaveText(apart);
+  await saveBalances(page);
+  await expect(dialogOf(page).locator("#opening-message")).toHaveText(`${apart} Change the balance that is wrong, and save them together.`);
+  expect((await book(page)).openingBalances).toBeUndefined();
+
+  await box(page, "retainedEarnings").fill("1400");
+  await expect(totals).toHaveText(/They balance\.$/);
+  await box(page, "stock").fill("ten");
+  await saveBalances(page);
+  await expect(dialogOf(page).locator("#opening-message")).toHaveText("Stock at cost: \u201cten\u201d is not an amount.");
+  await expect(box(page, "stock")).toBeFocused();
+  await box(page, "stock").fill("");
+  await saveBalances(page);
+  await expect(page.locator("#toast")).toContainText("Changed the opening balances.", { timeout: 30_000 });
+  expect((await book(page)).openingBalances.retainedEarnings).toBe(1400);
+
+  await fromRecords(page, "Opening balances");
+  await saveBalances(page);
+  await expect(dialogOf(page).locator("#opening-message")).toHaveText("No balance has changed.");
+});
+
+test("the form passes axe and keeps to the screen at 1440, 390 and 320", async ({ page }) => {
+  for (const product of Object.keys(OPENING)) {
+    await newBook(page, product);
+    await fromRecords(page, "Opening balances");
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect((await new AxeBuilder({ page }).include("#entry-window").analyze()).violations).toEqual([]);
+      expect(await dialogOf(page).evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+      if (process.env.SHOTS_TO)
+        await dialogOf(page).screenshot({ path: path.join(process.env.SHOTS_TO, `opening-${product}-${width}.png`) });
+    }
+  }
+});
+
+test("on a phone, the pinned totals never cover the box that has the focus", async ({ page }) => {
+  await newBook(page, "ltd");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openView(page, "business-details");
+  await page.getByRole("button", { name: "Type the opening balances" }).click();
+  await expect(box(page, "fixedAssetCost", "landBuildings")).toBeFocused();
+  const boxes = await dialogOf(page).locator("input").count();
+  for (let tabs = 1; tabs < boxes; tabs += 1) {
+    await page.keyboard.press("Tab");
+    const clear = await dialogOf(page).evaluate(
+      (dialog) =>
+        document.activeElement.getBoundingClientRect().bottom <= dialog.querySelector("#opening-totals").getBoundingClientRect().top,
+    );
+    expect(clear, await page.evaluate(() => document.activeElement.id)).toBe(true);
+  }
+  await expect(box(page, "reason")).toBeFocused();
+});
+
+test("a closed period and filed accounts each keep the opening balances, and say why", async ({ page }) => {
+  await newBook(page, "ltd");
+  const change = async (kind) => {
+    await page.evaluate(async (kind) => {
+      const { book: held, lines: entries } = window.DiyaGlPage.currentBook();
+      const { engine } = window.DIYA_GL_SNAPSHOT.context;
+      const april = { periodStart: "2025-04-01", periodEnd: "2025-04-30" };
+      const edits = {
+        close: () => engine.closePeriod(held, entries, { ...april, closedDate: "2025-05-02", reason: "April agreed" }),
+        reopen: () => engine.reopenPeriod(held, entries, { ...april, reason: "A late bill" }),
+        file: () =>
+          engine.recordFiling(held, entries, {
+            kind: "accounts",
+            periodStart: "2025-04-01",
+            periodEnd: "2026-03-31",
+            filedDate: "2026-06-30",
+          }),
+      };
+      const next = edits[kind]();
+      await window.DiyaGlPage.helpers.commitBook(next, kind, "Done.");
+    }, kind);
+  };
+  await change("close");
+  await fromRecords(page, "Opening balances");
+  await expect(dialogOf(page).locator("#opening-refused")).toHaveText(
+    "You closed the period 1 April to 30 April 2025 in this book. The opening balances are part of it, so they do not change while it is closed. Open the period again where you closed it, with the diya-gl command or your assistant.",
+  );
+  await expect(dialogOf(page).getByRole("button", { name: "Save the opening balances" })).toHaveCount(0);
+  await dialogOf(page).getByRole("button", { name: "Close" }).click();
+  await change("reopen");
+  await fromRecords(page, "Opening balances");
+  await expect(box(page, "shareCapital")).toBeVisible();
+  await dialogOf(page).getByRole("button", { name: "Cancel" }).click();
+  await change("file");
+  await fromRecords(page, "Opening balances");
+  await expect(dialogOf(page).locator("#opening-refused")).toHaveText(
+    "The accounts for 1 April 2025 to 31 March 2026 are filed, and the opening balances are part of them, so they do not change here. Put the correction in next year's book.",
+  );
+});
+
+test("an example keeps its opening balances, and a Taxi Driver has none and says where a vehicle goes", async ({ page }) => {
+  await page.goto(`${baseUrl}/ltd.html?example=ltd-scenario-full`, { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".year-table-scroll, .month-cards").first()).toBeAttached({ timeout: 60_000 });
+  await fromRecords(page, "Opening balances");
+  await expect(dialogOf(page).locator("#opening-refused")).toContainText("This is an example, so its opening balances do not change.");
+
+  await newBook(page, "taxi");
+  await page.getByRole("button", { name: "Records", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Opening balances", exact: true })).toHaveCount(0);
+  await openView(page, "fixed-assets");
+  await expect(page.locator("#view-root")).toContainText(
+    "A Taxi Driver book has no opening balances. A vehicle you owned when the year began goes on the Fixed Assets sheet",
+  );
+});

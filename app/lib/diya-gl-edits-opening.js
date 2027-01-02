@@ -273,13 +273,22 @@ function withDeclared(book, chart, accounts) {
   return { ...book, accounts: tables };
 }
 
-// The opening balances are the accounts of the book's first day, so what
-// locks a journal line of that day locks them.
-function refuseLockedBalances(book) {
+/**
+ * The period close or the filed accounts that lock a book's opening balances.
+ * They are the accounts of the book's first day, so what locks a journal line
+ * of that day locks them.
+ * @param {Object} book
+ * @returns {{kind: "close"|"accounts", periodStart: string, periodEnd: string}|undefined}
+ */
+export function openingBalancesLock(book) {
   const firstDay = isoDay(book.documentInfo.periodCoveredStart);
-  const lock = locksOf(book).find(
+  return locksOf(book).find(
     (filing) => (filing.kind === "close" || filing.kind === "accounts") && filing.periodStart <= firstDay && firstDay <= filing.periodEnd,
   );
+}
+
+function refuseLockedBalances(book) {
+  const lock = openingBalancesLock(book);
   if (!lock) return;
   const correction =
     lock.kind === "close"
@@ -298,6 +307,33 @@ function journalFigures(book, lines, balances, named) {
   if (lines.some(isOpeningBalanceLine)) return named;
   const stated = balances.map((balance) => [balance, penceOf(valueAt(book.openingBalances, balance.path))]);
   return new Map([...stated.filter(([, pence]) => pence !== 0), ...named]);
+}
+
+/**
+ * Each opening balance that a book takes, and what it is now: on the opening
+ * journal of a Company that has one, else on the bank account's opening line or
+ * in the book's own table. The opening stock of any other book is in its stock.
+ * @param {Object} book
+ * @param {Array} lines
+ * @returns {Array<{path: string[], side: ("D"|"C"|undefined), isCapital: boolean, amount: number}>}
+ *   path is the balance's name as setOpeningBalances takes it, and amount is in pounds, positive on its normal side
+ */
+export function openingBalancesOf(book, lines) {
+  const { hasJournal, balances } = productBalances(book);
+  const isOnSheet = hasJournal && lines.some(isOpeningBalanceLine);
+  const penceNow = (balance) => {
+    if (isOnSheet) return sumOn(lines.filter(isOnJournal(balance)), balance.side);
+    const onBank = isBank(balance) ? lines.filter(isOnBank(book, balance)) : [];
+    if (onBank.length > 0) return sumOn(onBank, "D");
+    const ofStock = !hasJournal && balance.path[0] === "stock" ? book.stock?.openingValue : undefined;
+    return penceOf(ofStock ?? valueAt(book.openingBalances, balance.path));
+  };
+  return balances.map((balance) => ({
+    path: balance.path,
+    side: balance.side,
+    isCapital: CAPITAL_FIELDS.includes(balance.path[0]),
+    amount: penceNow(balance) / 100,
+  }));
 }
 
 /**

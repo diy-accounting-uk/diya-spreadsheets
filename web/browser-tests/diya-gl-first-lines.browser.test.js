@@ -279,12 +279,12 @@ test("a company's Business details show its period and VAT registration, and tak
 test("a company's opening balance sheet names both ways to fill it, and each button opens its form", async ({ page }) => {
   await newBook(page, "ltd");
   await openView(page, "business-details");
-  const note = page.locator(".way-in", { hasText: "OpenAccounts" });
+  const note = page.locator(".way-in", { hasText: "last year's closing figures" });
   await expect(note).toContainText("Companies House");
-  await note.getByRole("button", { name: "Open your workbooks" }).click();
-  await expect(page.locator("#start-open-heading")).toBeFocused();
+  await note.getByRole("button", { name: "Type the opening balances" }).click();
+  await expect(page.locator("#opening-fixedAssetCost-landBuildings")).toBeFocused();
+  await page.locator("#opening-cancel").click();
 
-  await openView(page, "business-details");
   await page.getByRole("button", { name: "Look up the company" }).click();
   await expect(page.locator("#company-book-query")).toBeFocused();
 });

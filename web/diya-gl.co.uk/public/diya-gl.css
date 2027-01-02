@@ -4813,6 +4813,38 @@ table .lines-panel-row.lines-panel-row > td:first-child {
 #journal-more {
   margin-bottom: 0.75rem;
 }
+.opening-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0 0.75rem;
+  align-items: end;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem 0.2rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+}
+.opening-group legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+.opening-group input {
+  text-align: right;
+}
+/* The two sides of the balance sheet stay in sight while a person types further up, and a box
+   that takes the focus stops above them. */
+.filing-dialog:has(#opening-totals) {
+  scroll-padding-bottom: 5rem;
+}
+#opening-totals {
+  position: sticky;
+  bottom: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 2px solid var(--rule);
+  background: var(--paper-raised);
+  font-weight: 700;
+}
 .journal-list {
   margin: 0;
   padding: 0;

@@ -654,7 +654,10 @@
       '<div class="panel-grid">' +
       ledger("Debtors", snap.debtors) +
       ledger("Creditors", snap.creditors) +
-      "</div>"
+      "</div>" +
+      window.DiyaGlEntryForms.wayIn("What customers owed you and what you owed suppliers when the year began are the opening balances.", [
+        { label: "Type the opening balances", open: "opening" },
+      ])
     );
   }
 
@@ -952,6 +955,18 @@
     page: "bst.html",
     stylesheet: "bst.css",
     multiFile: false,
+    openingBalances: {
+      notes: ["Type each total as it stood when the year began, in pounds and pence."],
+      groups: [
+        {
+          title: "When the year began",
+          balances: [
+            { path: ["tradeDebtors"], label: "What customers owed you" },
+            { path: ["tradeCreditors"], label: "What you owed suppliers" },
+          ],
+        },
+      ],
+    },
     submitActivities: ["itsa-quarterly", "itsa-annual", "uk-property", "foreign-property"],
     views: [
       { id: "year", label: "Months and entries", sheets: "SalesApr–Mar, PurchasesApr–Mar", shared: "year" },

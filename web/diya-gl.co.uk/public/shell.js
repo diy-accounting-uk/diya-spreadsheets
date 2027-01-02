@@ -2304,7 +2304,7 @@
       '<button type="button" class="btn" id="opening-difference-' +
       (isSmall ? "settle" : "see") +
       '">' +
-      (isSmall ? "Put " + esc(engine.differenceAmount(out)) + " in retained earnings" : "See the opening balances") +
+      (isSmall ? "Put " + esc(engine.differenceAmount(out)) + " in retained earnings" : "Correct the opening balances") +
       "</button></p>"
     );
   }
@@ -2315,10 +2315,7 @@
     if (settle) settle.addEventListener("click", settleOpeningDifference);
     if (see) {
       see.addEventListener("click", function () {
-        goToView("business-details");
-        var heading = document.getElementById("opening-balance-sheet");
-        heading.scrollIntoView();
-        heading.focus();
+        openEntryWindow("opening");
       });
     }
   }
@@ -2566,9 +2563,11 @@
     );
   }
 
-  // The dialogs that add lines from a statement or as a journal, under the views of Records.
+  // The dialogs that add lines from a statement or as a journal, and the one that sets the opening
+  // balances, under the views of Records.
   function entryWindowItems() {
     return window.DiyaGlStatementAndJournal.offered(active)
+      .concat(window.DiyaGlOpeningBalances.offered(active))
       .map(function (one) {
         return '<button type="button" class="menu-item" data-entry-window="' + one.id + '">' + esc(one.label) + "</button>";
       })
@@ -2576,7 +2575,13 @@
   }
 
   function openEntryWindow(id) {
-    window.DiyaGlStatementAndJournal.open(id, {
+    var host = entryWindowHost();
+    if (id === "opening") window.DiyaGlOpeningBalances.open(active, host);
+    else window.DiyaGlStatementAndJournal.open(id, host);
+  }
+
+  function entryWindowHost() {
+    return {
       book: function () {
         return state.book;
       },
@@ -2621,7 +2626,7 @@
         if (document.activeElement && document.activeElement !== document.body) return;
         els.sheetTabs.querySelector('[aria-controls="tab-group-records"]').focus();
       },
-    });
+    };
   }
 
   function tabLink(view) {
@@ -2703,6 +2708,10 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-way-open]"), function (button) {
       button.addEventListener("click", function () {
+        if (button.getAttribute("data-way-open") === "opening") {
+          openEntryWindow("opening");
+          return;
+        }
         var company = button.getAttribute("data-way-open") === "company";
         state.view = "book";
         if (company) {

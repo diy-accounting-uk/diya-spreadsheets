@@ -354,6 +354,10 @@
         account: snapshot.context.engine.accountOfLongCode("taxi", "fixed-asset-purchases"),
       },
     ]);
+    notes += window.DiyaGlEntryForms.wayIn(
+      "A Taxi Driver book has no opening balances. A vehicle you owned when the year began goes on the Fixed Assets sheet of your spreadsheet. Type it there, then open the spreadsheet here.",
+      [{ label: "Open your spreadsheet", open: "file" }],
+    );
     if (register.unregistered.length) {
       notes +=
         '<p class="entries-note">' +

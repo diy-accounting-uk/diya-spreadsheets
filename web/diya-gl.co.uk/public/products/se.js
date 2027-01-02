@@ -1352,6 +1352,9 @@
     return (
       "<h2>Bank</h2>" +
       switchHtml +
+      window.DiyaGlEntryForms.wayIn("What each account held when the year began is an opening balance.", [
+        { label: "Type the opening balances", open: "opening" },
+      ]) +
       renderBalances(snap, helpers, account) +
       renderAnalysis(snap, helpers, account) +
       renderSettlements(snap, helpers, view)
@@ -1994,6 +1997,22 @@
     page: "se.html",
     stylesheet: "se.css",
     multiFile: true,
+    openingBalances: {
+      notes: [
+        "Type what each account held, and what the stock cost, when the year began. An overdrawn account takes a minus.",
+        "What customers owed you and what you owed suppliers are lists of invoices. They go on the OpeningDebtors sheet of Sales.xlsx and the OpeningCreditors sheet of Purchases.xlsx. Type them there, then open the workbooks here.",
+      ],
+      groups: [
+        {
+          title: "When the year began",
+          balances: [
+            { path: ["bankAccounts", "current-account"], label: "Bank" },
+            { path: ["bankAccounts", "cash-account"], label: "Cash" },
+            { path: ["stock"], label: "Stock at cost" },
+          ],
+        },
+      ],
+    },
     submitActivities: ["vat", "itsa-quarterly", "itsa-annual", "uk-property", "foreign-property"],
     vatQuickEntry: true,
     hub: HUB_FILE,

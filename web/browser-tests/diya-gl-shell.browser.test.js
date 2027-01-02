@@ -1227,12 +1227,13 @@ for (const width of [1440, 390, 320]) {
   });
 }
 
-test("a larger difference leads to the opening balance sheet, and stays said in the saved book", async ({ page }) => {
+test("a larger difference leads to the opening balances form, and stays said in the saved book", async ({ page }) => {
   await openPackage(page, "ltd", await companyOutBy(1250));
   await openView(page, "year");
   await expect(openingNote(page)).toContainText("Your opening balances are £1,250.00 out");
-  await page.getByRole("button", { name: "See the opening balances" }).click();
-  await expect(page.locator("#opening-balance-sheet")).toBeFocused();
+  await page.getByRole("button", { name: "Correct the opening balances" }).click();
+  await expect(page.locator("#opening-totals")).toContainText("They are £1,250.00 apart.");
+  await page.locator("#opening-cancel").click();
   await expect(openingNote(page)).toBeVisible();
   if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, "opening-1250.png") });
 

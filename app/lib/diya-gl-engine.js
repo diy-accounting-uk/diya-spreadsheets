@@ -209,6 +209,8 @@ export {
 export { changePayrollLine } from "./diya-gl-edits-ltd.js";
 export {
   setOpeningBalances,
+  openingBalancesOf,
+  openingBalancesLock,
   openingBalanceDifference,
   openingDifferenceInWords,
   differenceAmount,

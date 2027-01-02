@@ -803,8 +803,9 @@
       ) +
       "</div>" +
       global.DiyaGlEntryForms.wayIn(
-        "Stock you buy goes in Purchases, under Materials / Stock. The opening stock comes from the opening balance sheet, under Business details.",
+        "Stock you buy goes in Purchases, under Materials / Stock. The opening stock is one of the opening balances.",
         [
+          { label: "Change the opening balances", open: "opening" },
           {
             label: "Add a stock purchase",
             journal: "purchases",
@@ -1198,9 +1199,8 @@
 
   // Where an opening balance sheet comes from, for a company that has none here yet or a wrong one.
   function openingBalanceWaysIn(helpers) {
-    var text =
-      "A new company starts from nil. For a company that traded last year, type last year's closing figures on the OpenAccounts sheet of this year's workbook, then open the workbooks here.";
-    var ways = [{ label: "Open your workbooks", open: "file" }];
+    var text = "A new company starts from nil. For a company that traded last year, type last year's closing figures here.";
+    var ways = [{ label: "Type the opening balances", open: "opening" }];
     if (helpers.looksUpCompanies()) {
       text += " Or look the company up at Companies House, which starts a new book from its last filed accounts.";
       ways.push({ label: "Look up the company", open: "company" });
@@ -1243,13 +1243,8 @@
       })
       .join("");
 
-    // Read-only throughout: the opening balance sheet is calculated from the
-    // book's own opening journal lines (the "OB-001" lines
-    // buildOpeningBalance() reads, diya-gl-loader.js), not from a
-    // book.openingBalances field a form could write straight back to -- a
-    // book's openingBalances only exists as extractBook()'s own read-back of
-    // the same cells, with no path from there into the calculator. Editing
-    // an opening balance is a lines edit, not a book-field edit.
+    // Each figure of the sheet can total several balances, so the boxes to
+    // type them in are in the opening balances dialog.
     var openingRows = helpers
       .sectionRows(S.OPENING_BALANCE_SECTION)
       .map(function (row) {
