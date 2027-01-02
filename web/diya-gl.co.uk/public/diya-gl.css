@@ -195,6 +195,8 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 
 .app-title {
+  /* The view's name, out of sight on a phone, stands in this box, so a long business name cannot push it past the page. */
+  position: relative;
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -2480,6 +2482,29 @@ th[aria-sort="descending"] .entry-sort::after {
   font-family: var(--font-mono);
   text-align: right;
 }
+/* On a phone the cell's name has a line of its own, and its two figures stand under it. */
+@container app (max-width: 420px) {
+  .figures-that-differ,
+  .figures-that-differ :is(caption, thead, tbody) {
+    display: block;
+  }
+  .figures-that-differ tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--rule-faint);
+  }
+  .figures-that-differ :is(th, td) {
+    border-bottom: none;
+  }
+  .figures-that-differ :is(th, td):first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    overflow-wrap: break-word;
+  }
+  .figures-that-differ th:not(:first-child) {
+    text-align: right;
+  }
+}
 .drift-cell-label {
   color: var(--ink-faint);
   font-size: 0.78rem;
@@ -2686,6 +2711,14 @@ ul.checks-passing-list {
      tracks do not narrow the cards that are there. */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
+}
+/* A column for each code a bank book has: a table as wide as the page, its headings on two lines. */
+.bank-codes {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bank-codes .register-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
 }
 .panel-card {
   border: 1px solid var(--rule-faint);

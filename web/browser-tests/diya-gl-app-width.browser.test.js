@@ -172,20 +172,16 @@ for (const colorScheme of ["light", "dark"]) {
   });
 }
 
-test("the bank's receipts and payments by code stand one under the other in the column, and side by side when expanded", async ({
-  page,
-  context,
-}) => {
-  await signInToSubmit(context);
+test("the bank's receipts and payments by code stand one under the other, and fit a desktop with no hint to scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${submit.accountingUrl}/se.html?example=se-brickwork-pro-vat&view=bank`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${site.baseUrl}/se.html?example=se-brickwork-pro-vat&view=bank`, { waitUntil: "domcontentloaded" });
   const cards = page.locator(".bank-codes > .panel-card");
   await expect(cards).toHaveCount(2, { timeout: 30_000 });
-  const lefts = () => cards.evaluateAll((all) => all.map((card) => Math.round(card.getBoundingClientRect().left)));
-  const [receipts, payments] = await lefts();
-  expect(payments).toBe(receipts);
-  await page.getByRole("button", { name: "Expand to the page's full width" }).click();
-  await expect.poll(async () => ((all) => all[1] > all[0])(await lefts())).toBe(true);
+  const [receipts, payments] = await cards.evaluateAll((all) => all.map((card) => card.getBoundingClientRect().toJSON()));
+  expect(payments.left).toBe(receipts.left);
+  expect(payments.top).toBeGreaterThan(receipts.bottom);
+  expect(await sidewaysScrolls(page)).toEqual([]);
+  await expect(page.locator(".scroll-hint")).toHaveCount(0);
 });
 
 test("at 320 in the column, a line's name breaks between words, and the search hint reads in full", async ({ page, context }) => {

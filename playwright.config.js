@@ -52,6 +52,7 @@ export default defineConfig({
         "**/diya-gl-asset-rows.browser.test.js",
         "**/diya-gl-left-out-of-workbook.browser.test.js",
         "**/diya-gl-held-back-book.browser.test.js",
+        "**/diya-gl-every-view.browser.test.js",
         "**/diya-gl-donation.browser.test.js",
         "**/diya-gl-cloud.browser.test.js",
         "**/diya-gl-measurement.browser.test.js",

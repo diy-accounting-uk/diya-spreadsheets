@@ -7711,7 +7711,7 @@
       });
     },
     section: function (heading, rowsHtml) {
-      return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
+      return '<div class="form-section">' + (heading ? "<h3>" + esc(heading) + "</h3>" : "") + rowsHtml + "</div>";
     },
     // amount arrives formatted (fmtBoxMoney or fmtBoxWhole); wholePounds
     // adds the form's own note beside the box. words, for a line that holds
@@ -8075,22 +8075,23 @@
 
   // The cells whose value the engine works out differently from the one the
   // workbook was saved with: the core test of reading a spreadsheet.
+  // The roles keep it a table to a screen reader where a phone sets its rows as blocks.
   function renderDriftTable() {
     var cells = differingCells();
     if (!cells.length) return "";
     return (
-      '<table class="drift-table"><caption>' +
+      '<table class="drift-table figures-that-differ" role="table" aria-labelledby="figures-that-differ-caption"><caption id="figures-that-differ-caption">' +
       (SNAPSHOT.edited ? "Figures that changed since the workbook was read" : "Figures that differ from the workbook") +
-      '</caption><thead><tr><th scope="col">Sheet and cell</th><th scope="col">Workbook</th><th scope="col">This page</th></tr></thead><tbody>' +
+      '</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Sheet and cell</th><th scope="col" role="columnheader">Workbook</th><th scope="col" role="columnheader">This page</th></tr></thead><tbody role="rowgroup">' +
       cells
         .map(function (d) {
           return (
-            "<tr><td>" +
+            '<tr role="row"><td role="cell">' +
             esc((d.file ? d.file + " " : "") + d.sheet + "!" + d.cell) +
             (d.label ? '<br/><span class="drift-cell-label">' + esc(d.label) + "</span>" : "") +
-            '</td><td class="num">' +
+            '</td><td class="num" role="cell">' +
             fmtCell(d.sheet, d.cell, d.asRead) +
-            '</td><td class="num">' +
+            '</td><td class="num" role="cell">' +
             fmtCell(d.sheet, d.cell, d.computed) +
             "</td></tr>"
           );
