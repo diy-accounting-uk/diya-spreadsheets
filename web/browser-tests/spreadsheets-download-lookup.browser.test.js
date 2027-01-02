@@ -138,6 +138,31 @@ test.describe("Download page company lookup", () => {
     await page.screenshot({ path: "target/browser-test-results/download-company-lookup.png", fullPage: true });
   });
 
+  test("picking a company moves the focus to its name, which stands clear of the hint above it", async ({ page }) => {
+    await openPage(page, answerBothCalls);
+    await page.locator("#company-query").fill("example trading");
+    await page.locator("#company-query").press("Enter");
+    await page.getByRole("button", { name: /00000006/ }).press("Enter");
+    const name = page.getByRole("heading", { name: "EXAMPLE TRADING LIMITED (00000006)" });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveCSS("outline-style", "solid");
+    const [hint, heading] = [await page.locator(".company-hint").boundingBox(), await name.boundingBox()];
+    expect(heading.y - (hint.y + hint.height)).toBeGreaterThanOrEqual(12);
+    await page.keyboard.press("Tab");
+    const periods = page.getByRole("list", { name: "Periods with accounts not yet filed" }).getByRole("button");
+    await expect(periods.first()).toBeFocused();
+  });
+
+  test("a company chosen with the mouse has no outline round its name", async ({ page }) => {
+    await openPage(page, answerBothCalls);
+    await page.locator("#company-query").fill("example trading");
+    await page.getByRole("button", { name: "Find company" }).click();
+    await page.getByRole("button", { name: /00000006/ }).click();
+    const name = page.getByRole("heading", { name: "EXAMPLE TRADING LIMITED (00000006)" });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveCSS("outline-style", "none");
+  });
+
   test("choosing a period selects its year end in the list and offers to populate the package", async ({ page }) => {
     await openPage(page, answerBothCalls);
     await page.locator("#company-query").fill("example trading");

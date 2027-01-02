@@ -326,7 +326,7 @@ function initGeneratePackage() {
   }
 
   function list(label, items) {
-    var heading = document.createElement("h4");
+    var heading = document.createElement("h3");
     heading.textContent = label;
     var element = document.createElement("ul");
     element.className = "generate-list";
@@ -410,6 +410,9 @@ function initGeneratePackage() {
       event.preventDefault();
       sendGenerateEvent("add_to_cart", generatedDownloadEvent(0));
       build(company, "0", false);
+      // The link that was pressed is gone, so the focus goes to the line that says what the page does.
+      prompt.tabIndex = -1;
+      prompt.focus({ preventScroll: true });
     });
     skip.append(skipLink);
     if (facts.textContent) choice.append(facts);

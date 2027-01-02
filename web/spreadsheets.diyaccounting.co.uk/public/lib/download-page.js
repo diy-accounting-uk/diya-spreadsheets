@@ -19,14 +19,15 @@ function trackRunnerDownload(product) {
 
 let catalogue = null;
 
-function showDownloadAvailable(fileUrl, productId) {
+function showDownloadAvailable(filename, productId) {
+  var fileUrl = zipAddress(filename);
   var availableSection = document.getElementById("download-available");
   var availableBtn = document.getElementById("download-available-btn");
   var availableLink = document.getElementById("download-available-link");
   if (availableSection) {
     availableBtn.href = fileUrl;
     availableLink.href = fileUrl;
-    availableLink.textContent = fileUrl;
+    availableLink.textContent = filename;
     showLinkedPackageNote(document.getElementById("download-available-linked-note"), productId);
     availableSection.classList.remove("hidden");
     // The reader has just donated or downloaded: show the thank-you placement in place of the page one.
@@ -140,9 +141,8 @@ function initForm() {
       const amount = savedAmount !== null ? parseFloat(savedAmount) : null;
       trackEvent("donate", buildPurchaseEvent(provider, savedProduct, amount, savedCurrency));
       choosePackage(savedFilename);
-      const fileUrl = zipAddress(savedFilename);
-      showDownloadAvailable(fileUrl, savedProduct);
-      window.location = fileUrl;
+      showDownloadAvailable(savedFilename, savedProduct);
+      window.location = zipAddress(savedFilename);
       return;
     }
   }

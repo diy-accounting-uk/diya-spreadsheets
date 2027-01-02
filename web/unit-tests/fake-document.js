@@ -24,6 +24,7 @@ function createElement(tagName) {
     appendChild: (item) => element.children.push(item),
     replaceChildren: (...items) => (element.children = items),
     remove: () => {},
+    focus: () => {},
     setAttribute: (name, value) => (element.attributes[name] = value),
     addEventListener: (type, listener) => (listeners[type] = [...(listeners[type] || []), listener]),
     click: () => (listeners.click || []).forEach((listener) => listener({ preventDefault: () => {} })),

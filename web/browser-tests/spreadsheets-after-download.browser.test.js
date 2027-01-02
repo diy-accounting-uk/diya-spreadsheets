@@ -185,6 +185,9 @@ for (const product of PRODUCTS) {
     await expectAfterDownload(page, product, page.locator("#submit-step-thanks"));
     await expect(page.locator("#product-select")).toHaveValue(product.id);
     await expect(page.locator("#download-site-package")).toHaveText(`${product.id} 2024.zip`);
+    await expect(page.locator("#download-available-link")).toHaveText(`${product.id} 2024.zip`);
+    const { violations } = await new AxeBuilder({ page }).exclude("iframe").withRules(["heading-order"]).analyze();
+    expect(violations).toEqual([]);
     const inOrder = await page.evaluate(() => {
       const [available, next, submit, share] = ["download-available", "after-download", "submit-step-thanks", "share-links"].map((id) =>
         document.getElementById(id),

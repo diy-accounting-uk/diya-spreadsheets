@@ -5,6 +5,7 @@
 // The Generate option on the download page, with the public deadlines and register routes stubbed.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
@@ -318,6 +319,8 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#product-select")).toHaveValue("Company");
     await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
     await expect(page.locator("#company-generate-donate")).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
+    expect(violations).toEqual([]);
     const { name } = await downloadedZip(page, "24");
     expect(name).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
 
@@ -395,6 +398,17 @@ test.describe("Download page generate option", () => {
       "Mae'r gofrestr yn dal cyfrifon hyd at 31 Mawrth 2025, ond ni ellid darllen unrhyw ffigurau ohonynt. Teipiwch y balansau agoriadol o'r cyfrifon a ffeiliwyd.",
       "Mae'r llyfr yn gadael 1 o swyddogion allan: mae gan EXAMPLE PARTNERS LLP (aelod o bartneriaeth atebolrwydd cyfyngedig) rôl nad yw'r llyfr yn ei chynnwys.",
     ]);
+  });
+
+  test("the focus goes to the line on the build when the link that starts it is gone", async ({ page }) => {
+    await chooseFirstPeriod(page, (route) => route.fulfill(json({ message: "busy" }, 429)));
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+    await page.locator("#company-generate-skip").press("Enter");
+    await expect(page.locator("#company-generate-prompt")).toBeFocused();
+    await expect(page.locator("#company-generate-prompt")).toHaveCSS("outline-style", "solid");
+    await expect(page.locator("#company-generate-status")).toContainText("Companies House is busy.");
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#company-generate-btn")).toBeFocused();
   });
 
   test("a register answer that the builder refuses shows the reason with its dates in words", async ({ page }) => {

@@ -161,6 +161,11 @@ select:focus,
   outline-offset: 2px;
 }
 
+/* Text that takes the focus from a button that is gone has the outline for a keyboard alone. */
+[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .btn-download:focus {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -703,7 +708,7 @@ main {
   text-align: center;
 }
 
-.download-available h3 {
+.download-available h2 {
   color: #155724;
   margin: 0 0 var(--spacing-sm) 0;
   font-size: 1.3rem;
@@ -762,9 +767,14 @@ main {
 }
 
 .donation-thanks p,
+.donation-thanks h2,
 .donation-thanks h3 {
   color: #155724;
   margin: 0 0 var(--spacing-sm) 0;
+}
+
+.donation-thanks > h2 {
+  font-size: 1.17em;
 }
 
 .donation-thanks .submit-step p,
@@ -871,7 +881,7 @@ main {
 
 .download-available-url {
   color: #155724;
-  word-break: break-all;
+  overflow-wrap: anywhere;
   font-size: 0.85rem;
 }
 
@@ -2395,6 +2405,10 @@ html:has(.manual-page) {
   color: var(--color-text-secondary);
 }
 
+#company-periods h3 {
+  margin-top: var(--spacing-md);
+}
+
 .company-list {
   list-style: none;
   margin: var(--spacing-md) 0 0;
@@ -2460,7 +2474,8 @@ html:has(.manual-page) {
   margin: 0 0 0.6em;
 }
 
-#company-generate-result h4 {
+#company-generate-result h3 {
+  font-size: 1em;
   margin: var(--spacing-md) 0 0.3em;
 }
 
