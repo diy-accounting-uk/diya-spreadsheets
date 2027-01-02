@@ -965,7 +965,9 @@ function brickworkEmployees(employees) {
 // ---------------------------------------------------------------------------
 
 // The same firm trading half as much again, which is what puts it over the
-// registration threshold, with VAT at 20% on top of every trade amount. The
+// registration threshold, with VAT at 20% on top of every trade amount but two.
+// Insurance is exempt, so none of its price is VAT to reclaim. Work under the Construction Industry Scheme falls under the domestic reverse
+// charge, so its invoice carries no VAT and the customer accounts for it. The
 // van is the same vehicle at the same net cost, so it carries the VAT and not
 // the change in size. Money banked against a scaled invoice scales with it;
 // wages, PAYE and corporation tax do not.
@@ -973,18 +975,19 @@ const TWIN_TRADE_SCALE = 1.5;
 const TWIN_VAT_RATE = 0.2;
 const TWIN_VAT_NUMBER = "376543219";
 const TWIN_SCALED_OPENING_ACCOUNTS = new Set(["trade-debtors", "trade-creditors"].map((longCode) => accountOfLongCode("ltd", longCode)));
+const TWIN_INSURANCE_ACCOUNT = accountOfLongCode("ltd", "insurance");
 const TWIN_VAT_ACCOUNT = accountOfLongCode("ltd", "vat-liability");
 const TWIN_RETAINED_EARNINGS_ACCOUNT = accountOfLongCode("ltd", "retained-earnings");
 
 // What the twin owes HMRC at the year start, and the three quarterly
-// settlements that fall inside the year. The fourth quarter is still owed at
-// the year end, which is what leaves the VAT return with a closing balance to
+// settlements that fall inside the year, each box 5 of its quarter's return.
+// The fourth quarter is still owed at the year end, which is what leaves the VAT return with a closing balance to
 // carry.
 const TWIN_OPENING_VAT_DUE = { date: "2025-04-07", amount: 1000 };
 const TWIN_VAT_SETTLEMENTS = [
-  { date: "2025-08-07", amount: 1900 },
-  { date: "2025-11-07", amount: 1900 },
-  { date: "2026-02-07", amount: 1900 },
+  { date: "2025-08-07", amount: 3681 },
+  { date: "2025-11-07", amount: 1716 },
+  { date: "2026-02-07", amount: 4191 },
 ];
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -1048,11 +1051,23 @@ function registeredTwin(lines, book) {
   const twinTrade = lines.map((line) => {
     if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return line;
     // A capital purchase buys the same asset either way, so only the VAT is
-    // added to it. The tax withheld from a sub-contractor is worked out on
-    // the amount net of VAT, so it follows the trade and not the invoice.
+    // added to it.
     const scale = line["diya-gl:assetID"] ? 1 : TWIN_TRADE_SCALE;
+    if (line.accountMainID === TWIN_INSURANCE_ACCOUNT) {
+      return { ...line, amount: round2(line.amount * scale * (1 + TWIN_VAT_RATE)), taxCode: "E", taxRate: 0 };
+    }
+    if (line[CIS_DEDUCTION_FIELD]) {
+      const reverseCharged = {
+        ...line,
+        amount: round2(line.amount * scale),
+        taxCode: "RC",
+        [CIS_DEDUCTION_FIELD]: round2(line[CIS_DEDUCTION_FIELD] * scale),
+      };
+      // The invoice states no rate: the customer's own return works the VAT out.
+      delete reverseCharged.taxRate;
+      return reverseCharged;
+    }
     const traded = { ...line, amount: round2(line.amount * scale * (1 + TWIN_VAT_RATE)), taxCode: "S", taxRate: TWIN_VAT_RATE };
-    if (line[CIS_DEDUCTION_FIELD]) traded[CIS_DEDUCTION_FIELD] = round2(line[CIS_DEDUCTION_FIELD] * TWIN_TRADE_SCALE);
     return traded;
   });
 
@@ -1067,8 +1082,7 @@ function registeredTwin(lines, book) {
       // The receipt in the year's first month settles the debtors brought
       // forward, which scale with the ledger. Every later one settles the
       // month before it, net of the tax a contractor customer withheld from
-      // those invoices -- worked out on the amount before VAT, so it does not
-      // scale with the invoice the way the trade does.
+      // those invoices.
       const month = line.postingDate.slice(0, 7);
       if (month === openingMonth) return { ...line, amount: round2(line.amount * TWIN_TRADE_SCALE * (1 + TWIN_VAT_RATE)) };
       const settles = monthsBefore(month, 1);
@@ -1364,7 +1378,7 @@ function writeBrickworkSe(vatRegistered) {
       description:
         "Construction sole trader, CIS sub-contractors, one labourer on the payroll. " +
         (vatRegistered
-          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%. ${BRICKWORK_TWIN_NOTE}`
+          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%, but for insurance, which is exempt, and work under the Construction Industry Scheme, which is a reverse charge. ${BRICKWORK_TWIN_NOTE}`
           : `Turnover is under the VAT registration threshold. Journal amounts carry no VAT. ${BRICKWORK_PLAIN_NOTE}`) +
         ` ${BRICKWORK_ALLOWANCE_NOTE}`,
       product: "se",
@@ -1486,7 +1500,7 @@ function writeBrickworkLtd(vatRegistered) {
       description:
         "Construction company, CIS sub-contractors, a director and one labourer on the payroll. " +
         (vatRegistered
-          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%. ${BRICKWORK_TWIN_NOTE}`
+          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%, but for insurance, which is exempt, and work under the Construction Industry Scheme, which is a reverse charge. ${BRICKWORK_TWIN_NOTE}`
           : `Turnover is under the VAT registration threshold. Journal amounts carry no VAT. ${BRICKWORK_PLAIN_NOTE} ${BRICKWORK_LTD_SWEEP_NOTE}`) +
         ` ${BRICKWORK_ALLOWANCE_NOTE}`,
       product: "ltd",

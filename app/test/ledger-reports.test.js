@@ -90,12 +90,12 @@ describe("the nominal ledger against figures read off the example's own lines", 
     expect(ledger.closingBalance).toBe(7540);
   });
 
-  it("holds the BrickWork Pro bank account at its opening 20000 and its closing 29524.70", () => {
+  it("holds the BrickWork Pro bank account at its opening 20000 and its closing 31336.70", () => {
     const { book, lines, yearEnd } = loaded("brickwork-pro/ltd-vat");
     const ledger = nominalLedger(book, lines, "current-account", { yearEndPostings: yearEnd });
     expect(ledger.openingBalance).toBe(20000);
-    expect(ledger.closingBalance).toBe(29524.7);
-    expect(ledger.totals).toEqual({ debit: 134520, credit: 124995.3 });
+    expect(ledger.closingBalance).toBe(31336.7);
+    expect(ledger.totals).toEqual({ debit: 134220, credit: 122883.3 });
   });
 
   it("follows a changed line", () => {
@@ -108,7 +108,7 @@ describe("the nominal ledger against figures read off the example's own lines", 
         line.postingDate > "2025-04-01",
     );
     const changed = lines.map((line) => (line === target ? { ...line, amount: line.amount + 100 } : line));
-    expect(nominalLedger(book, changed, "current-account", { yearEndPostings: yearEnd }).closingBalance).toBeCloseTo(29624.7, 2);
+    expect(nominalLedger(book, changed, "current-account", { yearEndPostings: yearEnd }).closingBalance).toBeCloseTo(31436.7, 2);
   });
 
   it("refuses a book that is not a Company book, and an account the book does not have", () => {
@@ -129,7 +129,7 @@ describe("the day books", () => {
     expect(book.totals).toEqual({ gross: 424180, vat: 70280, net: 353900 });
     expect(book.apart.length).toBe(5);
     const small = dayBook(brick.book, brick.lines, "sales");
-    expect(small.totals).toEqual({ gross: 135000, vat: 22500, net: 112500 });
+    expect(small.totals).toEqual({ gross: 134700, vat: 22200, net: 112500 });
   });
 
   it("totals the purchases day book to the purchases in the lines, a credit note and all", () => {
@@ -137,7 +137,7 @@ describe("the day books", () => {
     expect(book.rows).toHaveLength(396);
     expect(book.totals.gross).toBe(135342.25);
     expect(book.totals.vat).toBe(20479.67);
-    expect(dayBook(brick.book, brick.lines, "purchases").totals).toEqual({ gross: 88146, vat: 14691, net: 73455 });
+    expect(dayBook(brick.book, brick.lines, "purchases").totals).toEqual({ gross: 82146, vat: 8331, net: 73815 });
   });
 
   it("shows a credit note as a negative row", () => {
@@ -158,7 +158,7 @@ describe("the day books", () => {
   it("closes the cash book of an account on the trial balance's figure for it", () => {
     for (const { book, lines, yearEnd, balance } of [
       { ...precision, balance: 181215.43 },
-      { ...brick, balance: 29524.7 },
+      { ...brick, balance: 31336.7 },
     ]) {
       const cash = dayBook(book, lines, "bank", { bankAccountID: "current-account" });
       const account = cash.accounts.find((entry) => entry.bankAccountID === "current-account");
@@ -172,7 +172,7 @@ describe("the day books", () => {
 
   it("splits the BrickWork Pro bank account's receipts and payments as the lines state them", () => {
     const cash = dayBook(brick.book, brick.lines, "bank", { bankAccountID: "current-account" });
-    expect(cash.totals).toEqual({ receipts: 134520, payments: 124995.3 });
+    expect(cash.totals).toEqual({ receipts: 134220, payments: 122883.3 });
     expect(cash.apart.map((entry) => entry.reason).join(" ")).toContain("opening balance");
   });
 
@@ -321,9 +321,9 @@ describe("top customers and suppliers, and spend by category", () => {
   it("ranks suppliers", () => {
     const top = topCounterparties(brick.book, brick.lines, "supplier", { top: 3 });
     expect(top.rows.map((row) => [row.counterparty, row.gross])).toEqual([
-      ["JB Plastering", 19800],
+      ["JB Plastering", 16500],
       ["Jewson", 17280],
-      ["Smith Bricklaying", 16200],
+      ["Smith Bricklaying", 13500],
     ]);
   });
 

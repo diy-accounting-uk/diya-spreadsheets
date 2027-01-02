@@ -147,8 +147,9 @@ describe("activitiesFor", () => {
 });
 
 describe("the figures a book hands over", () => {
-  it("VAT: the seven box ids and the quarter's dates, from a VAT registered company book", async () => {
-    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+  it("VAT: the seven box ids and the quarter's dates, from a VAT registered company book with no reverse charge", async () => {
+    const { book, lines: every } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const lines = every.filter((line) => line.taxCode !== "RC");
     const monthEnds = ["2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31", "2025-07-31", "2025-08-31", "2025-10-31", "2025-11-30"];
     let periodEnd = null;
     for (const candidate of monthEnds) {

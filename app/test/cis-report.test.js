@@ -114,7 +114,7 @@ describe("a deduction at the higher rate and a credit note", () => {
   });
 
   it("takes a credit note off the month's payment and deduction", () => {
-    const credit = { ...base, "entryNumber": "TXN-9301", "documentType": "credit-note", "amount": 1200, "diya-gl:cisDeduction": 200 };
+    const credit = { ...base, "entryNumber": "TXN-9301", "documentType": "credit-note", "amount": 1000, "diya-gl:cisDeduction": 200 };
     const { months } = cisDeductedByTaxMonth(book, [...paidInFull(base), credit]);
     expect(months[0].subcontractors[0]).toMatchObject({ payment: 8000, deducted: 1600 });
   });
@@ -139,7 +139,8 @@ describe("a deduction at the higher rate and a credit note", () => {
 describe("the deduction worked out from the labour part", () => {
   const base = lines.find((line) => line.entryNumber === "TXN-0028");
   const { "diya-gl:cisDeduction": stated, ...unstated } = base;
-  const invoice = (fields) => ({ ...unstated, entryNumber: "TXN-9400", ...fields });
+  // A subcontractor charges VAT to an end user, so this invoice holds it.
+  const invoice = (fields) => ({ ...unstated, entryNumber: "TXN-9400", taxCode: "S", taxRate: 0.2, amount: 10800, ...fields });
 
   it("takes the rate on the payment less VAT and materials when the line states no deduction", () => {
     // £10,800 including 20% VAT is £9,000; less £2,500 materials leaves £6,500 of labour.
@@ -200,9 +201,9 @@ describe("the tax month of the payment", () => {
       entryNumber: "TXN-0028",
       name: "JB Plastering",
       invoiceDate: "2025-05-15",
-      due: 9000,
+      due: 7200,
       paid: 0,
-      open: 9000,
+      open: 7200,
       deductionToMake: 1800,
     });
   });
@@ -220,7 +221,7 @@ describe("the tax month of the payment", () => {
   });
 
   it("splits a part payment's share of the figures into the month it is paid in, and leaves the rest unpaid", () => {
-    const first = bankPayment("2025-05-20", [{ entryNumber: base.entryNumber, amount: 3000 }]);
+    const first = bankPayment("2025-05-20", [{ entryNumber: base.entryNumber, amount: 2400 }]);
     const partly = cisDeductedByTaxMonth(book, [base, first]);
     expect(taxMonthsOf(partly)).toEqual([["2025-05", 3000, 600]]);
     expect(partly.unpaid).toEqual([
@@ -228,13 +229,13 @@ describe("the tax month of the payment", () => {
         entryNumber: "TXN-0028",
         name: "JB Plastering",
         invoiceDate: "2025-05-15",
-        due: 9000,
-        paid: 3000,
-        open: 6000,
+        due: 7200,
+        paid: 2400,
+        open: 4800,
         deductionToMake: 1200,
       },
     ]);
-    const second = bankPayment("2025-06-10", [{ entryNumber: base.entryNumber, amount: 6000 }]);
+    const second = bankPayment("2025-06-10", [{ entryNumber: base.entryNumber, amount: 4800 }]);
     const fully = cisDeductedByTaxMonth(book, [base, second, first]);
     expect(taxMonthsOf(fully)).toEqual([
       ["2025-05", 3000, 600],
@@ -244,7 +245,7 @@ describe("the tax month of the payment", () => {
   });
 
   it("gives the payment that completes an invoice what the shares before it left", () => {
-    const third = (paidOn) => bankPayment(paidOn, [{ entryNumber: base.entryNumber, amount: 3000 }]);
+    const third = (paidOn) => bankPayment(paidOn, [{ entryNumber: base.entryNumber, amount: 2400 }]);
     const report = cisDeductedByTaxMonth(book, [base, third("2025-05-20"), third("2025-06-20"), third("2025-07-20")]);
     expect(taxMonthsOf(report)).toEqual([
       ["2025-05", 3000, 600],
@@ -255,7 +256,7 @@ describe("the tax month of the payment", () => {
   });
 
   it("pays nothing on a suggested match", () => {
-    const suggested = bankPayment("2025-05-20", [{ entryNumber: base.entryNumber, amount: 9000 }], "suggested");
+    const suggested = bankPayment("2025-05-20", [{ entryNumber: base.entryNumber, amount: 7200 }], "suggested");
     const report = cisDeductedByTaxMonth(book, [base, suggested]);
     expect(report.months).toEqual([]);
     expect(report.unpaid).toHaveLength(1);

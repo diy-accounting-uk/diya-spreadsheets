@@ -125,9 +125,9 @@ describeCalc(
     });
 
     it.each(MISCODED_JOURNALS.map(({ name }, index) => [name, index]))("reports a balanced journal %s", (_name, index) => {
-      // The prepayment: 900 on row 19 against 900 on row 21.
+      // The prepayment: 1,080 on row 19 against 1,080 on row 21.
       expect(workbook[JOURNALS_SHEET].J16).toBe(0);
-      expect(miscoded[index][JOURNALS_SHEET].J16).toBe(1800);
+      expect(miscoded[index][JOURNALS_SHEET].J16).toBe(2160);
       expect(complianceOf(miscoded[index])).toContain(JOURNAL_LINES_HAVE_COLUMN_CHECK);
     });
   },

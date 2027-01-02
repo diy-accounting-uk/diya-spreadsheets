@@ -25,10 +25,11 @@ import { trialBalance } from "../lib/book-queries.js";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // The payroll twin pays a pension and a student loan; the VAT twin pays
-// neither, so every one of its checks has to come back as it was.
+// neither, so every one of its checks has to come back as it was, but the
+// warning on the reverse charge purchases whose code the package cannot hold.
 const BOOKS = {
-  "ltd-brickwork-pro-vat": { dir: "examples/brickwork-pro/ltd-vat", paysPensionAndStudentLoan: false },
-  "ltd-brickwork-pro-payroll": { dir: "examples/brickwork-pro-payroll/ltd", paysPensionAndStudentLoan: true },
+  "ltd-brickwork-pro-vat": { dir: "examples/brickwork-pro/ltd-vat", paysPensionAndStudentLoan: false, reverseCharged: 5 },
+  "ltd-brickwork-pro-payroll": { dir: "examples/brickwork-pro-payroll/ltd", paysPensionAndStudentLoan: true, reverseCharged: 0 },
 };
 
 // The payslip figures the reader does not read off a month tab's row: the
@@ -76,7 +77,7 @@ async function checkResults(book, lines) {
 // keeps of each one, so a line read back finds the line it came from.
 const lineKey = (line) => [line.sourceJournalID, line.postingDate, line.documentReference ?? "", Number(line.amount).toFixed(2)].join("|");
 
-for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) {
+for (const [name, { dir, paysPensionAndStudentLoan, reverseCharged }] of Object.entries(BOOKS)) {
   describe(`${name} written to a package and read back`, () => {
     let original;
     let source;
@@ -124,7 +125,7 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
       expect(unexplained).toEqual([]);
     });
 
-    it("gives every sale's and purchase's tax code and rate back", () => {
+    it("gives every sale's and purchase's tax code and rate back, a reverse charge as exempt because a package marks nothing else", () => {
       const read = new Map();
       for (const line of source.lines) {
         if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") continue;
@@ -132,7 +133,9 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
       }
       const traded = original.lines.filter((line) => line.sourceJournalID === "sales" || line.sourceJournalID === "purchases");
       expect(traded.length).toBeGreaterThan(0);
-      const differing = traded.filter((line) => !(read.get(lineKey(line)) ?? []).includes(`${line.taxCode}@${line.taxRate}`));
+      expect(traded.filter((line) => line.taxCode === "RC")).toHaveLength(reverseCharged);
+      const carried = (line) => (line.taxCode === "RC" ? "E@0" : `${line.taxCode}@${line.taxRate}`);
+      const differing = traded.filter((line) => !(read.get(lineKey(line)) ?? []).includes(carried(line)));
       expect(differing.map(lineKey)).toEqual([]);
     });
 
@@ -188,7 +191,7 @@ for (const [name, { dir, paysPensionAndStudentLoan }] of Object.entries(BOOKS)) 
         .filter((id) => !(paysPensionAndStudentLoan && CHECKS_ON_PAYSLIP_FIELDS_NOT_READ.has(id)))
         .filter((id) => before.get(id) !== after.get(id))
         .map((id) => `${id}: ${before.get(id)} -> ${after.get(id)}`);
-      expect(differing).toEqual([]);
+      expect(differing).toEqual(reverseCharged ? ["book-ltd-vat-code-not-applied: warn -> pass"] : []);
       expect([...after.keys()].filter((id) => !before.has(id))).toEqual([]);
     }, 600000);
   });

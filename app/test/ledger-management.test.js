@@ -175,7 +175,7 @@ describe("cash flow of a sole trader's book", () => {
       .filter((line) => line.sourceJournalID === "bank")
       .reduce((sum, line) => sum + (line.debitCreditCode === "C" ? -line.amount : line.amount), 0);
     expect(near(flow.closingBalance, moved)).toBe(true);
-    expect(flow.closingBalance).toBe(23600.7);
+    expect(flow.closingBalance).toBe(25412.7);
   });
 });
 
@@ -297,7 +297,7 @@ describe("key figures read off the trial balance's accounts", () => {
 
 describe.each([
   ["precision-code-ltd/full", precision, 424180, 135342.25],
-  ["brickwork-pro/ltd-vat", brick, 135000, 88146],
+  ["brickwork-pro/ltd-vat", brick, 134700, 82146],
 ])("debtor and creditor days of %s", (example, data, salesGross, purchasesGross) => {
   const figures = keyFigures(data.book, data.lines);
 

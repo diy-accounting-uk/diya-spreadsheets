@@ -3,7 +3,7 @@
 //
 // accrual-opening-roundtrip.test.js — the year after BrickWork Pro's year-end
 // accruals (1,500.00 and 600.00 holiday pay on accruals and deferred income)
-// and prepayment (900.00 on prepayments and accrued income) open in its package: the writer enters them on OpenAccounts E17 and E27, and the
+// and prepayment (1,080.00 on prepayments and accrued income) open in its package: the writer enters them on OpenAccounts E17 and E27, and the
 // package read back states them in openingBalances and as opening journal
 // lines, with the reversals of the prior year's entries on the Journals sheet.
 
@@ -58,14 +58,14 @@ describe("a rolled-forward book with an accrual and a prepayment, through its pa
     const sheets = await buildSheetMap(workbook);
     const sharedStrings = await loadSharedStrings(workbook);
     const xml = await workbook.file(sheets.get("OpenAccounts")).async("string");
-    expect(Number(readCellValue(xml, "E17", sharedStrings))).toBe(900);
+    expect(Number(readCellValue(xml, "E17", sharedStrings))).toBe(1080);
     expect(Number(readCellValue(xml, "E27", sharedStrings))).toBe(2100);
   }, 60000);
 
   it("reads both back in openingBalances and as opening journal lines", () => {
-    expect(rolled.book.openingBalances).toMatchObject({ prepaymentsAccruedIncome: 900, accrualsDeferredIncome: 2100 });
-    expect(source.book.openingBalances).toMatchObject({ prepaymentsAccruedIncome: 900, accrualsDeferredIncome: 2100 });
-    expect(openingOn(source.lines, "prepayments-and-accrued-income")).toEqual([["D", 900]]);
+    expect(rolled.book.openingBalances).toMatchObject({ prepaymentsAccruedIncome: 1080, accrualsDeferredIncome: 2100 });
+    expect(source.book.openingBalances).toMatchObject({ prepaymentsAccruedIncome: 1080, accrualsDeferredIncome: 2100 });
+    expect(openingOn(source.lines, "prepayments-and-accrued-income")).toEqual([["D", 1080]]);
     expect(openingOn(source.lines, "accruals-and-deferred-income")).toEqual([["C", 2100]]);
   });
 

@@ -124,7 +124,7 @@ for (const product of ["ltd", "se"]) {
     await expect(view(page).locator(".filing-view-who")).toHaveText(
       `${own.book.entityInformation.organizationIdentifier}, 1 April to 30 June 2025`,
     );
-    await expect(view(page).locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC");
+    await expect(view(page).locator(".filing-view-amount")).toHaveText("£3,681.00 to pay to HMRC");
     await expect(view(page)).toContainText("From the DIYA-GL book in your chat (one business's sales, purchases and bank lines).");
     await expect(view(page)).toContainText("It is not in your account. It is kept in this browser, which can delete it.");
     await expect(view(page)).toContainText(
@@ -212,11 +212,11 @@ test("File opens Submit's form in this tab with the figures and the whole book, 
     packageVersion: expect.any(String),
     period: { periodStart: "2025-04-01", periodEnd: "2025-06-30" },
     figures: {
-      vatDueSales: 5610,
+      vatDueSales: 7110,
       vatDueAcquisitions: 0,
-      vatReclaimedCurrPeriod: 3789,
+      vatReclaimedCurrPeriod: 3429,
       totalValueSalesExVAT: 28050,
-      totalValuePurchasesExVAT: 18945,
+      totalValuePurchasesExVAT: 19305,
       totalValueGoodsSuppliedExVAT: 0,
       totalAcquisitionsExVAT: 0,
     },
@@ -269,7 +269,7 @@ test("another figure in one box of the chat names the box and keeps the File but
   test.setTimeout(120_000);
   await openAtChat(page, "ltd", ownBook("ltd"), { boxes: inBoxes({ 5: 1800 }) });
   const words =
-    "Your chat showed £1,800.00 in box 5. This page works out £1,821.00 from the same DIYA-GL book. Ask the assistant for the VAT return again before you file.";
+    "Your chat showed £1,800.00 in box 5. This page works out £3,681.00 from the same DIYA-GL book. Ask the assistant for the VAT return again before you file.";
   await expect(view(page)).toContainText(words);
   await expect(fileButton(page)).toBeDisabled();
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -291,9 +291,9 @@ test("other figures in several boxes stand in a list, the chat's beside the book
   const why = view(page).locator("#filing-view-why-not");
   await expect(why).toContainText("Your chat showed other figures in 3 boxes than this page works out from the same DIYA-GL book.");
   await expect(why.getByRole("listitem")).toHaveText([
-    "Box 1: £5,600.00 in your chat, £5,610.00 here",
-    "Box 3: £5,600.00 in your chat, £5,610.00 here",
-    "Box 5: £1,811.00 in your chat, £1,821.00 here",
+    "Box 1: £5,600.00 in your chat, £7,110.00 here",
+    "Box 3: £5,600.00 in your chat, £7,110.00 here",
+    "Box 5: £1,811.00 in your chat, £3,681.00 here",
   ]);
   await expect(fileButton(page)).toBeDisabled();
   await looksRight(page, "differs");
@@ -364,7 +364,7 @@ const answer = (page, name) => page.getByRole("button", { name, exact: true });
 const NO = "No. Fill the boxes from this book.";
 const ELSEWHERE = "Yes, and it is in another DIYA-GL book or spreadsheet.";
 const UNRECORDED = "Yes, and it is not recorded yet.";
-const TO_APRIL = [3960, 0, 3960, 2106, 1854, 19800, 10530, 0, 0];
+const TO_APRIL = [5160, 0, 5160, 2106, 3054, 19800, 10530, 0, 0];
 const SAID_NOTHING = "You said that the business sold and bought nothing from 1 to 30 April 2026.";
 
 async function fileAndRead(page) {
@@ -392,7 +392,7 @@ for (const product of ["ltd", "se"]) {
     await answer(page, NO).click();
     await expect(page.locator("#filing-view-said")).toBeFocused();
     await expect(page.locator("#filing-view-said")).toHaveText(SAID_NOTHING);
-    await expect(view(page).locator(".filing-view-amount")).toHaveText("£1,854.00 to pay to HMRC");
+    await expect(view(page).locator(".filing-view-amount")).toHaveText("£3,054.00 to pay to HMRC");
     await expect(fileButton(page)).toHaveAccessibleDescription(SAID_NOTHING);
     await looksRight(page, `gap-answered-${product}`);
 
@@ -402,7 +402,7 @@ for (const product of ["ltd", "se"]) {
     await answer(page, NO).click();
     const sent = await fileAndRead(page);
     expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true }]);
-    expect(sent.figures).toMatchObject({ vatDueSales: 3960, totalValueSalesExVAT: 19800 });
+    expect(sent.figures).toMatchObject({ vatDueSales: 5160, totalValueSalesExVAT: 19800 });
   });
 }
 
@@ -481,13 +481,13 @@ test("the days in another book are added to the boxes, and a file that does not 
   await expect(page.locator("#filing-view-said")).toHaveText(
     "The boxes hold this DIYA-GL book and the 2 lines of next-year.json from 1 to 30 April 2026.",
   );
-  await expect(box(page, "box1").locator(".filing-view-box-amount")).toHaveText("£4,160.00");
+  await expect(box(page, "box1").locator(".filing-view-box-amount")).toHaveText("£5,360.00");
   await expect(view(page)).not.toContainText("Your chat showed");
   await box(page, "box1").getByRole("button").click();
   await expect(box(page, "box1").locator("tbody tr").last()).toContainText("April trade");
-  await expect(box(page, "box1").locator("tfoot")).toContainText("£4,160.00");
+  await expect(box(page, "box1").locator("tfoot")).toContainText("£5,360.00");
   const sent = await fileAndRead(page);
-  expect(sent.figures).toMatchObject({ vatDueSales: 4160, vatReclaimedCurrPeriod: 2116, totalValueSalesExVAT: 20800 });
+  expect(sent.figures).toMatchObject({ vatDueSales: 5360, vatReclaimedCurrPeriod: 2116, totalValueSalesExVAT: 20800 });
   expect(sent.figures.totalValuePurchasesExVAT).toBe(10580);
   expect(sent.notCovered).toEqual([{ from: "2026-04-01", to: "2026-04-30", lines: 0, confirmed: true, linesFromAnotherBook: 2 }]);
   expect(sent.hmrcExact.totalValueSalesExVAT).toBeCloseTo(20800, 2);
@@ -510,7 +510,7 @@ for (const product of ["ltd", "se"]) {
     await expect(page.locator("#filing-view-said")).toContainText("the 2 lines of next-year.zip from 1 to 30 April 2026", {
       timeout: 60_000,
     });
-    await expect(box(page, "box1").locator(".filing-view-box-amount")).toHaveText("£4,160.00");
+    await expect(box(page, "box1").locator(".filing-view-box-amount")).toHaveText("£5,360.00");
     await expect(box(page, "box4").locator(".filing-view-box-amount")).toHaveText("£2,116.00");
     await expect(view(page).locator(".filing-view-who")).toContainText(ownBook(product).book.entityInformation.organizationIdentifier);
   });
@@ -682,7 +682,7 @@ test("a first day that the DIYA-GL book cannot answer from says why in the engin
 test("Open the DIYA-GL book shows the period's first month, a changed line changes the return, and Back returns to it", async ({
   page,
 }) => {
-  await openAtChat(page, "ltd", ownBook("ltd"), { to: "2025-09-30", boxes: [5580, 0, 5580, 5364, 216, 27900, 26820, 0, 0] });
+  await openAtChat(page, "ltd", ownBook("ltd"), { to: "2025-09-30", boxes: [7080, 0, 7080, 5364, 1716, 27900, 26820, 0, 0] });
   await view(page).getByRole("button", { name: "Open the DIYA-GL book" }).click();
   await expect(page.locator('.year-row[data-month="2025-07"]')).toHaveAttribute("aria-expanded", "true");
   await expect(page).toHaveURL(`${site.baseUrl}/ltd.html?open=${BOOK_ID}&view=year&month=2025-07`);
@@ -692,7 +692,7 @@ test("Open the DIYA-GL book shows the period's first month, a changed line chang
     return window.DiyaGlPage.setLines(lines.map((line, n) => (n === at ? { ...line, amount: line.amount + 1200 } : line)));
   });
   await page.goBack();
-  await expect(view(page).locator(".filing-view-amount")).toHaveText("£416.00 to pay to HMRC", { timeout: 30_000 });
+  await expect(view(page).locator(".filing-view-amount")).toHaveText("£1,916.00 to pay to HMRC", { timeout: 30_000 });
   // The person changed it here, so the chat's figure is no longer the one to match.
   await expect(fileButton(page)).toBeEnabled();
 });
@@ -708,7 +708,7 @@ test("Copy the link copies the whole open book, and the link opens it in another
   const other = await elsewhere.newPage();
   await other.addInitScript((origin) => (window.DIYA_GL_SUBMIT_TEST_ORIGIN = origin), SUBMIT);
   await other.goto(link, { waitUntil: "domcontentloaded" });
-  await expect(view(other).locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC", { timeout: 30_000 });
+  await expect(view(other).locator(".filing-view-amount")).toHaveText("£3,681.00 to pay to HMRC", { timeout: 30_000 });
   await expect(view(other)).toContainText("From the DIYA-GL book in the link");
   await elsewhere.close();
 });
@@ -811,7 +811,7 @@ test.describe("a link whose book does not open", () => {
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(bookDocument(ownBook("ltd")))),
     });
-    await expect(view(page).locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC", { timeout: 30_000 });
+    await expect(view(page).locator(".filing-view-amount")).toHaveText("£3,681.00 to pay to HMRC", { timeout: 30_000 });
     await expect(view(page)).toContainText("From the DIYA-GL book in the file that you opened");
   });
 

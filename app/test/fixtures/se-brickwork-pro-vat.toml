@@ -2,7 +2,7 @@
 # Copyright (C) 2006-2026 DIY Accounting Limited
 [metadata]
 name = "BrickWork Pro SE VAT"
-description = "Construction sole trader, CIS sub-contractors, one labourer on the payroll. Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%. The trade scales 1.5 times against the non-VAT twin of this scenario, but both buy the same van at the same £12,000 net cost, so the £14,400 here is that same asset with VAT on it and net purchases across the pair do not scale by 1.5. The Employment Allowance covers the employer's National Insurance, so that line is nil."
+description = "Construction sole trader, CIS sub-contractors, one labourer on the payroll. Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%, but for insurance, which is exempt, and work under the Construction Industry Scheme, which is a reverse charge. The trade scales 1.5 times against the non-VAT twin of this scenario, but both buy the same van at the same £12,000 net cost, so the £14,400 here is that same asset with VAT on it and net purchases across the pair do not scale by 1.5. The Employment Allowance covers the employer's National Insurance, so that line is nil."
 product = "se"
 tax_regime = "se"
 vat_registered = true
@@ -63,8 +63,9 @@ customer = "Northgate Contracts"
 reference = "INV-300"
 description = "Bricklaying sub-contract"
 code = "a"
-amount = 1800
+amount = 1500
 cis_deduction = 300
+vat_exempt = true
 account = "sales-product-a"
 
 [[sales.may]]
@@ -272,6 +273,7 @@ reference = "PUR-INS-001"
 description = "Public liability insurance"
 code = "y"
 amount = 2160
+vat_exempt = true
 account = "insurance"
 
 [[purchases.apr]]
@@ -352,8 +354,9 @@ supplier = "JB Plastering"
 reference = "CIS-001"
 description = "Plastering subcontract"
 code = "c"
-amount = 10800
+amount = 9000
 cis_deduction = 1800
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.jun]]
@@ -488,8 +491,9 @@ supplier = "JB Plastering"
 reference = "CIS-002"
 description = "Plastering subcontract"
 code = "c"
-amount = 9000
+amount = 7500
 cis_deduction = 1500
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.sep]]
@@ -615,8 +619,9 @@ supplier = "Smith Bricklaying"
 reference = "CIS-003"
 description = "Bricklaying subcontract"
 code = "c"
-amount = 9000
+amount = 7500
 cis_deduction = 1500
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.dec]]
@@ -742,8 +747,9 @@ supplier = "Smith Bricklaying"
 reference = "CIS-004"
 description = "Bricklaying subcontract"
 code = "c"
-amount = 7200
+amount = 6000
 cis_deduction = 1200
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.mar]]
@@ -898,7 +904,7 @@ account = "current-account"
 source = "Acme Developments, HomeStyle Renovations and Northgate Contracts"
 code = "DR"
 direction = "in"
-amount = 10500
+amount = 10200
 description = "may invoices settled, less the tax Northgate deducted under the scheme"
 reference = "BNK-DR-003"
 
@@ -908,7 +914,7 @@ account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
-amount = 11718
+amount = 9918
 description = "may invoices settled"
 reference = "BNK-CR-003"
 
@@ -1008,7 +1014,7 @@ account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
-amount = 1900
+amount = 3681
 description = "Quarterly VAT payment"
 reference = "BNK-RV-002"
 
@@ -1078,7 +1084,7 @@ account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
-amount = 10218
+amount = 8718
 description = "aug invoices settled"
 reference = "BNK-CR-006"
 
@@ -1178,7 +1184,7 @@ account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
-amount = 1900
+amount = 1716
 description = "Quarterly VAT payment"
 reference = "BNK-RV-003"
 
@@ -1248,7 +1254,7 @@ account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
-amount = 10218
+amount = 8718
 description = "nov invoices settled"
 reference = "BNK-CR-009"
 
@@ -1348,7 +1354,7 @@ account = "current-account"
 source = "HMRC"
 code = "RP"
 direction = "out"
-amount = 1900
+amount = 4191
 description = "Quarterly VAT payment"
 reference = "BNK-RV-004"
 
@@ -1418,7 +1424,7 @@ account = "current-account"
 source = "Trade suppliers and sub-contractors"
 code = "CR"
 direction = "out"
-amount = 8718
+amount = 7518
 description = "feb invoices settled"
 reference = "BNK-CR-012"
 

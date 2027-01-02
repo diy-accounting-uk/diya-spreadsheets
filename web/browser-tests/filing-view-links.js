@@ -29,7 +29,7 @@ export function deflated(value) {
 }
 
 /** The nine boxes of BrickWork Pro's quarter to 30 June 2025, as a chat shows them. */
-export const BOXES = [5610, 0, 5610, 3789, 1821, 28050, 18945, 0, 0];
+export const BOXES = [7110, 0, 7110, 3429, 3681, 28050, 19305, 0, 0];
 
 /** Boxes 1 to 9 as the link carries them. */
 export const inLink = (boxes) => boxes.map((figure) => figure.toFixed(2)).join(",");

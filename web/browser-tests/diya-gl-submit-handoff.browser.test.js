@@ -179,11 +179,21 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await expect(page.locator("#submit-handoff-period-date")).toBeHidden();
   });
 
-  test("Quarter 1's fragment carries the VAT returns view's Quarter 1 boxes, and still does after an edit", async ({ page }) => {
+  // The view shows the package's return, which puts no VAT on May's reverse charge purchase of £9,000. The return sent
+  // puts its £1,800 in box 1 and box 4.
+  const withReverseCharge = (boxes) => ({
+    ...boxes,
+    vatDueSales: boxes.vatDueSales + 1800,
+    vatReclaimedCurrPeriod: boxes.vatReclaimedCurrPeriod + 1800,
+  });
+
+  test("Quarter 1's fragment carries the VAT returns view's Quarter 1 boxes with the reverse charge VAT, and still does after an edit", async ({
+    page,
+  }) => {
     await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
     const before = await viewQuarterBoxes(page, 1);
     const sentBefore = await quarterOneFragment(page);
-    expect(sentBefore.figures).toEqual(before);
+    expect(sentBefore.figures).toEqual(withReverseCharge(before));
 
     // One more standard-rated sale in Quarter 1: a copy of the quarter's first sale.
     await page.evaluate(async (periodEnd) => {
@@ -197,7 +207,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(after.vatDueSales).toBeGreaterThan(before.vatDueSales);
     const sentAfter = await quarterOneFragment(page);
     expect(sentAfter.period.periodEnd).toBe(sentBefore.period.periodEnd);
-    expect(sentAfter.figures).toEqual(after);
+    expect(sentAfter.figures).toEqual(withReverseCharge(after));
   });
 
   test("a VAT registered company book offers a VAT return for a period end date", async ({ page }) => {

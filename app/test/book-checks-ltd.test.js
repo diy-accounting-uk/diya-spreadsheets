@@ -171,12 +171,17 @@ describe("the Ltd example books", () => {
     expect(summary).toEqual({ pass: 73, warn: 1, fail: 0 });
   });
 
-  it("BrickWork Pro (Company, VAT): every rule passes, the VAT threshold on turnover net of VAT", () => {
+  it("BrickWork Pro (Company, VAT): every rule passes but the warning on its reverse charge purchases, the VAT threshold on turnover net of VAT", () => {
     const { results, summary } = runBookChecks(loadLtd("examples/brickwork-pro/ltd-vat"));
-    for (const id of ALL_IDS) expect(resultFor(results, id).result, id).toBe("pass");
-    expect(summary).toEqual({ pass: 74, warn: 0, fail: 0 });
+    const returned = resultFor(results, "book-ltd-vat-code-not-applied");
+    expect(returned.result).toBe("warn");
+    expect(returned.offenders.map((offender) => offender.entryNumber)).toEqual(["TXN-0028", "TXN-0068", "TXN-0107", "TXN-0147"]);
+    for (const id of ALL_IDS.filter((id) => id !== "book-ltd-vat-code-not-applied")) expect(resultFor(results, id).result, id).toBe("pass");
+    expect(summary).toEqual({ pass: 73, warn: 1, fail: 0 });
+    // The check takes a sixth off every trade sale, and May's reverse charge sale of £1,500 holds no VAT, so the
+    // turnover is £112,500 and the label is £250 short of it.
     expect(resultFor(results, "book-vat-threshold").label).toBe(
-      "Turnover for the year is £112,500.00 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
+      "Turnover for the year is £112,250.00 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
     );
   });
 

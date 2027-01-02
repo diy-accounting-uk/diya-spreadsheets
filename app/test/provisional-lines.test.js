@@ -200,14 +200,14 @@ describe("a sole trader's Self Assessment payments on account", () => {
 
   it("are half of what Self Assessment collects for the book's year, on 31 January and 31 July after it ends", () => {
     const sheet = soleResults["Income Tax"];
-    expect([sheet.E11, sheet.E12, sheet.E15, sheet.E18]).toEqual([1595, -300, 478.5, 1773.5]);
+    expect([sheet.E11, sheet.E12, sheet.E15, sheet.E18]).toEqual([1523, -300, 456.9, 1679.9]);
     const made = expect31st(soleResults);
     expect(made.map(summary)).toEqual([
-      ["2027-01-31", "HMRC", "C", 886.75, "DL"],
-      ["2027-07-31", "HMRC", "C", 886.75, "DL"],
+      ["2027-01-31", "HMRC", "C", 839.95, "DL"],
+      ["2027-07-31", "HMRC", "C", 839.95, "DL"],
     ]);
     expect(made[0].lineItemComment).toBe("Self Assessment: first payment on account for 2026-27");
-    expect(made[1]["diya-gl:provisional"].basis).toMatch(/half the £1,773\.50 Self Assessment collects for 2025-26/);
+    expect(made[1]["diya-gl:provisional"].basis).toMatch(/half the £1,679\.90 Self Assessment collects for 2025-26/);
     expect(expect31st(soleResults, "2027-02-28")).toHaveLength(1);
   });
 

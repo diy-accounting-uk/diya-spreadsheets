@@ -271,10 +271,10 @@ describe("a Company's VAT control account and control accounts", () => {
 
   it("sets each filed return's box 5 against the ledger's net VAT for its period", () => {
     const figures = { box1: 0, box2: 0, box3: 0, box4: 0, box5: 0, box6: 0, box7: 0, box8: 0, box9: 0 };
-    // From the lines: sales VAT 5610 less purchases VAT 3789 in the first quarter, 5580 less 5364 in the second.
+    // From the lines: sales VAT 5310 less purchases VAT 1629 in the first quarter, 5580 less 3864 in the second.
     const quarters = [
-      { periodStart: "2025-04-01", periodEnd: "2025-06-30", box5: 1821.5, net: 1821, difference: -0.5, closing: 1821 },
-      { periodStart: "2025-07-01", periodEnd: "2025-09-30", box5: 216, net: 216, difference: 0, closing: 137 },
+      { periodStart: "2025-04-01", periodEnd: "2025-06-30", box5: 3681.5, net: 3681, difference: -0.5, closing: 3681 },
+      { periodStart: "2025-07-01", periodEnd: "2025-09-30", box5: 1716, net: 1716, difference: 0, closing: 1716 },
     ];
     let book = ltd.book;
     for (const { periodStart, periodEnd, box5 } of quarters) {

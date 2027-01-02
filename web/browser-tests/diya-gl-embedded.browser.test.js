@@ -360,7 +360,7 @@ test.describe("the page is one of Submit's", () => {
     await page.route(`${server.baseUrl}/hmrc/**`, (route) => route.fulfill({ contentType: "text/html", body: "<title>VAT form</title>" }));
     await page.goto(`${server.accountingUrl}/se.html?view=file-vat&to=2025-06-30${arrival()}`, { waitUntil: "domcontentloaded" });
     const filing = page.locator(".filing-view");
-    await expect(filing.locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC", { timeout: 30_000 });
+    await expect(filing.locator(".filing-view-amount")).toHaveText("£3,681.00 to pay to HMRC", { timeout: 30_000 });
     expect(address(page)).toBe(`/accounting/se.html?open=${BOOK_ID}&view=file-vat&to=2025-06-30`);
     await expect(filing).toContainText("To file, you need a bundle that files VAT returns");
     await expect(page.locator(".sheet-tabs")).toBeHidden();
@@ -389,7 +389,7 @@ test.describe("the page is one of Submit's", () => {
     expect(next).toContain("view=file-vat");
     await signInToSubmit(page);
     await page.goto(server.baseUrl + next, { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".filing-view-amount")).toHaveText("£1,821.00 to pay to HMRC", { timeout: 30_000 });
+    await expect(page.locator(".filing-view-amount")).toHaveText("£3,681.00 to pay to HMRC", { timeout: 30_000 });
   });
 
   for (const colorScheme of ["light", "dark"]) {

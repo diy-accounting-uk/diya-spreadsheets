@@ -32,17 +32,29 @@ const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."
 const BRICKWORK_LTD_VAT = resolve(EXAMPLES_DIR, "brickwork-pro", "ltd-vat");
 
 const EXAMPLES = [
-  { name: "BrickWork Pro Ltd", dir: BRICKWORK_LTD_VAT, vrn: "376543219", straddling: 0, allStandardRated: true },
+  { name: "BrickWork Pro Ltd", dir: BRICKWORK_LTD_VAT, vrn: "376543219", straddling: 0, onlyReverseChargeDeparts: true },
   {
     name: "Precision Code Ltd",
     dir: resolve(EXAMPLES_DIR, "precision-code-ltd", "full"),
     vrn: "123456789",
     straddling: 10,
-    allStandardRated: false,
+    onlyReverseChargeDeparts: false,
   },
 ];
 
 const pence = (value) => Math.round(value * 100) / 100;
+
+// The package puts no VAT on a reverse charge purchase, and the return puts
+// the customer's VAT on it in box 1 and box 4, so box 5 is the same in both.
+function expectOnlyReverseChargeApart(answer, lines) {
+  const reverseCharged = lines.filter(
+    (l) =>
+      l.sourceJournalID === "purchases" && l.taxCode === "RC" && l.postingDate >= answer.periodStart && l.postingDate <= answer.periodEnd,
+  );
+  const vat = reverseCharged.reduce((sum, l) => sum + l.amount * 0.2, 0);
+  const { box1, box3, box4, ...others } = answer.workbookBoxes;
+  expect(answer.boxes).toEqual({ ...others, box1: pence(box1 + vat), box3: pence(box3 + vat), box4: pence(box4 + vat) });
+}
 
 function expectWorkbookForm(boxes, form) {
   expect(boxes.box1).toBe(pence(form.G9));
@@ -101,11 +113,7 @@ describe("deriveVatReturn", () => {
           expect(answer.periodEnd).toBe(periodEnd);
           expect(answer.dueDate).toBe(dueDate);
           expectWorkbookForm(answer.workbookBoxes, form);
-          if (example.allStandardRated) {
-            expect(answer.followsTaxCodes).toBe(false);
-            expect(answer.boxes).toEqual(answer.workbookBoxes);
-            expect(answer.workbookDifference).toBeNull();
-          }
+          if (example.onlyReverseChargeDeparts) expectOnlyReverseChargeApart(answer, lines);
         }
       });
 
@@ -118,10 +126,26 @@ describe("deriveVatReturn", () => {
           expect(answer.workbookBoxes.box4).toBe(pence(row.quarter.purchasesVat));
           expect(answer.workbookBoxes.box6).toBe(Math.round(row.quarter.salesNet));
           expect(answer.workbookBoxes.box7).toBe(Math.round(row.quarter.purchasesNet));
-          if (example.allStandardRated) expect(answer.boxes).toEqual(answer.workbookBoxes);
+          if (example.onlyReverseChargeDeparts) expectOnlyReverseChargeApart(answer, lines);
           expect(answer.months).toHaveLength(3);
           expect(answer.months[2].periodEnd).toBe(row.periodEnd);
         }
+      });
+
+      it.runIf(example.onlyReverseChargeDeparts)("gives a quarter of standard rated lines the workbook's boxes, and says so", async () => {
+        const answer = await deriveVatReturn(
+          book,
+          lines.filter((l) => l.taxCode !== "RC"),
+          { periodEnd: "2025-09-30" },
+        );
+        expect(answer.followsTaxCodes).toBe(false);
+        expect(answer.boxes).toEqual(answer.workbookBoxes);
+        expect(answer.workbookDifference).toBeNull();
+      });
+
+      it.runIf(example.onlyReverseChargeDeparts)("puts a subcontractor's reverse charge VAT in box 1 and box 4", async () => {
+        const { boxes } = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+        expect(boxes).toEqual({ box1: 7080, box2: 0, box3: 7080, box4: 5364, box5: 1716, box6: 27900, box7: 26820, box8: 0, box9: 0 });
       });
 
       it("attributes lines whose contributions add up to the boxes, and box 5 to HMRC's own check", async () => {
@@ -169,7 +193,7 @@ describe("deriveVatReturn", () => {
         expect(answer.workbookBoxes.box4).toBe(pence(total("purchasesVat")));
         expect(answer.workbookBoxes.box6).toBe(Math.round(total("salesNet")));
         expect(answer.workbookBoxes.box7).toBe(Math.round(total("purchasesNet")));
-        if (example.allStandardRated) expect(answer.boxes).toEqual(answer.workbookBoxes);
+        if (example.onlyReverseChargeDeparts) expectOnlyReverseChargeApart(answer, lines);
         const contributed = answer.lines.box1.reduce((sum, { contributes }) => sum + contributes, 0);
         expect(Math.abs(contributed - answer.boxes.box1)).toBeLessThan(0.005 * answer.lines.box1.length + 0.01);
       });
