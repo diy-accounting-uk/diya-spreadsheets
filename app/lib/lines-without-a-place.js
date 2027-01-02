@@ -70,3 +70,24 @@ export function linesWithoutAPlace(book, lines, product) {
     return reason ? [leftOutLine(line, signedAmount(line), reason)] : [];
   });
 }
+
+const CODE_LOST = {
+  purchases:
+    "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt, and its VAT leaves box 1 and box 4.",
+  sales: "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt.",
+};
+
+/**
+ * The reverse charge lines of a VAT-registered book, which its workbook holds
+ * without their tax code.
+ * @param {Object} book
+ * @param {Array} lines
+ * @param {string} product - bst, taxi, se or ltd
+ * @returns {Array<{entryNumber: string|null, date: string, account: string, counterparty: string|null, amount: number, reason: string}>}
+ */
+export function linesWhoseCodeIsLost(book, lines, product) {
+  if (!HOLDS_VAT_RETURNS.has(product) || book.entityInformation?.["diya-gl:vatRegistered"] !== true) return [];
+  return postedLines(linesTheYearCounts(book, lines))
+    .filter((line) => line.taxCode === "RC" && CODE_LOST[line.sourceJournalID])
+    .map((line) => leftOutLine(line, signedAmount(line), CODE_LOST[line.sourceJournalID]));
+}

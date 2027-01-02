@@ -1754,6 +1754,7 @@ description = "Sub-contractor network installation"
 code = "c"
 amount = 5000
 cis_deduction = 1000
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.jun]]
@@ -3129,6 +3130,7 @@ description = "Sub-contractor cabling works"
 code = "c"
 amount = 3000
 cis_deduction = 600
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.nov]]

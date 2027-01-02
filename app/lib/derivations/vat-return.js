@@ -37,7 +37,7 @@ import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTE
 import { isLoanFeeLine } from "../loans.js";
 import { postedLines } from "../posting-status.js";
 import { takesOff } from "../line-direction.js";
-import { linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
+import { isReadFromWorkbook, linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
 import { isPropertySupply, propertyAccount } from "../property-accounts.js";
 import { accountNameOf } from "../book-checks/account-names.js";
 import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
@@ -497,6 +497,24 @@ function workbookDifferenceOf(
   );
 }
 
+// A workbook has no cell for the reverse charge, so a book read from one holds
+// such a purchase as exempt. A purchase with a CIS deduction and no VAT can be
+// one, and then box 1 and box 4 lack its VAT.
+function reverseChargeUnsaidOf(book, lines, rates) {
+  if (!isReadFromWorkbook(book)) return null;
+  const unsaid = lines.filter(
+    (line) => line.sourceJournalID === "purchases" && line["diya-gl:cisDeduction"] !== undefined && taxCodeOf(line) === "E",
+  );
+  if (unsaid.length === 0) return null;
+  const vat = money(unsaid.reduce((total, line) => total + signedAmount(line) * rates.standard, 0));
+  const one = unsaid.length === 1;
+  return (
+    `${unsaid.length} ${one ? "purchase has" : "purchases have"} a CIS deduction and no VAT (${unsaid.map(({ entryNumber }) => entryNumber).join(", ")}), ` +
+    `and a workbook has no cell for the reverse charge, so box 1 and box 4 may each lack up to £${vat}. ` +
+    `If ${one ? "its invoice says" : "their invoices say"} that the reverse charge applies, give ${one ? "the line" : "the lines"} tax code RC. Box 5 is the same.`
+  );
+}
+
 // The month of the year whose tab holds a line: the month its date names, and,
 // in a workbook that holds a line dated outside its year, that month of the
 // year the workbook is for.
@@ -850,7 +868,8 @@ function reconcile(label, attributed, engine) {
  *   is true when a line in the quarter is not standard rated, is on a property account or is on an
  *   account that the workbook has no column for, or when a tax point moves a line into the quarter
  *   or out of it, and
- *   workbookDifference then names each box that differs from the package's (null when none does)
+ *   workbookDifference then names each box that differs from the package's (null when none does), and for a book read
+ *   from a workbook the CIS purchases with no VAT that can be reverse charges
  */
 export async function deriveVatReturn(book, lines, { periodEnd, periodStart, periodKey, resources } = {}) {
   refuseFiguresOfUnknownNeeds(book);
@@ -1116,6 +1135,8 @@ export function vatReturnFromResults(book, bookLines, taxData, results, { period
       beforeStart,
     });
   }
+  const reverseChargeUnsaid = reverseChargeUnsaidOf(book, quarterLines, rates);
+  if (reverseChargeUnsaid) workbookDifference = [workbookDifference, reverseChargeUnsaid].filter(Boolean).join(" ");
   const reverseCharged = quarterLines.filter(
     (line) => line.sourceJournalID === "purchases" && taxCodeOf(line) === "RC" && treatmentOf(line) === null,
   );

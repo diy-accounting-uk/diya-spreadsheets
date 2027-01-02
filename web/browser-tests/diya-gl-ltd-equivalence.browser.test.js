@@ -164,7 +164,7 @@ async function collectRenderedFigures(page, running) {
       className: el.className,
       // A figure inside an HMRC form box prints whole pounds, so it compares
       // at the precision the box itself declares.
-      wholePounds: el.classList.contains("form-amount-box"),
+      wholePounds: el.classList.contains("form-amount-box") || !!el.closest("[data-workbook-box]"),
     }));
   });
   for (const { raw, text, className, wholePounds } of found) {

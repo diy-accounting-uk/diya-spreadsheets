@@ -88,11 +88,16 @@ async function loadBookAndLines(dataDir, file, offset, { yearEnd, use }) {
   return source;
 }
 
-// The lines of the book that the workbook does not hold, each with its reason.
-function sayWhatIsLeftOut(leftOut = []) {
-  for (const { entryNumber, date, account, amount, reason } of leftOut) {
-    console.warn(`  Left out: ${entryNumber ?? "a line"}, ${date}, ${account}, £${amount.toFixed(2)}: ${reason}`);
-  }
+// The lines of the book that the workbook does not hold, and the ones it holds
+// without their tax code, each with its reason.
+function sayWhatIsLost({ leftOut = [], codeLost = [] }) {
+  const say = (words, lines) => {
+    for (const { entryNumber, date, account, amount, reason } of lines) {
+      console.warn(`  ${words}: ${entryNumber ?? "a line"}, ${date}, ${account}, £${amount.toFixed(2)}: ${reason}`);
+    }
+  };
+  say("Left out", leftOut);
+  say("Tax code not in it", codeLost);
 }
 
 async function main() {
@@ -111,25 +116,25 @@ async function main() {
   mkdirSync(resolvedOutput, { recursive: true });
 
   if (asZip) {
-    const { zip, filename, leftOut } = await savePackageZip(book, lines);
+    const { zip, filename, ...lost } = await savePackageZip(book, lines);
     writeFileSync(resolve(resolvedOutput, filename), zip);
     console.log(`  Written: ${filename}`);
-    sayWhatIsLeftOut(leftOut);
+    sayWhatIsLost(lost);
     return;
   }
 
   if (product.MULTI_FILE) {
-    const { files, leftOut } = await saveWorkbookFiles(book, lines);
+    const { files, ...lost } = await saveWorkbookFiles(book, lines);
     for (const { name, bytes } of files) {
       writeFileSync(resolve(resolvedOutput, name), bytes);
       console.log(`  Written: ${name}`);
     }
-    sayWhatIsLeftOut(leftOut);
+    sayWhatIsLost(lost);
   } else {
-    const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
+    const { workbook, filename, ...lost } = await saveWorkbook(book, lines);
     writeFileSync(resolve(resolvedOutput, filename), workbook);
     console.log(`  Written: ${filename}`);
-    sayWhatIsLeftOut(leftOut);
+    sayWhatIsLost(lost);
   }
 
   console.log(`\nWritten to ${resolvedOutput}`);

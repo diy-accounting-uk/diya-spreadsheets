@@ -61,8 +61,9 @@ function refuseUnlessCompanyYear(engine, book) {
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {"diya-gl-zip"|"json"|"package"} format
  * @param {Object} [extras] - {report, bookchecks?, overtyped?}; no report for a book whose figures are held back
- * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string, leftOut?: Array}>} leftOut: the lines of
- *   the book that the spreadsheet package does not hold, when there are any
+ * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string, leftOut?: Array, codeLost?: Array}>} leftOut: the
+ *   lines of the book that the spreadsheet package does not hold, when there are any; codeLost: the ones it holds without
+ *   their tax code
  */
 export async function buildSaveArtifact(book, lines, format, extras) {
   const engine = await import(ENGINE_MODULE);
@@ -70,8 +71,8 @@ export async function buildSaveArtifact(book, lines, format, extras) {
   if (format === "package") {
     refuseUnlessCompanyYear(engine, book);
     const { browserResourceLoader } = await import(RESOURCES_MODULE);
-    const { zip, filename, leftOut } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
-    return { bytes: zip, filename, mimeType: ZIP_MIME, leftOut };
+    const { zip, filename, leftOut, codeLost } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
+    return { bytes: zip, filename, mimeType: ZIP_MIME, leftOut, codeLost };
   }
   if (!withExtras.report && !engine.figuresHeldBack(book)) {
     throw new Error(`buildSaveArtifact: format "${format}" needs extras.report, the current R document.`);
@@ -95,27 +96,50 @@ function accountName(book, id) {
   return (declared && declared[id].accountMainDescription) || id;
 }
 
-/** What the toast says of them beside the file's name. */
-export function leftOutInWords(leftOut) {
-  return leftOut.length === 1 ? "One line of the book is not in it." : `${leftOut.length} lines of the book are not in it.`;
+/** What the toast says beside the file's name of the lines and the tax codes that are not in it. */
+export function lostInWords({ leftOut = [], codeLost = [] }) {
+  const lines = leftOut.length === 1 ? "One line of the book is not in it." : `${leftOut.length} lines of the book are not in it.`;
+  const codes =
+    codeLost.length === 1 ? "One line is in it without its tax code." : `${codeLost.length} lines are in it without their tax codes.`;
+  return [leftOut.length > 0 && lines, codeLost.length > 0 && codes].filter(Boolean).join(" ");
 }
 
 /**
- * The lines of a book that its spreadsheet package does not hold: the date, account, amount and reason of each.
- * @param {Array} leftOut - an artifact's leftOut
+ * The lines of a book that its spreadsheet package does not hold, and the ones it holds without their tax code: the
+ * date, account, amount and reason of each.
+ * @param {{leftOut?: Array, codeLost?: Array}} artifact
  * @param {Object} book - the book that was saved
  * @param {{date: Function, money: Function}} format - the page's own formatters
  * @returns {string} HTML
  */
-export function leftOutHtml(leftOut, book, format) {
-  const said = leftOut.length === 1 ? "This line is not in the spreadsheet." : "These lines are not in the spreadsheet.";
-  const items = leftOut.map(
+export function lostHtml({ leftOut = [], codeLost = [] }, book, format) {
+  return (
+    listHtml(
+      leftOut,
+      leftOut.length === 1 ? "This line is not in the spreadsheet." : "These lines are not in the spreadsheet.",
+      book,
+      format,
+    ) +
+    listHtml(
+      codeLost,
+      codeLost.length === 1
+        ? "The tax code of this line is not in the spreadsheet."
+        : "The tax codes of these lines are not in the spreadsheet.",
+      book,
+      format,
+    )
+  );
+}
+
+function listHtml(lines, said, book, format) {
+  if (lines.length === 0) return "";
+  const items = lines.map(
     ({ date, account, amount, reason }) =>
       `<li><span>${escaped(`${format.date(date)}, ${accountName(book, account)}`)}</span> ` +
       `<span class="vat-left-out-amount">${escaped(format.money(amount))}</span>` +
       `<span class="vat-left-out-reason">${escaped(reason.charAt(0).toUpperCase() + reason.slice(1))}</span></li>`,
   );
-  return `<div class="vat-gap-note vat-left-out"><p>${said} Your book keeps ${leftOut.length === 1 ? "it" : "them"}.</p><ul>${items.join("")}</ul></div>`;
+  return `<div class="vat-gap-note vat-left-out"><p>${said} Your book keeps ${lines.length === 1 ? "it" : "them"}.</p><ul>${items.join("")}</ul></div>`;
 }
 
 /**

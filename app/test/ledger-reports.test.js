@@ -136,8 +136,17 @@ describe("the day books", () => {
     const book = dayBook(precision.book, precision.lines, "purchases");
     expect(book.rows).toHaveLength(396);
     expect(book.totals.gross).toBe(135342.25);
-    expect(book.totals.vat).toBe(20479.67);
+    expect(book.totals.vat).toBe(19146.33);
     expect(dayBook(brick.book, brick.lines, "purchases").totals).toEqual({ gross: 82146, vat: 8331, net: 73815 });
+  });
+
+  it("takes a reverse charge amount as its net, with the rate that its customer's return uses beside it or not", () => {
+    const stated = brick.lines.map((line) => (line.taxCode === "RC" ? { ...line, taxRate: 0.2 } : line));
+    expect(stated.filter((line) => line.taxCode === "RC" && line.taxRate === 0.2)).toHaveLength(5);
+    for (const journal of ["sales", "purchases"])
+      expect(dayBook(brick.book, stated, journal).totals).toEqual(dayBook(brick.book, brick.lines, journal).totals);
+    const row = dayBook(brick.book, stated, "purchases").rows.find(({ entryNumber }) => entryNumber === "TXN-0068");
+    expect(row).toMatchObject({ gross: 7500, vat: 0, net: 7500 });
   });
 
   it("shows a credit note as a negative row", () => {

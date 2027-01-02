@@ -30,7 +30,7 @@
     "corporation-tax",
     "ct600",
   ];
-  var FIGURES = "table.kv-table td[data-r-key], .form-amount-box[data-r-key]:not(.form-box-plain)";
+  var FIGURES = "table.kv-table td[data-r-key], .form-amount-box[data-r-key]:not(.form-box-plain), [data-workbook-box] [data-r-key]";
   var KEY_SEPARATOR = " || ";
   var PANEL_ID = "figure-lines";
 
@@ -234,6 +234,8 @@
 
   // The label beside a figure, without its workbook cell, its rate or its parts.
   function labelBeside(figure) {
+    var note = figure.closest("[data-workbook-box]");
+    if (note) return note.getAttribute("data-workbook-box");
     var row = figure.closest(".form-row, tr");
     var label = row && (row.querySelector(".form-row-label") || row.querySelector("td, th"));
     if (!label) return "";
@@ -255,8 +257,9 @@
       row.insertAdjacentHTML("afterend", '<tr class="lines-panel-row"><td colspan="' + cells + '">' + html + "</td></tr>");
       return row.nextElementSibling;
     }
-    (opener.closest(".form-row") || opener.closest(".headline-pie-chrome")).insertAdjacentHTML("afterend", html);
-    return (opener.closest(".form-row") || opener.closest(".headline-pie-chrome")).nextElementSibling;
+    var beside = opener.closest(".form-row, [data-workbook-box]") || opener.closest(".headline-pie-chrome");
+    beside.insertAdjacentHTML("afterend", html);
+    return beside.nextElementSibling;
   }
 
   // One panel is open at a time in a root. Every opener names its keys, the

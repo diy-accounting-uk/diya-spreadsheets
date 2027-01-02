@@ -438,6 +438,18 @@ function salesTotal(lines) {
   return total;
 }
 
+// The year's sales net of VAT at the rate a registered book's sales carry. A
+// reverse charge invoice carries no VAT, so its amount is its net.
+function salesNetTotal(lines, rate) {
+  const reverseCharged = lines.filter(function (line) {
+    return line.taxCode === "RC";
+  });
+  const withVat = lines.filter(function (line) {
+    return line.taxCode !== "RC";
+  });
+  return salesTotal(withVat) / (1 + rate) + salesTotal(reverseCharged);
+}
+
 function isVatRegistered(book) {
   return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
 }
@@ -452,11 +464,9 @@ const CODES_OUTSIDE_TAXABLE_TURNOVER = new Set(["E", "OS", "NA"]);
 // counts whatever its code. A property line counts by its code, and one with no
 // code counts, as it does on the VAT return.
 function taxableTurnoverOf(ctx, vat) {
-  const trade = salesTotal(
-    ctx.lines.filter(function (line) {
-      return !propertyAccount(line.accountMainID);
-    }),
-  );
+  const trade = ctx.lines.filter(function (line) {
+    return !propertyAccount(line.accountMainID);
+  });
   const property = ctx.lines.filter(function (line) {
     return line.sourceJournalID === "sales" && isPropertySupply(line) && isPosted(line) && !isStraddlingLine(line);
   });
@@ -472,7 +482,8 @@ function taxableTurnoverOf(ctx, vat) {
   const leftOut = property.filter(function (line) {
     return !isTaxable(line);
   });
-  const tradeNet = registered ? round2(trade / (1 + (typeof vat.standard_rate === "number" ? vat.standard_rate : 0))) : trade;
+  const rate = registered && typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
+  const tradeNet = registered ? round2(salesNetTotal(trade, rate)) : salesTotal(trade);
   return {
     turnover: counted.length > 0 ? round2(tradeNet + counted.reduce(net, 0)) : tradeNet,
     leftOut: round2(leftOut.reduce(net, 0)),
@@ -1254,7 +1265,7 @@ function oneTotalOfExpensesChecks(ctx, taxData) {
     return !propertyAccount(line.accountMainID);
   });
   const rate = isVatRegistered(ctx.book) && typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
-  const turnover = round2(salesTotal(tradeLines) / (1 + rate));
+  const turnover = round2(salesNetTotal(tradeLines, rate));
   const fail = threshold !== null && turnover >= threshold;
   return [
     {

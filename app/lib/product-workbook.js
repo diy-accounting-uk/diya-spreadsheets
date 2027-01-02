@@ -35,7 +35,7 @@ import { workbookBytes } from "./open-workbook.js";
 import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
-import { linesWithoutAPlace } from "./lines-without-a-place.js";
+import { linesWhoseCodeIsLost, linesWithoutAPlace } from "./lines-without-a-place.js";
 import { linesOutsideYear } from "./year-lines.js";
 import { SALES_CODE_MAP } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
@@ -265,14 +265,16 @@ export async function resolveInputs(book, lines, options = {}) {
     writes,
     today,
     leftOut: [...leftOut, ...linesWithoutAPlace(book, lines, product)],
+    codeLost: linesWhoseCodeIsLost(book, lines, product),
   };
 }
 
 // The lines that the written workbook does not hold, because their dates are
 // outside the book's year (linesOutsideYear) or the workbook has no place for
-// them (linesWithoutAPlace), for the caller to name.
-function notWritten({ leftOut }) {
-  return leftOut.length > 0 ? { leftOut } : {};
+// them (linesWithoutAPlace), and the ones it holds without their tax code
+// (linesWhoseCodeIsLost), for the caller to name.
+function notWritten({ leftOut, codeLost }) {
+  return { ...(leftOut.length > 0 && { leftOut }), ...(codeLost.length > 0 && { codeLost }) };
 }
 
 // The day of the write as an Excel date serial, in UTC.
@@ -364,7 +366,7 @@ async function withBookProperties(zip, book) {
  * @param {Object} [options.resources] - resource loader; defaults to reading app/
  * @param {string} [options.taxYearName] - override the tax year the book's dates imply
  * @param {Object} [options.taxData] - already-parsed tax data, skipping the load
- * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array }>}
+ * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array, codeLost?: Array }>}
  */
 export async function saveWorkbookFiles(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -380,7 +382,7 @@ export async function saveWorkbookFiles(book, lines, options = {}) {
 /**
  * A single-file product's book as the one workbook it writes.
  *
- * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array }>}
+ * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array }>}
  */
 export async function saveWorkbook(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -396,7 +398,7 @@ export async function saveWorkbook(book, lines, options = {}) {
  * directory named for the package. The shipped package also carries the PDF
  * guides, which need a PDF renderer and so stay with the CLI.
  *
- * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array }>}
+ * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array }>}
  */
 export async function savePackageZip(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);

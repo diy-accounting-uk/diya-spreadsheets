@@ -7,8 +7,8 @@
   "yearEnd": "2028-02-29",
   "status": "RECONCILES",
   "runs": 97,
-  "updated": "2026-12-27",
-  "version": "1.2.128",
+  "updated": "2027-01-02",
+  "version": "1.2.132",
   "features": {
     "checks": true,
     "sales": true,
@@ -29,11 +29,11 @@
     "screenshots": true
   },
   "pictures": {
-    "Cashaccount.xlsx": "c34f43d3dacda590808a8544e4eb3b1c9df944b48584587905be0212ac999bc8",
-    "Currentaccount.xlsx": "179c7ccbcdcf2b5594377d2ea92c02be4554b5e17135c47dbbb7f5209baca3f3",
-    "Financialaccounts.xlsx": "be2ab9f4d5dc613f2d12ff68c00ef1ede861cf7fc1e7f518e91a553790300747",
-    "Fixedassets.xlsx": "1e6c6f53d325a4d05e8934e56d55a84570b33414d21c2452a349a2cab1b686bb",
-    "Vatreturns.xlsx": "b5a2dc7758c8d15f4507a14a2099e495b002949d61dfd039b976c6c2f974caa5"
+    "Cashaccount.xlsx": "1d2a15b293de3fd2a4321714b10771255011642c68783268df3e87722bab7a1b",
+    "Currentaccount.xlsx": "91e489e5f6d2b3a0f18cad1ac8c7719b24fb1498a888f9bc52b306c14b5c2920",
+    "Financialaccounts.xlsx": "47b7b588206f10495d10794d9a3227261fe83ddf8fc706fbbc74f9f7e04a025a",
+    "Fixedassets.xlsx": "72fdce1d923fb9d523f2c6c555b2c795c758c1479dbdcf02d42ff7299cc43975",
+    "Vatreturns.xlsx": "60e588af198a4fdfee1266fff6ad455c82c11003ea8ce39982fa0ef5d041f627"
   },
   "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
 }

@@ -680,6 +680,8 @@
     var dates =
       vatDateRow(snap, helpers, vat, quarter, vat.period.endCell, "Period ending") +
       vatDateRow(snap, helpers, vat, quarter, vat.period.dueCell, "Payment due by");
+    var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
+    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     var rows = vat.boxes
       .map(function (box) {
         var words = snap.context.engine.vatReturnBox(box.box);
@@ -693,12 +695,10 @@
           rule: box.rule,
           cell: box.cell ? vatRef(vat, quarter, box.cell) : undefined,
         };
-        var resolved = resolveRow(snap, helpers, vat, row);
-        return rowHtml(helpers, resolved) + noteHtml(helpers, resolved.note);
+        var resolved = helpers.form.asSent(ends, box.box, resolveRow(snap, helpers, vat, row));
+        return rowHtml(helpers, resolved) + (resolved.workbookNote || "") + noteHtml(helpers, resolved.note);
       })
       .join("");
-    var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
-    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     return helpers.form.render(
       heading,
       vat.microcopy,

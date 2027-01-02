@@ -45,10 +45,10 @@ describe("the lines as at a day", () => {
       ["TXN-0920", "2026-02-01", 1200, "posted"],
       ["TXN-0921", "2026-02-01", 1000, "posted"],
       ["TXN-0922", "2026-02-05", 2500, "posted"],
-      ["TXN-0925", "2026-02-07", 10917.5, "posted"],
+      ["TXN-0925", "2026-02-07", 11417.5, "posted"],
     ]);
     expect(marked.every((line) => line["diya-gl:provisional"] === undefined)).toBe(true);
-    expect(asAt.provisional).toMatchObject({ count: 4, moneyOut: 15617.5, entryNumbers: ["TXN-0920", "TXN-0921", "TXN-0922", "TXN-0925"] });
+    expect(asAt.provisional).toMatchObject({ count: 4, moneyOut: 16117.5, entryNumbers: ["TXN-0920", "TXN-0921", "TXN-0922", "TXN-0925"] });
   });
 
   it("say in the book which day they stand at", () => {
@@ -71,7 +71,7 @@ describe("the report as at a day", () => {
       book,
       lines: lines.filter((line) => day(line) <= AS_AT && line.postingStatus !== "provisional"),
     });
-    expect(report.asAt).toMatchObject({ date: AS_AT, provisional: { count: 4, moneyOut: 15617.5 } });
+    expect(report.asAt).toMatchObject({ date: AS_AT, provisional: { count: 4, moneyOut: 16117.5 } });
     const before = new Map(plain.values.map((entry) => [entry.key, entry.value]));
     const moved = report.values.filter((entry) => entry.value !== before.get(entry.key));
     expect(moved.length).toBeGreaterThan(0);
@@ -86,8 +86,8 @@ describe("the trial balance as at a day", () => {
     expect(balance).toMatchObject({ from: "2025-04-01", to: AS_AT, asAt: { date: AS_AT } });
     expect(balance.totals.debit).toBe(balance.totals.credit);
     const row = (account) => balance.accounts.find((one) => one.account === account);
-    expect(row("current-account").provisional).toEqual({ debit: 0, credit: 15617.5 });
-    expect(row("vat-liability").provisional).toEqual({ debit: 10917.5, credit: 0 });
+    expect(row("current-account").provisional).toEqual({ debit: 0, credit: 16117.5 });
+    expect(row("vat-liability").provisional).toEqual({ debit: 11417.5, credit: 0 });
     expect(row("trade-creditors").provisional).toEqual({ debit: 3700, credit: 0 });
     expect(row("directors-loan-account").provisional).toEqual({ debit: 1000, credit: 0 });
     expect(row("sales-product-a").provisional).toBeUndefined();
@@ -105,7 +105,7 @@ describe("the exported book as at a day", () => {
       ["TXN-0920", 1200],
       ["TXN-0921", 1000],
       ["TXN-0922", 2500],
-      ["TXN-0925", 10917.5],
+      ["TXN-0925", 11417.5],
     ]);
     expect(provisional.every((line) => line["diya-gl:provisional"]?.basis)).toBe(true);
     expect(written.lines.some((line) => String(line.lineItemComment ?? "").startsWith("Provisional: "))).toBe(false);

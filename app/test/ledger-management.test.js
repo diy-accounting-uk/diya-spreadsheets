@@ -236,13 +236,13 @@ describe("key figures read off the trial balance's accounts", () => {
 
   it("takes turnover from the turnover accounts and cost of sales from the cost of sales accounts", () => {
     expect(figures.turnover).toBe(341700);
-    expect(figures.costOfSales).toBe(14786.67);
-    expect(figures.grossProfit).toBe(326913.33);
+    expect(figures.costOfSales).toBe(16120);
+    expect(figures.grossProfit).toBe(325580);
   });
 
   it("works the gross margin as gross profit over turnover", () => {
-    expect(figures.grossMargin).toBeCloseTo((341700 - 14786.6667) / 341700, 4);
-    expect(figures.grossMargin).toBe(0.9567);
+    expect(figures.grossMargin).toBeCloseTo((341700 - 16120) / 341700, 4);
+    expect(figures.grossMargin).toBe(0.9528);
   });
 
   it("totals the overheads from the administrative expense accounts, net of the income they carry", () => {

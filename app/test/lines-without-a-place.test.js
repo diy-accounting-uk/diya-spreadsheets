@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_CODES } from "../lib/account-codes.js";
-import { deriveItsaQuarterlyUpdate } from "../lib/derivations/index.js";
+import { deriveItsaQuarterlyUpdate, deriveVatReturn } from "../lib/derivations/index.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { NEW_BOOK_CHARTS, buildNewBook } from "../lib/diya-gl-new-book.js";
@@ -148,6 +148,60 @@ describe("the other lines that a workbook has no place for", () => {
   it("are not named when they are waiting to be confirmed", async () => {
     expect(await reasonsFor("bst", [lineOn("business-entertainment", "purchases", 1, { postingStatus: "proposed" })])).toEqual([]);
   });
+});
+
+describe("the reverse charge lines of a VAT-registered book", () => {
+  const PURCHASE = lineOn("subcontractors", "purchases", 1, { "taxCode": "RC", "amount": 9000, "diya-gl:cisDeduction": 1800 });
+  const SALE = lineOn("sales-product-a", "sales", 2, { taxCode: "RC", amount: 1500 });
+  const bookOf = (product, registered = true) => {
+    const book = newBook(product);
+    book.entityInformation["diya-gl:vatRegistered"] = registered;
+    return book;
+  };
+
+  it.each(["se", "ltd"])(
+    "are named when the workbook of a %s book is saved, because it holds them without their code",
+    async (product) => {
+      const { leftOut, codeLost } = await savePackageZip(bookOf(product), [PURCHASE, SALE]);
+      expect(leftOut).toBeUndefined();
+      expect(codeLost.map(({ entryNumber, amount, reason }) => [entryNumber, amount, reason])).toEqual([
+        [
+          "T-001",
+          9000,
+          "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt, and its VAT leaves box 1 and box 4.",
+        ],
+        ["T-002", 1500, "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt."],
+      ]);
+    },
+    120000,
+  );
+
+  it("are not named for a business that makes no VAT return", async () => {
+    expect((await resolveInputs(bookOf("ltd", false), [PURCHASE, SALE])).codeLost).toEqual([]);
+    expect((await resolveInputs(bookOf("bst"), [lineOn("direct-costs", "purchases", 1, { taxCode: "RC" })])).codeLost).toEqual([]);
+  });
+
+  it.each(["se", "ltd"])(
+    "leave a book read from a %s workbook that says what box 1 and box 4 can lack",
+    async (product) => {
+      const { zip, filename } = await savePackageZip(bookOf(product), [PURCHASE, SALE]);
+      const read = await readBookSource(zip, filename, { products: PRODUCTS });
+      const periodEnd = "2025-06-30";
+      const { boxes, workbookDifference } = await deriveVatReturn(read.book, read.lines, { periodEnd });
+      expect([boxes.box1, boxes.box4]).toEqual([0, 0]);
+      const [purchase] = read.lines.filter((line) => line.sourceJournalID === "purchases");
+      expect(workbookDifference).toBe(
+        `1 purchase has a CIS deduction and no VAT (${purchase.entryNumber}), and a workbook has no cell for the reverse charge, ` +
+          "so box 1 and box 4 may each lack up to £1,800.00. If its invoice says that the reverse charge applies, give the line tax code RC. " +
+          "Box 5 is the same.",
+      );
+      const said = read.lines.map((line) => (line === purchase ? { ...line, taxCode: "RC", taxRate: 0.2 } : line));
+      const after = await deriveVatReturn(read.book, said, { periodEnd });
+      expect([after.boxes.box1, after.boxes.box4, after.boxes.box7]).toEqual([1800, 1800, 9000]);
+      expect(after.workbookDifference).not.toContain("may each lack");
+    },
+    120000,
+  );
 });
 
 describe("business entertainment in a Basic Sole Trader or Taxi Driver book", () => {

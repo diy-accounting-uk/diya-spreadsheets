@@ -82,7 +82,9 @@ function apartEntry(line, reason) {
 }
 
 // The VAT a gross figure carries at the line's own rate, in hundredths of a penny.
+// A reverse charge invoice carries none: its rate is for the customer's own return.
 function vatExact(line) {
+  if (line.taxCode === "RC") return 0;
   const rate = Number(line.taxRate) || 0;
   const gross = signedPence(line) * 100;
   return Math.round((gross * rate) / (1 + rate));

@@ -179,21 +179,20 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await expect(page.locator("#submit-handoff-period-date")).toBeHidden();
   });
 
-  // The view shows the package's return, which puts no VAT on May's reverse charge purchase of £9,000. The return sent
-  // puts its £1,800 in box 1 and box 4.
-  const withReverseCharge = (boxes) => ({
-    ...boxes,
-    vatDueSales: boxes.vatDueSales + 1800,
-    vatReclaimedCurrPeriod: boxes.vatReclaimedCurrPeriod + 1800,
-  });
-
-  test("Quarter 1's fragment carries the VAT returns view's Quarter 1 boxes with the reverse charge VAT, and still does after an edit", async ({
-    page,
-  }) => {
+  test("Quarter 1's fragment carries the VAT returns view's Quarter 1 boxes, and still does after an edit", async ({ page }) => {
     await openOwnBook(page, "ltd", "ltd-brickwork-pro-vat");
+    await openView(page, "vat-returns");
+    // May's reverse charge purchase of £9,000 puts £1,800 in box 1 and box 4, which the workbook has no place for.
+    const quarterOne = page.locator(".form-render").filter({ has: page.locator(".form-name", { hasText: /^Quarter 1\b/ }) });
+    await expect(quarterOne.locator("[data-workbook-box]")).toHaveText(
+      ["£5,310.00", "£5,310.00", "£1,629.00"].map((amount) => `The spreadsheet has ${amount} here.`),
+      { timeout: 30_000 },
+    );
+    await expect(quarterOne.locator("[data-workbook-difference]")).toContainText("box 1 £7,110.00 (workbook £5,310.00)");
     const before = await viewQuarterBoxes(page, 1);
     const sentBefore = await quarterOneFragment(page);
-    expect(sentBefore.figures).toEqual(withReverseCharge(before));
+    expect(sentBefore.figures).toEqual(before);
+    expect(before).toMatchObject({ vatDueSales: 7110, vatReclaimedCurrPeriod: 3429 });
 
     // One more standard-rated sale in Quarter 1: a copy of the quarter's first sale.
     await page.evaluate(async (periodEnd) => {
@@ -203,11 +202,10 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
       await window.DiyaGlPage.setLines(lines.concat([added]), "add a Quarter 1 sale");
     }, sentBefore.period.periodEnd);
 
-    const after = await viewQuarterBoxes(page, 1);
-    expect(after.vatDueSales).toBeGreaterThan(before.vatDueSales);
     const sentAfter = await quarterOneFragment(page);
     expect(sentAfter.period.periodEnd).toBe(sentBefore.period.periodEnd);
-    expect(sentAfter.figures).toEqual(withReverseCharge(after));
+    expect(sentAfter.figures.vatDueSales).toBeGreaterThan(before.vatDueSales);
+    await expect.poll(() => viewQuarterBoxes(page, 1), { timeout: 30_000 }).toEqual(sentAfter.figures);
   });
 
   test("a VAT registered company book offers a VAT return for a period end date", async ({ page }) => {

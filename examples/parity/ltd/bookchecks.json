@@ -389,7 +389,7 @@
   {
     "id": "book-ltd-dividend-within-distributable-profits",
     "tier": "warning",
-    "label": "Dividends declared are £15,000.00, against £318,674.61 of retained profit brought forward plus profit after tax for the year.",
+    "label": "Dividends declared are £15,000.00, against £317,690.28 of retained profit brought forward plus profit after tax for the year.",
     "result": "pass",
     "actual": 15000,
     "consequence": null,
@@ -398,7 +398,7 @@
   {
     "id": "book-ltd-dividend-within-reserves-on-declaration",
     "tier": "warning",
-    "label": "The dividend of £15,000.00 declared on 2028-02-29 is set against distributable reserves of £318,674.61 on that day.",
+    "label": "The dividend of £15,000.00 declared on 2028-02-29 is set against distributable reserves of £317,690.28 on that day.",
     "result": "pass",
     "actual": 0,
     "consequence": null,

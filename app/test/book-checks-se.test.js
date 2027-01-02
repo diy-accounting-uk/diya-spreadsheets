@@ -105,10 +105,8 @@ describe("the three Self Employed example books", () => {
     expect(summary).toEqual({ pass: 46, warn: 0, fail: 0 });
     const vat = resultFor(results, "book-vat-threshold");
     expect(vat.result).toBe("pass");
-    // The check takes a sixth off every trade sale, and May's reverse charge sale of £1,500 holds no VAT, so the
-    // turnover is £112,500 and the label is £250 short of it.
     expect(vat.label).toBe(
-      "Turnover for the year is £112,250.00 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
+      "Turnover for the year is £112,500.00 net of VAT, against a £90,000.00 VAT registration threshold; the book says the business is registered.",
     );
     expect(vat.consequence).toBeNull();
   });

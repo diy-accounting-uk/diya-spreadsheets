@@ -351,6 +351,8 @@ test.describe("DIYA-GL Ltd page — cards and form rows at 1440", () => {
     await page.goto(`${ltdUrl()}?example=ltd-scenario-full&view=vat-returns`, { waitUntil: "domcontentloaded" });
     const row = page.locator("#view-root .form-period-row").first();
     await expect(row).toBeVisible({ timeout: 60_000 });
+    // The view is drawn again with the boxes that are sent.
+    await expect(page.locator("[data-workbook-difference]").first()).toBeVisible({ timeout: 30_000 });
     const gap = await row.evaluate((el) => {
       const label = el.querySelector(".form-period-label").getBoundingClientRect();
       const date = el.querySelector(".form-period-date").getBoundingClientRect();

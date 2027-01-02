@@ -7559,6 +7559,24 @@
     fileVatReturn: function (periodEnd, place) {
       return periodEnd ? filingSlot("vat", place, periodEnd) : "";
     },
+    // A box of a VAT quarter as the return that is sent has it. Where the workbook's figure is
+    // another, workbookNote says it, and the figure's own key goes with it.
+    asSent: function (periodEnd, box, drawn) {
+      var vat = periodEnd && vatOfQuarter(periodEnd);
+      if (!vat || drawn.words || !partsFromWorkbook(vat, box)) return drawn;
+      return Object.assign({}, drawn, {
+        amount: SNAPSHOT.context.engine.formatVatBox(box, vat.boxes["box" + box]).replace("£", ""),
+        rKeyAttr: "",
+        workbookNote:
+          '<p class="form-row-note" data-workbook-box="Box ' +
+          box +
+          ' in the spreadsheet">The spreadsheet has <span' +
+          drawn.rKeyAttr +
+          ">£" +
+          drawn.amount +
+          "</span> here.</p>",
+      });
+    },
     section: function (heading, rowsHtml) {
       return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
     },
@@ -8838,6 +8856,14 @@
     return known && known.lines === state.lines && known.book === state.book ? known.byEnd[periodEnd] : undefined;
   }
 
+  function partsFromWorkbook(vat, box) {
+    return Math.abs(vat.boxes["box" + box] - vat.workbookBoxes["box" + box]) >= 0.005;
+  }
+
+  function hasBoxApart(vat) {
+    return !!vat && [1, 2, 3, 4, 5, 6, 7, 8, 9].some(partsFromWorkbook.bind(null, vat));
+  }
+
   function lacksDays(vat) {
     var handoff = window.DiyaGlSubmitHandoff;
     return !!vat && handoff.hasUnanswered(handoff.daysNotCovered(vat, state.lines));
@@ -8873,7 +8899,11 @@
           byEnd[end] = returns[at];
         });
         state.quarterReturns = { book: current.book, lines: current.lines, byEnd: byEnd };
-        redrawFilingSlots();
+        if (!returns.some(hasBoxApart)) return redrawFilingSlots();
+        redrawKeepingFocus(els.viewRoot, function () {
+          render();
+          return els.viewRoot;
+        });
       });
   }
 
@@ -8920,7 +8950,12 @@
     var vat = kind === "vat" ? vatOfQuarter(periodEnd) : null;
     var controls = filingControlsHtml(kind, place, periodEnd);
     if (!vat) return controls;
-    if (place !== "top") return window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }) + controls;
+    if (place !== "top") {
+      var apart = vat.workbookDifference
+        ? '<div class="form-row-note" data-workbook-difference>' + esc(vat.workbookDifference) + "</div>"
+        : "";
+      return apart + window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }) + controls;
+    }
     if (!lacksDays(vat)) return controls;
     return '<div class="vat-gap-note" id="' + gapNoteId(periodEnd) + '">' + esc(window.DiyaGlVatGaps.statement(vat)) + "</div>" + controls;
   }
@@ -9851,8 +9886,8 @@
     showDownloadProgress();
   }
 
-  // The lines that the spreadsheet package last made of this book does not hold, under its button
-  // on the Book tab or in a quick entry.
+  // The lines that the spreadsheet package last made of this book does not hold, or holds without
+  // their tax code, under its button on the Book tab or in a quick entry.
   function showLeftOut() {
     var shown = document.getElementById("workbook-left-out");
     if (shown) shown.remove();
@@ -9868,14 +9903,14 @@
   }
 
   function noteLeftOut(built, current, bookId) {
-    var lines = built.artifact.leftOut;
-    var html = lines ? built.saveModule.leftOutHtml(lines, current.book, { date: fmtDate, money: fmtMoney }) : "";
+    var html = built.saveModule.lostHtml(built.artifact, current.book, { date: fmtDate, money: fmtMoney });
     state.workbookLeftOut = { bookId: bookId, html: html };
     showLeftOut();
-    if (!lines) return null;
+    if (!html) return null;
+    var count = (built.artifact.leftOut || []).length + (built.artifact.codeLost || []).length;
     return {
-      message: "Saved " + built.artifact.filename + ". " + built.saveModule.leftOutInWords(lines),
-      label: lines.length === 1 ? "See it" : "See them",
+      message: "Saved " + built.artifact.filename + ". " + built.saveModule.lostInWords(built.artifact),
+      label: count === 1 ? "See it" : "See them",
       onClick: function () {
         goToDownloads();
         var place = showLeftOut();

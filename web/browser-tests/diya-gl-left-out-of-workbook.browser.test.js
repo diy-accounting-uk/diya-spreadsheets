@@ -41,9 +41,9 @@ test.beforeAll(async () => {
 test.afterAll(() => site.close());
 test.beforeEach(({ context }) => signInToSubmit(context));
 
-async function openBook(page, lines) {
-  await page.goto(`${site.accountingUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-  const buffer = Buffer.from(writeBookJson(book, lines));
+async function openBook(page, lines, own = book, product = "bst") {
+  await page.goto(`${site.accountingUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  const buffer = Buffer.from(writeBookJson(own, lines));
   await page.locator("#file-picker").setInputFiles({ name: "own.json", mimeType: "application/json", buffer });
   await expect(page.locator("#save-status")).toHaveText(/^(Saved|Only) in this browser/, { timeout: 30_000 });
 }
@@ -101,6 +101,18 @@ test("a book whose every line is in the workbook gets the message about the down
   const filename = await downloadPackage(page);
   await expect(page.locator("#toast")).toHaveText(`Saved ${filename}.`);
   await expect(page.locator("#workbook-left-out")).toHaveCount(0);
+});
+
+test("a reverse charge line is named as in the workbook without its tax code", async ({ page }) => {
+  const registered = buildNewBook({ product: "se", businessName: "Priory Lane Joinery", yearEnd: "2027-04-05", vatRegistered: true });
+  const work = { ...cost("OWN-4", "2026-07-01", "subcontractors", 9000), "taxCode": "RC", "diya-gl:cisDeduction": 1800 };
+  await openBook(page, [work], registered, "se");
+  const filename = await downloadPackage(page);
+  await expect(page.locator("#toast")).toContainText(`Saved ${filename}. One line is in it without its tax code.`);
+  await page.locator("#toast").getByRole("button", { name: "See it" }).click();
+  const message = page.locator("#workbook-left-out");
+  await expect(message).toContainText("The tax code of this line is not in the spreadsheet. Your book keeps it.");
+  await expect(message.locator("li")).toContainText("its VAT leaves box 1 and box 4.");
 });
 
 test("a quick entry names the line under its own package button", async ({ page }) => {

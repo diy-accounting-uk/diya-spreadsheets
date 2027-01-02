@@ -229,7 +229,7 @@ describe("deriveVatReturn", () => {
       const sales = departingLines(lines, "sales", start, end);
       const purchases = departingLines(lines, "purchases", start, end);
       expect(sales.every((l) => l.taxCode === "OS" || l.taxCode === "NA")).toBe(true);
-      expect(purchases.every((l) => l.taxCode === "OS" || l.taxCode === "E")).toBe(true);
+      expect(purchases.every((l) => l.taxCode === "OS" || l.taxCode === "E" || l.taxCode === "RC")).toBe(true);
       expect(purchases.length).toBeGreaterThan(0);
       const workbook = answer.workbookBoxes;
       // The workbook takes no VAT off a line whose code carries none, and
@@ -239,8 +239,10 @@ describe("deriveVatReturn", () => {
       const notSupply = sales.filter((l) => l.taxCode === "NA");
       notSupplies.push(...notSupply);
       const outsideScopePurchases = purchases.filter((l) => l.taxCode === "OS");
-      expect(Math.abs(answer.boxes.box1 - workbook.box1)).toBeLessThan(0.011);
-      expect(Math.abs(answer.boxes.box4 - workbook.box4)).toBeLessThan(0.011);
+      // The workbook has no VAT for the reverse charge, which the return puts in box 1 and box 4.
+      const reverseChargeVat = grossOf(purchases.filter((l) => l.taxCode === "RC")) * 0.2;
+      expect(Math.abs(answer.boxes.box1 - workbook.box1 - reverseChargeVat)).toBeLessThan(0.011);
+      expect(Math.abs(answer.boxes.box4 - workbook.box4 - reverseChargeVat)).toBeLessThan(0.011);
       expect(answer.boxes.box3).toBe(answer.boxes.box1);
       expect(answer.boxes.box5).toBe(pence(answer.boxes.box3 - answer.boxes.box4));
       expect(Math.abs(answer.boxes.box6 - (workbook.box6 - grossOf(notSupply)))).toBeLessThanOrEqual(1);
@@ -307,6 +309,19 @@ describe("deriveVatReturn", () => {
         ["S", 200],
         ["E", 300],
       ]);
+    });
+
+    it("construction work under the reverse charge fills the buyer's boxes 1, 4 and 7, and the seller's box 6 alone", async () => {
+      const work = ["2025-10-08", 1000, "RC", { "diya-gl:cisRate": 0.2, "diya-gl:cisDeduction": 200 }];
+      const boxesOf = async (journal, account) => {
+        const [date, amount, code, cis] = work;
+        const { book, lines } = bookWith([trade(journal, date, account, amount, code, cis)]);
+        return (await deriveVatReturn(book, lines, { periodEnd: "2025-12-31" })).boxes;
+      };
+      const nil = { box1: 0, box2: 0, box3: 0, box4: 0, box5: 0, box6: 0, box7: 0, box8: 0, box9: 0 };
+      // VAT Notice 700/12 section 4.6: the customer fills boxes 1, 4 and 7, and the supplier box 6.
+      expect(await boxesOf("purchases", "subcontractors")).toEqual({ ...nil, box1: 200, box3: 200, box4: 200, box7: 1000 });
+      expect(await boxesOf("sales", "sales-product-a")).toEqual({ ...nil, box6: 1000 });
     });
 
     it("every tax code puts its line in the boxes HMRC names for it", async () => {

@@ -977,6 +977,17 @@ describe("a book that sends its self-employment expenses as one total", () => {
     expect(checked(96000, { vatRegistered: true })).toMatchObject({ result: "pass", actual: 80000 });
   });
 
+  it("takes a reverse charge sale whole, because its invoice charges no VAT", () => {
+    const reverseCharged = {
+      sourceJournalID: "sales",
+      postingDate: "2025-05-05",
+      accountMainID: "sales-product-a",
+      amount: 9000,
+      taxCode: "RC",
+    };
+    expect(checked(96000, { extraLines: [reverseCharged], vatRegistered: true })).toMatchObject({ result: "pass", actual: 89000 });
+  });
+
   it("does not run for a book that does not ask, and refuses nothing for a year with no threshold", () => {
     expect(checked(200000, { asked: false })).toBeUndefined();
     expect(checked(200000, { taxData: {} })).toMatchObject({ result: "pass" });

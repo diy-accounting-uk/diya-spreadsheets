@@ -162,32 +162,32 @@ describeCalc(
       // 72(3)); the income tax on it is a separate top-slice component
       // over taxable income plus the spread, run through the bands again
       // and taxed less what E11 already charges on taxable income alone.
-      //   profit                  131,733.317632
-      //   allowance                     0.000000   (12,570 - 15,866.658816)
-      //   taxable                 131,733.317632
+      //   profit                  130,439.984299
+      //   allowance                     0.000000   (12,570 - 15,219.992149)
+      //   taxable                 130,439.984299
       //   basic      37,700.000000 x 0.20 =  7,540.000000
       //   higher     87,440.000000 x 0.40 = 34,976.000000
-      //   additional  6,593.317632 x 0.45 =  2,966.992934
-      //   income tax                      = 45,482.992934
+      //   additional  5,299.984299 x 0.45 =  2,384.992934
+      //   income tax                      = 44,900.992934
       //   box 73.3 spread (2,000 + 1,000 election)        =  3,000.000000
-      //   taxable + spread                                = 134,733.317632
-      //   additional  9,593.317632 x 0.45 =   4,316.992934
-      //   less the 2,966.992934 on taxable alone
+      //   taxable + spread                                = 133,439.984299
+      //   additional  8,299.984299 x 0.45 =   3,734.992934
+      //   less the 2,384.992934 on taxable alone
       //   income tax on transition profit                 =  1,350.000000
-      //   NI         37,700 x 0.06 = 2,262.00, 84,463.317632 x 0.02 = 1,689.266353
-      //   tax and NI (income tax + transition profit tax + NI) = 50,784.259287
-      expect(tax.E5).toBeCloseTo(131733.317632, 4);
+      //   NI         37,700 x 0.06 = 2,262.00, 83,169.984299 x 0.02 = 1,663.399686
+      //   tax and NI (income tax + transition profit tax + NI) = 50,176.392620
+      expect(tax.E5).toBeCloseTo(130439.984299, 4);
       expect(tax.E6).toBe(0);
-      expect(tax.E7).toBeCloseTo(131733.317632, 4);
+      expect(tax.E7).toBeCloseTo(130439.984299, 4);
       expect(tax.E8).toBeCloseTo(7540, 2);
       expect(tax.E9).toBeCloseTo(34976, 2);
-      expect(tax.E10).toBeCloseTo(2966.992934, 2);
-      expect(tax.E11).toBeCloseTo(45482.992934, 2);
+      expect(tax.E10).toBeCloseTo(2384.992934, 2);
+      expect(tax.E11).toBeCloseTo(44900.992934, 2);
       expect(results["SE Full"].D201).toBeCloseTo(3000, 2);
       expect(tax.E14).toBeCloseTo(1350, 2);
       expect(tax.E15).toBeCloseTo(2262, 2);
-      expect(tax.E16).toBeCloseTo(1689.266353, 2);
-      expect(tax.E18).toBeCloseTo(50784.259287, 2);
+      expect(tax.E16).toBeCloseTo(1663.399686, 2);
+      expect(tax.E18).toBeCloseTo(50176.39262, 2);
     });
 
     // The two hire purchase agreements charge 2,000 and 1,100 of admin fees
