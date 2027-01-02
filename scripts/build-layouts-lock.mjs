@@ -591,7 +591,7 @@ function fixtureCells(product, tab, cells, labelled, sheet) {
   }
 
   const contents = {};
-  for (const cellRef of [...kept].sort((a, b) => placeOf(a).row - placeOf(b).row || placeOf(a).column - placeOf(b).column)) {
+  for (const cellRef of [...kept].sort(byRow)) {
     const cell = cells.get(cellRef);
     if (!cell) continue;
     const isFigure = FIGURES.has(`${product}!${tab}!${cellRef}`);
@@ -714,15 +714,31 @@ function withNewReads(known, found, guardAlone) {
   return added;
 }
 
+// A cell that was added brings itself to the fixture, and a list column each of its cells.
 function withAddedCells(fixture, built, added) {
+  const grown = new Set();
   for (const address of added) {
     const [key, tab, cellRef] = address.split("!");
     const name = Object.keys(built.files).find((file) => fileKey(built.product, file) === key);
-    const content = built.files[name][tab]?.[cellRef];
-    if (content !== undefined) (fixture.files[name][tab] ??= {})[cellRef] ??= content;
+    const contents = built.files[name][tab] ?? {};
+    const [, column, firstRow] = LIST_COLUMN.exec(cellRef) ?? [];
+    const isAdded = (candidate) =>
+      column ? candidate.replace(/\d+$/, "") === column && placeOf(candidate).row >= Number(firstRow) : candidate === cellRef;
+    const sheet = (fixture.files[name][tab] ??= {});
+    for (const candidate of Object.keys(contents).filter(isAdded)) sheet[candidate] ??= contents[candidate];
+    grown.add(fixture.files[name]);
   }
+  for (const tabs of grown) for (const [tab, contents] of Object.entries(tabs)) tabs[tab] = inReadingOrder(contents);
   return fixture;
 }
+
+const byRow = (a, b) => placeOf(a).row - placeOf(b).row || placeOf(a).column - placeOf(b).column;
+const inReadingOrder = (contents) =>
+  Object.fromEntries(
+    Object.keys(contents)
+      .sort(byRow)
+      .map((cellRef) => [cellRef, contents[cellRef]]),
+  );
 
 async function builtLayout(layout, today, lock) {
   const [blank, small, full] = await Promise.all(["blank", "small", "full"].map((kind) => asLayout(layout, today[kind])));
