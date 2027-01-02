@@ -289,6 +289,10 @@ describe("the packed diya-gl tarball", () => {
     expect(packedPaths.filter((path) => path.startsWith("dist/web/diya-gl.co.uk/"))).toEqual([]);
   });
 
+  it("ships no script of the spreadsheets site", () => {
+    expect(packedPaths.filter((path) => /^dist\/web\/(?!spreadsheets\.diyaccounting\.co\.uk\/public\/schema\/)/.test(path))).toEqual([]);
+  });
+
   it("ships none of the repository's build scripts", () => {
     expect(BUILD_SCRIPTS.filter((name) => packedPaths.includes(`dist/app/bin/${name}`))).toEqual([]);
   });

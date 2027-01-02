@@ -12,6 +12,7 @@ import { createContext, runInContext } from "node:vm";
 import { REGISTER_DIFFERENCE_CODES, REGISTER_ERROR_CODES } from "../../app/lib/diya-gl-register-book.js";
 import { IXBRL_ERROR_CODES } from "../../app/lib/ixbrl-reader.js";
 import { ACCOUNTS_DIFFERENCE_CODES } from "../../app/lib/ixbrl-summary-book.js";
+import { OFFICER_ROLE_WORDS, registerDifferenceWords } from "../../app/lib/register-difference-words.js";
 import { descendants, fakeDocument, siteTextFrom } from "./fake-document.js";
 import { GENERATE_PACKAGE_WELSH } from "./generate-package-welsh.js";
 
@@ -219,6 +220,71 @@ describe("the Generate button of a chosen company", () => {
   it("is in the reader's language on a page with no donation step", () => {
     const welsh = siteTextFrom({ "spreadsheets.generate.generate-company-no-donation": "Cynhyrchu {package}" });
     expect(buttonText(true, welsh)).toBe("Cynhyrchu EXAMPLE LIMITED 31 March 2027");
+  });
+});
+
+describe("the prompt above the Generate button after a build that gives no package", () => {
+  const REFUSED = [
+    ["a refusal", () => Promise.reject({ message: "The reason." })],
+    ["a period with no package", () => Promise.resolve({ kind: "no-package", message: "The reason.", companyNumber: "06846849" })],
+  ];
+  async function promptsAround(build, siteText) {
+    const document = fakeDocument();
+    const page = createContext({ document, siteText });
+    for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
+      runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
+    }
+    page.GENERATE_SKIP_DONATION = true;
+    page.generatePackageFromRegister = build;
+    const generate = runInContext("initGeneratePackage()", page);
+    const prompt = document.getElementById("company-generate-prompt");
+    const button = document.getElementById("company-generate-btn");
+    generate.choose({ companyNumber: "06846849", companyName: "EXAMPLE LIMITED" }, "2027-03-31");
+    const before = prompt.textContent;
+    button.click();
+    const during = prompt.textContent;
+    await new Promise((done) => setImmediate(done));
+    expect(document.getElementById("company-generate-status").textContent).toBe("The reason.");
+    expect(button.classList.contains("hidden")).toBe(false);
+    return { before, during, after: prompt.textContent };
+  }
+
+  it.each(REFUSED)("is the one from before the press for %s", async (_name, build) => {
+    const { before, during, after } = await promptsAround(build);
+    expect(before).toMatch(/^Generate a package for EXAMPLE LIMITED, year ended 31 March 2027,/);
+    expect(during).toBe("Generating EXAMPLE LIMITED 31 March 2027 spreadsheets");
+    expect(after).toBe(before);
+  });
+
+  it.each(REFUSED)("is in the reader's language for %s", async (_name, build) => {
+    const siteText = siteTextFrom({
+      "spreadsheets.generate.prompt": "Cynhyrchu pecyn ar gyfer {company}, blwyddyn hyd at {date}",
+      "spreadsheets.generate.generating": "Yn cynhyrchu {package}",
+      "spreadsheets.register.month-march": "Mawrth",
+    });
+    const { before, during, after } = await promptsAround(build, siteText);
+    expect(before).toBe("Cynhyrchu pecyn ar gyfer EXAMPLE LIMITED, blwyddyn hyd at 31 Mawrth 2027");
+    expect(during).toBe("Yn cynhyrchu EXAMPLE LIMITED 31 Mawrth 2027");
+    expect(after).toBe(before);
+  });
+
+  it.each(REFUSED)("stays the next company's when %s comes after the reader chose it", async (_name, build) => {
+    let finish;
+    const late = () => new Promise((done) => (finish = done)).then(build);
+    const document = fakeDocument();
+    const page = createContext({ document });
+    for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
+      runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
+    }
+    page.GENERATE_SKIP_DONATION = true;
+    page.generatePackageFromRegister = late;
+    const generate = runInContext("initGeneratePackage()", page);
+    generate.choose({ companyNumber: "06846849", companyName: "EXAMPLE LIMITED" }, "2027-03-31");
+    document.getElementById("company-generate-btn").click();
+    generate.choose({ companyNumber: "06846850", companyName: "EXAMPLE TWO LIMITED" }, "2027-06-30");
+    finish();
+    await new Promise((done) => setImmediate(done));
+    expect(document.getElementById("company-generate-prompt").textContent).toContain("EXAMPLE TWO LIMITED, year ended 30 June 2027");
   });
 });
 
@@ -787,6 +853,39 @@ describe.each([
 
   it("is refused for a code that has none", () => {
     expect(() => wordsOf("not-a-code", {})).toThrow("There are no words for the code not-a-code");
+  });
+});
+
+describe("the sentence that the assistant gives beside a code", () => {
+  const onPage = (difference) => run(`differenceWords(${JSON.stringify(difference)})`);
+  const cases = [...DIFFERENCE_CASES, ...ACCOUNTS_CASES].map(([code, values]) => [code, values]);
+
+  it("has a case here for each code that the builder has", () => {
+    expect([...new Set(cases.map(([code]) => code))].sort()).toEqual([...REGISTER_DIFFERENCE_CODES, ...ACCOUNTS_DIFFERENCE_CODES].sort());
+  });
+
+  it.each(cases)("is the page's English for %s and its values %j", (code, values) => {
+    expect(registerDifferenceWords({ code, values })).toBe(onPage({ code, values }));
+  });
+
+  it.each(ACCOUNTS_DIFFERENCE_CODES)("is the page's English for %s of the prior year", (code) => {
+    const [, values] = ACCOUNTS_CASES.find(([of]) => of === code);
+    const prior = { code, values: { ...values, year: "prior-year" } };
+    expect(registerDifferenceWords(prior)).toMatch(/^Prior year: /);
+    expect(registerDifferenceWords(prior)).toBe(onPage(prior));
+  });
+
+  it("names each role as the page does, and a role with no words by its code", () => {
+    const roles = run("Object.keys(OFFICER_ROLES)");
+    expect(Object.keys(OFFICER_ROLE_WORDS).sort()).toEqual([...roles].sort());
+    for (const role of [...roles, "", "not-a-role"]) {
+      const difference = { code: "officers-left-out", values: { officers: [{ name: "Ann EXAMPLE", role, reason: "role" }], places: 7 } };
+      expect(registerDifferenceWords(difference), role).toBe(onPage(difference));
+    }
+  });
+
+  it("is refused for a code that has none", () => {
+    expect(() => registerDifferenceWords({ code: "not-a-code", values: {} })).toThrow("There are no words for the code not-a-code");
   });
 });
 

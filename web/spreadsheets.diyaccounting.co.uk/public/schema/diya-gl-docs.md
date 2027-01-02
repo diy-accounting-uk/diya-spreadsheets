@@ -1619,11 +1619,21 @@ the first director's name. Each holding goes to `members[]`, at most seventeen, 
 onward, with one nominal value for the book. The book takes no date of birth, nationality,
 occupation, country of residence or address of a person.
 
-`differences` is an array of `{ code, text }`, each text one plain sentence:
+`differences` is an array of `{ code, values }`, where `values` holds what a sentence on the code
+names. The MCP server's tool adds `text`, that sentence in English:
 
 | Code | When |
 |------|------|
-| `filed-accounts` | The book and the filed set part: one for each place |
+| `corporation-tax-owed` | The book and the filed set owe a different Corporation Tax |
+| `corporation-tax-worked` | The book works out another Corporation Tax than the filed set states |
+| `depreciation` | The filed set has a depreciation charge and no asset held at the start of its year |
+| `disposal` | The filed set has a disposal with no proceeds, which the book does not post |
+| `fixed-assets-fall` | The filed fixed assets fall by more than the charge and the disposals of their note |
+| `fixed-assets-opening` | The filed fixed asset note opens at another value than the prior balance sheet |
+| `net-assets` | The book and the filed set have different net assets |
+| `profit-and-loss` | The book and the filed set have a different profit and loss account balance |
+| `profit-before-tax` | The book and the filed set have a different profit before tax |
+| `stocks` | The filed change in stocks is not the movement between the filed balance sheets |
 | `period` | The period is not twelve whole months, so the book file is available and the spreadsheet package is not |
 | `no-figures` | The register holds a last set and no figures from it were given |
 | `first-period` | The company has filed no accounts |

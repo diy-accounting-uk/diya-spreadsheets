@@ -295,6 +295,14 @@ function generateButtonWords(company) {
     : textForReader("spreadsheets.generate.generate-company", "Generate {package} spreadsheets with optional donation", values);
 }
 
+function generatePromptWords(company) {
+  return textForReader(
+    "spreadsheets.generate.prompt",
+    "Generate a package for {company}, year ended {date}, filled in from what Companies House holds. The page loads the package builder (about {size}) when it builds the package.",
+    { company: company.name, date: formatIsoDate(company.yearEnd), size: GENERATE_LOAD_SIZE },
+  );
+}
+
 function initGeneratePackage() {
   var box = document.getElementById("company-generate");
   var prompt = document.getElementById("company-generate-prompt");
@@ -456,6 +464,7 @@ function initGeneratePackage() {
         if (chosen !== company) return;
         if (result.kind === "no-package") {
           button.classList.remove("hidden");
+          prompt.textContent = generatePromptWords(company);
           say(result.message);
           showBookLink(result);
           return;
@@ -471,7 +480,9 @@ function initGeneratePackage() {
       function (error) {
         button.disabled = false;
         button.classList.remove("hidden");
-        if (chosen === company) say(error.message);
+        if (chosen !== company) return;
+        prompt.textContent = generatePromptWords(company);
+        say(error.message);
       },
     );
   }
@@ -483,13 +494,7 @@ function initGeneratePackage() {
     box.classList.toggle("hidden", !chosen);
     button.classList.remove("hidden");
     button.textContent = chosen ? generateButtonWords(chosen) : textForReader("spreadsheets.generate.generate", "Generate");
-    if (chosen) {
-      prompt.textContent = textForReader(
-        "spreadsheets.generate.prompt",
-        "Generate a package for {company}, year ended {date}, filled in from what Companies House holds. The page loads the package builder (about {size}) when it builds the package.",
-        { company: chosen.name, date: formatIsoDate(chosen.yearEnd), size: GENERATE_LOAD_SIZE },
-      );
-    }
+    if (chosen) prompt.textContent = generatePromptWords(chosen);
   }
 
   // Back from Stripe or PayPal with the entry an amount saved: paid builds the package; not paid

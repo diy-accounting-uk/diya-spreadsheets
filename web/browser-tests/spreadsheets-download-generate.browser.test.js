@@ -404,6 +404,9 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-status")).toHaveText("The period starts 1 April 2026, after its end 31 March 2026.", {
       timeout: BUILD_TIMEOUT,
     });
+    await expect(page.locator("#company-generate-prompt")).toHaveText(
+      /^Generate a package for DIY ACCOUNTING LIMITED, year ended 31 March 2026,/,
+    );
   });
 
   test("a company with no accounts filed gets a package that starts empty", async ({ page }) => {
@@ -433,6 +436,7 @@ test.describe("Download page generate option", () => {
       { timeout: BUILD_TIMEOUT },
     );
     await expect(page.locator("#company-generate-status")).toContainText("twelve whole months");
+    await expect(page.locator("#company-generate-prompt")).toHaveText(/^Generate a package for /);
     await expect(page.locator("#company-generate-download")).toHaveCount(0);
     await expect(page.locator("#company-generate-book-link")).toHaveAttribute(
       "href",

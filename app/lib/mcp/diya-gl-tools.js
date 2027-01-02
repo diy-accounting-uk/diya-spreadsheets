@@ -90,6 +90,7 @@ import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalan
 import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
+import { registerDifferenceWords } from "../register-difference-words.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
 import { leftOutInWords, leftOutReason } from "../left-out-rows.js";
 import { notReadInWords, SecondCopyError } from "../second-copies.js";
@@ -369,16 +370,18 @@ async function newBook(session, params = {}) {
  * new_book_from_register: the book of a company's next period from the data
  * Companies House holds, given as JSON -- the roll forward of its last filed
  * accounts when they are given, an empty book otherwise, with the company, its
- * officers and its members written in. Replaces the session's loaded book.
+ * officers and its members written in, and each difference with its sentence
+ * in English beside its code. Replaces the session's loaded book.
  * The server calls no Companies House interface; the caller supplies the data.
  */
 async function newBookFromRegister(session, params = {}) {
   const { book, lines, differences } = await buildBookFromRegister(params);
+  const inWords = differences.map((difference) => ({ ...difference, text: registerDifferenceWords(difference) }));
   loadIntoSession(session, book, lines);
   return {
     book,
     lines,
-    differences,
+    differences: inWords,
     bookToml: canonicalBookToml(stampV5(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
@@ -982,7 +985,7 @@ const TOOL_DEFINITIONS = {
   new_book_from_register: {
     name: "new_book_from_register",
     description:
-      "Start the book of a limited company's next accounting period from the data Companies House holds, which you supply as JSON: the company profile, its officers, and optionally the statement of capital with the shareholdings and the result of reading its last filed iXBRL accounts. With the filed accounts the book is the roll forward of them and its opening balance sheet equals the filed closing one; without them it is empty. The company, its directors and secretaries and its members are written in. Returns the book, its lines, the differences the builder found between the register and the book, its report and its book checks. Calls no Companies House interface. Replaces the session's loaded book. Answers: How do I start next year's books for my company from Companies House? What does the register not tell the book?",
+      "Start the book of a limited company's next accounting period from the data Companies House holds, which you supply as JSON: the company profile, its officers, and optionally the statement of capital with the shareholdings and the result of reading its last filed iXBRL accounts. With the filed accounts the book is the roll forward of them and its opening balance sheet equals the filed closing one; without them it is empty. The company, its directors and secretaries and its members are written in. Returns the book, its lines, the differences the builder found between the register and the book (each a code, its values and text, the sentence to tell the person), its report and its book checks. Calls no Companies House interface. Replaces the session's loaded book. Answers: How do I start next year's books for my company from Companies House? What does the register not tell the book?",
     inputSchema: {
       type: "object",
       properties: {
