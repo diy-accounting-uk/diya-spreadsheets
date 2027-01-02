@@ -309,6 +309,13 @@ for fills the boxes by its tax code. One with no code, rate or VAT amount is in 
 account does not say one. `leftOut` names each of those, and each one that is no supply, with its
 `entryNumber`, `date`, `account`, `amount` and `reason`.
 
+A spreadsheet has no cell for the reverse charge, so a book read from one holds such a purchase as
+exempt. `reverseChargeUnsaid` is `{ entryNumbers, vat }` for the quarter's purchases that can be one:
+those on the sub-contractors account or with CIS fields, and no VAT. `vat` is the VAT at the standard
+rate that boxes 1 and 4 each lack when the reverse charge applies to all of them. It is below nil when
+credit notes outweigh the bills, and then each box is too high. The field is absent when there is no
+such purchase or the VAT is nil. `workbookDifference` says the same in words.
+
 A bank or a journal line that states VAT (`taxAmount`) fills no box. `leftOut` names it, with the VAT
 as its `amount`, and says to enter it as a purchase or a sale.
 

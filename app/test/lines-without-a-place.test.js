@@ -192,14 +192,14 @@ describe("the reverse charge lines of a VAT-registered book", () => {
       expect([boxes.box1, boxes.box4]).toEqual([0, 0]);
       const [purchase] = read.lines.filter((line) => line.sourceJournalID === "purchases");
       expect(workbookDifference).toBe(
-        `1 purchase has a CIS deduction and no VAT (${purchase.entryNumber}), and a workbook has no cell for the reverse charge, ` +
-          "so box 1 and box 4 may each lack up to £1,800.00. If its invoice says that the reverse charge applies, give the line tax code RC. " +
-          "Box 5 is the same.",
+        `1 construction purchase has no VAT (${purchase.entryNumber}), and a workbook has no cell for the reverse charge. ` +
+          "If its invoice says that the reverse charge applies, box 1 and box 4 are each £1,800.00 too low: " +
+          "add the VAT of that bill to both. Box 5 is the same.",
       );
       const said = read.lines.map((line) => (line === purchase ? { ...line, taxCode: "RC", taxRate: 0.2 } : line));
       const after = await deriveVatReturn(read.book, said, { periodEnd });
       expect([after.boxes.box1, after.boxes.box4, after.boxes.box7]).toEqual([1800, 1800, 9000]);
-      expect(after.workbookDifference).not.toContain("may each lack");
+      expect(after.workbookDifference).not.toContain("construction purchase has no VAT");
     },
     120000,
   );

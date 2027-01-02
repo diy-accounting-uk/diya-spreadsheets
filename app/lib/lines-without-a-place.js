@@ -8,12 +8,14 @@
 
 import { leftOutLine } from "./calculators/itsa-records.js";
 import { PRODUCT_FILTERS, PURCHASE_CODE_MAPS } from "./diya-gl-loader.js";
+import { flatRateSchemeOf } from "./flat-rate-scheme.js";
 import { journalEntryRegister } from "./journal-accounts.js";
+import { isLoanFeeLine } from "./loans.js";
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
 import { postedLines } from "./posting-status.js";
 import { payslipLines } from "./product-sheets/payslips.js";
 import { TYPED_WAGES_NAMES } from "./xlsx-exporter.js";
-import { SALES_CODE_MAP, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
+import { SALES_CODE_MAP, flatRateOf, isStraddlingLine, lineMileage, lineVatMarks, signedAmount } from "./scenario-extractor.js";
 import { linesTheYearCounts } from "./year-lines.js";
 import { propertyAccount } from "./property-accounts.js";
 
@@ -96,15 +98,38 @@ export function linesWithoutAPlace(book, lines, product) {
   });
 }
 
+const AS_EXEMPT = "so a book read from it takes the line as exempt";
+
+// What is lost with each code that a book read from the workbook does not get
+// back, where a box of its VAT return is then another figure.
 const CODE_LOST = {
-  purchases:
-    "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt, and its VAT leaves box 1 and box 4.",
-  sales: "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt.",
+  purchases: {
+    RC: `the workbook has no cell for the reverse charge, ${AS_EXEMPT}, and its VAT leaves box 1 and box 4.`,
+    OS: `the workbook has no cell for a purchase outside the scope of VAT, ${AS_EXEMPT}, and box 7 takes its amount.`,
+    NA: `the workbook has no cell for a purchase that is no supply, ${AS_EXEMPT}, and box 7 takes its amount.`,
+  },
+  sales: {
+    RC: `the workbook has no cell for the reverse charge, ${AS_EXEMPT}.`,
+    NA: `the workbook has no cell for a sale that is no supply, ${AS_EXEMPT}, and box 6 takes its amount.`,
+  },
 };
 
 /**
- * The reverse charge lines of a VAT-registered book, which its workbook holds
- * without their tax code.
+ * Whether the workbook gives a book read from it the line's own boxes, for all
+ * that it does not hold the code. The miles of a Self Employed book have a
+ * column of their own. On the Flat Rate Scheme a sale of no VAT reads back as
+ * outside the scope, and a purchase fills no box, capital goods apart.
+ */
+function keepsItsBoxes(product, line, flatRate) {
+  if (line.taxCode === "RC") return false;
+  if (product === "se" && line.sourceJournalID === "purchases" && lineMileage(line) !== undefined) return true;
+  if (!flatRate) return false;
+  return line.sourceJournalID === "sales" || lineVatMarks(line, flatRate).vat_exempt !== true;
+}
+
+/**
+ * The lines of a VAT-registered book that its workbook holds without their
+ * tax code, so that the VAT return of a book read from it has another figure.
  * @param {Object} book
  * @param {Array} lines
  * @param {string} product - bst, taxi, se or ltd
@@ -112,7 +137,12 @@ const CODE_LOST = {
  */
 export function linesWhoseCodeIsLost(book, lines, product) {
   if (!HOLDS_VAT_RETURNS.has(product) || book.entityInformation?.["diya-gl:vatRegistered"] !== true) return [];
-  return postedLines(linesTheYearCounts(book, lines))
-    .filter((line) => line.taxCode === "RC" && CODE_LOST[line.sourceJournalID])
-    .map((line) => leftOutLine(line, signedAmount(line), CODE_LOST[line.sourceJournalID]));
+  const counted = postedLines(linesTheYearCounts(book, lines));
+  const scheme = flatRateSchemeOf(book);
+  return counted.flatMap((line) => {
+    const reason = CODE_LOST[line.sourceJournalID]?.[line.taxCode];
+    if (!reason || isLoanFeeLine(line) || reasonWithoutAPlace(book, product, line, counted)) return [];
+    if (keepsItsBoxes(product, line, flatRateOf(line, scheme, { purchaseCodeMap: PURCHASE_CODE_MAPS[product] }))) return [];
+    return [leftOutLine(line, signedAmount(line), reason)];
+  });
 }
