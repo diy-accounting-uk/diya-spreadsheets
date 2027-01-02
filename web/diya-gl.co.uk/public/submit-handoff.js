@@ -271,16 +271,34 @@
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  // "periodExpenses.carVanTravelExpenses" as "Car van travel expenses".
+  // The names that lose a word when their capitals alone part them.
+  var FIGURE_NAMES = {
+    carVanTravelExpenses: "car, van and travel expenses",
+    interestOnBankOtherLoans: "interest on bank and other loans",
+    goodsAndServicesOwnUse: "goods and services for own use",
+  };
+
+  // "periodDisallowableExpenses.adminCostsDisallowable" as "admin costs, disallowable part".
   function figureInWords(field) {
-    return sentence(
-      field
-        .split(".")
-        .pop()
-        .replace(/[A-Z]/g, function (letter) {
-          return " " + letter.toLowerCase();
-        }),
-    );
+    var name = field.split(".").pop();
+    var figure = name.replace(/Disallowable$/, "");
+    var words =
+      FIGURE_NAMES[figure] ||
+      figure.replace(/[A-Z]/g, function (letter) {
+        return " " + letter.toLowerCase();
+      });
+    return words + (figure === name ? "" : ", disallowable part");
+  }
+
+  // A reason with no name of a field in it: one in brackets goes, and one in the sentence is put in words.
+  function reasonInWords(reason) {
+    return reason
+      .replace(/ \((?:[a-zA-Z]+\.)+[a-zA-Z]+\)/g, "")
+      .replace(/\btax\.selfEmployment\.(?:[a-zA-Z]+\.)*([a-zA-Z]+)/g, function (path, name) {
+        var isExpense = path.split(".").length === 3;
+        return (isExpense ? "disallowable share for " : "figure for ") + figureInWords(name);
+      })
+      .replace(/\b[a-z]+(?:[A-Z][a-z]+)+\b/g, figureInWords);
   }
 
   /**
@@ -296,7 +314,7 @@
         "</span>" +
         (amount === null ? "" : ' <span class="vat-left-out-amount">' + esc(format.money(amount)) + "</span>") +
         '<span class="vat-left-out-reason">' +
-        esc(sentence(reason)) +
+        esc(sentence(reasonInWords(reason))) +
         "</span></li>"
       );
     }
@@ -322,7 +340,7 @@
             return cause.reason;
           });
           return item(
-            figureInWords(difference.field),
+            sentence(figureInWords(difference.field)),
             difference.figure,
             "the workbook has " + format.money(difference.workbookFigure) + (reasons.length ? ": " + reasons.join("; ") : "") + ".",
           );
@@ -334,7 +352,7 @@
           "</summary><ul>" +
           said.warnings
             .map(function (warning) {
-              return item(figureInWords(warning.field), null, warning.reason);
+              return item(sentence(figureInWords(warning.field)), null, warning.reason);
             })
             .join("") +
           "</ul></details>"
@@ -363,7 +381,8 @@
       };
       return standard.periods.map(choiceOf).concat(
         calendar.periods.map(choiceOf).map(function (choice) {
-          return { value: choice.value, label: "Calendar quarters: " + choice.label };
+          // The dates come first, so that a narrow screen does not cut the one that tells the quarters apart.
+          return { value: choice.value, label: choice.label + ", calendar quarters" };
         }),
       );
     }

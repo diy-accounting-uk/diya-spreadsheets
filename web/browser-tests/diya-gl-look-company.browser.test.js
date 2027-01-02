@@ -203,6 +203,7 @@ test("the VAT view says why a quarter can fall outside the year, in words that h
   await expect(card).toContainText("HMRC sets when your VAT quarters end, so a quarter can start or end outside the year.");
   await expect(card).not.toContainText("stagger");
   await expect(card.locator("li").first()).toHaveText("Quarter 1: 1 Apr 2025 to 30 Jun 2025.");
+  expect((await page.locator("#view-root h3").allInnerTexts()).filter((heading) => heading.trim() === "")).toEqual([]);
 });
 
 async function pasteIntoSales(page, text) {

@@ -74,6 +74,15 @@ test("the lines of a held back Company book say which side of the journal each i
   await expect(rows.filter({ hasText: "Stock" }).filter({ hasText: "Opening balances" }).locator("td").nth(4)).toHaveText("Debit");
   await expect(rows.filter({ hasText: "Retained earnings" }).locator("td").nth(4)).toHaveText("Credit");
   await expect(rows.filter({ hasText: "sales" }).first().locator("td").nth(4)).toHaveText("");
+  for (const row of [rows.first(), rows.last()]) {
+    await expect(row.locator("td").first()).toHaveText(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    await expect(row.locator("td").last()).toHaveText(/^-?£[\d,]+\.\d\d$/);
+  }
+  const [list, choices] = await Promise.all([
+    page.locator(".held-back-scroll").boundingBox(),
+    page.locator(".start-choices").boundingBox(),
+  ]);
+  expect(choices.y - (list.y + list.height)).toBeGreaterThanOrEqual(12);
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

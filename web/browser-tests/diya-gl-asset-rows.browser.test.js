@@ -204,3 +204,22 @@ test("ltd: a book with no lease has only bought assets under that heading", asyn
   await expect(card(page, "Bought during the year").locator("tbody tr")).toHaveCount(5);
   await addsUpTo(card(page, "Bought during the year"));
 });
+
+test("on a narrow phone, the words of the schedule's totals stand apart from their amounts", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await openAssets(page, "se", example("advanced"));
+  const gaps = await card(page, "The schedule's own totals")
+    .locator("tr")
+    .evaluateAll((rows) =>
+      rows.map((row) => {
+        const [words, amount] = ["td:first-child", "td:last-child"].map((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(row.querySelector(cell));
+          return range.getBoundingClientRect();
+        });
+        return amount.left - words.right;
+      }),
+    );
+  expect(gaps.length).toBeGreaterThan(10);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(12);
+});

@@ -2360,8 +2360,8 @@
       '<div class="workbook-note" id="agreement-note"><div><span>' +
       esc(state.agreement.summary) +
       "</span>" +
-      // The saved figures of a workbook that was not worked out say nothing of its accounts.
-      (state.agreement.state === "not-worked-out" ? "" : agreementFigures(state.agreement)) +
+      // Figures side by side would compare the accounts that the sentence says were not compared.
+      (["not-worked-out", "not-compared"].includes(state.agreement.state) ? "" : agreementFigures(state.agreement)) +
       '</div><button type="button" class="btn" id="agreement-note-close">Close the comparison</button></div>'
     );
   }
@@ -3749,7 +3749,7 @@
         if (error && error.name === "UnknownNeedError") {
           showEmptyStateMessage(error.inPlainWords, true);
           return import("./held-back.js").then(function (heldBack) {
-            heldBack.showHeldBackBook(document.getElementById("empty-state-details"), error);
+            heldBack.showHeldBackBook(document.getElementById("empty-state-details"), error, fmtDate);
             return null;
           });
         }

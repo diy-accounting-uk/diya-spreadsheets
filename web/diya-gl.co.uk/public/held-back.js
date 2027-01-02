@@ -8,12 +8,13 @@
 
 import { buildSaveArtifact, downloadArtifact } from "./save.js";
 
-const COLUMNS = ["Date", "Journal", "Account", "Detail", "Side", "Amount (£)"];
+const COLUMNS = ["Date", "Journal", "Account", "Detail", "Side", "Amount"];
 
 // A sale or a purchase states no side, because its document says which way it goes.
 const SIDES = { D: "Debit", C: "Credit" };
 
-const isoDay = (date) => (date instanceof Date ? date.toISOString() : String(date ?? "")).slice(0, 10);
+const MONEY = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+const capitalised = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 
 function accountNames(book) {
   const names = new Map();
@@ -38,8 +39,9 @@ function rowOf(cells, tag) {
  * Show the lines of the book and the button that saves it.
  * @param {HTMLElement} container - emptied first
  * @param {{book: Object, lines: Array}} held
+ * @param {function(Date|string): string} dateInWords - a day as the rest of the page writes it
  */
-export function showHeldBackBook(container, { book, lines }) {
+export function showHeldBackBook(container, { book, lines }, dateInWords) {
   const save = document.createElement("button");
   save.type = "button";
   save.className = "btn btn-primary";
@@ -62,12 +64,12 @@ export function showHeldBackBook(container, { book, lines }) {
       ...lines.map((line) =>
         rowOf(
           [
-            isoDay(line.postingDate),
-            line.sourceJournalID,
+            dateInWords(line.postingDate),
+            capitalised(line.sourceJournalID),
             names.get(line.accountMainID) ?? line.accountMainID,
             line.detailComment ?? "",
             SIDES[line.debitCreditCode] ?? "",
-            Number(line.amount).toFixed(2),
+            MONEY.format(line.amount),
           ],
           "td",
         ),

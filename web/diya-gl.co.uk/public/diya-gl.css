@@ -120,6 +120,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible,
 .year-row:focus-visible,
 .tab-btn:focus-visible {
@@ -1387,9 +1388,13 @@ tfoot.year-totals th {
   max-width: 100%;
 }
 .held-back-scroll {
-  margin-top: 1rem;
+  margin: 1rem 0;
+  padding: 0.75rem;
   max-height: 60vh;
   overflow: auto;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
 }
 .held-back-lines {
   width: 100%;
@@ -2505,6 +2510,13 @@ th[aria-sort="descending"] .entry-sort::after {
     text-align: right;
   }
 }
+.workbook-note .drift-table thead th:last-child,
+#agreement-note .drift-table thead th {
+  text-align: right;
+}
+.workbook-note .drift-table thead th:last-child {
+  white-space: nowrap;
+}
 .drift-cell-label {
   color: var(--ink-faint);
   font-size: 0.78rem;
@@ -2814,6 +2826,7 @@ table.kv-table td:first-child {
   color: var(--ink-faint);
 }
 table.kv-table td:last-child {
+  padding-left: 0.75rem;
   font-family: var(--font-mono);
   text-align: right;
   white-space: nowrap;
@@ -5179,6 +5192,7 @@ body.is-filing-view .sheet-tabs {
 .vat-left-out {
   margin-top: 0.8rem;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .vat-left-out summary {
   padding: 0.7rem 0;

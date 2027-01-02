@@ -261,7 +261,7 @@ describe("the figures a book hands over", () => {
       ...["2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31"],
     ]);
     expect(choices[0].label).toBe("6 April to 5 July 2025");
-    expect(choices[4].label).toBe("Calendar quarters: 6 April to 30 June 2025");
+    expect(choices[4].label).toBe("6 April to 30 June 2025, calendar quarters");
     for (const { value } of choices) {
       const quarterlyPeriodType = value.endsWith("-05") ? "standard" : "calendar";
       const { periods } = await engine.deriveItsaQuarterlyUpdate(book, lines, { periodEndDate: value, quarterlyPeriodType });
@@ -310,10 +310,31 @@ describe("the figures a book hands over", () => {
     const nothing = { leftOut: [], sideUnclear: [], workbookDifferences: [], warnings: [] };
     const format = { date: (day) => day, money: (amount) => "£" + amount };
     const html = handoff.saidHtml({ ...nothing, workbookDifferences: [difference] }, format);
-    expect(html).toContain("Car van travel expenses");
+    expect(html).toContain("Car, van and travel expenses");
     expect(html).toContain("£200");
     expect(html).toContain("The workbook has £100: the quarter of a sale.");
     expect(handoff.saidHtml(nothing, format)).toBe("");
+  });
+
+  it("names every figure and gives every reason with no name of a field", async () => {
+    const format = { date: (day) => day, money: (amount) => "£" + amount };
+    const shown = [];
+    for (const [example, kind] of [
+      ["precision-code-ltd/advanced", "itsa-quarterly"],
+      ["precision-code-ltd/bst", "itsa-annual"],
+      ["brickwork-pro/se-vat", "itsa-quarterly"],
+      ["brickwork-pro/se-vat", "itsa-annual"],
+      ["basic-taxi-driver", "itsa-quarterly"],
+      ["basic-taxi-driver", "itsa-annual"],
+    ]) {
+      const { book, lines } = await loadDiyaGlData(resolve(examples, example));
+      const choices = await handoff.periodChoices(engine, kind, book, lines);
+      const built = await handoff.buildHandoff(engine, kind, book, lines, choices?.[0].value, source);
+      shown.push(handoff.saidHtml(built.said, format).replace(/<[^>]*>/g, " "));
+    }
+    expect(shown.join(" ")).toContain("Interest on bank and other loans, disallowable part");
+    expect(shown.join(" ")).toContain("The book states no disallowable share for admin costs, so SA103F box 38 is left out");
+    expect(shown.join(" ").match(/\b[a-z]+[A-Z]\w*|\b[a-z]+\.[a-zA-Z]+\.\w+/g)).toBeNull();
   });
 
   it("ITSA annual: the tax year and numeric allowances and adjustments", async () => {

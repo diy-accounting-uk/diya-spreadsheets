@@ -1332,7 +1332,10 @@ for (const width of [1440, 390]) {
       await dialog.getByRole("button", { name: "Read this one" }).click();
       await openView(page, "year");
       await expect(dialog).toHaveCount(0);
-      if (after) await expect(page.locator("#agreement-note")).toContainText(after);
+      if (after) {
+        await expect(page.locator("#agreement-note")).toContainText(after);
+        await expect(page.locator("#agreement-note table")).toHaveCount(0);
+      }
       await shot("read");
     });
   }
@@ -1489,6 +1492,7 @@ for (const width of [1440, 390, 320]) {
       /^Profit before tax: differs\s*Profit & Loss Acc!C24\s*£263,386\.00\s*£264,651\.00$/,
       /^Income tax and National Insurance: differs\s*Income Tax!E18\s*£92,921\.02\s*£93,515\.57$/,
     ]);
+    await expectHeadingOverFigures(note.locator("table"));
     expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("agreement-note");
     expect(await note.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -1501,6 +1505,21 @@ for (const width of [1440, 390, 320]) {
 // ── The formulas typed over in an opened workbook ──
 
 const typedOverNote = (page) => page.locator("#typed-over-note");
+
+// The heading of the last column ends where its figures end, on one line.
+async function expectHeadingOverFigures(table) {
+  const rightOfText = (cell) =>
+    cell.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return { right: range.getBoundingClientRect().right, lines: range.getClientRects().length };
+    });
+  const heading = await rightOfText(table.locator("thead th").last());
+  const figure = await rightOfText(table.locator("tbody td").last());
+  expect(Math.abs(heading.right - figure.right)).toBeLessThan(1);
+  expect(heading.lines).toBe(1);
+}
+
 const WHERE_TYPED = {
   bst: "Profit & Loss Acc, cell C15",
   taxi: "Profit & Loss Acc, cell B16",
@@ -1518,6 +1537,15 @@ for (const product of ["bst", "taxi", "se", "ltd"]) {
     await note.locator("summary").click();
     await expect(note.locator("tbody")).toHaveCount(1);
     await expect(note.locator("tbody td")).toHaveText([WHERE_TYPED[product], "9,000"]);
+    await expectHeadingOverFigures(note.locator("table"));
+    await page.locator("#typed-over-note-close").focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(note.locator("summary")).toBeFocused();
+    const ring = (control) => control.evaluate((node) => getComputedStyle(node).boxShadow);
+    const ofSummary = await ring(note.locator("summary"));
+    await page.keyboard.press("Tab");
+    expect(ofSummary).not.toBe("none");
+    expect(ofSummary).toBe(await ring(page.locator("#typed-over-note-close")));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect((await new AxeBuilder({ page }).include("#typed-over-note").analyze()).violations).toEqual([]);
     if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `typed-over-cell-${product}-320.png`) });

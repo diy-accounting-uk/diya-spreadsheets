@@ -178,10 +178,16 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     const go = page.locator("#submit-handoff-go");
     await expect(go).toBeEnabled({ timeout: 30_000 });
     await expect(page.locator("#submit-handoff-period option")).toHaveCount(8);
-    await page.locator("#submit-handoff-period").selectOption({ label: "Calendar quarters: 6 April 2025 to 31 March 2026" });
+    await page.locator("#submit-handoff-period").selectOption({ label: "6 April 2025 to 31 March 2026, calendar quarters" });
     await expect(go).toBeEnabled({ timeout: 30_000 });
     await expect(page.locator('#submit-handoff [data-said="leftOut"] li').first()).toContainText("other business income");
     await expect(page.locator('#submit-handoff [data-said="workbookDifferences"] p')).toHaveText("These figures are not the workbook's:");
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.locator('#submit-handoff [data-said="warnings"] summary').click();
+    await expect(page.locator('#submit-handoff [data-said="warnings"]')).toContainText(
+      "The book does not ask for one total of expenses, so",
+    );
+    expect(await page.locator("#submit-handoff").evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await go.click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0);
     const [opened] = await page.evaluate(() => window.__opened);
