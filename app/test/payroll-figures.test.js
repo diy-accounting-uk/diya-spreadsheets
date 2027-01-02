@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { linesWithoutAPlace } from "../lib/lines-without-a-place.js";
 import { savePackageZip } from "../lib/product-workbook.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
@@ -120,6 +121,54 @@ describe("a Company pay run saved as a package", () => {
   );
 });
 
+describe("a month of a Self Employed book with more payslips than its tab has rows", () => {
+  const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "advanced"));
+  const payslip = lines.find(inApril);
+  const aprilOf = (count) => [
+    ...lines.filter((line) => !inApril(line)),
+    ...Array.from({ length: count }, (_, index) => ({
+      ...payslip,
+      "entryNumber": `APRIL-${index + 1}`,
+      "detailComment": `Example Person ${index + 1}`,
+      "amount": 1000 + index,
+      "diya-gl:grossPay": 1000 + index,
+    })),
+  ];
+  const pensionAlone = {
+    "entryNumber": "A-PENSION",
+    "sourceJournalID": "payroll",
+    "postingDate": payslip.postingDate,
+    "accountMainID": payslip.accountMainID,
+    "detailComment": TYPED_WAGES_NAMES.employees,
+    "amount": 0,
+    "diya-gl:grossPay": 0,
+    "diya-gl:pensionEmployer": 60,
+  };
+
+  it(
+    "is refused, by the name, the month and the amount that has no row",
+    async () => {
+      await expect(savePackageZip(book, aprilOf(6))).rejects.toThrow(
+        'The package has no row for "Example Person 6" in April 2025, £1,005.00: a Payslips tab holds five payslips, and the month has 6.',
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "holds five beside an employer's pension that has no payslip",
+    async () => {
+      const [first, ...others] = aprilOf(5).filter(inApril);
+      const saved = [...lines.filter((line) => !inApril(line)), pensionAlone, first, ...others];
+      const { zip, filename } = await savePackageZip(book, saved);
+      const april = (await readBookSource(zip, filename, { products: PRODUCTS })).lines.filter(inApril);
+      expect(april.filter(({ amount }) => amount > 0).map(({ amount }) => amount)).toEqual([1000, 1001, 1002, 1003, 1004]);
+      expect(april.reduce((total, line) => total + (line["diya-gl:pensionEmployer"] ?? 0), 0)).toBe(60);
+    },
+    TIMEOUT,
+  );
+});
+
 describe("a typed total in a Company book of five employees", () => {
   const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "full"));
   const person = (index) => ({ ...book.employees[0], employeeID: `EMP-${index}`, name: `Example Person ${index}`, isDirector: false });
@@ -133,6 +182,13 @@ describe("a typed total in a Company book of five employees", () => {
     "diya-gl:grossPay": 3000,
   };
   delete totalLine["diya-gl:employeeID"];
+
+  it("is not among the lines that the workbook leaves out, as an employee with no row is", () => {
+    const sixth = { ...totalLine, entryNumber: "SIXTH-1", detailComment: "Sixth Person" };
+    const of = (line) => linesWithoutAPlace({ ...book, employees: [...employees, total, person(7)] }, [line], "ltd");
+    expect(of(totalLine)).toEqual([]);
+    expect(of(sixth)).toMatchObject([{ entryNumber: "SIXTH-1", reason: "the workbook has no payslip row for its employee." }]);
+  });
 
   it("refuses, by its month and its amount, a total beside payslips", async () => {
     await expect(savePackageZip({ ...book, employees: [...employees, total] }, [...lines, totalLine])).rejects.toThrow(

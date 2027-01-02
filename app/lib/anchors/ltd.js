@@ -559,14 +559,15 @@ function isJournalsInputCell(cellRef) {
 // WagesInterface (Financialaccounts.xlsx): the employer's pension (N) in
 // both blocks, and Class 1A (O), the Employment Allowance used (P) and the
 // CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer --
-// and the wages that the sheet's notes tell a person to type in both blocks.
+// and the wages that the sheet's notes tell a person to type in both blocks,
+// with the student loans beside them (M).
 const TYPED_WAGES_COLUMNS = new Set(Object.values(WAGES_INTERFACE_TYPED_COLUMNS));
 function isWagesInterfaceInputCell(cellRef) {
   const ref = parseCellRef(cellRef);
   if (!ref) return false;
   const employees = WAGES_INTERFACE_TYPED_ROWS.employees.includes(ref.row);
   const directors = WAGES_INTERFACE_TYPED_ROWS.directors.includes(ref.row);
-  if (ref.col === "N" || TYPED_WAGES_COLUMNS.has(ref.col)) return employees || directors;
+  if (["M", "N"].includes(ref.col) || TYPED_WAGES_COLUMNS.has(ref.col)) return employees || directors;
   return ["O", "P", "Q"].includes(ref.col) && employees;
 }
 

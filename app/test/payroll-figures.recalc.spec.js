@@ -166,17 +166,90 @@ describe.each(RUN_PRODUCTS.filter((product) => PROFIT[product]))("the payroll of
       const moved = await withWrites(workbooks, {
         [PAYSLIPS]: {
           Employee: { D28: "W" },
-          May: { ...weekly(51, 520), ...weekly(62, 2000), F62: monthlyPaid, M59: serialOf("2025-05-31") },
-          Jun: { ...weekly(41, 540), ...weekly(52, 2100), F52: monthlyPaid, M49: serialOf("2025-06-30") },
+          May: { ...weekly(51, 520), ...weekly(62, 2000), M59: serialOf("2025-05-31") },
+          Jun: { ...weekly(41, 540), ...weekly(52, 2100), M49: serialOf("2025-06-30") },
         },
       });
       const { source } = await sameProfit(product, "moved-weeks", moved);
-      expect(source.lines.filter(isPayroll).map((line) => [line.postingDate, line.amount])).toEqual([
-        ["2025-05-31", 2000],
-        ["2025-05-31", 520],
-        ["2025-06-30", 2100],
-        ["2025-06-30", 540],
+      const paidWeekly = fixtureOf(product).book.employees[0].name;
+      expect(source.lines.filter(isPayroll).map((line) => [line.postingDate, line.amount, line.detailComment])).toEqual([
+        ["2025-05-31", 2000, monthlyPaid],
+        ["2025-05-31", 520, paidWeekly],
+        ["2025-06-30", 2100, monthlyPaid],
+        ["2025-06-30", 540, paidWeekly],
       ]);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "goes by the employee of a payslip whose name the sheet's own formula fills",
+    async () => {
+      const { employees } = fixtureOf(product).book;
+      const may = Object.assign(...employees.map((_, position) => weekly(51 + position, 1000 * (position + 1))));
+      const workbooks = await withWrites(await packageWithNoPayslip(product), {
+        [PAYSLIPS]: { May: { ...may, M49: serialOf("2025-05-31"), D51: "1257L" } },
+      });
+      const { source, before } = await sameProfit(product, "names-by-formula", workbooks);
+      const paid = source.lines.filter(isPayroll);
+      expect(paid.map((line) => [line.detailComment, line.amount])).toEqual(
+        employees.map(({ name }, position) => [name, 1000 * (position + 1)]),
+      );
+      expect(source.book.employees[0].taxCode).toBe("1257L");
+      if (product !== "ltd") return;
+      const directorsPay = employees.reduce((total, { isDirector }, position) => total + (isDirector ? 1000 * (position + 1) : 0), 0);
+      expect(directorsPay).toBeGreaterThan(0);
+      const otherwisePaid = source.lines
+        .filter((line) => !isPayroll(line) && line.accountMainID === "directors-wages")
+        .reduce((total, line) => total + line.amount, 0);
+      expect(before.figures["directors' wages"]).toBe(directorsPay + otherwisePaid);
+      expect(paid.filter(({ accountMainID }) => accountMainID === "directors-wages").map(({ detailComment }) => detailComment)).toEqual(
+        employees.filter(({ isDirector }) => isDirector).map(({ name }) => name),
+      );
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "recovers the statutory pay of a business that its Employee sheet marks for Small Employers' Relief",
+    async () => {
+      const { book, lines } = fixtureOf(product);
+      const { workbooks } = await workbooksOf(book, lines);
+      const marked = { [PAYSLIPS]: { Employee: { M11: "Y" }, Jul: { G51: "SMP", H51: 400 } } };
+      const { source, before } = await sameProfit(product, "small-employer", await withWrites(workbooks, marked));
+      expect(source.book.employerPaymentSummaries).toEqual([{ taxYear: "2025-26", taxMonth: 4, smallEmployersRelief: true }]);
+      const unmarked = await recalculated(
+        product,
+        "larger-employer",
+        await withWrites(workbooks, { [PAYSLIPS]: { Jul: marked[PAYSLIPS].Jul } }),
+      );
+      expect(before.figures).not.toEqual(unmarked.figures);
+    },
+    TIMEOUT,
+  );
+
+  it.runIf(product === "se")(
+    "has five payslips in a month beside an employer's pension with none",
+    async () => {
+      const { book, lines } = fixtureOf(product);
+      const inApril = (line) => isPayroll(line) && line.postingDate.startsWith("2025-04");
+      const payslip = lines.find(inApril);
+      const five = Array.from({ length: 5 }, (_, index) => ({
+        ...payslip,
+        entryNumber: `APRIL-${index}`,
+        detailComment: `Person ${index}`,
+      }));
+      const pension = {
+        ...payslip,
+        "entryNumber": "A-PENSION",
+        "detailComment": TYPED_WAGES_NAMES.employees,
+        "amount": 0,
+        "diya-gl:pensionEmployer": 60,
+      };
+      for (const field of ["grossPay", "incomeTax", "employeeNI", "employerNI", "netPay"]) pension[`diya-gl:${field}`] = 0;
+      const { workbooks } = await workbooksOf(book, [...lines.filter((line) => !inApril(line)), pension, ...five]);
+      const { source } = await sameProfit(product, "five-payslips", workbooks);
+      expect(source.lines.filter((line) => inApril(line) && line.amount > 0)).toHaveLength(5);
     },
     TIMEOUT,
   );

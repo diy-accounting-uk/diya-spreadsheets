@@ -8,6 +8,7 @@ import {
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
   PAYSLIPS_DEDUCTION_COLUMNS,
+  PAYSLIPS_EMPLOYEE_BASE_ROWS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -81,6 +82,27 @@ import {
 // none of the nine workbooks had a cell to hold it.
 export function skipped(kind, entry, why) {
   return { kind: kind, date: entry.date, code: entry.code, amount: entry.amount, why: why };
+}
+
+const PAYSLIP_FIGURES = ["grossPay", "incomeTax", "employeeNI", "netPay", "studentLoan", "otherDeductions", "statutoryPay", "employerNI"];
+
+/**
+ * A month's payslips for the rows of its tab. An entry of no pay, such as the
+ * one that carries an employer's pension alone, gives its row up when the
+ * month has more entries than rows.
+ */
+function payslipsOnRows(entries) {
+  const rows = PAYSLIPS_EMPLOYEE_BASE_ROWS.length;
+  if (entries.length <= rows) return entries;
+  const paid = entries.filter((entry) => PAYSLIP_FIGURES.some((figure) => entry[figure]));
+  if (paid.length <= rows) return paid;
+  const { name, date, grossPay } = paid[rows];
+  const month = parseDate(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const amount = (grossPay || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  throw new Error(
+    `The package has no row for "${name}" in ${month}, £${amount}: a Payslips tab holds five payslips, and the month has ${paid.length}. ` +
+      "Put the month's pay on five payslips.",
+  );
 }
 
 // Every cell the writer puts in the package, and everything it left out, in
@@ -406,9 +428,8 @@ export function composeWrites(scenario, targetStartYear) {
         const d = shiftDate(parseDate(entries[0].date));
         sheet[`M${blockRow + 1}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       }
-      for (let i = 0; i < Math.min(entries.length, 5); i++) {
+      for (const [i, e] of payslipsOnRows(entries).entries()) {
         const row = blockRow + 3 + i;
-        const e = entries[i];
         if (e.name) sheet[`F${row}`] = e.name;
         // Column D is the block's own "Tax Code" column, headed in D3 and
         // read by no formula, so the code the employee is taxed under

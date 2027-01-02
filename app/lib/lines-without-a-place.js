@@ -12,6 +12,7 @@ import { journalEntryRegister } from "./journal-accounts.js";
 import { BANK_ACCOUNT_FILES } from "./ltd-layout.js";
 import { postedLines } from "./posting-status.js";
 import { payslipLines } from "./product-sheets/payslips.js";
+import { TYPED_WAGES_NAMES } from "./xlsx-exporter.js";
 import { SALES_CODE_MAP, isStraddlingLine, signedAmount } from "./scenario-extractor.js";
 import { linesTheYearCounts } from "./year-lines.js";
 import { propertyAccount } from "./property-accounts.js";
@@ -37,6 +38,9 @@ const REASONS = {
   journal: "the workbook has no sheet for its journal entry.",
 };
 
+// A typed total with no payslip row goes on the accounts' own wages sheet.
+const isTypedTotal = (line) => Object.values(TYPED_WAGES_NAMES).includes(line.detailComment);
+
 const hasPayslipRow = (employees, line) =>
   payslipLines(employees, [{ employeeID: line["diya-gl:employeeID"], name: line.detailComment }]).some(Boolean);
 
@@ -46,7 +50,7 @@ function reasonWithoutAPlace(book, product, line, lines) {
     return "the workbook has no sheet for its VAT period.";
   }
   if (PRODUCT_FILTERS[product]([line]).length === 0 || !hasColumn(product, line)) return REASONS[line.sourceJournalID];
-  if (product === "ltd" && line.sourceJournalID === "payroll" && !hasPayslipRow(book.employees || [], line))
+  if (product === "ltd" && line.sourceJournalID === "payroll" && !isTypedTotal(line) && !hasPayslipRow(book.employees || [], line))
     return "the workbook has no payslip row for its employee.";
   const owned = product === "ltd" ? journalEntryRegister(line, lines) : undefined;
   return owned ? `its journal entry is on ${owned.account}, whose figure comes from ${owned.register}.` : null;

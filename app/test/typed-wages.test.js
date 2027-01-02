@@ -184,14 +184,16 @@ describe("wages typed in the Company accounts", () => {
     async () => {
       const wages = typed({ C4: 3000, D4: 400, E4: 150, F4: 50, H4: 200, C17: 1000, D17: 0, E17: 0, F17: 0, H17: 10 });
       expect((await read(wages)).overtyped).toEqual({});
+      expect((await read(typed({ M5: 35 }))).overtyped).toEqual({});
       expect(Object.keys((await read({ ...wages, ...typed({ G4: 2400 }) })).overtyped)).toEqual([`${HUB}!WagesInterface!G4`]);
     },
     TIMEOUT,
   );
 
   it("are cells for a person to fill in, and the net pay is not", () => {
-    for (const cellRef of ["C4", "D9", "E15", "F17", "H28"]) expect(isLtdInputCell(HUB, "WagesInterface", cellRef), cellRef).toBe(true);
-    for (const cellRef of ["G4", "C16", "C29", "I4", "M4"]) expect(isLtdInputCell(HUB, "WagesInterface", cellRef), cellRef).toBe(false);
+    for (const cellRef of ["C4", "D9", "E15", "F17", "H28", "M4", "M28"])
+      expect(isLtdInputCell(HUB, "WagesInterface", cellRef), cellRef).toBe(true);
+    for (const cellRef of ["G4", "C16", "C29", "I4", "M16"]) expect(isLtdInputCell(HUB, "WagesInterface", cellRef), cellRef).toBe(false);
   });
 });
 
