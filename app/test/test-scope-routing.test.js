@@ -90,6 +90,30 @@ describe("routing table: docs, skills, lockfile, dependency and router-script pa
   });
 });
 
+describe("workbook layout routing", () => {
+  const LAYOUT_TESTS = ["app/test/layouts-lock.test.js", "app/test/layout-matrix.test.js"];
+
+  it("sends a template, the list of layouts and their lock to the lock and the matrix", () => {
+    for (const path of ["app/templates/ltd/Sales.xlsx", "app/data/supported-versions.json", "app/data/layouts.lock.json"]) {
+      expect([...select([path]).unitTests], path).toEqual(LAYOUT_TESTS);
+    }
+    for (const file of LAYOUT_TESTS) expect(existsSync(join(ROOT, file)), file).toBe(true);
+  });
+
+  it("sends a layout fixture there alone, because no LibreOffice file reads one", () => {
+    for (const path of ["app/test/fixtures/layouts/se-2024.json", "app/test/fixtures/layouts/books/diya-gl-3/ltd/book.toml"]) {
+      const sel = select([path]);
+      expect([...sel.unitTests]).toEqual(LAYOUT_TESTS);
+      expect(sel.calcProducts.size).toBe(0);
+    }
+    expect([...select(["app/test/fixtures/se-scenario-advanced.toml"]).calcProducts]).toEqual(["se"]);
+  });
+
+  it("adds neither for a tax year's rates", () => {
+    expect(select(["app/data/se-2026-2027.toml"]).unitTests.size).toBe(0);
+  });
+});
+
 describe("product sheets routing", () => {
   it("routes a shared product-sheets file to the se and ltd calc and browser tiers", () => {
     const sel = select(["app/lib/product-sheets/format.js"]);

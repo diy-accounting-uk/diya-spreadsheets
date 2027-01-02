@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# Written by @diy-accounting-uk/diya-gl 1.2.100.
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2025-04-06
+periodCoveredEnd = 2026-04-05
+defaultCurrency = "GBP"
+entriesComment = "Exported from se package"
+"diya-gl:formatVersion" = "diya-gl/2"
+"diya-gl:engineVersion" = "1.2.100+53e2253df"
+"diya-gl:taxDataHash" = "0e5b6dd83eb2"
+"diya-gl:templateHash" = "f3e3e403acec"
+"diya-gl:templateScorecard" = "8189 passed, 0 warnings, 0 failed"
+"diya-gl:reconciledCommit" = "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
+
+[entityInformation]
+organizationIdentifier = "Example Builder"
+"diya-gl:product" = "SelfEmployed"
+"diya-gl:vatRegistered" = true
+
+[[employees]]
+employeeID = "1"
+name = "Robin Example"
+grossPay = 1500.00
+payFrequency = "monthly"
+taxCode = "1257L"
+niCategory = "A"
+startDate = 2025-04-06
+isDirector = false
+
+[accounts.sales."4000"]
+accountMainDescription = "Product A"
+"diya-gl:column" = "P"
+
+[accounts.sales."4001"]
+accountMainDescription = "Product B"
+"diya-gl:column" = "Q"
+
+[accounts.sales."4002"]
+accountMainDescription = "Product C"
+"diya-gl:column" = "R"
+
+[accounts.sales."4003"]
+accountMainDescription = "Other Income"
+"diya-gl:column" = "S"
+
+[accounts.sales."4004"]
+accountMainDescription = "Investment Grants"
+"diya-gl:column" = "T"
+
+[accounts.sales."4005"]
+accountMainDescription = "Bad Debts written off"
+"diya-gl:column" = "U"
+
+[accounts.sales."4006"]
+accountMainDescription = "Sale of Fixed Assets"
+"diya-gl:column" = "V"
+
+[accounts.purchases."5000"]
+accountMainDescription = "Direct Materials"
+"diya-gl:column" = "P"
+
+[accounts.purchases."5001"]
+accountMainDescription = "Sub Contractors"
+"diya-gl:column" = "Q"
+
+[accounts.purchases."5101"]
+accountMainDescription = "Employee Wages excluding Paye"
+"diya-gl:column" = "S"
+
+[accounts.purchases."5300"]
+accountMainDescription = "Admistration Telephone Postage & Stationery"
+"diya-gl:column" = "V"
+
+[accounts.purchases."5400"]
+accountMainDescription = "Repairs & Maintenance"
+"diya-gl:column" = "U"
+
+[accounts.purchases."5500"]
+accountMainDescription = "Advertising Promotion Entertainment"
+"diya-gl:column" = "Y"
+
+[accounts.purchases."5502"]
+accountMainDescription = "Business Entertainment"
+"diya-gl:column" = "AC"
+
+[accounts.purchases."5600"]
+accountMainDescription = "Travel Hotel Subsistence Expenses"
+"diya-gl:column" = "X"
+
+[accounts.purchases."5601"]
+accountMainDescription = "Motor Vehicle Expenses"
+"diya-gl:column" = "W"
+
+[accounts.purchases."5900"]
+accountMainDescription = "Fixed Asset Purchases"
+"diya-gl:column" = "AB"
+
+[accounts.bank."1200"]
+accountMainDescription = "Current account"
+accountType = "bank"
+
+[stock]
+openingValue = 500.00
+closingValue = 400.00
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.50
+class2SmallProfitsThreshold = 6845.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+
+[tax.vat]
+standardRate = 0.2000
+registrationThreshold = 90000.00
+
+[tax.capitalAllowances]
+mainRateWDA = 0.1800
+specialRateWDA = 0.0600
+
+[tax.mileage]
+carFirst10000 = 0.45
+carOver10000 = 0.25

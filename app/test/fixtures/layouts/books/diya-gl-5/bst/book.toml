@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# Written by @diy-accounting-uk/diya-gl 1.2.131.
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2025-04-01
+periodCoveredEnd = 2026-03-31
+defaultCurrency = "GBP"
+entriesComment = "Exported from bst package"
+"diya-gl:formatVersion" = "diya-gl/5"
+"diya-gl:engineVersion" = "1.2.131+ec1b629"
+"diya-gl:taxDataHash" = "979e9d75bb52"
+"diya-gl:templateHash" = "a52ad341ee0e"
+"diya-gl:templateScorecard" = "825 passed, 0 warnings, 0 failed"
+"diya-gl:reconciledCommit" = "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
+
+[entityInformation]
+organizationIdentifier = "Example Trader"
+"diya-gl:product" = "BasicSoleTrader"
+
+[accounts.sales."sales-product-a"]
+accountMainDescription = "Sales"
+"diya-gl:accountClass" = "income"
+
+[accounts.purchases."stock-and-materials"]
+accountMainDescription = "Stock Purchases"
+"diya-gl:column" = "J"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."direct-costs"]
+accountMainDescription = "Direct other costs"
+"diya-gl:column" = "K"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."employee-costs"]
+accountMainDescription = "Employee Costs"
+"diya-gl:column" = "L"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."repairs-and-maintenance"]
+accountMainDescription = "Repairs & Maintenance"
+"diya-gl:column" = "N"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."advertising"]
+accountMainDescription = "Advertising & Promotion"
+"diya-gl:column" = "R"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."general-admin"]
+accountMainDescription = "Gen Admin Postage Tel & Stationery"
+"diya-gl:column" = "O"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."travel-and-hotels"]
+accountMainDescription = "Travel & Subsistence"
+"diya-gl:column" = "Q"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."motor-expenses"]
+accountMainDescription = "Motor Expenses"
+"diya-gl:column" = "P"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."legal-and-professional"]
+accountMainDescription = "Legal & Professional"
+"diya-gl:column" = "S"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."bad-debts-expense"]
+accountMainDescription = "Bad Debts"
+"diya-gl:column" = "T"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."interest-payable"]
+accountMainDescription = "Bank Interest Charges"
+"diya-gl:column" = "U"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."fixed-asset-purchases"]
+accountMainDescription = "Fixed Assets (items over £100)"
+"diya-gl:column" = "W"
+"diya-gl:accountClass" = "asset"
+
+[stock]
+openingValue = 500.00
+closingValue = 400.00
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.50
+class2SmallProfitsThreshold = 6845.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+
+[tax.capitalAllowances]
+mainRateWDA = 0.1800
+
+[tax.mileage]
+carFirst10000 = 0.45
+carOver10000 = 0.25

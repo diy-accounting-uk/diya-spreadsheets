@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: LicenseRef-PolyForm-Internal-Use-1.0.0
+# Copyright (C) 2006-2026 DIY Accounting Limited
+# Written by @diy-accounting-uk/diya-gl 1.2.131.
+[documentInfo]
+entriesType = "journal"
+language = "en"
+periodCoveredStart = 2025-04-06
+periodCoveredEnd = 2026-04-05
+defaultCurrency = "GBP"
+entriesComment = "Exported from taxi package"
+"diya-gl:formatVersion" = "diya-gl/5"
+"diya-gl:engineVersion" = "1.2.131+ec1b629"
+"diya-gl:taxDataHash" = "979e9d75bb52"
+"diya-gl:templateHash" = "a884f75d6915"
+"diya-gl:templateScorecard" = "714 passed, 0 warnings, 0 failed"
+"diya-gl:reconciledCommit" = "5be3f83c0e69ed4cb25bf57d63cf5a384492765f"
+
+[entityInformation]
+organizationIdentifier = "Example Driver"
+organizationDescription = "Taxi Driver"
+"diya-gl:product" = "TaxiDriver"
+
+[accounts.sales."fares"]
+accountMainDescription = "Fares income"
+"diya-gl:accountClass" = "income"
+
+[accounts.purchases."fuel"]
+accountMainDescription = "Fuel & Oil Expenses"
+"diya-gl:column" = "G"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."car-hire"]
+accountMainDescription = "Car Hire & Vehicle Leasing costs"
+"diya-gl:column" = "H"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."repairs-and-maintenance"]
+accountMainDescription = "Repairs, servicing and parts"
+"diya-gl:column" = "I"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."road-tax-and-insurance"]
+accountMainDescription = "Road tax and insurance"
+"diya-gl:column" = "J"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."employee-costs"]
+accountMainDescription = "Employee Costs"
+"diya-gl:column" = "K"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."premises-costs"]
+accountMainDescription = "Premises Costs"
+"diya-gl:column" = "L"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."general-admin"]
+accountMainDescription = "General Admin Tel Postage Stationery Radio hire"
+"diya-gl:column" = "M"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."advertising"]
+accountMainDescription = "Advertising & Promotion"
+"diya-gl:column" = "N"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."legal-and-professional"]
+accountMainDescription = "Legal & Professional incl Council Taxi Licence Costs"
+"diya-gl:column" = "O"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."interest-payable"]
+accountMainDescription = "Bank Business Account Interest"
+"diya-gl:column" = "P"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."bank-charges"]
+accountMainDescription = "Bank Charges & Other Leasing"
+"diya-gl:column" = "Q"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."other-expenses"]
+accountMainDescription = "Other Expenses incl valet costs"
+"diya-gl:column" = "R"
+"diya-gl:accountClass" = "expense"
+
+[accounts.purchases."fixed-asset-purchases"]
+accountMainDescription = "Fixed Assets Motor Vehicles"
+"diya-gl:column" = "S"
+"diya-gl:accountClass" = "asset"
+
+[tax.incomeTax]
+personalAllowance = 12570.00
+personalAllowanceTaperThreshold = 100000.00
+basicRate = 0.2000
+basicRateLimit = 37700.00
+higherRate = 0.4000
+higherRateThreshold = 50270.00
+additionalRate = 0.4500
+additionalRateThreshold = 125140.00
+
+[tax.nationalInsurance]
+class2WeeklyRate = 3.50
+class2SmallProfitsThreshold = 6845.00
+class4MainRate = 0.0600
+class4UpperRate = 0.0200
+class4LowerProfits = 12570.00
+class4UpperProfits = 50270.00
+
+[tax.capitalAllowances]
+mainRateWDA = 0.1800
+specialRateWDA = 0.0600
+
+[tax.mileage]
+carFirst10000 = 0.45
+carOver10000 = 0.25
