@@ -269,27 +269,32 @@ describe("an entry none of the nine workbooks has a cell for", () => {
   }, 600000);
 
   it("leaves out a disposal with no asset row to sit on", async () => {
-    // Two assets are brought forward and one is already sold, so the third
-    // disposal has no row of its own to be written onto.
-    const disposal = (entryNumber, reference) => ({
+    const disposal = (entryNumber, reference, assetID) => ({
       entryNumber,
-      sourceJournalID: "sales",
-      postingDate: "2025-12-01",
-      accountMainID: "fixed-asset-sales",
-      amount: 900,
-      documentType: "invoice",
-      documentReference: reference,
-      detailComment: "Private buyer",
-      lineItemComment: "Disposal with nowhere to go",
-      taxCode: "S",
-      taxRate: 0.2,
+      "sourceJournalID": "sales",
+      "postingDate": "2025-12-01",
+      "accountMainID": "fixed-asset-sales",
+      "amount": 900,
+      "documentType": "invoice",
+      "documentReference": reference,
+      "detailComment": "Private buyer",
+      "lineItemComment": "Disposal with nowhere to go",
+      "taxCode": "S",
+      "taxRate": 0.2,
+      "diya-gl:assetID": assetID,
     });
     const { book, lines } = bookAt(ADVANCED);
     // The book brings four assets forward (the van, the estate car, the
     // hatchback and the laptop) and its own lines already dispose of the
-    // van, so three more disposals seat and a fourth has no row.
-    const seated = [...lines, disposal("TXN-9003", "INV-9903"), disposal("TXN-9005", "INV-9905"), disposal("TXN-9006", "INV-9906")];
-    const oneTooMany = [...seated, disposal("TXN-9004", "INV-9904")];
+    // van, so three more disposals seat and one of an asset that the
+    // book does not have has no row.
+    const seated = [
+      ...lines,
+      disposal("TXN-9003", "INV-9903", "SE-FA-1"),
+      disposal("TXN-9005", "INV-9905", "SE-FA-2"),
+      disposal("TXN-9006", "INV-9906", "LTD-FA-2"),
+    ];
+    const oneTooMany = [...seated, disposal("TXN-9004", "INV-9904", "NOT-THERE")];
 
     const skips = writerSkips(diyaGlToScenario(book, oneTooMany, "se"));
     expect(skips).toHaveLength(1);

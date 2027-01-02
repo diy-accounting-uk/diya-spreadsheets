@@ -8,12 +8,14 @@
 // receives; Submit's widgets/books-import.js and lib/auth-url-builder.js read it and validate it.
 // The JSON is { kind, sourceFileName, packageVersion, period, figures, route? }, and a sample book's
 // "diya-gl:sample" table under that key, which Submit reads to refuse the filing; the handoff
-// object can also carry a notice for the reader and a VAT return's box 5, which stay on the page
-// and never enter the fragment:
+// object can also carry a notice for the reader, a VAT return's box 5 and what an Income Tax answer
+// says about its figures (said), which stay on the page and never enter the fragment:
 //   kind "vat"             period { periodStart, periodEnd }
 //                          figures the seven VAT box ids
 //   kind "itsa-quarterly"  period { taxYear, periodStartDate, periodEndDate }
 //                          figures { periodIncome, periodExpenses, periodDisallowableExpenses }
+//                          The dates alone say which quarters they are: standard ones end on the 5th,
+//                          and calendar ones on the last day of a month
 //   kind "itsa-annual"     period { taxYear }, figures { allowances, adjustments }
 //   kind "uk-property"     period as itsa-quarterly, from 6 April
 //                          figures { income, expenses }, in the field names of HMRC's Property Business API
@@ -246,6 +248,100 @@
     });
   }
 
+  // A standard quarter ends on the 5th of a month, and a calendar one on the last day of a month.
+  function quarterlyPeriodTypeTo(periodEnd) {
+    return periodEnd.slice(8) === "05" ? "standard" : "calendar";
+  }
+
+  // What an Income Tax answer says about its own figures, for the person to read before they go.
+  function saidOf(period, warnings) {
+    return {
+      leftOut: period.leftOut || [],
+      sideUnclear: period.sideUnclear || [],
+      workbookDifferences: period.workbookDifferences || [],
+      warnings: warnings,
+    };
+  }
+
+  function esc(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function sentence(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  // "periodExpenses.carVanTravelExpenses" as "Car van travel expenses".
+  function figureInWords(field) {
+    return sentence(
+      field
+        .split(".")
+        .pop()
+        .replace(/[A-Z]/g, function (letter) {
+          return " " + letter.toLowerCase();
+        }),
+    );
+  }
+
+  /**
+   * What an Income Tax answer says about its figures, as the dialog lists it, or "" for nothing.
+   * @param {{leftOut: object[], sideUnclear: object[], workbookDifferences: object[], warnings: object[]}} said
+   * @param {{date: function, money: function}} format
+   */
+  function saidHtml(said, format) {
+    function item(name, amount, reason) {
+      return (
+        "<li><span>" +
+        esc(name) +
+        "</span>" +
+        (amount === null ? "" : ' <span class="vat-left-out-amount">' + esc(format.money(amount)) + "</span>") +
+        '<span class="vat-left-out-reason">' +
+        esc(sentence(reason)) +
+        "</span></li>"
+      );
+    }
+    function block(part, heading, items) {
+      if (!items.length) return "";
+      return '<div class="vat-left-out" data-said="' + part + '"><p>' + esc(heading) + "</p><ul>" + items.join("") + "</ul></div>";
+    }
+    function ofLine(line) {
+      return item(format.date(line.date) + ", " + (line.counterparty || line.entryNumber), line.amount, line.reason);
+    }
+    return (
+      block(
+        "leftOut",
+        said.leftOut.length === 1 ? "This line is in no figure:" : "These lines are in no figure:",
+        said.leftOut.map(ofLine),
+      ) +
+      block("sideUnclear", "Check which side these lines are on:", said.sideUnclear.map(ofLine)) +
+      block(
+        "workbookDifferences",
+        "These figures are not the workbook's:",
+        said.workbookDifferences.map(function (difference) {
+          var reasons = difference.causes.map(function (cause) {
+            return cause.reason;
+          });
+          return item(
+            figureInWords(difference.field),
+            difference.figure,
+            "the workbook has " + format.money(difference.workbookFigure) + (reasons.length ? ": " + reasons.join("; ") : "") + ".",
+          );
+        }),
+      ) +
+      (said.warnings.length
+        ? '<details class="vat-left-out" data-said="warnings"><summary>Notes on these figures: ' +
+          said.warnings.length +
+          "</summary><ul>" +
+          said.warnings
+            .map(function (warning) {
+              return item(figureInWords(warning.field), null, warning.reason);
+            })
+            .join("") +
+          "</ul></details>"
+        : "")
+    );
+  }
+
   // The period ends the book can answer, for the period choice. For VAT, vatQuarters are the
   // quarters the product's VAT view shows ({ quarter, periodEnd }); a product with none returns
   // null and the page asks for a date.
@@ -257,13 +353,19 @@
       });
     }
     if (kind === "itsa-quarterly") {
-      var quarterly = await engine.deriveItsaQuarterlyUpdate(book, lines, { resources: resources });
-      return quarterly.periods.map(function (period) {
+      var standard = await engine.deriveItsaQuarterlyUpdate(book, lines, { resources: resources });
+      var calendar = await engine.deriveItsaQuarterlyUpdate(book, lines, { quarterlyPeriodType: "calendar", resources: resources });
+      var choiceOf = function (period) {
         return {
           value: period.periodDates.periodEndDate,
           label: periodInWords(period.periodDates.periodStartDate, period.periodDates.periodEndDate),
         };
-      });
+      };
+      return standard.periods.map(choiceOf).concat(
+        calendar.periods.map(choiceOf).map(function (choice) {
+          return { value: choice.value, label: "Calendar quarters: " + choice.label };
+        }),
+      );
     }
     if (ACTIVITIES[kind].accountField) {
       var start = taxYearStart(isoDay(book.documentInfo.periodCoveredEnd));
@@ -351,7 +453,11 @@
       return built;
     }
     if (kind === "itsa-quarterly") {
-      var derived = await engine.deriveItsaQuarterlyUpdate(book, lines, { periodEndDate: choice, resources: resources });
+      var derived = await engine.deriveItsaQuarterlyUpdate(book, lines, {
+        periodEndDate: choice,
+        quarterlyPeriodType: quarterlyPeriodTypeTo(choice),
+        resources: resources,
+      });
       var period = derived.periods[0];
       return Object.assign(head, {
         period: {
@@ -364,6 +470,7 @@
           periodExpenses: numbersOnly(period.periodExpenses, "the expense figure"),
           periodDisallowableExpenses: numbersOnly(period.periodDisallowableExpenses, "the disallowable expense figure"),
         },
+        said: saidOf(period, derived.warnings),
       });
     }
     if (ACTIVITIES[kind] && ACTIVITIES[kind].accountField) {
@@ -400,7 +507,11 @@
       if (Object.keys(allowances).length === 0 && Object.keys(adjustments).length === 0) {
         throw new Error("The book carries no allowances and no adjustments for " + annual.taxYear + ", so there is nothing to send.");
       }
-      return Object.assign(head, { period: { taxYear: annual.taxYear }, figures: { allowances: allowances, adjustments: adjustments } });
+      return Object.assign(head, {
+        period: { taxYear: annual.taxYear },
+        figures: { allowances: allowances, adjustments: adjustments },
+        said: saidOf(annual, annual.warnings),
+      });
     }
     throw new Error("Unknown kind of filing " + kind);
   }
@@ -499,6 +610,7 @@
     hasUnanswered: hasUnanswered,
     withAnswer: withAnswer,
     buildHandoff: buildHandoff,
+    saidHtml: saidHtml,
     bookHandoff: bookHandoff,
     carriesBook: carriesBook,
     encodeFragment: encodeFragment,

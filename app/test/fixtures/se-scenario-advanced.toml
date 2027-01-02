@@ -598,6 +598,7 @@ customer = "Private buyer"
 reference = "INV-1901"
 description = "Disposal of company van"
 code = "fs"
+asset_id = "LTD-FA-1"
 amount = 15000
 account = "fixed-asset-sales"
 
@@ -6359,6 +6360,7 @@ invoice = "SH-2603"
 amount = 150
 
 [[opening_fixed_assets]]
+asset_id = "LTD-FA-1"
 category = "motor"
 description = "Van (2.5 years old)"
 cost = 30000

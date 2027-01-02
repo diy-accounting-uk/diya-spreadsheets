@@ -499,32 +499,38 @@ function buildPayslipsPrintPage(period, payroll, paidOn) {
   return sheet;
 }
 
-function payrollMonths(payroll) {
-  return MONTH_KEYS.map((month) =>
-    (payroll?.[month] || []).reduce(
-      (totals, entry) => ({
-        grossPay: totals.grossPay + (entry.grossPay || 0),
-        incomeTax: totals.incomeTax + (entry.incomeTax || 0),
-        employeeNI: totals.employeeNI + (entry.employeeNI || 0),
-        employerNI: totals.employerNI + (entry.employerNI || 0),
-        studentLoan: totals.studentLoan + (entry.studentLoan || 0),
-        otherDeductions: totals.otherDeductions + (entry.otherDeductions || 0),
-        pensionEmployer: totals.pensionEmployer + (entry.pensionEmployer || 0),
-        recoverableStatutoryPay:
-          totals.recoverableStatutoryPay + (entry.statutoryPayKind && entry.statutoryPayKind !== "SSP" ? entry.statutoryPay : 0),
-      }),
-      {
-        grossPay: 0,
-        incomeTax: 0,
-        employeeNI: 0,
-        employerNI: 0,
-        studentLoan: 0,
-        otherDeductions: 0,
-        pensionEmployer: 0,
-        recoverableStatutoryPay: 0,
-      },
-    ),
-  );
+/**
+ * What a set of payslips adds up to, with the employer's cost of them: gross
+ * pay, employer's National Insurance and pension, less the statutory pay that
+ * HMRC gives back. Statutory sick pay is not given back.
+ * @param {Array} entries - payroll entries of a scenario
+ * @param {number} recoveryRate - from recoveryRateOf
+ */
+export function payrollTotals(entries, recoveryRate) {
+  const sumOf = (field) => entries.reduce((total, entry) => total + (entry[field] || 0), 0);
+  const recovered = entries
+    .filter(({ statutoryPayKind }) => statutoryPayKind && statutoryPayKind !== "SSP")
+    .reduce((total, { statutoryPay }) => total + statutoryPay * recoveryRate, 0);
+  const [grossPay, employerNI, pensionEmployer] = ["grossPay", "employerNI", "pensionEmployer"].map(sumOf);
+  return {
+    grossPay,
+    incomeTax: sumOf("incomeTax"),
+    employeeNI: sumOf("employeeNI"),
+    employerNI,
+    studentLoan: sumOf("studentLoan"),
+    otherDeductions: sumOf("otherDeductions"),
+    pensionEmployer,
+    recovered,
+    employerCost: grossPay + employerNI + pensionEmployer - recovered,
+  };
+}
+
+/** The share of statutory pay that HMRC gives back in a tax year, nil for a scenario with none to give back. */
+export function recoveryRateOf(scenario, startYear) {
+  const hasStatutoryPay = Object.values(scenario.payroll || {})
+    .flat()
+    .some(({ statutoryPayKind }) => statutoryPayKind && statutoryPayKind !== "SSP");
+  return hasStatutoryPay ? statutoryPayRecoveryRate(startYear, scenario.small_employers_relief === true) : 0;
 }
 
 // ── The fixed asset schedule ───────────────────────────────────────────────
@@ -763,13 +769,8 @@ function buildSchedule(scenario, taxData, rate, entries) {
   const seatedByCategory = Object.fromEntries(
     Object.entries(assetsByCategory).map(([category, assets]) => [category, assets.slice(0, EXISTING_ASSET_BLOCKS[category].rows.length)]),
   );
-  // A purchase that a sale of the year names is seated after them, so that no
-  // other sale takes its row.
-  const seated = [
-    ...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]),
-    ...newPurchases.filter((tx) => tx.asset_id !== undefined),
-  ];
-  const { assetOf } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated);
+  const seated = [...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]), ...newPurchases];
+  const { assetOf, unpaired } = pairDisposalsWithAssets([...disposalOfSale.keys()], seated, { onlyWhenCertain: true });
   const disposalByAsset = new Map();
   const saleByAsset = new Map();
   for (const [sale, asset] of assetOf) {
@@ -889,7 +890,7 @@ function buildSchedule(scenario, taxData, rate, entries) {
     motorRowCells[`AG${rowNumber}`] = row.AG;
   });
   const totals = settlePools(addScheduleTotals(existing, additions), wdaRate, specialRate);
-  return { existing, additions, totals, motorRowCells, register };
+  return { existing, additions, totals, motorRowCells, register, unpaired };
 }
 
 /**
@@ -910,11 +911,12 @@ function poolsCarriedForward({ R, AC, AE, AF, AH, AI }) {
  * each shared pool carries forward.
  * @param {Object} scenario - diyaGlToScenario's output
  * @param {Object} taxData
- * @returns {{register: Array<{openingAsset?: Object, entryNumber?: string, row: Object}>, poolsCarriedForward: {main: number, special: number}}}
+ * @returns {{register: Array<{openingAsset?: Object, entryNumber?: string, row: Object}>, poolsCarriedForward: {main: number, special: number}, unpaired: Array}}
+ *   unpaired holds the sales that are on no asset's row, as pairDisposalsWithAssets gives them
  */
 export function seScheduleRegister(scenario, taxData) {
-  const { register, totals } = buildSchedule(scenarioInEntryOrder(scenario), taxData, vatRateFor(scenario));
-  return { register, poolsCarriedForward: poolsCarriedForward(totals) };
+  const { register, totals, unpaired } = buildSchedule(scenarioInEntryOrder(scenario), taxData, vatRateFor(scenario));
+  return { register, poolsCarriedForward: poolsCarriedForward(totals), unpaired };
 }
 
 // ── Structures and Buildings Allowance (SA103F boxes 53 and 53.1) ──────────
@@ -1230,15 +1232,10 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   const cashEntries = attribution ? [] : null;
   const bank = bankBook(scenario, "Bank.xlsx", bankEntries);
   const cash = bankBook(scenario, "Cash.xlsx", cashEntries);
-  const payroll = payrollMonths(scenario.payroll);
   // Each month tab recovers its statutory pay but SSP from HMRC (G1), at the
   // payroll year's rate with or without Small Employers' Relief.
-  for (const month of payroll) {
-    month.recovered =
-      month.recoverableStatutoryPay === 0
-        ? 0
-        : month.recoverableStatutoryPay * statutoryPayRecoveryRate(startYear, scenario.small_employers_relief === true);
-  }
+  const recoveryRate = recoveryRateOf(scenario, startYear);
+  const payroll = MONTH_KEYS.map((month) => payrollTotals(scenario.payroll?.[month] || [], recoveryRate));
   const scheduleEntries = attribution ? {} : null;
   const schedule = buildSchedule(scenario, taxData, rate, scheduleEntries);
   const scheduleNumber = (column) => sheetNumber(schedule.totals[column]);
@@ -1278,7 +1275,6 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   const pl = {};
   MONTH_COLS.forEach((col, index) => {
     const closesTheYear = index === MONTH_COLS.length - 1;
-    const wagesRow = WAGES_MONTH_ROWS[index];
     pl[`${col}5`] = salesCode(index, "a");
     pl[`${col}6`] = salesCode(index, "b");
     pl[`${col}7`] = salesCode(index, "c");
@@ -1290,12 +1286,7 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
     pl[`${col}16`] = purchasesCode(index, "o");
     pl[`${col}17`] = pl[`${col}14`] + pl[`${col}15`] + pl[`${col}16`];
     pl[`${col}19`] = pl[`${col}9`] + pl[`${col}11`] - pl[`${col}17`];
-    pl[`${col}21`] =
-      purchasesCode(index, "w") +
-      wagesinterface[`C${wagesRow}`] +
-      wagesinterface[`H${wagesRow}`] +
-      wagesinterface[`J${wagesRow}`] -
-      wagesinterface[`I${wagesRow}`];
+    pl[`${col}21`] = purchasesCode(index, "w") + payroll[index].employerCost;
     pl[`${col}22`] = purchasesCode(index, "p");
     pl[`${col}23`] = purchasesCode(index, "m");
     pl[`${col}24`] = purchasesCode(index, "g");

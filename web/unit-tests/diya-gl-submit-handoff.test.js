@@ -244,6 +244,69 @@ describe("the figures a book hands over", () => {
     Object.values(sent.figures).forEach(expectNumbers);
   });
 
+  it("ITSA quarterly: standard quarters first, then calendar ones, and the dates of each in the link", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
+    const choices = await handoff.periodChoices(engine, "itsa-quarterly", book, lines);
+    expect(choices.map(({ value }) => value)).toEqual([
+      ...["2025-07-05", "2025-10-05", "2026-01-05", "2026-04-05"],
+      ...["2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31"],
+    ]);
+    expect(choices[0].label).toBe("6 April to 5 July 2025");
+    expect(choices[4].label).toBe("Calendar quarters: 6 April to 30 June 2025");
+    for (const { value } of choices) {
+      const quarterlyPeriodType = value.endsWith("-05") ? "standard" : "calendar";
+      const { periods } = await engine.deriveItsaQuarterlyUpdate(book, lines, { periodEndDate: value, quarterlyPeriodType });
+      const sent = decodeFragment(handoff.encodeFragment(await handoff.buildHandoff(engine, "itsa-quarterly", book, lines, value, source)));
+      expect(sent.period).toEqual({ taxYear: "2025-26", ...periods[0].periodDates });
+      expect(sent.figures.periodIncome).toEqual(periods[0].periodIncome);
+      expect(sent.figures.periodExpenses).toEqual(periods[0].periodExpenses);
+    }
+  });
+
+  it("ITSA quarterly: what the update says of its figures is for the page, and never in the link", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
+    const sale = lines.find((line) => line.sourceJournalID === "sales");
+    const grant = { ...sale, entryNumber: "G-1", accountMainID: "investment-grants-received", amount: 900, detailComment: "<b>Council" };
+    const debit = { ...sale, entryNumber: "D-1", debitCreditCode: "D" };
+    const withBoth = [...lines, grant, debit];
+    const built = await handoff.buildHandoff(engine, "itsa-quarterly", book, withBoth, "2026-04-05", source);
+    const { periods, warnings } = await engine.deriveItsaQuarterlyUpdate(book, withBoth, { periodEndDate: "2026-04-05" });
+    expect(built.said.leftOut).toEqual(periods[0].leftOut);
+    expect(built.said.leftOut.map(({ entryNumber }) => entryNumber)).toContain("G-1");
+    expect(built.said.sideUnclear.map(({ entryNumber }) => entryNumber)).toEqual(["D-1"]);
+    expect(built.said.warnings).toEqual(warnings);
+    expect(Object.keys(decodeFragment(handoff.encodeFragment(built))).sort()).toEqual([
+      "figures",
+      "kind",
+      "packageVersion",
+      "period",
+      "sourceFileName",
+    ]);
+
+    const html = handoff.saidHtml(built.said, { date: (day) => day, money: (amount) => "£" + amount });
+    expect(html).toContain('data-said="leftOut"');
+    expect(html).toContain('data-said="sideUnclear"');
+    expect(html).toContain("&lt;b&gt;Council");
+    expect(html).toContain("£900");
+    expect(html).toContain("Notes on these figures: " + warnings.length);
+  });
+
+  it("names each figure that is not the workbook's, with both amounts and the reason", () => {
+    const difference = {
+      field: "periodExpenses.carVanTravelExpenses",
+      figure: 200,
+      workbookFigure: 100,
+      causes: [{ reason: "the quarter of a sale", entries: ["E-1"] }],
+    };
+    const nothing = { leftOut: [], sideUnclear: [], workbookDifferences: [], warnings: [] };
+    const format = { date: (day) => day, money: (amount) => "£" + amount };
+    const html = handoff.saidHtml({ ...nothing, workbookDifferences: [difference] }, format);
+    expect(html).toContain("Car van travel expenses");
+    expect(html).toContain("£200");
+    expect(html).toContain("The workbook has £100: the quarter of a sale.");
+    expect(handoff.saidHtml(nothing, format)).toBe("");
+  });
+
   it("ITSA annual: the tax year and numeric allowances and adjustments", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
     const choices = await handoff.periodChoices(engine, "itsa-annual", book, lines);

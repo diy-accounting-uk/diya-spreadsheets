@@ -207,15 +207,34 @@ function markIntangibleDisposals(salesByMonth, lines, intangibleAssets) {
   }
 }
 
+/**
+ * The assets of a Self Employed register that the business held when the
+ * book's year began. One that a purchase line names was bought in the year, and
+ * so was one acquired on or after the first day: its purchase is then a draft,
+ * or of a day that the figures do not count, and it is in no figure either.
+ * @param {Object} book - parsed book.toml
+ * @param {Set<string>} purchasedAssetIDs - the assets that the purchase lines name
+ * @returns {Object[]}
+ */
+export function assetsHeldAtTheStart(book, purchasedAssetIDs) {
+  const isoDay = (date) => (date instanceof Date ? date.toISOString() : String(date)).slice(0, 10);
+  const opens = book?.documentInfo?.periodCoveredStart;
+  return (book?.fixedAssets || []).filter(
+    ({ assetID, acquiredDate }) => !purchasedAssetIDs.has(assetID) && !(acquiredDate && opens && isoDay(acquiredDate) >= isoDay(opens)),
+  );
+}
+
 // A Self Employed or Company fixed asset sale naming a fixedAssets entry with
 // diya-gl:assetID is the disposal of that asset, so the Schedule puts its
 // date and proceeds on that asset's row. An asset bought in the same year is
 // on the row of the purchase that names it, so that purchase carries the name.
-function markAssetDisposals(salesByMonth, purchasesByMonth, lines, fixedAssets) {
+// A Self Employed sale keeps a name that the register does not have, so that it
+// sells nothing and is named, where a Company sale with one names no asset.
+function markAssetDisposals(salesByMonth, purchasesByMonth, lines, fixedAssets, product) {
   const declared = new Set((fixedAssets || []).map((asset) => asset.assetID));
-  if (declared.size === 0) return;
+  const isName = product === "se" ? Boolean : (assetID) => declared.has(assetID);
   const assetIDByEntry = new Map(
-    lines.filter((line) => declared.has(line["diya-gl:assetID"])).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
+    lines.filter((line) => isName(line["diya-gl:assetID"])).map((line) => [line.entryNumber, line["diya-gl:assetID"]]),
   );
   const sold = new Set();
   for (const transactions of Object.values(salesByMonth || {})) {
@@ -568,7 +587,7 @@ export function diyaGlToScenario(book, everyLine, product) {
     markSettledAmounts(grouped.purchases, filteredLines, { journalID: "purchases", bankCode: "CR", debitCreditCode: "C" });
   }
   if (product === "ltd") markIntangibleDisposals(grouped.sales, filteredLines, book.intangibleAssets);
-  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, grouped.purchases, filteredLines, book.fixedAssets);
+  if (product === "se" || product === "ltd") markAssetDisposals(grouped.sales, grouped.purchases, filteredLines, book.fixedAssets, product);
 
   // Compute expected values
   const salesLines = filteredLines.filter((l) => l.sourceJournalID === "sales");
@@ -917,57 +936,59 @@ export function diyaGlToScenario(book, everyLine, product) {
   // counting it in both places would enter it on the Schedule twice.
   if (product === "se" || product === "ltd") {
     const purchasedAssetIDs = new Set(purchaseLines.map((l) => l["diya-gl:assetID"]).filter(Boolean));
-    const openingFixedAssets = (book.fixedAssets || [])
-      .filter((asset) => !purchasedAssetIDs.has(asset.assetID))
-      .map((asset) => {
-        const category = ASSET_CLASS_TO_CATEGORY[asset.class];
-        if (!category) {
-          throw new Error(`Fixed asset ${asset.assetID} declares class "${asset.class}", which the Schedule has no category for`);
-        }
-        const opening = { category, description: asset.description, cost: asset.cost, acc_dep: asset.accumulatedDepreciation };
-        // Land claims no capital allowance, and the Self Employed Schedule's
-        // Land & Property rows carry no allowance column to hold one.
-        if (product === "se" && category === "land" && asset.taxWrittenDownValue > 0) {
+    const held =
+      product === "se"
+        ? assetsHeldAtTheStart(book, purchasedAssetIDs)
+        : (book.fixedAssets || []).filter((asset) => !purchasedAssetIDs.has(asset.assetID));
+    const openingFixedAssets = held.map((asset) => {
+      const category = ASSET_CLASS_TO_CATEGORY[asset.class];
+      if (!category) {
+        throw new Error(`Fixed asset ${asset.assetID} declares class "${asset.class}", which the Schedule has no category for`);
+      }
+      const opening = { category, description: asset.description, cost: asset.cost, acc_dep: asset.accumulatedDepreciation };
+      // Land claims no capital allowance, and the Self Employed Schedule's
+      // Land & Property rows carry no allowance column to hold one.
+      if (product === "se" && category === "land" && asset.taxWrittenDownValue > 0) {
+        throw new Error(
+          `Fixed asset ${asset.assetID} states a tax written-down value on class "landBuildings", which claims no capital allowance`,
+        );
+      }
+      if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
+      if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
+      if (asset.impairment !== undefined) opening.impairment = asset.impairment;
+      if (asset.leaseID !== undefined) opening.lease_id = asset.leaseID;
+      if (asset.capitalAllowancePool === "special") opening.pool = "special";
+      if (asset.car) opening.car = true;
+      if (asset.van) opening.van = true;
+      // A single asset pool is a fact the book states, never one the loader
+      // infers: private use puts an asset in its own pool (CAA 2001 s.206),
+      // so a private use share without the marker is a contradiction. The
+      // Schedule claims nothing on land, so it has no use for either there. The
+      // Company Schedule has a private use column (M) on its car rows, and
+      // its writer does not fill it, so the loader refuses the share
+      // instead of dropping it.
+      if (asset.singleAssetPool || asset.privateUseProportion > 0) {
+        if (product !== "se") {
           throw new Error(
-            `Fixed asset ${asset.assetID} states a tax written-down value on class "landBuildings", which claims no capital allowance`,
+            `Fixed asset ${asset.assetID} states a single asset pool or private use, which the Company Schedule writer does not carry`,
           );
         }
-        if (asset.taxWrittenDownValue !== undefined) opening.tax_wdv = asset.taxWrittenDownValue;
-        if (asset.depreciationRate !== undefined) opening.depreciation_rate = asset.depreciationRate;
-        if (asset.impairment !== undefined) opening.impairment = asset.impairment;
-        if (asset.leaseID !== undefined) opening.lease_id = asset.leaseID;
-        if (asset.capitalAllowancePool === "special") opening.pool = "special";
-        if (asset.car) opening.car = true;
-        if (asset.van) opening.van = true;
-        // A single asset pool is a fact the book states, never one the loader
-        // infers: private use puts an asset in its own pool (CAA 2001 s.206),
-        // so a private use share without the marker is a contradiction. The
-        // Schedule claims nothing on land, so it has no use for either there. The
-        // Company Schedule has a private use column (M) on its car rows, and
-        // its writer does not fill it, so the loader refuses the share
-        // instead of dropping it.
-        if (asset.singleAssetPool || asset.privateUseProportion > 0) {
-          if (product !== "se") {
-            throw new Error(
-              `Fixed asset ${asset.assetID} states a single asset pool or private use, which the Company Schedule writer does not carry`,
-            );
-          }
-          if (category === "land") {
-            throw new Error(
-              `Fixed asset ${asset.assetID} states a single asset pool or private use on class "${asset.class}", on which the Schedule claims no capital allowance`,
-            );
-          }
-          if (!asset.singleAssetPool) {
-            throw new Error(
-              `Fixed asset ${asset.assetID} states privateUseProportion without singleAssetPool; a privately used asset is its own pool`,
-            );
-          }
-          opening.single_asset_pool = true;
-          if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+        if (category === "land") {
+          throw new Error(
+            `Fixed asset ${asset.assetID} states a single asset pool or private use on class "${asset.class}", on which the Schedule claims no capital allowance`,
+          );
         }
-        BOOK_ASSET_OF.set(opening, asset);
-        return opening;
-      });
+        if (!asset.singleAssetPool) {
+          throw new Error(
+            `Fixed asset ${asset.assetID} states privateUseProportion without singleAssetPool; a privately used asset is its own pool`,
+          );
+        }
+        opening.single_asset_pool = true;
+        if (asset.privateUseProportion > 0) opening.private_use = asset.privateUseProportion;
+      }
+      BOOK_ASSET_OF.set(opening, asset);
+      return opening;
+    });
     if (openingFixedAssets.length > 0) scenario.opening_fixed_assets = openingFixedAssets;
   }
 

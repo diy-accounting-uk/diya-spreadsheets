@@ -24,8 +24,15 @@ describe("a date cell", () => {
     expect(readCellValue(dateCell(text), "A5")).toBe(NINTH_OF_JUNE_2025);
   });
 
-  it("reads as its own text where that names no day", () => {
-    expect(readCellValue(dateCell("next June"), "A5")).toBe("next June");
+  it.each([["next June"], ["2026-02-31"], ["2025-02-29"], ["2026-13-01"], ["2026-04-31T00:00:00"], ["2026-06-00"]])(
+    "reads as its own text where that names no day: %s",
+    (text) => {
+      expect(readCellValue(dateCell(text), "A5")).toBe(text);
+    },
+  );
+
+  it("reads 29 February of a leap year as its day", () => {
+    expect(readCellValue(dateCell("2024-02-29"), "A5")).toBe(45351);
   });
 });
 
@@ -33,7 +40,7 @@ describe("a workbook with a date cell", () => {
   const directory = resolve(process.cwd(), "examples/bst-latest");
   const [name] = readdirSync(directory).filter((file) => file.endsWith(".xlsx"));
 
-  async function withDateCell() {
+  async function withDateCell(text = "2025-06-09") {
     const written = await applyCellWrites(
       readFileSync(resolve(directory, name)),
       { PurchasesJun: { A250: NINTH_OF_JUNE_2025, B250: "Example Seller", E250: "o", G250: 12 } },
@@ -44,9 +51,16 @@ describe("a workbook with a date cell", () => {
     const xml = await zip.file(path).async("string");
     const cell = /<c r="A250"([^>]*)><v>45817<\/v><\/c>/;
     expect(xml).toMatch(cell);
-    zip.file(path, xml.replace(cell, `<c r="A250"$1 t="d"><v>2025-06-09</v></c>`));
+    zip.file(path, xml.replace(cell, `<c r="A250"$1 t="d"><v>${text}</v></c>`));
     return zip.generateAsync({ type: "nodebuffer" });
   }
+
+  it("has no day on the books page where its text names none", async () => {
+    const page = createContext({ window: {} });
+    runInContext(readFileSync(resolve(process.cwd(), "web/diya-gl.co.uk/public/xlsx-cells.js"), "utf8"), page);
+    const set = page.window.DiyaGlXlsxCells.withCellReaders(await workbookSetFromWorkbook(name, await withDateCell("2026-02-31")));
+    expect(await set.readCell(name, "PurchasesJun", "A250")).toBe("2026-02-31");
+  }, 60000);
 
   it("has the same day for the recalculation check, the books page and a formula that reads it", async () => {
     const bytes = await withDateCell();

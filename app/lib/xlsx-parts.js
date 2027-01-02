@@ -69,7 +69,10 @@ const MILLISECONDS_PER_DAY = 86400000;
 function valueOfDateCell(raw) {
   const [, year, month, day] = ISO_DAY.exec(raw.trim()) ?? [];
   if (!year) return raw;
-  return (Date.UTC(Number(year), Number(month) - 1, Number(day)) - Date.UTC(1899, 11, 30)) / MILLISECONDS_PER_DAY;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  // Date.UTC moves 31 February on into March.
+  if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return raw;
+  return (date - Date.UTC(1899, 11, 30)) / MILLISECONDS_PER_DAY;
 }
 
 // Read a cell's value from sheet XML (after recalculation, values are in <v> tags).

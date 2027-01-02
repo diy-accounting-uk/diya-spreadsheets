@@ -19,7 +19,9 @@
 import { accountOfLongCode } from "../account-codes.js";
 import { accountNameOf } from "./account-names.js";
 import { vansPastTheirRowsAdvice } from "./bought-assets.js";
+import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { changeLineBankAccount } from "../diya-gl-edits.js";
+import { assetsHeldAtTheStart } from "../diya-gl-loader.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import {
   businessStructureOf,
@@ -265,6 +267,15 @@ function assetSaleLines(lines) {
   });
 }
 
+// The sales that the Schedule puts on no asset's row, as the engine pairs them.
+function salesOfNoAsset(lines, held, bought) {
+  const sales = assetSaleLines(lines).map((line) => ({ line: line, asset_id: line["diya-gl:assetID"], date: isoDate(line.postingDate) }));
+  const seated = held
+    .map((asset) => ({ asset_id: asset.assetID, cost: asset.cost, disposedDate: asset.disposedDate }))
+    .concat(bought.map((line) => ({ asset_id: line["diya-gl:assetID"], cost: line.amount, date: isoDate(line.postingDate) })));
+  return pairDisposalsWithAssets(sales, seated, { onlyWhenCertain: true }).unpaired.map(({ disposal }) => disposal.line);
+}
+
 // The purchases past the end of the block that the writer puts them on.
 function assetPurchasesWithNoRow(book, lines) {
   const assetsByID = new Map(((book && book.fixedAssets) || []).map((asset) => [asset.assetID, asset]));
@@ -280,11 +291,10 @@ function assetPurchasesWithNoRow(book, lines) {
   });
 }
 
-// The assets brought forward: the ones the book declares, less any the
-// year's own purchase lines already claim by asset id. An asset bought in
+// The assets brought forward, as the loader takes them. An asset bought in
 // the year reaches the Schedule through its purchase line and a block for new
 // assets, so counting it against a class block as well
-// would enter it on the sheet twice (diya-gl-loader.js does the same).
+// would enter it on the sheet twice.
 function assetsBroughtForward(book, lines) {
   const purchased = new Set(
     lines
@@ -296,9 +306,7 @@ function assetsBroughtForward(book, lines) {
       })
       .filter(Boolean),
   );
-  return ((book && book.fixedAssets) || []).filter(function (asset) {
-    return !purchased.has(asset.assetID);
-  });
+  return assetsHeldAtTheStart(book, purchased);
 }
 
 // The Schedule rows the assets brought forward take up, block by block, and
@@ -320,8 +328,7 @@ function existingAssetRows(assets) {
     }
     seatedByBlock[block] = taken + 1;
   }
-  const seated = Object.values(seatedByBlock).reduce((total, count) => total + count, 0);
-  return { seated: seated, unseated: unseated };
+  return { seated: assets.filter((asset) => !unseated.includes(asset)), unseated: unseated };
 }
 
 export const SE_CHECK_SPECS = [
@@ -445,9 +452,8 @@ export const SE_CHECK_SPECS = [
         offenders.push(noRowOffender(asset.assetID, "", asset.description || String(asset.class), asset.cost));
       }
 
-      // A disposal is written onto the row of the asset it disposed of, so
-      // only the assets brought forward that found a row can carry one.
-      for (const line of assetSaleLines(ctx.lines).slice(rows.seated)) offenders.push(line);
+      const bought = assetPurchaseLines(ctx.lines).filter((line) => !offenders.includes(line));
+      offenders.push(...salesOfNoAsset(ctx.lines, rows.seated, bought));
 
       for (const agreement of agreements.slice(HP_AGREEMENT_ROWS.length)) {
         offenders.push(noRowOffender(agreement.agreementID, agreement.startDate, agreement.financeCompany || "", agreement.amountFinanced));
@@ -466,7 +472,8 @@ export const SE_CHECK_SPECS = [
           .join(", ") +
         "), one disposal per asset row, and " +
         HP_AGREEMENT_ROWS.length +
-        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all." +
+        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all. " +
+        "A sale that names an asset the book does not have, or none where several can be it, is on no row, so its price is in no figure." +
         vansPastTheirRowsAdvice(ctx.book, offenders, NEW_VAN_ROWS.length)
       );
     },

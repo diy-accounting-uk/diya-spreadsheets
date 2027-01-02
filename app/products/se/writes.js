@@ -586,15 +586,16 @@ export function composeWrites(scenario, targetStartYear) {
     const fa = fixedAssetsWrites.Schedule;
     const seated = [
       ...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]),
-      ...faPurchases.filter((tx) => tx.asset_id !== undefined && rowOfAsset.has(tx)),
+      ...faPurchases.filter((tx) => rowOfAsset.has(tx)),
     ];
-    const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated);
+    const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated, { onlyWhenCertain: true });
     for (const { disposal, reason } of unpaired) {
-      const why =
-        reason === "unknownAsset"
-          ? `the sale names asset ${disposal.asset_id}, which has no row on the Schedule`
-          : `${seated.length} asset(s) brought forward have a row for a disposal to be written on`;
-      skips.push(skipped("assetDisposal", disposal, why));
+      const why = {
+        unknownAsset: `the sale names asset ${disposal.asset_id}, which has no row on the Schedule`,
+        severalAssets: "the sale names no asset, and more than one asset on the Schedule can be the one it sells",
+        noRow: `none of the ${seated.length} asset(s) on the Schedule is left for the sale`,
+      };
+      skips.push(skipped("assetDisposal", disposal, why[reason]));
     }
     for (const tx of fsDisposals) {
       const asset = assetOf.get(tx);

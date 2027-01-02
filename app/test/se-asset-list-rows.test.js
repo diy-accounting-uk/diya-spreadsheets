@@ -50,15 +50,23 @@ describe("the Self Employed page's asset lists", () => {
     },
   );
 
-  it("marks the asset that a sale takes, when the sale line names none", () => {
+  it("marks the one asset that a sale can take when the sale line names none, and none where several can be it", () => {
     const { book, lines } = example("precision-code-ltd/advanced");
-    const sales = lines.filter((line) => line.sourceJournalID === "sales" && line.accountMainID === "fixed-asset-sales");
-    expect(sales).toHaveLength(1);
-    expect(sales[0]).not.toHaveProperty(["diya-gl:assetID"]);
-    const { broughtForward } = pageOf({ book, lines });
+    const isSale = (line) => line.sourceJournalID === "sales" && line.accountMainID === "fixed-asset-sales";
+    const unnamed = lines.map(({ "diya-gl:assetID": assetID, ...line }) =>
+      isSale(line) || !assetID ? line : { ...line, "diya-gl:assetID": assetID },
+    );
+    expect(unnamed.filter(isSale)).toHaveLength(1);
+    expect(soldNames(pageOf({ book, lines: unnamed }).broughtForward)).toEqual([]);
+
+    const ofTheVan = {
+      book: { ...book, fixedAssets: book.fixedAssets.filter(({ assetID }) => assetID === "LTD-FA-1") },
+      lines: unnamed.filter((line) => line.accountMainID !== "fixed-asset-purchases"),
+    };
+    const { broughtForward } = pageOf(ofTheVan);
     expect(soldNames(broughtForward)).toEqual(["Van (2.5 years old) (sold)"]);
     expect(broughtForward[0]).toMatchObject({ cost: 30000, accumulatedDepreciation: 17328, writtenDownValue: 0 });
-    expect(soldNames(pageOf({ book, lines: lines.filter((line) => line !== sales[0]) }).broughtForward)).toEqual([]);
+    expect(soldNames(pageOf({ ...ofTheVan, lines: ofTheVan.lines.filter((line) => !isSale(line)) }).broughtForward)).toEqual([]);
   });
 
   it("marks the asset that a sale line names, brought into the year or bought in it", () => {

@@ -1377,6 +1377,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       if (txn.description) parts.push(`description = "${escapeTomlString(txn.description)}"`);
       if (txn.payment) parts.push(`payment = "${escapeTomlString(txn.payment)}"`);
       if (txn.code) parts.push(`code = "${txn.code}"`);
+      if (txn.asset_id) parts.push(`asset_id = "${escapeTomlString(txn.asset_id)}"`);
       parts.push(`amount = ${txn.amount}`);
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
@@ -1627,6 +1628,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
   if (expected.opening_fixed_assets) {
     for (const asset of expected.opening_fixed_assets) {
       parts.push("[[opening_fixed_assets]]");
+      if (asset.asset_id) parts.push(`asset_id = "${escapeTomlString(asset.asset_id)}"`);
       parts.push(`category = "${asset.category}"`);
       parts.push(`description = "${escapeTomlString(asset.description)}"`);
       parts.push(`cost = ${asset.cost}`);

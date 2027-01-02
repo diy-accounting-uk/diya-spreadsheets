@@ -27,6 +27,7 @@ import { parse as parseTOML } from "smol-toml";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { entryOf } from "../lib/entry-attribution.js";
 import { accountOfLongCode, accountOnChart } from "../lib/account-codes.js";
 import { bookAsV5, withAccountsRenamed, withLongCodes } from "../lib/diya-gl-v5.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
@@ -394,8 +395,14 @@ const SE_SINGLE_ASSET_POOL_CAR = {
   accumulatedDepreciation: 5000,
   taxWrittenDownValue: 8000,
 };
+// A Self Employed sale says which asset it sells when more than one can be it.
+const SE_VAN_SALE = { entryNumber: "TXN-0387", assetID: "LTD-FA-1" };
+const seSoldVan = book.fixedAssets.find((asset) => asset.assetID === SE_VAN_SALE.assetID);
+
 const seOpeningFixedAssets = [
-  ...openingFixedAssets.filter((asset) => asset.category !== "land"),
+  ...openingFixedAssets
+    .filter((asset) => asset.category !== "land")
+    .map((asset) => (asset.description === seSoldVan.description ? { asset_id: seSoldVan.assetID, ...asset } : asset)),
   {
     category: OPENING_ASSET_CATEGORIES[SE_SPECIAL_RATE_CAR.class],
     description: SE_SPECIAL_RATE_CAR.description,
@@ -667,7 +674,9 @@ const SE_SINGLE_ASSET_POOL_CAR_LINES = [
 ];
 const advLines = seDrawingsFromDividends(
   filterAdvanced(drawnOnto("se", book, datedInSeTaxYear(mapLtdBankCodesForSe(allLines, book), book)).lines),
-).flatMap((line) => (line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line]));
+)
+  .flatMap((line) => (line.entryNumber === "TXN-0005" ? [line, ...SE_SPECIAL_RATE_CAR_LINES, ...SE_SINGLE_ASSET_POOL_CAR_LINES] : [line]))
+  .map((line) => (line.entryNumber === SE_VAN_SALE.entryNumber ? { ...line, "diya-gl:assetID": SE_VAN_SALE.assetID } : line));
 const advSalesLines = advLines.filter((l) => l.sourceJournalID === "sales");
 const SE_TURNOVER_ACCOUNTS = new Set(
   ["sales-product-a", "sales-product-b", "sales-product-c", "other-income"].map((longCode) => accountOfLongCode("se", longCode)),
@@ -679,6 +688,9 @@ const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, {
   carriesMileage: "claims",
   marksLineVat: true,
 });
+for (const sale of advGrouped.sales.oct) {
+  if (entryOf(sale) === SE_VAN_SALE.entryNumber) sale.asset_id = SE_VAN_SALE.assetID;
+}
 advGrouped.payroll = buildPayroll(advLines, { carriesSourceFields: true, employees: book.employees });
 const advPurchLines = advLines.filter((l) => l.sourceJournalID === "purchases");
 const advNetByCode = {};

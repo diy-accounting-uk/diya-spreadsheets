@@ -5147,6 +5147,10 @@ body.is-filing-view .sheet-tabs {
   margin-top: 0.8rem;
   color: var(--ink);
 }
+.vat-left-out summary {
+  padding: 0.7rem 0;
+  cursor: pointer;
+}
 .vat-left-out ul {
   margin: 0;
   padding: 0;

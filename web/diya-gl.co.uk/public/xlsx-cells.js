@@ -47,7 +47,10 @@
   function valueOfDateCell(raw) {
     const day = /^(\d{4})-(\d\d)-(\d\d)(?:T.*)?$/.exec(raw.trim());
     if (!day) return raw;
-    return (Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])) - Date.UTC(1899, 11, 30)) / 86400000;
+    const date = new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])));
+    // Date.UTC moves 31 February on into March.
+    if (date.getUTCMonth() !== Number(day[2]) - 1 || date.getUTCDate() !== Number(day[3])) return raw;
+    return (date - Date.UTC(1899, 11, 30)) / 86400000;
   }
 
   // One cell's value from a sheet's raw XML, following the same <c r="..."

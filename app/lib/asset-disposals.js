@@ -20,7 +20,7 @@ function assetIdOf(opening) {
 
 // The day the book's fixedAssets entry says the asset was sold, if it says.
 function declaredDisposalDayOf(opening) {
-  const disposed = bookAssetOf(opening)?.disposedDate;
+  const disposed = opening.disposedDate ?? bookAssetOf(opening)?.disposedDate;
   return disposed ? day(disposed) : undefined;
 }
 
@@ -36,12 +36,17 @@ function declaredDisposalDayOf(opening) {
  * another asset's row would work that asset's balancing allowance out on the
  * wrong cost.
  *
+ * With onlyWhenCertain, a disposal that names none and has no such date takes an
+ * asset only when one alone can be it: free, and not bought after the sale.
+ * Where several can be, it takes none.
+ *
  * @param {Object[]} disposals - the "fs" sale transactions, in book order
  * @param {Object[]} seated - the assets that have a Schedule row, in the order
  *   an unnamed disposal takes them
- * @returns {{ assetOf: Map<Object, Object>, unpaired: Array<{ disposal: Object, reason: "unknownAsset"|"noRow" }> }}
+ * @param {{onlyWhenCertain?: boolean}} [options]
+ * @returns {{ assetOf: Map<Object, Object>, unpaired: Array<{ disposal: Object, reason: "unknownAsset"|"severalAssets"|"noRow" }> }}
  */
-export function pairDisposalsWithAssets(disposals, seated) {
+export function pairDisposalsWithAssets(disposals, seated, { onlyWhenCertain = false } = {}) {
   const assetOf = new Map();
   const claimed = new Set();
   const unpaired = [];
@@ -69,10 +74,28 @@ export function pairDisposalsWithAssets(disposals, seated) {
     else undated.push(disposal);
   }
 
-  for (const disposal of undated) {
-    const asset = seated.find(isFree);
-    if (asset) claim(disposal, asset);
-    else unpaired.push({ disposal, reason: "noRow" });
+  if (onlyWhenCertain) {
+    const canBe = (disposal) =>
+      seated.filter((candidate) => isFree(candidate) && !(candidate.date && day(candidate.date) > day(disposal.date)));
+    // An asset that one sale takes is no longer in doubt for the next.
+    for (let isSettling = true; isSettling;) {
+      isSettling = false;
+      for (const disposal of undated.filter((sale) => !assetOf.has(sale))) {
+        const candidates = canBe(disposal);
+        if (candidates.length !== 1) continue;
+        claim(disposal, candidates[0]);
+        isSettling = true;
+      }
+    }
+    for (const disposal of undated.filter((sale) => !assetOf.has(sale))) {
+      unpaired.push({ disposal, reason: canBe(disposal).length > 1 ? "severalAssets" : "noRow" });
+    }
+  } else {
+    for (const disposal of undated) {
+      const asset = seated.find(isFree);
+      if (asset) claim(disposal, asset);
+      else unpaired.push({ disposal, reason: "noRow" });
+    }
   }
 
   // Unpaired disposals keep the order the book gave them.

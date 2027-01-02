@@ -32,7 +32,12 @@ const rolled = await TOOLS.roll_forward.handler(createSession(), prior);
 // the ones it bought (net of VAT at 20%) and less the van it sold. An asset a
 // purchase line names was bought in the year, so it counts once, as bought.
 const VAT_RATE = 0.2;
-const boughtAssetIDs = new Set(prior.lines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+const boughtAssetIDs = new Set(
+  prior.lines
+    .filter((line) => line.sourceJournalID === "purchases")
+    .map((line) => line["diya-gl:assetID"])
+    .filter(Boolean),
+);
 const broughtForward = prior.book.fixedAssets
   .filter((asset) => !boughtAssetIDs.has(asset.assetID))
   .reduce((total, asset) => total + asset.cost, 0);

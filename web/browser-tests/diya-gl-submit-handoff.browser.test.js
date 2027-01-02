@@ -37,6 +37,7 @@ test.afterAll(async () => {
 
 // An example's records in a file of the customer's own, which is what a business files from.
 const OWN_BOOKS = {
+  "se-scenario-advanced": "examples/precision-code-ltd/advanced",
   "se-brickwork-pro-vat": "examples/brickwork-pro/se-vat",
   "ltd-brickwork-pro-vat": "examples/brickwork-pro/ltd-vat",
   "ltd-brickwork-pro-nonvat": "examples/brickwork-pro/ltd-nonvat",
@@ -148,6 +149,7 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     await expect(page.locator("#submit-handoff")).toBeVisible();
     await expect(page.getByRole("dialog", { name: "File your Income Tax quarterly update" })).toBeVisible();
     await expect(page.locator("#submit-handoff-go")).toBeEnabled({ timeout: 30_000 });
+    await expect(page.locator('#submit-handoff [data-said="warnings"] summary')).toHaveText(/^Notes on these figures: \d+$/);
     await page.locator("#submit-handoff-go").click();
     await expect(page.locator("#submit-handoff")).toHaveCount(0);
 
@@ -163,6 +165,29 @@ test.describe("DIYA-GL books: file with DIY Accounting Submit", () => {
     expect(sent.period.taxYear).toMatch(/^\d{4}-\d{2}$/);
     expect(Object.keys(sent.figures).sort()).toEqual(["periodDisallowableExpenses", "periodExpenses", "periodIncome"]);
     expect(sent.packageVersion).toMatch(/^\d+\.\d+\.\d+/);
+  });
+
+  test("an Income Tax update lists the lines it leaves out, and sends the calendar quarter that the person picks", async ({ page }) => {
+    await allowSubmit(page, baseUrl, SUBMIT_ORIGIN);
+    await submitTakes(page, SUBMIT_ORIGIN, ["vat", "itsa-quarterly", "itsa-annual"]);
+    await openOwnBook(page, "se", "se-scenario-advanced");
+    await openBookTab(page);
+    await page.getByRole("button", { name: "File with DIY Accounting Submit: Income Tax quarterly update" }).click();
+    const go = page.locator("#submit-handoff-go");
+    await expect(go).toBeEnabled({ timeout: 30_000 });
+    await expect(page.locator("#submit-handoff-period option")).toHaveCount(8);
+    await page.locator("#submit-handoff-period").selectOption({ label: "Calendar quarters: 6 April 2025 to 31 March 2026" });
+    await expect(go).toBeEnabled({ timeout: 30_000 });
+    await expect(page.locator('#submit-handoff [data-said="leftOut"] li').first()).toContainText("other business income");
+    await expect(page.locator('#submit-handoff [data-said="workbookDifferences"] p')).toHaveText("These figures are not the workbook's:");
+    await go.click();
+    await expect(page.locator("#submit-handoff")).toHaveCount(0);
+    const [opened] = await page.evaluate(() => window.__opened);
+    expect(decodeFragment(opened).period).toEqual({
+      taxYear: "2025-26",
+      periodStartDate: "2025-04-06",
+      periodEndDate: "2026-03-31",
+    });
   });
 
   test("a VAT registered company book offers its five VAT quarters, and another period end", async ({ page }) => {

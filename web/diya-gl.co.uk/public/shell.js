@@ -9483,6 +9483,7 @@
         ui.add(summary, "dd", engine.formatVatBox("box5", ready.box5));
       }
       if (kind === "vat") leftOutPlace.innerHTML = window.DiyaGlVatGaps.leftOutHtml(ready.vat, { date: fmtDate, money: fmtMoney });
+      if (ready.said) leftOutPlace.innerHTML = handoff.saidHtml(ready.said, { date: fmtDate, money: fmtMoney });
       message.textContent = ready.notice ? ready.notice + FILING_WORDS.check : "";
       go.textContent = ready.notice ? FILING_WORDS.openChecked : FILING_WORDS.open;
     }
