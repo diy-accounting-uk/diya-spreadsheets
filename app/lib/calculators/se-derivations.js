@@ -573,8 +573,6 @@ function depreciationOwned(register, quarterOf, year, boundaries, monthOffset) {
 
 const UNPAIRED_SALE = {
   unknownAsset: ({ asset_id: assetID }) => `it sells the asset ${assetID}, which the book does not have, so its price is in no figure.`,
-  severalAssets: () =>
-    "it does not say which asset it sells, and more than one can be it, so its price is in no figure. Name the asset on the sale.",
   noRow: () => "the book has no asset left for it to sell, so its price is in no figure.",
 };
 

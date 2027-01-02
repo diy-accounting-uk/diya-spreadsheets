@@ -50,14 +50,14 @@ describe("the Self Employed page's asset lists", () => {
     },
   );
 
-  it("marks the one asset that a sale can take when the sale line names none, and none where several can be it", () => {
+  it("marks the next asset that a sale can take when the sale line names none", () => {
     const { book, lines } = example("precision-code-ltd/advanced");
     const isSale = (line) => line.sourceJournalID === "sales" && line.accountMainID === "fixed-asset-sales";
     const unnamed = lines.map(({ "diya-gl:assetID": assetID, ...line }) =>
       isSale(line) || !assetID ? line : { ...line, "diya-gl:assetID": assetID },
     );
     expect(unnamed.filter(isSale)).toHaveLength(1);
-    expect(soldNames(pageOf({ book, lines: unnamed }).broughtForward)).toEqual([]);
+    expect(soldNames(pageOf({ book, lines: unnamed }).broughtForward)).toEqual(["Van (2.5 years old) (sold)"]);
 
     const ofTheVan = {
       book: { ...book, fixedAssets: book.fixedAssets.filter(({ assetID }) => assetID === "LTD-FA-1") },

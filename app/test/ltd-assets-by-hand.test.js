@@ -127,12 +127,46 @@ describe("the asset that a Company's sale sells", () => {
     await expectResult(source, { depreciation: 800, profit: 47800, tax: 9500 });
   });
 
-  it("is none, and the sale is named, when more than one can be it", async () => {
-    // Tax: 19% of 50,000 less 18% of the 2,000 brought forward.
+  it("is the next one in order, and the sale stays in the figures, when more than one can be it", async () => {
+    // A profit of 200 on 2,800. The price takes the pool of 2,000 to 1,000 below nil, which is a charge:
+    // 25% of 51,000 less marginal relief of 3/200 of 199,000.
     const source = bookOf([SALE, sell("2025-11-10", null, 3000)], [held("H"), held("J")]);
-    await expectResult(source, { depreciation: 800, profit: 49200, tax: 9431.6 });
-    expect(await leftOutBySave(source)).toEqual([["E-2", 3000, expect.stringMatching(/more than one asset on the Schedule can be/)]]);
+    await expectResult(source, { depreciation: 800, profit: 49400, tax: 9765 });
+    expect(await leftOutBySave(source)).toEqual([]);
   }, 60000);
+
+  it("is the van that a Company holds first, beside a laptop and its premises", async () => {
+    const vat = { taxCode: "S", taxRate: 0.2 };
+    const sale = ["sales", "2025-05-15", "sales-product-a", 120000, vat];
+    const assets = [
+      {
+        assetID: "VAN",
+        class: "motorVehicles",
+        description: "Van",
+        cost: 30000,
+        accumulatedDepreciation: 10000,
+        taxWrittenDownValue: 24000,
+      },
+      { assetID: "LAP", class: "computerTechnology", description: "Laptop", cost: 3000, accumulatedDepreciation: 300 },
+      { assetID: "LAND", class: "landBuildings", description: "Premises", cost: 200000, accumulatedDepreciation: 0 },
+    ];
+    const registered = (rows) => {
+      const source = bookOf(rows, assets);
+      Object.assign(source.book.entityInformation, { "diya-gl:vatRegistered": true, "diya-gl:vatNumber": "123456789" });
+      return source;
+    };
+    const disposal = (more) => ["sales", "2025-10-10", "fixed-asset-sales", 15000, { ...vat, ...more }];
+    const [named, unnamed, none] = await Promise.all(
+      [[sale, disposal({ "diya-gl:assetID": "VAN" })], [sale, disposal()], [sale]].map((rows) => resultOf(registered(rows))),
+    );
+    // 12,500 comes off the pool of 24,000, so 18% of 11,500 is claimed: 97,930 of profit.
+    // With no sale 18% of 24,000 is, and the tax is too low by 26.5% of 2,250.
+    const taxOn = (profit) => 0.25 * profit - 0.015 * (250000 - profit);
+    expect(unnamed.tax).toBeCloseTo(taxOn(100000 - 2070), 2);
+    expect(none.tax).toBeCloseTo(taxOn(100000 - 4320), 2);
+    expect(unnamed.tax - none.tax).toBeCloseTo(596.25, 2);
+    expect(unnamed).toEqual(named);
+  });
 
   it("is paired in order when every asset is sold, the sales by their dates", async () => {
     // Losses of 2,100. Tax: 25% of 51,500 less marginal relief of 3/200 of 198,500.
@@ -174,7 +208,7 @@ describe("the asset that a Company's sale sells", () => {
   it.each([
     ["the one asset that the book bought", [buy("2025-07-10", "P", 4000), sell("2025-11-10", null, 3000)], [plant("2025-07-10")], []],
     ["an asset that the book does not have", [sell("2025-11-10", "ZZ", 3000)], [held("H")], ["E-2"]],
-    ["one of two", [sell("2025-11-10", null, 3000)], [held("H"), held("J")], ["E-2"]],
+    ["one of two", [sell("2025-11-10", null, 3000)], [held("H"), held("J")], []],
     ["each of two", [sell("2025-11-10", null, 3000), sell("2025-12-10", null, 500)], [held("H"), held("J")], []],
   ])("is %s: the check of the Schedule's rows names the same sales", (_, rows, fixedAssets, named) => {
     const { book, lines } = bookOf([SALE, ...rows], fixedAssets);

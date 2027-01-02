@@ -180,16 +180,14 @@ describe("the asset that a sale sells", () => {
     expectQuarters(await quartersOf(source, DEPRECIATION, "standard"), [400 + 800, 200, 200 + 600, 0]);
   });
 
-  it("is none, and the sale is named, when more than one can be it", async () => {
+  it("is the next one in order, and the sale stays in the figures, when more than one can be it", async () => {
     const source = bookOf([SALE, sell("2025-11-10", null, 3000)], { fixedAssets: [held("H"), held("J")] });
-    expectQuarters(await quartersOf(source, DEPRECIATION, "standard"), [200, 200, 200, 200]);
-    const several = [["E-2", "severalAssets"]];
-    expect(await codesLeftOut(source)).toEqual([[], [], several, several]);
-    const { inputs, cells } = await pageOf(source);
-    expect(cells["Profit & Loss Account"].B33).toBe(0);
-    const schedule = inputs.writes["Fixedassets.xlsx"].Schedule;
-    expect(Object.keys(schedule).filter((cell) => /^C\d/.test(cell))).toHaveLength(2);
-    expect(Object.keys(schedule).filter((cell) => /^[UV]\d/.test(cell))).toEqual([]);
+    // H has its 400 in three quarters, and goes at 200 above its 2,800. J has 100 in each.
+    expectQuarters(await quartersOf(source, DEPRECIATION, "standard"), [233.33, 233.33, 233.33 - 200, 100]);
+    expect(await codesLeftOut(source)).toEqual([[], [], [], []]);
+    const schedule = (await pageOf(source)).inputs.writes["Fixedassets.xlsx"].Schedule;
+    const sold = Object.keys(schedule).filter((cell) => /^V\d/.test(cell));
+    expect(sold.map((cell) => [schedule[`C${cell.slice(1)}`], schedule[cell]])).toEqual([["Held H", 3000]]);
   });
 
   it("is paired in order when every asset is sold, the sales by their dates", async () => {
@@ -208,7 +206,7 @@ describe("the asset that a sale sells", () => {
   it.each([
     ["the one asset that the book bought", [buy("2025-07-10", "P", 4000), sell("2025-11-10", null, 3000)], [plant("2025-07-10")], []],
     ["an asset that the book does not have", [sell("2025-11-10", "ZZ", 3000)], [held("H")], ["E-2"]],
-    ["one of two", [sell("2025-11-10", null, 3000)], [held("H"), held("J")], ["E-2"]],
+    ["one of two", [sell("2025-11-10", null, 3000)], [held("H"), held("J")], []],
   ])("is %s: the check of the Schedule's rows names the same sales", (_, rows, fixedAssets, named) => {
     const { book, lines } = bookOf([SALE, ...rows], { fixedAssets });
     const { results } = runBookChecks({ book, lines, taxData: extractTaxDataFromBook(book, "se") });

@@ -360,7 +360,7 @@ export const LTD_CHECK_SPECS = [
         "starting in the year takes the next row of its class. Each asset row takes one disposal, and HPfinance has " +
         HP_AGREEMENT_ROWS.length +
         " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all. " +
-        "A sale that names an asset the book does not have, or none where several can be it, is on no row, so its price is in no figure." +
+        "A sale that names an asset the book does not have, or that comes when no asset is left to sell, is on no row, so its price is in no figure." +
         vansPastTheirRowsAdvice(ctx.book, offenders, SCHEDULE_ASSET_CLASSES.motor.newRows.length)
       );
     },

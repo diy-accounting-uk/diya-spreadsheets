@@ -25,25 +25,30 @@ function declaredDisposalDayOf(opening) {
   return disposed ? day(disposed) : undefined;
 }
 
+const byDay = (dateOf) => (a, b) => day(dateOf(a)).localeCompare(day(dateOf(b)));
+
+// What a sale that names no asset can be the sale of.
+const isForSale = (asset) => asset.cost !== 0 && asset.lease_id === undefined;
+const isOwnedOn = (asset, date) => !(asset.date && day(asset.date) > day(date));
+
 /**
  * Pair each in-year disposal with the asset it sells.
  *
  * A disposal whose sale line names an asset (tx.asset_id) takes that asset.
  * One that names none takes an asset whose book entry declares a disposal on
- * the sale's own date. Any other takes an asset only when one alone can be it:
- * free, the business's own and not under a lease, and not bought after the
- * sale. It never takes one of no cost, which is what a pool still holds of
- * assets sold before: there is nothing there to sell.
- * Where as many sales as free assets are left, and each can be paired, every
- * asset is sold, so they pair in order: the sales by their dates, and the assets
- * by the day they were bought, those brought forward first and as seated.
+ * the sale's own date. Any other takes the next asset, in the order given, that
+ * it can be: free, the business's own and not under a lease, and not bought
+ * after the sale. The sales take theirs in order of date, so one that fits few
+ * assets comes before one that fits more. No sale takes an asset of no cost,
+ * which is what a pool still holds of assets sold before: there is nothing
+ * there to sell.
  * A disposal naming an asset that has no row is left unpaired: putting it on
  * another asset's row would work that asset's balancing allowance out on the
- * wrong cost.
+ * wrong cost. So is one with no asset left that it can be.
  *
  * @param {Object[]} disposals - the "fs" sale transactions, in book order
  * @param {Object[]} seated - the assets that have a Schedule row, each bought in the year with its date
- * @returns {{ assetOf: Map<Object, Object>, unpaired: Array<{ disposal: Object, reason: "unknownAsset"|"severalAssets"|"noRow" }> }}
+ * @returns {{ assetOf: Map<Object, Object>, unpaired: Array<{ disposal: Object, reason: "unknownAsset"|"noRow" }> }}
  */
 export function pairDisposalsWithAssets(disposals, seated) {
   const assetOf = new Map();
@@ -65,36 +70,20 @@ export function pairDisposalsWithAssets(disposals, seated) {
     else unpaired.push({ disposal, reason: "unknownAsset" });
   }
 
-  const isFree = (candidate) => !claimed.has(candidate) && candidate.cost !== 0;
   const undated = [];
   for (const disposal of unnamed) {
-    const asset = seated.find((candidate) => isFree(candidate) && declaredDisposalDayOf(candidate) === day(disposal.date));
+    const asset = seated.find(
+      (candidate) => !claimed.has(candidate) && candidate.cost !== 0 && declaredDisposalDayOf(candidate) === day(disposal.date),
+    );
     if (asset) claim(disposal, asset);
     else undated.push(disposal);
   }
 
-  const isBoughtBy = (candidate, disposal) => !(candidate.date && day(candidate.date) > day(disposal.date));
-  const isForSale = (candidate) => isFree(candidate) && candidate.lease_id === undefined;
-  const canBe = (disposal) => seated.filter((candidate) => isForSale(candidate) && isBoughtBy(candidate, disposal));
-  const left = () => undated.filter((disposal) => !assetOf.has(disposal));
-
-  // An asset that one sale takes is no longer in doubt for the next.
-  for (let isSettling = true; isSettling;) {
-    isSettling = false;
-    for (const disposal of left()) {
-      const candidates = canBe(disposal);
-      if (candidates.length !== 1) continue;
-      claim(disposal, candidates[0]);
-      isSettling = true;
-    }
+  for (const disposal of undated.sort(byDay((sale) => sale.date))) {
+    const asset = seated.find((candidate) => !claimed.has(candidate) && isForSale(candidate) && isOwnedOn(candidate, disposal.date));
+    if (asset) claim(disposal, asset);
+    else unpaired.push({ disposal, reason: "noRow" });
   }
-
-  const sales = left().sort((a, b) => day(a.date).localeCompare(day(b.date)));
-  const assets = seated.filter(isForSale).sort((a, b) => day(a.date).localeCompare(day(b.date)));
-  if (sales.length === assets.length && sales.every((disposal, index) => isBoughtBy(assets[index], disposal))) {
-    sales.forEach((disposal, index) => claim(disposal, assets[index]));
-  }
-  for (const disposal of left()) unpaired.push({ disposal, reason: canBe(disposal).length > 1 ? "severalAssets" : "noRow" });
 
   // Unpaired disposals keep the order the book gave them.
   unpaired.sort((a, b) => disposals.indexOf(a.disposal) - disposals.indexOf(b.disposal));
@@ -113,39 +102,55 @@ export function pairsNotStated(assetOf) {
     .filter(({ disposal, asset }) => disposal.asset_id === undefined && declaredDisposalDayOf(asset) !== day(disposal.date));
 }
 
-const canTake = ({ disposal }, { asset }) => !(asset.date && day(asset.date) > day(disposal.date));
+// Stands in a pair for the sale of an asset that no sale of the year takes.
+const NOT_SOLD = Object.freeze({ date: "9999-12-31" });
+export const isSold = ({ disposal }) => disposal !== NOT_SOLD;
 
 /**
- * The pairs that could each have had the asset of another one of them.
- * @param {Array<{disposal: Object, asset: Object}>} pairs
+ * The assets that no sale takes and that a sale naming none could have taken,
+ * each as a pair that is not sold.
+ * @param {Object[]} seated
+ * @param {Map<Object, Object>} assetOf - from pairDisposalsWithAssets
+ * @returns {Array<{disposal: Object, asset: Object}>}
+ */
+export function assetsNotSold(seated, assetOf) {
+  const taken = new Set(assetOf.values());
+  return seated.filter((asset) => !taken.has(asset) && isForSale(asset)).map((asset) => ({ disposal: NOT_SOLD, asset }));
+}
+
+const canTake = ({ disposal }, { asset }) => isOwnedOn(asset, disposal.date);
+
+/**
+ * The sales that could each have had the asset of another pair.
+ * @param {Array<{disposal: Object, asset: Object}>} pairs - with assetsNotSold
  * @returns {Array<{disposal: Object, asset: Object}>}
  */
 export function pairsThatCanChange(pairs) {
-  return pairs.filter((one) => pairs.some((other) => other !== one && canTake(one, other) && canTake(other, one)));
+  return pairs.filter((one) => isSold(one) && pairs.some((other) => other !== one && canTake(one, other) && canTake(other, one)));
 }
 
 /**
  * Other ways to pair the same disposals with the same assets, for a caller that
  * asks whether a total of the pairs depends on the way: two of them differ in
  * the total whenever any two do. Each way of a total already given is left out.
- * @param {Array<{disposal: Object, asset: Object}>} pairs
+ * @param {Array<{disposal: Object, asset: Object}>} pairs - with assetsNotSold
  * @param {function} totalKeyOf - a text that is the same for ways of the same total, from a list of pairs
  * @yields {Array<{disposal: Object, asset: Object}>}
  */
 export function* otherPairings(pairs, totalKeyOf) {
   const seen = new Set([totalKeyOf(pairs)]);
-  const byDay = (field) => (a, b) => day(a[field].date).localeCompare(day(b[field].date));
   // Any two ways are joined by steps that change two pairs, so it is enough to
   // try each change of two beside one way to pair the rest.
   const restOf = (taken, given) => {
-    const sales = pairs.filter((pair) => !taken.includes(pair)).sort(byDay("disposal"));
-    const assets = pairs.filter((pair) => !given.includes(pair)).sort(byDay("asset"));
+    const sales = pairs.filter((pair) => !taken.includes(pair)).sort(byDay(({ disposal }) => disposal.date));
+    const assets = pairs.filter((pair) => !given.includes(pair)).sort(byDay(({ asset }) => asset.date));
     return sales.every((sale, index) => canTake(sale, assets[index])) ? joined(sales, assets) : null;
   };
   const joined = (sales, assets) => sales.map(({ disposal }, index) => ({ disposal, asset: assets[index].asset }));
 
   for (const [i, first] of pairs.entries()) {
     for (const second of pairs.slice(i + 1)) {
+      if (!isSold(first) && !isSold(second)) continue;
       for (const [k, one] of pairs.entries()) {
         for (const other of pairs.slice(k + 1)) {
           if (![first, second].every((sale) => canTake(sale, one) && canTake(sale, other))) continue;
@@ -183,14 +188,13 @@ export function saleLinesOfNoAsset(saleLines, held, bought) {
 
 const WHY_ON_NO_ROW = {
   unknownAsset: ({ asset_id: assetID }) => `the sale names asset ${assetID}, which has no row on the Schedule`,
-  severalAssets: () => "the sale names no asset, and more than one asset on the Schedule can be the one it sells",
   noRow: () => "the Schedule has no asset left for the sale",
 };
 
 /**
  * A sale that pairDisposalsWithAssets leaves unpaired, as a writer names what it leaves out.
  * @param {Object} disposal
- * @param {"unknownAsset"|"severalAssets"|"noRow"} reason
+ * @param {"unknownAsset"|"noRow"} reason
  */
 export function skippedDisposal(disposal, reason) {
   const { date, code, amount } = disposal;

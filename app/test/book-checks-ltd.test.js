@@ -325,19 +325,20 @@ describe("each Ltd rule is breakable by one crafted change, and only that rule f
     assertOnlyTheseRulesFlip(fixture, ["book-ltd-fixed-asset-rows-fit-schedule"], "fail");
   });
 
-  it("ltd-fixed-asset-rows-fit-schedule: more disposals than there are asset rows to attach them to", () => {
+  it("ltd-fixed-asset-rows-fit-schedule: disposals of an asset that has no row to attach them to", () => {
     const fixture = baseline();
     for (let i = 0; i < 9; i++) {
       fixture.lines.push({
-        entryNumber: `BREAK-FS-${i}`,
-        sourceJournalID: "sales",
-        documentReference: "INV-BREAK",
-        postingDate: "2025-10-1" + (i % 10),
-        accountMainID: "fixed-asset-sales",
-        amount: 500.0 + i,
-        detailComment: "Asset sold to buyer " + i,
-        taxCode: "S",
-        taxRate: 0.2,
+        "entryNumber": `BREAK-FS-${i}`,
+        "diya-gl:assetID": "NOT-THERE",
+        "sourceJournalID": "sales",
+        "documentReference": "INV-BREAK",
+        "postingDate": "2025-10-1" + (i % 10),
+        "accountMainID": "fixed-asset-sales",
+        "amount": 500.0 + i,
+        "detailComment": "Asset sold to buyer " + i,
+        "taxCode": "S",
+        "taxRate": 0.2,
       });
       // Each disposal is still owed at the year end, so the closing debtors
       // list it and the listing keeps step with the ledger.
