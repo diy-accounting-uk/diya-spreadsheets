@@ -145,12 +145,43 @@ test.describe("checks and rates in their own unit", () => {
     });
   }
 
-  for (const product of ["bst", "taxi", "se"]) {
+  const ON_SE =
+    " The cash basis has no annual investment allowance, so enter a van or equipment on your return as an expense, for the same amount.";
+  for (const [product, more] of [
+    ["bst", ""],
+    ["taxi", ""],
+    ["se", ON_SE],
+  ]) {
     test(`${product}: the basis of accounting says that an unpaid invoice counts`, async ({ page }) => {
       await openExample(page, product);
       await showView(page, "business-details");
       const basis = page.locator('.read-only-field:has(dt:text-is("Basis of accounting")) dd');
-      await expect(basis).toHaveText(["Cash basis", "The figures count every invoice from its date, including one marked “Not paid yet”."]);
+      await expect(basis).toHaveText([
+        "Cash basis",
+        `The figures count every invoice from its date, including one marked “Not paid yet”.${more}`,
+      ]);
+    });
+  }
+});
+
+test.describe("the basis of a Self Employed book", () => {
+  for (const [stated, text, hint] of [
+    ["accrual", "Traditional accounting", "A van or equipment takes the annual investment allowance."],
+    [undefined, "Not given", "On the return, a blank box 10 means the cash basis. Put an X in it if you use traditional accounting."],
+  ]) {
+    test(`is shown as ${text}, with what it means`, async ({ page }) => {
+      await openExample(page, "se");
+      await page.evaluate(async (basis) => {
+        const { book } = window.DiyaGlPage.currentBook();
+        const entityInformation = { ...book.entityInformation };
+        delete entityInformation["diya-gl:basisOfAccounting"];
+        if (basis) entityInformation["diya-gl:basisOfAccounting"] = basis;
+        await window.DiyaGlPage.helpers.commitBook({ ...book, entityInformation }, "change the basis");
+      }, stated);
+      await showView(page, "business-details");
+      const basis = page.locator('.read-only-field:has(dt:text-is("Basis of accounting")) dd');
+      await expect(basis.first()).toHaveText(text);
+      await expect(basis.last()).toContainText(hint);
     });
   }
 });

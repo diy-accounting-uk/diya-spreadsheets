@@ -69,6 +69,7 @@ import { linesTheYearCounts } from "./year-lines.js";
 import { calculateLtdTrialBalance, VAT_RATE } from "./calculators/ltd.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { isPosted } from "./posting-status.js";
+import { isPaidAsDirector } from "./product-sheets/payslips.js";
 import { taxMonthDays, taxPeriodOf } from "./tax-calendar.js";
 import { isInYearJournalLine, journalEntryRegister } from "./journal-accounts.js";
 import { LOAN_JOURNAL_REFERENCE_PREFIX, loanYearEndLines } from "./loans.js";
@@ -377,12 +378,12 @@ function bankPostings(line) {
   return postings;
 }
 
-function isDirector(book, line) {
+function isDirectorsPay(book, line) {
   const employees = book.employees || [];
   const named =
     employees.find((employee) => employee.employeeID !== undefined && employee.employeeID === line["diya-gl:employeeID"]) ||
     employees.find((employee) => employee.name === line.detailComment);
-  return Boolean(named?.isDirector);
+  return isPaidAsDirector(named);
 }
 
 // A payroll line's figure, nil where the line does not carry it.
@@ -398,7 +399,7 @@ function payrollPostings(book, line) {
   const employersNI = figure("employerNI") + figure("class1ANI");
   const payeDeductions = figure("incomeTax") + figure("employeeNI") + figure("studentLoan") + figure("postgraduateLoan");
   const pension = figure("pensionEmployee") + figure("pensionEmployer");
-  const director = isDirector(book, line);
+  const director = isDirectorsPay(book, line);
   const postings = [];
   post(postings, director ? "directors-paye-wages" : "paye-wages", gross);
   post(postings, "employers-ni", employersNI);
@@ -650,6 +651,36 @@ function statutoryPayReclaimed(summary) {
   return STATUTORY_PAY_KINDS.reduce((total, kind) => total + (recovered[kind]?.reclaimed || 0) + (recovered[kind]?.compensation || 0), 0);
 }
 
+// The Employment Allowance of each tax year (app/data/payroll-*.toml). A page
+// holds the payroll rules of a book's own year alone, and a book can run over
+// two tax years with two limits.
+export const EMPLOYMENT_ALLOWANCES = {
+  "2020-21": 4000,
+  "2021-22": 4000,
+  "2022-23": 5000,
+  "2023-24": 5000,
+  "2024-25": 5000,
+  "2025-26": 10500,
+  "2026-27": 10500,
+  "2027-28": 10500,
+};
+
+/**
+ * The Employment Allowance of one tax year of a book. The book states the one
+ * of the tax year that it ends in.
+ * @param {Object} book - a Company book
+ * @param {string} taxYear - such as 2026-27
+ * @returns {number|undefined} undefined where the book states none
+ */
+export function employmentAllowanceOf(book, taxYear) {
+  const stated = book.tax?.nationalInsurance?.employmentAllowance;
+  if (typeof stated !== "number") return undefined;
+  if (taxYear >= taxPeriodOf(isoDay(book.documentInfo?.periodCoveredEnd)).taxYear) return stated;
+  const allowance = EMPLOYMENT_ALLOWANCES[taxYear];
+  if (allowance === undefined) throw new Error(`No Employment Allowance is known for the tax year ${taxYear}`);
+  return allowance;
+}
+
 /**
  * The set-offs the Employer Payment Summaries make against PAYE, one entry
  * per set-off and tax month. A summary's figures are year to date, so each
@@ -657,7 +688,7 @@ function statutoryPayReclaimed(summary) {
  * summary whose tax month starts outside the book's period posts nothing and
  * serves only as that baseline. The Employment Allowance, once a summary
  * claims it, sets the employer NI of the book's payroll lines in each tax
- * month from the claim on against PAYE, until the year's allowance (tax.nationalInsurance.employmentAllowance,
+ * month from the claim on against PAYE, until the year's allowance (employmentAllowanceOf,
  * less what was used before the book opened) is spent. Each entry is dated
  * the last day of its tax month, or the book's last day if that comes first.
  * @param {Object} book - a Company book
@@ -708,8 +739,8 @@ export function employerPaymentSummaryPostings(book, lines) {
 
     const claim = ordered.find((summary) => summary.employmentAllowance === true);
     if (!claim) continue;
-    const allowance = book.tax?.nationalInsurance?.employmentAllowance;
-    if (typeof allowance !== "number") {
+    const allowance = employmentAllowanceOf(book, taxYear);
+    if (allowance === undefined) {
       throw new Error(
         `The Employer Payment Summary for tax month ${claim.taxMonth} of ${taxYear} claims the Employment Allowance, and the book states no tax.nationalInsurance.employmentAllowance`,
       );

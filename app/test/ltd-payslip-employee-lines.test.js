@@ -16,8 +16,9 @@ import { addPayrollLine } from "../lib/diya-gl-edits.js";
 import { changePayrollLine } from "../lib/diya-gl-edits-ltd.js";
 import { cellWrites } from "../products/ltd/writes.js";
 import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "../products/ltd/reads.js";
+import { failing, pageOf } from "./helpers/recalculated-book.js";
 import { monthlyPayrollBlockRow } from "../lib/payslips-layout.js";
-import { payslipLineOf, payslipLines } from "../lib/product-sheets/payslips.js";
+import { payslipLineOf, payslipLines, payslipLinesWithEveryone } from "../lib/product-sheets/payslips.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "brickwork-pro-payroll", "ltd"));
@@ -147,5 +148,68 @@ describe("a payslip for an employee the month tab has no line for", () => {
   it("is accepted for the fifth employee", () => {
     const fifth = { ...sixth, "entryNumber": "TXN-9003", "detailComment": "Extra Person5", "diya-gl:employeeID": "EMP005" };
     expect(addPayrollLine(sixEmployees, lines, { line: fifth })).toHaveLength(lines.length + 1);
+  });
+});
+
+describe("the lines of a Self Employed month, with a place for everyone", () => {
+  const staff = [1, 2, 3].map((number) => ({ employeeID: `E-${number}`, name: `Employee ${number}` }));
+  const paid = (name, grossPay = 100) => ({ name, employeeID: "", date: "2025-04-28", grossPay });
+  const pension = (name) => ({ ...paid(name, 0), pensionEmployer: 60 });
+  const namesOn = (employees, entries) => payslipLinesWithEveryone(employees, entries).map((line) => line?.entry.name);
+
+  it("are each employee's own, and the first that no employee has for another person", () => {
+    expect(namesOn(staff, [paid("New Person"), paid("Employee 3"), paid("Employee 1")])).toEqual([
+      "Employee 1",
+      undefined,
+      "Employee 3",
+      "New Person",
+      undefined,
+    ]);
+  });
+
+  it("are then those of employees who are not paid in the month", () => {
+    const entries = [paid("Employee 2"), paid("A"), paid("B"), paid("C")];
+    expect(namesOn(staff, entries)).toEqual(["C", "Employee 2", undefined, "A", "B"]);
+  });
+
+  it("go to a person who is paid before an entry of no pay, an employee's or not", () => {
+    const five = ["A", "B", "C", "D", "E"].map((name) => paid(name));
+    expect(namesOn(staff, [pension("Employee 1"), ...five]).toSorted()).toEqual(["A", "B", "C", "D", "E"]);
+    expect(namesOn(staff, [pension("Nobody"), ...five]).toSorted()).toEqual(["A", "B", "C", "D", "E"]);
+    expect(namesOn(staff, [pension("Employee 1"), paid("A")])).toEqual(["Employee 1", undefined, undefined, "A", undefined]);
+  });
+
+  it("refuse a sixth person who is paid", () => {
+    const six = ["A", "B", "C", "D", "E", "F"].map((name) => paid(name));
+    expect(() => namesOn(staff, six)).toThrow(
+      'no row for "F" in April 2025, £100.00: a Payslips tab holds five people, and the month has 6',
+    );
+  });
+});
+
+describe("the printed payslip in the Company's checks", () => {
+  const PAGE = "Payslips.xlsx!Payslips";
+  const JULY = "Payslips.xlsx!Jul";
+  const failingWith = async (change) => {
+    const { cells, inputs } = await pageOf({ book, lines: withSecond.toReversed() });
+    change(cells);
+    return failing(cells, inputs).filter((name) => name.startsWith("Payslips print") || name.startsWith("Payslips!Jul"));
+  };
+
+  it("is the first employee's own row, whoever is the first in the book's month", async () => {
+    expect(await failingWith(() => {})).toEqual([]);
+  });
+
+  it("fails on another employee's pay, on the page and on a row of July", async () => {
+    const changed = await failingWith((cells) => {
+      cells[PAGE].G14 += 5;
+      cells[PAGE].H16 += 5;
+      cells[JULY].M52 += 5;
+    });
+    expect(changed).toEqual([
+      "Payslips print: gross pay is the pay the scenario recorded",
+      "Payslips print: income tax to date is every month printed so far",
+      "Payslips!Jul M52 gross pay",
+    ]);
   });
 });

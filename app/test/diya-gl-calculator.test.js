@@ -278,7 +278,7 @@ describe("calculateFromDiyaGl — SE", () => {
 
   it("B19: gross profit is turnover plus grants less cost of sales", () => {
     const pl = seResults()["Profit & Loss Account"];
-    expect(pl.B19).toBeCloseTo(321563.33, 2);
+    expect(pl.B19).toBeCloseTo(320230, 2);
     expect(pl.B19).toBeCloseTo(pl.B9 + pl.B11 - pl.B17, 6);
   });
 
@@ -287,12 +287,12 @@ describe("calculateFromDiyaGl — SE", () => {
     // 4,000 of the administrative expenses is the estate car's depreciation
     // and 3,125 the hatchback's.
     expect(pl.B35).toBeCloseTo(159365.317, 3);
-    expect(pl.B39).toBeCloseTo(162198.02, 2);
+    expect(pl.B39).toBeCloseTo(160864.68, 2);
   });
 
   it("E5: the tax sheet charges the full return's taxable profit", () => {
     const results = seResults();
-    // 138,225.98 before the book's own SA103F statements: plus 640 own use,
+    // 136,932.64 before the book's own SA103F statements: plus 640 own use,
     // less the 2,500 stated zero-emission car allowance, the Schedule's own
     // Structures and Buildings Allowance (1,800 standard, box 53, plus
     // 1,024.66 Freeport, box 53.1), 350 non-taxable income, the 540 special
@@ -302,16 +302,16 @@ describe("calculateFromDiyaGl — SE", () => {
     // adds to box 64. The 172 loss on the van sold is in box 44, so it takes
     // nothing off. The van's 12,500 comes off the 24,000 in the main pool,
     // which claims 2,070 at 18% of the 11,500 left.
-    expect(results["Income Tax"].E5).toBeCloseTo(131733.32, 2);
+    expect(results["Income Tax"].E5).toBeCloseTo(130439.98, 2);
     expect(results["Income Tax"].E5).toBe(results["SE Full"].O210);
   });
 
   it("E11: income tax is charged across the bands with the allowance tapered away", () => {
     const tax = seResults()["Income Tax"];
-    // Half the 31,733.32 over the taper threshold is 15,866.66, more than the
+    // Half the 30,439.98 over the taper threshold is 15,219.99, more than the
     // whole 12,570 allowance.
     expect(tax.E6).toBe(0);
-    expect(tax.E11).toBeCloseTo(45482.99, 2);
+    expect(tax.E11).toBeCloseTo(44900.99, 2);
     expect(tax.E11).toBeCloseTo(tax.E8 + tax.E9 + tax.E10, 6);
   });
 

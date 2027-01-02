@@ -16,14 +16,19 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
-  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
 } from "../../lib/payslips-layout.js";
 import { accountOfLongCode } from "../../lib/account-codes.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
-import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import {
+  isDirectorsPayslip,
+  lastPaidOf,
+  payslipLines,
+  writePayslipLines,
+  writePayslipsEmployee,
+} from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
@@ -38,10 +43,10 @@ import {
 import { parseDate, registerOfficers } from "../../lib/scenario-loader.js";
 import { journalCodeOf } from "../../lib/journal-codes.js";
 import { leaseAtCommencement } from "../../lib/leases.js";
-import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
+import { pairDisposalsWithAssets, skippedDisposal } from "../../lib/asset-disposals.js";
 import { inEntryOrder } from "../../lib/calculators/entry-order.js";
 import { toExcelSerial } from "../../lib/spreadsheet-runner.js";
-import { ACCOUNT_ID_COLUMN } from "../../lib/xlsx-exporter.js";
+import { ACCOUNT_ID_COLUMN, TYPED_WAGES_NAMES } from "../../lib/xlsx-exporter.js";
 import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "./reads.js";
 import {
   BOARD_MINUTE_CELLS,
@@ -84,6 +89,8 @@ import {
   SCHEDULE_OWN_RATE_COLUMN,
   SPECIAL_RATE_POOL_MARKER,
   SPECIAL_RATE_POOL_MARKER_COLUMN,
+  WAGES_INTERFACE_TYPED_COLUMNS,
+  WAGES_INTERFACE_TYPED_ROWS,
 } from "./layout.js";
 import { PRIOR_YEAR_PROFIT_AND_LOSS_ROWS } from "../../lib/ltd-layout.js";
 
@@ -104,6 +111,45 @@ export function payrollYearFromAccountingYearEnd(yearEndDate) {
   const targetStartYear = yearEndDate.getUTCFullYear() - 1;
   const yearEndMonth = yearEndDate.getUTCMonth() + 1;
   return yearEndMonth <= 3 ? targetStartYear : targetStartYear + 1;
+}
+
+const isTypedTotal = (entry) => Object.values(TYPED_WAGES_NAMES).includes(entry.name);
+const WAGES_INTERFACE_STUDENT_LOAN_COLUMN = "M";
+const TYPED_WAGES_FIGURES = { ...WAGES_INTERFACE_TYPED_COLUMNS, studentLoan: WAGES_INTERFACE_STUDENT_LOAN_COLUMN };
+
+// A month tab holds five employees, so a total typed in the accounts workbook
+// has no row in a book that already has five. A total of no pay carries the
+// employer's own costs alone, which have cells on WagesInterface.
+function typedTotalsWithNoRow(employees, entries) {
+  return entries.filter(
+    (entry) =>
+      isTypedTotal(entry) &&
+      Object.keys(TYPED_WAGES_FIGURES).some((figure) => entry[figure]) &&
+      !payslipLines(employees, [entry]).some(Boolean),
+  );
+}
+
+function refuseUnlessWholeMonthTyped(entries, total) {
+  if (entries.every((entry) => isTypedTotal(entry) && !entry.statutoryPay)) return;
+  const month = parseDate(total.date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const amount = (total.grossPay || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  throw new Error(
+    `The package has no row for "${total.name}" in ${month}, £${amount}: a Payslips tab holds five employees, ` +
+      "and the month has payslips or statutory pay as well. Put the month's whole pay on payslips, or all of it in totals.",
+  );
+}
+
+// A month of typed totals as WagesInterface takes it from a person: the figures
+// over the sheet's own formulas, in both blocks.
+function typedWagesCells(employees, entries, monthIndex) {
+  const cells = {};
+  for (const [block, rows] of Object.entries(WAGES_INTERFACE_TYPED_ROWS)) {
+    const ofBlock = entries.filter((entry) => isDirectorsPayslip(employees, entry) === (block === "directors"));
+    for (const [figure, column] of Object.entries(TYPED_WAGES_FIGURES)) {
+      cells[`${column}${rows[monthIndex]}`] = Math.round(ofBlock.reduce((total, entry) => total + (entry[figure] || 0), 0) * 100) / 100;
+    }
+  }
+  return cells;
 }
 
 // The row, tax week and day offset from B2 that each payroll month opens on.
@@ -213,7 +259,8 @@ function calledUpShareCapitalLabel(members) {
   return `Called up share capital ${shares} ordinary ${shares === 1 ? "share" : "shares"} of £${nominal} each`;
 }
 
-export function cellWrites(scenario, targetStartYear, yearEndMonth) {
+function composeWrites(scenario, targetStartYear, yearEndMonth) {
+  const skips = [];
   const salesWrites = {};
   const purchasesWrites = {};
 
@@ -578,12 +625,20 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   }
 
   // Payslips.xlsx monthly payroll data, on the month tab's own monthly block.
+  const typedWages = {};
   if (scenario.payroll) {
     for (const entries of Object.values(scenario.payroll)) {
       if (entries.length === 0) continue;
+      const withNoRow = typedTotalsWithNoRow(scenario.employees || [], entries);
+      if (withNoRow.length > 0) {
+        refuseUnlessWholeMonthTyped(entries, withNoRow[0]);
+        const month = shiftDate(parseDate(entries[0].date)).getUTCMonth();
+        Object.assign(typedWages, typedWagesCells(scenario.employees || [], entries, (month - targetStartMonth + 12) % 12));
+        continue;
+      }
       // The tab follows the pay date, the same rule the other journals use, so
       // the date the tab shows is always the date the tab was chosen from.
-      const paidOn = shiftDate(parseDate(entries[0].date));
+      const paidOn = shiftDate(parseDate(lastPaidOf(entries).date));
       const tabName = getTabForDate(paidOn);
       const blockRow = monthlyPayrollBlockRow((SHORT_MONTHS.indexOf(tabName) - targetStartMonth + 12) % 12);
 
@@ -593,47 +648,13 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // Each line of the block reads its name and director flag from the
       // Employee sheet block at the same position, so a payslip goes on its
       // own employee's line, and two payslips of one employee share it.
-      const lines = payslipLines(scenario.employees || [], entries);
-      for (let i = 0; i < lines.length; i++) {
-        if (!lines[i]) continue;
-        const row = blockRow + 3 + i;
-        const e = lines[i].entry;
-        if (e.name) sheet[`F${row}`] = e.name;
-        // Column D is the block's own "Tax Code" column, headed in D3 and
-        // read by no formula, so the code the employee is taxed under
-        // reaches the payslip it belongs on.
-        if (e.taxCode) sheet[`D${row}`] = e.taxCode;
-        sheet[`M${row}`] = e.grossPay;
-        sheet[`N${row}`] = e.incomeTax;
-        sheet[`O${row}`] = e.employeeNI;
-        sheet[`R${row}`] = e.netPay;
-        // Column P is the block's student loan column, which the month's row 1
-        // totals and the PAYE schedule adds to what HMRC is paid.
-        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
-        // Q is the block's other deductions column: the employee's pension and
-        // any other deduction from net pay. H is the statutory pay inside the
-        // gross, with its kind in G, which the tab's recovery cells read.
-        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
-        if (e.statutoryPayKind) {
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
-        }
-        // Column S is a blank spacer in the template (self-closing, no
-        // formula, never summed) -- the payslip's own reference goes there,
-        // since nothing else on the row reads it; column T is the real
-        // employer-NI data entry cell -- the block's own total row sums it
-        // into T1, which WagesInterface!H reads. Verified against the
-        // template.
-        if (e.reference) sheet[`S${row}`] = e.reference;
-        sheet[`T${row}`] = e.employerNI;
-        if (e.accountMainID) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = e.accountMainID;
-      }
+      writePayslipLines(sheet, tabName, blockRow, payslipLines(scenario.employees || [], entries), ACCOUNT_ID_COLUMN);
     }
     // WagesInterface takes what the month tabs have no column for: the
     // employer's pension, split between the employees' and directors' blocks
     // as the tabs split the pay, and in the employees' row the Class 1A NI and
     // the Employment Allowance and CIS deductions set off against PAYE.
-    const wages = {};
+    const wages = typedWages;
     const add = (cell, amount) => {
       if (amount) wages[cell] = (wages[cell] || 0) + amount;
     };
@@ -666,7 +687,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   const fixedAssetsWrites = {};
   const existingAssetRowsUsed = [];
   // What sits on each row the Schedule fills, in the same order as the rows:
-  // the asset brought forward, the purchase or the lease.
+  // the asset brought forward or the purchase.
   const existingAssetsSeated = [];
 
   if (scenario.opening_fixed_assets) {
@@ -755,7 +776,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       }
       const d = shiftDate(parseDate(tx.date));
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      if (tx.supplier) fa[`C${row}`] = tx.supplier;
+      if (tx.description || tx.supplier) fa[`C${row}`] = tx.description || tx.supplier;
       // A zero-rated or exempt purchase carries no input VAT, so its cost is its gross.
       fa[`E${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.depreciation_rate !== undefined) fa[`${SCHEDULE_OWN_RATE_COLUMN}${row}`] = tx.depreciation_rate;
@@ -790,8 +811,6 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       fa[`E${row}`] = leaseAtCommencement(lease).assetCost;
       fa[`P${row}`] = 0;
       Object.assign(fa, leasedAssetMarkers(lease, row));
-      newAssetRowsUsed.push(row);
-      newAssetsSeated.push(lease);
     }
   }
 
@@ -845,10 +864,8 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
 
   // Disposals are the "fs"-coded sales. Each pairs with an asset already on
   // the Schedule, so the sheet's disposal formulas resolve the right asset's
-  // cost and accumulated depreciation: a sale that names its asset takes that
-  // asset's row, and one that names none the next row free, in declaration
-  // order (pairDisposalsWithAssets). Assets brought forward come first; a
-  // scenario that lists none still has this year's purchases to dispose of.
+  // cost and accumulated depreciation (pairDisposalsWithAssets). The asset of
+  // a lease is the lessor's, and no sale takes its row.
   // The sale of an intangible asset is the Intangibles sheet's, and pairs with
   // no Schedule row.
   const assetDisposals = inEntryOrder(
@@ -862,16 +879,11 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
     const disposalRows = [...existingAssetRowsUsed, ...newAssetRowsUsed];
     const seated = [...existingAssetsSeated, ...newAssetsSeated];
     const { assetOf, unpaired } = pairDisposalsWithAssets(assetDisposals, seated);
-    if (unpaired.length > 0) {
-      const { disposal, reason } = unpaired[0];
-      throw new Error(
-        reason === "unknownAsset"
-          ? `The "fs" sale on ${disposal.date} names asset ${disposal.asset_id}, which has no row on the Schedule`
-          : `${assetDisposals.length} "fs" disposals but only ${disposalRows.length} Schedule asset rows to attach them to`,
-      );
-    }
+    for (const { disposal, reason } of unpaired) skips.push(skippedDisposal(disposal, reason));
     assetDisposals.forEach((tx) => {
-      const row = disposalRows[seated.indexOf(assetOf.get(tx))];
+      const asset = assetOf.get(tx);
+      if (!asset) return;
+      const row = disposalRows[seated.indexOf(asset)];
       const d = shiftDate(parseDate(tx.date));
       fa[`U${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       fa[`V${row}`] = tx.vat_exempt ? tx.amount : netOfVat(tx.amount, transactionVatRate(tx, rate));
@@ -1053,7 +1065,32 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
   if (Object.keys(fixedAssetsWrites).length > 0) result["Fixedassets.xlsx"] = fixedAssetsWrites;
   if (Object.keys(companysecretaryWrites).length > 0) result["Companysecretary.xlsx"] = companysecretaryWrites;
   if (Object.keys(salesinvoiceWrites).length > 0) result["Salesinvoice.xlsx"] = salesinvoiceWrites;
-  return result;
+  return { writes: result, skips };
+}
+
+/**
+ * The cells the package's workbooks carry, keyed file, then sheet, then cell.
+ *
+ * @param {Object} scenario - the scenario diyaGlToScenario builds from a book
+ * @param {number} targetStartYear - the year before the one the year end falls in
+ * @param {number} yearEndMonth - 1-indexed
+ * @returns {Object}
+ */
+export function cellWrites(scenario, targetStartYear, yearEndMonth) {
+  return composeWrites(scenario, targetStartYear, yearEndMonth).writes;
+}
+
+/**
+ * The asset sales that the Schedule has no row for. Each is on the Sales sheet
+ * of its month all the same.
+ *
+ * @param {Object} scenario
+ * @param {number} targetStartYear
+ * @param {number} yearEndMonth
+ * @returns {Array<{kind: string, entryNumber: string, date: string, code: string, amount: number, why: string}>}
+ */
+export function writerSkips(scenario, targetStartYear, yearEndMonth) {
+  return composeWrites(scenario, targetStartYear, yearEndMonth).skips;
 }
 
 // A leased asset's Schedule markers: AF=1 when the lessee claims no capital

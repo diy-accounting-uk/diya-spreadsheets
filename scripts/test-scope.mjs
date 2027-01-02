@@ -119,6 +119,9 @@ const DONATE_PAGE = `${SPREADSHEETS_PUBLIC}donate.html`;
 // Each row names the changed paths it claims and what they add. `calc` and
 // `browser` take "all", "product" or a list of product tokens; "product" narrows to the product tokens
 // in the path and falls back to all four when the path names none.
+const LAYOUT_FIXTURES = "app/test/fixtures/layouts/";
+const LAYOUT_TESTS = ["app/test/layouts-lock.test.js", "app/test/layout-matrix.test.js"];
+
 const ROUTES = [
   {
     id: "shared engine",
@@ -176,8 +179,17 @@ const ROUTES = [
   },
   {
     id: "fixture or example",
-    match: (p) => /^examples\//.test(p) || /^app\/test\/fixtures\//.test(p),
+    match: (p) => /^examples\//.test(p) || (/^app\/test\/fixtures\//.test(p) && !p.startsWith(LAYOUT_FIXTURES)),
     adds: { calc: "product" },
+  },
+  {
+    id: "workbook layout",
+    // The cells that the importer reads, by layout: a template, the list of
+    // layouts, their lock or a fixture of one changes what these two files
+    // hold, and none of those is a module that the import graph follows.
+    match: (p) =>
+      /^app\/templates\//.test(p) || /^app\/data\/(supported-versions|layouts\.lock)\.json$/.test(p) || p.startsWith(LAYOUT_FIXTURES),
+    adds: { unit: LAYOUT_TESTS },
   },
   {
     id: "diya-gl engine",
@@ -699,6 +711,7 @@ function select(changed) {
     extras: new Set(),
     unitAll: false,
     unitAllReasons: [],
+    unitTests: new Set(),
     why: new Map(),
   };
   const note = (tier, path, route) => {
@@ -727,6 +740,9 @@ function select(changed) {
       if (adds.unit === "all") {
         sel.unitAll = true;
         sel.unitAllReasons.push(route.id);
+        note("unit", path, route.id);
+      } else if (adds.unit) {
+        for (const file of adds.unit) sel.unitTests.add(file);
         note("unit", path, route.id);
       }
       if (adds.browser) {
@@ -1252,7 +1268,7 @@ async function main() {
     const { tests, unresolved } = importClosure(routingChanged, sourceFiles());
     const literal = literalMatches(routingChanged, everyTest);
     const changedTests = routingChanged.filter((p) => TEST_FILE.test(p));
-    const reached = new Set([...tests, ...literal, ...changedTests]);
+    const reached = new Set([...tests, ...literal, ...changedTests, ...sel.unitTests]);
     const changedSource = routingChanged.filter((p) => SOURCE_EXT.test(p));
     const orphan = changedSource.length > 0 && reached.size === 0;
     if (unresolved > 0) {

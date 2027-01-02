@@ -178,8 +178,14 @@ const ROW_ANCHORED_FIELDS = {
   irrecoverableDebts: { rows: [29], box: "Irrecoverable debts written off (box 27)" },
   professionalFees: { rows: [28], box: "Accountancy, legal and professional fees (box 28)" },
   otherExpenses: { rows: [32], box: "Other business expenses (box 30)" },
-  depreciation: { rows: [33, 34], box: "Depreciation and loss on sale of assets (box 29)" },
-  depreciationDisallowable: { rows: [33, 34], box: "Disallowable depreciation (box 44)" },
+};
+
+// The P&L spreads the year's depreciation over twelve equal months, and a
+// quarter has none of an asset before the business owns it, so these two come
+// to the year's box and their quarters follow the one purchase, of September.
+const DEPRECIATION_FIELDS = {
+  depreciation: "Depreciation and loss on sale of assets (box 29)",
+  depreciationDisallowable: "Disallowable depreciation (box 44)",
 };
 
 describe("buildSelfEmploymentQuarterlyUpdates — the four quarters sum to the box, and each equals three P&L months", () => {
@@ -224,6 +230,15 @@ describe("buildSelfEmploymentQuarterlyUpdates — the four quarters sum to the b
             sum += period[section][field];
           });
           expect(round2(sum)).toBeCloseTo(boxValue, 2);
+        });
+      }
+
+      // The advanced scenario is handed in with no lines, and has a test of its own below.
+      for (const [field, box] of fixture === "se-scenario-advanced" ? [] : Object.entries(DEPRECIATION_FIELDS)) {
+        it(`${field}: none before the quarter of the purchase, a third of ${box} from then on`, () => {
+          const boxValue = value(rpt, "Self Assessment (SA103F)", box);
+          const section = field.endsWith("Disallowable") ? "periodDisallowableExpenses" : "periodExpenses";
+          expect(quarterly.periods.map((period) => period[section][field])).toEqual([0, boxValue / 3, boxValue / 3, boxValue / 3]);
         });
       }
     });

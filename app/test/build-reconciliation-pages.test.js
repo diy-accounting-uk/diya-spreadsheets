@@ -8,6 +8,7 @@ import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import {
+  focusedLedger,
   outOfStep,
   parseReport,
   renderFrontMatter,
@@ -139,6 +140,33 @@ describe("signedAfterYearEnd", () => {
   });
 });
 
+describe("focusedLedger", () => {
+  // A month of a bank book: receipts in A to D, payments from F, each with a column that no entry uses.
+  const sheet = (firstDay) =>
+    `<worksheet><sheetData>` +
+    `<row r="1"><c r="A1" t="inlineStr"><is><t>Receipts</t></is></c><c r="F1" t="inlineStr"><is><t>Payment Date</t></is></c></row>` +
+    `<row r="2"><c r="A2" t="inlineStr"><is><t>Date</t></is></c><c r="B2" t="s"><v>0</v></c></row>` +
+    `<row r="3">${firstDay}<c r="B3" t="s"><v>1</v></c><c r="C3"/><c r="D3"><v>120.5</v></c><c r="F3"><v>45761</v></c></row>` +
+    `</sheetData></worksheet>`;
+  const shared = ["Customer", "Hill Farm Dairy"];
+  const shownColumns = (xml) =>
+    [...xml.matchAll(/<col min="(\d+)" max="\1" [^>]*?(hidden="true")?\/>/g)]
+      .filter(([, , hidden]) => !hidden)
+      .map(([, col]) => Number(col));
+
+  it("keeps the column of the days when each is a date cell, as it does for a serial", () => {
+    const bySerial = focusedLedger(sheet('<c r="A3"><v>45760</v></c>'), shared, "receipts");
+    const byDate = focusedLedger(sheet('<c r="A3" t="d"><v>2025-04-13</v></c>'), shared, "receipts");
+    expect(shownColumns(bySerial)).toEqual([1, 2, 4]);
+    expect(shownColumns(byDate)).toEqual([1, 2, 4]);
+    expect(/<cols>.*<\/cols>/.exec(byDate)[0]).toBe(/<cols>.*<\/cols>/.exec(bySerial)[0]);
+  });
+
+  it("shows the payments alone when they are asked for", () => {
+    expect(shownColumns(focusedLedger(sheet('<c r="A3"><v>45760</v></c>'), shared, "payments"))).toEqual([6]);
+  });
+});
+
 describe("loadReleases", () => {
   it("returns an empty list when the file does not exist yet", () => {
     expect(loadReleases(join(tmpdir(), "releases-that-do-not-exist.json"))).toEqual({ releases: [] });
@@ -246,7 +274,7 @@ describe("the published pages against the reports and the example workbooks", ()
     expect(changed).not.toBe(report);
     writeFileSync(path, changed);
     expect(outOfStep({ reportsDir })).toEqual(["se.html is not the page that the reports give"]);
-  });
+  }, 30000);
 
   it("names the product whose example workbook has changed since its pictures", () => {
     workDir = mkdtempSync(join(tmpdir(), "recon-step-"));

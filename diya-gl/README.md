@@ -90,11 +90,27 @@ that is not the last day of a month. A few entries outside the year are no reaso
 diya-gl read-workbook --file my-package.zip --year-end 2025-10-31 --output-dir out
 ```
 
+A zip, or a folder given to `--source-dir`, can hold a workbook of the package twice, such as
+`Purchases.xlsx` and the `Purchases(AutoRecovered).xlsx` that Excel left beside it. Each of these commands
+then stops, and gives each copy's name, the day it was last saved, how many entries it has, what they come
+to, and what the accounts workbook reads from it. Run it again with one of the lines that it ends on. They
+name the right copy with `--use`, once for each question. Where the accounts read some months from each
+copy, put the entries of both in one file first. A zip with two whole packages, each in a folder, is one
+question, and the files of the two never mix. Two files with the same bytes are no question. A workbook
+that is no file of the package is not read, and the command names it.
+
+```
+diya-gl read-workbook --file my-package.zip --use "Purchases(AutoRecovered).xlsx" --output-dir out
+```
+
+A Company's opening balances can be out by what somebody rounded. The book is read as the workbook has
+it, and the command says by how much. `diya-gl edit` with `setOpeningBalances` puts it right.
+
 When a figure differs, `read-workbook` writes its files and ends with exit code 4. The comparison
 says one of four things:
 
 - The accounts agree.
-- Figures differ. A figure typed over in the accounts is one cause.
+- Figures differ. A figure typed over in the accounts is one cause, and a row that was left out is another.
 - The workbook was not worked out since the last change, so its saved figures say nothing of its
   accounts: one file of a package was saved before another changed, or a program wrote the entries
   and worked nothing out. The command prints that line alone, and the exit code is 0. Open all the
@@ -172,7 +188,7 @@ Each subcommand is also its own command, if you only want one on your `PATH`:
 - **edit** makes one named edit (`--edit`, any edit `edit_lines` takes, with its `--params` as
   JSON) to a book folder holding `book.toml` and `lines.jsonl`, and writes both back. The edit is
   recorded in the book's history with `--by`, which is required, the route `cli` and `--reason`,
-  which `removeLine`, `reverseEntry`, `closePeriod` and `reopenPeriod` need. In a git folder,
+  which `removeLine`, `reverseEntry`, `closePeriod`, `reopenPeriod` and `setOpeningBalances` need. In a git folder,
   commit the two files after each edit with the event's reason as the message, so the commit and
   the event tell the same story. A change made to the files by hand writes no event; git records
   it. It answers: how do I change a line from the command line, and how is it recorded who
@@ -292,6 +308,19 @@ VAT follows the supply and not the account, so a line on an account that the wor
 for fills the boxes by its tax code. One with no code, rate or VAT amount is in no box, because its
 account does not say one. `leftOut` names each of those, and each one that is no supply, with its
 `entryNumber`, `date`, `account`, `amount` and `reason`.
+
+A spreadsheet has no cell for the reverse charge, so a book read from one holds such a purchase as
+exempt. `reverseChargeUnsaid` is `{ entryNumbers, vat }` for the quarter's purchases that can be one:
+those on the sub-contractors account or with CIS fields, and no VAT. `vat` is the VAT at the standard
+rate that boxes 1 and 4 each lack when the reverse charge applies to all of them. It is below nil when
+credit notes outweigh the bills, and then each box is too high. The field is absent when there is no
+such purchase or the VAT is nil. `workbookDifference` says the same in words.
+
+When two books share a quarter, each holds the days that the other does not. `vatWordsOfBooks([{ book,
+vat }, { book, vat }])` takes each book with its answer, the book whose quarter it is first. It gives the
+`notes`, `workbookDifference` and `reverseChargeUnsaid` of the return that adds their boxes, with the
+name of each book. It reads `workbookParts` of each answer: `boxes`, the words on the boxes or `null`,
+and `constructionWithNoVat`, each of those purchases as `{ entryNumber, vat }`.
 
 A bank or a journal line that states VAT (`taxAmount`) fills no box. `leftOut` names it, with the VAT
 as its `amount`, and says to enter it as a purchase or a sale.
@@ -789,6 +818,23 @@ and `signOffBankReconciliation` records a month's reconciliation and closes the 
 `vatControlAccount` and `controlAccounts` read a Company's VAT account and control accounts
 (`app/lib/diya-gl-reconcile.js`).
 
+### `setOpeningBalances(book, lines, { balances, reason })`
+
+Sets the balances a year starts with, and returns `{ book, lines }`, because a balance stands in the
+book's `openingBalances` table, in a Company's opening journal and in a bank account's opening line.
+`balances` names them as the table does, in pounds, each positive on the side it normally stands:
+`{ "longTermDebtors": 500, "bankAccounts": { "savings-account": 2000 }, "retainedEarnings": 2500 }`.
+The ones not named stay as they are, and one set to 0 goes. A Company takes every name of the table,
+and the edit refuses a set whose debits and credits differ, naming the difference. A Self Employed
+book takes `bankAccounts` and `stock`, a Basic Sole Trader book `tradeDebtors` and `tradeCreditors`;
+neither has a balance sheet to hold them to. A Taxi Driver book has no opening balances. A period
+close or an accounts filing over the first day locks them. The MCP `edit_lines` tool and the command
+`edit` offer it:
+
+```bash
+diya-gl edit my-book --edit setOpeningBalances --params '{"balances":{"longTermDebtors":500,"retainedEarnings":2500}}' --by "Sam Ledger" --reason "Left out of last year's sheet"
+```
+
 ### `recordFiling(book, lines, { kind, periodStart, periodEnd, filedDate, reference?, figures?, revises? })`
 
 Records a filing in the book's register, `diya-gl:filings`, and returns the new book. `kind` is
@@ -815,7 +861,8 @@ only when the filed returns cover every quarter from the book's first day.
 ### Validation of a book marked `diya-gl/3` or later
 
 `validateBook` and `validateLines` hold a book marked `diya-gl/3` or later to two more rules: a Company
-book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
+book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, the
+opening journal apart (`openingBalanceDifference(book, lines)` gives what that one is out by), and
 the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
 reverses every line of its entry, and `postingDate` dates the mirror lines.

@@ -290,8 +290,7 @@
     },
     "diya-gl:incomeTax": {
       "type": "number",
-      "minimum": 0,
-      "description": "diya-gl: extension — PAYE income tax deducted. Payroll lines only."
+      "description": "diya-gl: extension — PAYE income tax deducted, and below nil a refund of tax paid to the employee. Payroll lines only."
     },
     "diya-gl:employeeNI": {
       "type": "number",
@@ -422,7 +421,10 @@
       "description": "diya-gl: extension — The year-to-date figures as filed on this payment's Full Payment Submission, written only once the submission is filed. Payroll lines only.",
       "properties": {
         "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
-        "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+        "incomeTax": {
+          "type": "number",
+          "description": "Year to date: income tax, and below nil when the year has given back more than it took"
+        },
         "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
         "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
         "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },

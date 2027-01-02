@@ -113,9 +113,9 @@ function assertOnlyThisWarningWarns(fixture, id, companions = []) {
 }
 
 describe("the clean Company example", () => {
-  it("passes all nine warnings", () => {
+  it("passes every warning but the one on its reverse charge purchases", () => {
     const { results } = run(fresh());
-    for (const id of WARNING_IDS) expect(resultFor(results, id).result, id).toBe("pass");
+    for (const id of WARNING_IDS) expect(resultFor(results, id).result, id).toBe(id === "book-ltd-vat-code-not-applied" ? "warn" : "pass");
   });
 });
 
@@ -341,6 +341,8 @@ describe("book-currency-not-gbp", () => {
 });
 
 describe("book-ltd-vat-code-not-applied", () => {
+  const REVERSE_CHARGE_PURCHASES = ["TXN-0028", "TXN-0068", "TXN-0107", "TXN-0147"];
+
   it("warns on a purchase coded outside the scope, and passes a sale carrying another rate", () => {
     const fixture = fresh();
     const purchase = fixture.lines.find((l) => l.sourceJournalID === "purchases");
@@ -349,7 +351,7 @@ describe("book-ltd-vat-code-not-applied", () => {
     purchase.taxRate = 0;
     sale.taxRate = 0.05;
     const after = assertOnlyThisWarningWarns(fixture, "book-ltd-vat-code-not-applied");
-    expect(offendersOf(after, "book-ltd-vat-code-not-applied")).toEqual([purchase.entryNumber]);
+    expect(offendersOf(after, "book-ltd-vat-code-not-applied")).toEqual([purchase.entryNumber, ...REVERSE_CHARGE_PURCHASES]);
   });
 
   it("passes a sale coded zero rated and a purchase coded exempt, which the package takes at nil VAT", () => {
@@ -360,7 +362,7 @@ describe("book-ltd-vat-code-not-applied", () => {
     purchase.taxRate = 0;
     sale.taxCode = "Z";
     sale.taxRate = 0;
-    expect(resultFor(run(fixture).results, "book-ltd-vat-code-not-applied").result).toBe("pass");
+    expect(offendersOf(run(fixture), "book-ltd-vat-code-not-applied")).toEqual(REVERSE_CHARGE_PURCHASES);
   });
 
   it("passes the same lines on a book that is not VAT registered", () => {

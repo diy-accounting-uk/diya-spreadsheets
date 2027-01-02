@@ -138,8 +138,8 @@ async function packageTheGeneratePathComposes(book, lines, targetStartYear) {
     const sheetsConfig = productMeta.sheets[fileKey];
 
     let buffer = readFileSync(resolve(APP_DIR, "templates/se", templateFile));
-    if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig);
-    else buffer = await applyCoreProperties(buffer);
+    if (sheetsConfig) buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig, { product: "se" });
+    else buffer = await applyCoreProperties(buffer, { product: "se" });
     buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, 0, endDate, taxData.tax_year);
     if (writes[templateFile])
       buffer = await withoutStaleCalcChainEntries(await applyCellWrites(buffer, writes[templateFile], { today: WRITE_DAY }));
@@ -269,27 +269,32 @@ describe("an entry none of the nine workbooks has a cell for", () => {
   }, 600000);
 
   it("leaves out a disposal with no asset row to sit on", async () => {
-    // Two assets are brought forward and one is already sold, so the third
-    // disposal has no row of its own to be written onto.
-    const disposal = (entryNumber, reference) => ({
+    const disposal = (entryNumber, reference, assetID) => ({
       entryNumber,
-      sourceJournalID: "sales",
-      postingDate: "2025-12-01",
-      accountMainID: "fixed-asset-sales",
-      amount: 900,
-      documentType: "invoice",
-      documentReference: reference,
-      detailComment: "Private buyer",
-      lineItemComment: "Disposal with nowhere to go",
-      taxCode: "S",
-      taxRate: 0.2,
+      "sourceJournalID": "sales",
+      "postingDate": "2025-12-01",
+      "accountMainID": "fixed-asset-sales",
+      "amount": 900,
+      "documentType": "invoice",
+      "documentReference": reference,
+      "detailComment": "Private buyer",
+      "lineItemComment": "Disposal with nowhere to go",
+      "taxCode": "S",
+      "taxRate": 0.2,
+      "diya-gl:assetID": assetID,
     });
     const { book, lines } = bookAt(ADVANCED);
     // The book brings four assets forward (the van, the estate car, the
     // hatchback and the laptop) and its own lines already dispose of the
-    // van, so three more disposals seat and a fourth has no row.
-    const seated = [...lines, disposal("TXN-9003", "INV-9903"), disposal("TXN-9005", "INV-9905"), disposal("TXN-9006", "INV-9906")];
-    const oneTooMany = [...seated, disposal("TXN-9004", "INV-9904")];
+    // van, so three more disposals seat and one of an asset that the
+    // book does not have has no row.
+    const seated = [
+      ...lines,
+      disposal("TXN-9003", "INV-9903", "SE-FA-1"),
+      disposal("TXN-9005", "INV-9905", "SE-FA-2"),
+      disposal("TXN-9006", "INV-9906", "LTD-FA-2"),
+    ];
+    const oneTooMany = [...seated, disposal("TXN-9004", "INV-9904", "NOT-THERE")];
 
     const skips = writerSkips(diyaGlToScenario(book, oneTooMany, "se"));
     expect(skips).toHaveLength(1);
@@ -478,6 +483,37 @@ describe("the package the writer saves", () => {
     expect(dayNormalized(reimported.book.tax.selfEmployment.allowances)).toEqual(dayNormalized(book.tax.selfEmployment.allowances));
     expect(reimported.book.tax.selfEmployment.adjustments).toEqual(book.tax.selfEmployment.adjustments);
   }, 600000);
+
+  // Box 10 of the saved package, after an edit of its Business Details sheet, as the book reads it back.
+  async function basisReadBack(cells) {
+    const { book, lines } = bookAt(BRICKWORK);
+    const entityInformation = { ...book.entityInformation, "diya-gl:basisOfAccounting": "accrual" };
+    const { files } = await saveWorkbookFiles({ ...book, entityInformation }, lines);
+    const zip = new JSZip();
+    for (const { name, bytes } of files) {
+      const edited = name === "Financialaccounts.xlsx" ? await applyCellWrites(Buffer.from(bytes), { "Business Details": cells }) : bytes;
+      zip.file(name, edited);
+    }
+    const zipPath = resolve(scratchDir("se-box-10-"), "package.zip");
+    writeFileSync(zipPath, await zip.generateAsync({ type: "nodebuffer" }));
+    return (await extractBookFromFile(zipPath, { product: "se" })).book.entityInformation["diya-gl:basisOfAccounting"];
+  }
+
+  it("marks box 10 for traditional accounting alone", () => {
+    const { book, lines } = bookAt(BRICKWORK);
+    const box10 = (basis) => {
+      const stated = { ...book, entityInformation: { ...book.entityInformation, "diya-gl:basisOfAccounting": basis } };
+      return cellWrites(diyaGlToScenario(stated, lines, "se"), targetStartYearOf(book))["Financialaccounts.xlsx"]["Business Details"].C39;
+    };
+    expect([box10("accrual"), box10("cash"), box10(undefined)]).toEqual(["X", undefined, undefined]);
+  });
+
+  it("reads an X in box 10 back as traditional accounting, and not where an older form asks about the period", async () => {
+    expect(await basisReadBack({})).toBe("accrual");
+    expect(await basisReadBack({ C39: "x" })).toBe("accrual");
+    expect(await basisReadBack({ C39: " " })).toBeUndefined();
+    expect(await basisReadBack({ C36: "If your accounting period has changed permanently" })).toBeUndefined();
+  }, 120000);
 
   it("puts each stated SA103F figure on the box the return prints for it", () => {
     const { book, lines } = bookAt(ADVANCED);

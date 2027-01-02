@@ -32,7 +32,7 @@ import { fileURLToPath } from "url";
 import { parseArgs } from "util";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { isSeInputCell, seTemplatePaths } from "../app/lib/anchors/se.js";
+import { isSeInputCell, SE_TEMPLATES } from "../app/lib/anchors/se.js";
 import { isTaxiInputCell } from "../app/lib/anchors/taxi.js";
 import { fromExcelSerial, generateSpreadsheet } from "../app/lib/generator.js";
 import { monthTabOrder } from "../app/lib/ltd-layout.js";
@@ -61,17 +61,20 @@ async function yearEndOf(set, product) {
 }
 
 // Today's templates as a package of that year end is made from them:
-// { [file]: workbook bytes }, and which of their cells are a person's to fill.
+// { [file]: workbook bytes or its open zip }, and which of their cells are a person's to fill.
 async function templatesToday(product, yearEnd) {
   if (product === "bst") {
     return {
-      files: { [SINGLE_WORKBOOK]: readFileSync(BST_TEMPLATE_PATH) },
+      files: { [SINGLE_WORKBOOK]: readFileSync(resolve(ROOT, "app", BST_TEMPLATE_PATH)) },
       isInputCell: (file, sheet, cell) => isBstInputCell(sheet, cell),
     };
   }
   if (product === "se") {
-    const paths = Object.entries(await seTemplatePaths());
-    return { files: Object.fromEntries(paths.map(([file, path]) => [file, readFileSync(path)])), isInputCell: isSeInputCell };
+    const paths = Object.entries(SE_TEMPLATES);
+    return {
+      files: Object.fromEntries(paths.map(([file, path]) => [file, readFileSync(resolve(ROOT, "app", path))])),
+      isInputCell: isSeInputCell,
+    };
   }
   if (product === "taxi") {
     const meta = parseTOML(readFileSync(resolve(TEMPLATES, "taxi", "meta.toml"), "utf8"));
@@ -154,7 +157,7 @@ export async function groupsOf(product, packages) {
 
   const byPackages = new Map();
   for (const [file, bytes] of Object.entries(files)) {
-    for (const [sheet, formulas] of await workbookFormulaMap(await JSZip.loadAsync(bytes))) {
+    for (const [sheet, formulas] of await workbookFormulaMap(bytes instanceof JSZip ? bytes : await JSZip.loadAsync(bytes))) {
       for (const cell of formulas.keys()) {
         if (isInputCell(file, sheet, cell)) continue;
         const missingFrom = uploads.flatMap((upload, index) => (upload[file]?.get(sheet)?.has(cell) ? [] : [index + 1]));

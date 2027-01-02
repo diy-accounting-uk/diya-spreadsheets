@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2006-2026 DIY Accounting Limited
 
-import { pairDisposalsWithAssets } from "../../lib/asset-disposals.js";
+import { pairDisposalsWithAssets, skippedDisposal } from "../../lib/asset-disposals.js";
 import { inEntryOrder } from "../../lib/calculators/entry-order.js";
 import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
-  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -15,7 +14,7 @@ import {
 import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
 import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../../lib/opening-bank-line.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
-import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { lastPaidOf, payslipLinesWithEveryone, writePayslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { seBankPlacement } from "../../lib/se-bank-placement.js";
@@ -47,6 +46,7 @@ import {
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
   BUSINESS_UTR_CELL,
+  TRADITIONAL_ACCOUNTING_CELL,
   CURRENT_ACCOUNT,
   DISALLOWABLE_PERCENT_CELLS,
   DISPOSAL_CATEGORY_ORDER,
@@ -313,6 +313,7 @@ export function composeWrites(scenario, targetStartYear) {
     if (biz.address) bd[BUSINESS_ADDRESS_CELL] = biz.address;
     if (biz.postcode) bd[BUSINESS_POSTCODE_CELL] = biz.postcode;
     if (biz.utr) bd[BUSINESS_UTR_CELL] = biz.utr;
+    if (biz.basis_of_accounting === "accrual") bd[TRADITIONAL_ACCOUNTING_CELL] = "X";
   }
   // The annual SA103F figures the trader states rather than the books
   // compute. Each lands on the box the return prints for it; the sheet's own
@@ -401,44 +402,14 @@ export function composeWrites(scenario, targetStartYear) {
         hubWrites.Wagesinterface ??= {};
         hubWrites.Wagesinterface[`J${WAGES_MONTH_ROWS[MONTH_KEYS.indexOf(monthKey)]}`] = pensionEmployer;
       }
-      // Write wages paid date from first entry
+      // The tab has one date for all its payslips.
       if (entries.length > 0) {
-        const d = shiftDate(parseDate(entries[0].date));
+        const d = shiftDate(parseDate(lastPaidOf(entries).date));
         sheet[`M${blockRow + 1}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       }
-      for (let i = 0; i < Math.min(entries.length, 5); i++) {
-        const row = blockRow + 3 + i;
-        const e = entries[i];
-        if (e.name) sheet[`F${row}`] = e.name;
-        // Column D is the block's own "Tax Code" column, headed in D3 and
-        // read by no formula, so the code the employee is taxed under
-        // reaches the payslip it belongs on.
-        if (e.taxCode) sheet[`D${row}`] = e.taxCode;
-        sheet[`M${row}`] = e.grossPay;
-        sheet[`N${row}`] = e.incomeTax;
-        sheet[`O${row}`] = e.employeeNI;
-        sheet[`R${row}`] = e.netPay;
-        // Column P is the block's student loan column, which the month's row 1
-        // totals and the PAYE schedule adds to what HMRC is paid.
-        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
-        // Q is the block's other deductions column: the employee's pension and
-        // any other deduction from net pay. H is the statutory pay inside the
-        // gross, with its kind in G, which the tab's recovery cells read.
-        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
-        if (e.statutoryPayKind) {
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
-        }
-        // Column S is a blank spacer in the template (self-closing, no
-        // formula, never summed) -- the payslip's own reference goes there,
-        // since nothing else on the row reads it; column T is the real
-        // employer-NI data entry cell -- the block's own total row sums it
-        // into T1, which Wagesinterface!H reads. Verified against the
-        // template.
-        if (e.reference) sheet[`S${row}`] = e.reference;
-        sheet[`T${row}`] = e.employerNI;
-        if (e.accountMainID) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = e.accountMainID;
-      }
+      // Each row adds up its own employee's pay to date, and the printed
+      // payslip finds an employee by the row.
+      writePayslipLines(sheet, sheetName, blockRow, payslipLinesWithEveryone(scenario.employees || [], entries), ACCOUNT_ID_COLUMN);
     }
     payslipsWrites[PAYSLIP_PRINT_SHEET] = {
       [PAYSLIP_PRINT_CELLS.frequency]: "M",
@@ -533,7 +504,7 @@ export function composeWrites(scenario, targetStartYear) {
       // Left-to-right column order (B, then C, then E) -- see the opening
       // asset writer above for why the order matters.
       fa[`B${row}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-      if (tx.supplier) fa[`C${row}`] = tx.supplier;
+      if (tx.description || tx.supplier) fa[`C${row}`] = tx.description || tx.supplier;
       fa[`E${row}`] = netOfVat(tx.amount, transactionVatRate(tx, rate));
       if (tx.private_use !== undefined) fa[`${PRIVATE_USE_COLUMN}${row}`] = tx.private_use;
     };
@@ -563,16 +534,10 @@ export function composeWrites(scenario, targetStartYear) {
     const fa = fixedAssetsWrites.Schedule;
     const seated = [
       ...DISPOSAL_CATEGORY_ORDER.flatMap((category) => seatedByCategory[category]),
-      ...faPurchases.filter((tx) => tx.asset_id !== undefined && rowOfAsset.has(tx)),
+      ...faPurchases.filter((tx) => rowOfAsset.has(tx)),
     ];
     const { assetOf, unpaired } = pairDisposalsWithAssets(fsDisposals, seated);
-    for (const { disposal, reason } of unpaired) {
-      const why =
-        reason === "unknownAsset"
-          ? `the sale names asset ${disposal.asset_id}, which has no row on the Schedule`
-          : `${seated.length} asset(s) brought forward have a row for a disposal to be written on`;
-      skips.push(skipped("assetDisposal", disposal, why));
-    }
+    for (const { disposal, reason } of unpaired) skips.push(skippedDisposal(disposal, reason));
     for (const tx of fsDisposals) {
       const asset = assetOf.get(tx);
       if (!asset) continue;

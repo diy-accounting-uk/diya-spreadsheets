@@ -1208,6 +1208,29 @@ describe("new_book_from_register", () => {
     expect(session.lines).toEqual([]);
   });
 
+  it("gives each difference its sentence in English beside its code and values", async () => {
+    const methods = createMethods(createSession());
+    const given = async (args) =>
+      (await methods["tools/call"]({ name: "new_book_from_register", arguments: args })).structuredContent.differences;
+    const leftOut = [{ name: "EXAMPLE PARTNERS LLP", officerRole: "llp-member", appointedOn: "2010-01-04" }];
+    const later = await given({ profile, officers: leftOut, lastAccounts: lastAccounts(), periodEnd: "2027-03-31" });
+    for (const difference of later) expect(Object.keys(difference).sort(), difference.code).toEqual(["code", "text", "values"]);
+    const textOf = (code) => later.find((difference) => difference.code === code).text;
+    expect(textOf("periods-between")).toBe(
+      "The book ends 31 March 2027, after the register's next period end 31 March 2026. The opening balances are those of the accounts to 31 March 2025, the last on the register, so what the company did from 1 April 2025 to 31 March 2026 is not in them. Correct them from the accounts of that time.",
+    );
+    expect(textOf("officers-left-out")).toBe(
+      "The book leaves out 1 officer: EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
+    );
+  });
+
+  it("refuses a period the register cannot give with a sentence", async () => {
+    const methods = createMethods(createSession());
+    await expect(
+      methods["tools/call"]({ name: "new_book_from_register", arguments: { profile, periodEnd: "2025-09-30" } }),
+    ).rejects.toThrow("The period end 2025-09-30 is before the register's next period end 2026-03-31.");
+  });
+
   it("refuses a profile with no company number by name, and leaves the session as it was", async () => {
     const session = createSession();
     const methods = createMethods(session);

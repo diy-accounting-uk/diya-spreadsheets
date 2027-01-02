@@ -22,7 +22,7 @@
 // a column moves in one place only.
 
 import { validateAnchors } from "./run.js";
-import { buildSheetMap } from "../spreadsheet-runner.js";
+import { buildSheetMap, readCellValue } from "../xlsx-parts.js";
 import { ACCOUNT_ID_COLUMN } from "../xlsx-exporter.js";
 import { BANK_LAYOUTS, monthTabOrder, OPENING_FIXED_ASSET_COLUMNS } from "../ltd-layout.js";
 import { SALES_ANALYSIS_COLUMNS, PURCHASE_ANALYSIS_COLUMNS } from "../calculators/ltd.js";
@@ -300,11 +300,6 @@ export function ltdAnchors(yearEndMonth) {
   };
 }
 
-function cellElement(xml, cellRef) {
-  const pattern = new RegExp(`<c\\s+r="${cellRef}"(?=[\\s/>])([^>]*?)(?:/>|>((?:(?!</c>|<c[\\s>]).)*)</c>)`, "s");
-  return xml.match(pattern);
-}
-
 /**
  * The year-end month a Ltd package's own hub declares, read directly rather
  * than through the full extraction pipeline: Financialaccounts.xlsx!Admin!F21
@@ -319,8 +314,7 @@ export async function ltdYearEndMonth(set) {
   const zip = await set.zip("Financialaccounts.xlsx");
   const sheetMap = await buildSheetMap(zip);
   const xml = await zip.file(sheetMap.get("Admin")).async("string");
-  const match = cellElement(xml, "F21");
-  const serial = match && Number((match[2] || "").match(/<v>([^<]*)<\/v>/)?.[1]);
+  const serial = Number(readCellValue(xml, "F21"));
   if (!serial) throw new Error("Financialaccounts.xlsx!Admin!F21 carries no year-end date to read the package's month tabs from");
   const yearEndDate = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
   return yearEndDate.getUTCMonth() + 1;
@@ -559,14 +553,15 @@ function isJournalsInputCell(cellRef) {
 // WagesInterface (Financialaccounts.xlsx): the employer's pension (N) in
 // both blocks, and Class 1A (O), the Employment Allowance used (P) and the
 // CIS set off (Q) in the employees' rows -- see cellWrites()'s payroll writer --
-// and the wages that the sheet's notes tell a person to type in both blocks.
+// and the wages that the sheet's notes tell a person to type in both blocks,
+// with the student loans beside them (M).
 const TYPED_WAGES_COLUMNS = new Set(Object.values(WAGES_INTERFACE_TYPED_COLUMNS));
 function isWagesInterfaceInputCell(cellRef) {
   const ref = parseCellRef(cellRef);
   if (!ref) return false;
   const employees = WAGES_INTERFACE_TYPED_ROWS.employees.includes(ref.row);
   const directors = WAGES_INTERFACE_TYPED_ROWS.directors.includes(ref.row);
-  if (ref.col === "N" || TYPED_WAGES_COLUMNS.has(ref.col)) return employees || directors;
+  if (["M", "N"].includes(ref.col) || TYPED_WAGES_COLUMNS.has(ref.col)) return employees || directors;
   return ["O", "P", "Q"].includes(ref.col) && employees;
 }
 

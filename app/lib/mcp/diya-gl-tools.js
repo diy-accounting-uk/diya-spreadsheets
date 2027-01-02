@@ -62,6 +62,7 @@ import {
   setBudget,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
+import { OPENING_BALANCE_EDITS, openingBalanceDifference, openingDifferenceReport } from "../diya-gl-edits-opening.js";
 import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
 import { RECEIPT_LINE_EDITS } from "../diya-gl-edits-receipt.js";
 import { PAYROLL_JOURNAL_EDITS } from "../payroll-journal-import.js";
@@ -89,8 +90,11 @@ import { queryLines, chartOfAccounts, bookProfile, checksWithEntries, trialBalan
 import { ledgerReport } from "../ledger-reports.js";
 import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
+import { registerDifferenceWords } from "../register-difference-words.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
-import { leftOutInWords } from "../left-out-rows.js";
+import { leftOutInWords, leftOutReason } from "../left-out-rows.js";
+import { notCarriedInWords, notCarriedSentence, notCarriedToShow } from "../not-carried.js";
+import { notReadInWords, SecondCopyError } from "../second-copies.js";
 import { agreementInWords } from "../workbook-agreement.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
@@ -98,13 +102,16 @@ import { p11dReport } from "../p11d-report.js";
 import { connectSource, pullSource, localCredential, SOURCE_NAMES } from "../source-connectors.js";
 import { matchLines, suggestLabels, learnRules } from "../diya-gl-matching.js";
 import { monthEndStatus } from "../month-end-checks.js";
+import { figuresHeldBack } from "../book-needs.js";
+import { unknownFields } from "../diya-gl-schema.js";
 import { bookAsAt, markProvisionalFigures, provisionalByAccount } from "../book-as-at.js";
 import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-loan.js";
 
 // Every edit fn takes (book, lines, params); a line edit returns a new
 // lines array and a book edit (Ltd's own dividend, members and charges
 // registers, the project register, the filings and the period closes)
-// returns a new book instead. recordedEdit tells them apart by what comes back.
+// returns a new book instead. The opening balances stand in both, so that edit
+// returns { book, lines }. recordedEdit tells them apart by what comes back.
 export const EDITS = {
   addSaleLine,
   addPurchaseLine,
@@ -128,6 +135,7 @@ export const EDITS = {
   setBudget,
   ...LTD_LINE_EDITS,
   ...LTD_BOOK_EDITS,
+  ...OPENING_BALANCE_EDITS,
   ...PARTNERSHIP_BOOK_EDITS,
   ...RECEIPT_LINE_EDITS,
   ...PAYROLL_JOURNAL_EDITS,
@@ -244,6 +252,16 @@ function diffFigures(beforeDocument, afterDocument) {
   return moved;
 }
 
+// A refusal with the list behind it, which an assistant has no "Details" to open for.
+function withItsDetails(error) {
+  const said = (error.details ?? []).map((line) => `- ${line}`);
+  if (error instanceof SecondCopyError) {
+    said.push("Ask the person, then call extract_book again with one of these:");
+    said.push(...error.copies.map(({ name }) => `use: ${JSON.stringify([...error.answered, name])}`));
+  }
+  return said.length > 0 ? new Error([error.message, ...said].join("\n"), { cause: error }) : error;
+}
+
 /**
  * extract_book: a .xlsx or .zip path in, D (book + lines, canonical and
  * parsed), the overtype sidecar and, for a workbook, its own accounts against
@@ -252,26 +270,51 @@ function diffFigures(beforeDocument, afterDocument) {
  * and a disagreement is refused by name rather than read as the wrong
  * product.
  */
-async function extractBook(session, { path, product, yearEnd }) {
+// The opening balances of a Company book that are out, for an answer that has the book in it.
+function openingBalancesOut(book, lines) {
+  const out = openingBalanceDifference(book, lines);
+  return out && { openingBalances: { ...out, summary: openingDifferenceReport(out) } };
+}
+
+async function extractBook(session, { path, product, yearEnd, use }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
-  const { book, lines, document, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolved, { product, yearEnd });
+  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout, notRead, notCarried } =
+    await extractBookFromFile(resolved, {
+      product,
+      yearEnd,
+      use,
+    }).catch((error) => {
+      throw withItsDetails(error);
+    });
   const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
   loadIntoSession(session, book, lines, resolved, documents);
+  const notCarriedShown = notCarriedToShow(notCarried);
   return {
     book,
     lines,
     bookToml: canonicalBookToml(stampV5(book)),
     linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
-    report: document,
+    report: document ?? null,
+    ...(heldBack && { figuresHeldBack: heldBack.message }),
+    ...(unknown && { unknown }),
     overtyped,
     ...(layout && {
       layout,
       opened: packageInWords(productOf(book), new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10)),
     }),
     ...(agreement && { agreement: { ...agreement, summary: agreementInWords(agreement) } }),
-    ...(leftOut && { leftOut, leftOutSummary: leftOutInWords(leftOut) }),
-    bookChecks: await bookChecksFor(book, lines),
+    ...(leftOut && {
+      leftOut: leftOut.map((entry) => ({ ...entry, reason: leftOutReason(entry) })),
+      leftOutSummary: leftOutInWords(leftOut),
+    }),
+    ...(notCarriedShown.length > 0 && {
+      notCarried: notCarriedShown.map((entry) => ({ ...entry, reason: notCarriedSentence(entry) })),
+      notCarriedSummary: notCarriedInWords(notCarriedShown),
+    }),
+    ...(notRead?.length > 0 && { notRead, notReadSummary: notReadInWords(notRead) }),
+    ...openingBalancesOut(book, lines),
+    bookChecks: heldBack ? null : await bookChecksFor(book, lines),
   };
 }
 
@@ -334,16 +377,18 @@ async function newBook(session, params = {}) {
  * new_book_from_register: the book of a company's next period from the data
  * Companies House holds, given as JSON -- the roll forward of its last filed
  * accounts when they are given, an empty book otherwise, with the company, its
- * officers and its members written in. Replaces the session's loaded book.
+ * officers and its members written in, and each difference with its sentence
+ * in English beside its code. Replaces the session's loaded book.
  * The server calls no Companies House interface; the caller supplies the data.
  */
 async function newBookFromRegister(session, params = {}) {
   const { book, lines, differences } = await buildBookFromRegister(params);
+  const inWords = differences.map((difference) => ({ ...difference, text: registerDifferenceWords(difference) }));
   loadIntoSession(session, book, lines);
   return {
     book,
     lines,
-    differences,
+    differences: inWords,
     bookToml: canonicalBookToml(stampV5(book)),
     report: reportFor(book, lines),
     bookChecks: await bookChecksFor(book, lines),
@@ -454,7 +499,8 @@ function editLines(
     }
   });
 
-  const before = reportFor(startBook, startLines);
+  const heldBack = figuresHeldBack(startBook);
+  const before = heldBack ? null : reportFor(startBook, startLines);
 
   let book = startBook;
   let lines = startLines;
@@ -466,7 +512,7 @@ function editLines(
     }
   });
 
-  const after = reportFor(book, lines);
+  const after = heldBack ? null : reportFor(book, lines);
   if (!explicitBook) session.book = book;
   if (!explicitLines) session.lines = lines;
 
@@ -475,7 +521,9 @@ function editLines(
     lines,
     linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: after,
-    movedFigures: diffFigures(before, after),
+    movedFigures: heldBack ? [] : diffFigures(before, after),
+    ...openingBalancesOut(book, lines),
+    ...(heldBack && { figuresHeldBack: heldBack.message }),
   };
 }
 
@@ -530,34 +578,51 @@ async function writeDownload(session, params) {
     path: target,
     bytes: bytes.length,
     ...(saved.leftOut && { leftOut: saved.leftOut }),
+    ...(saved.movedPayslips && { movedPayslips: saved.movedPayslips }),
+    ...(saved.fieldsLeftOut && { fieldsLeftOut: saved.fieldsLeftOut }),
+    ...(saved.figuresHeldBack && { figuresHeldBack: saved.figuresHeldBack }),
+    ...(saved.codeLost && { codeLost: saved.codeLost }),
   };
 }
 
 async function downloadOf(format, book, lines, held, fileLines) {
   if (format === "zip") {
-    const { zip, filename, leftOut } = await savePackageZip(book, lines);
-    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...(leftOut && { leftOut }) };
+    const { zip, filename, ...differing } = await savePackageZip(book, lines);
+    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...differing, ...fieldsLeftOut(book, lines) };
   }
   if (format === "diya-gl-zip") {
-    const { results } = await bookChecksFor(book, lines);
+    const heldBack = figuresHeldBack(book);
     // Round-tripped through bookChecksJson's own sort and stringify, so the
     // bytes writeDiyaGlZip's own JSON.stringify produces for bookchecks.json
     // match export.js --file's output exactly.
-    const bookchecks = JSON.parse(bookChecksJson(results));
+    const figures = heldBack
+      ? {}
+      : { report: reportFor(book, lines), bookchecks: JSON.parse(bookChecksJson((await bookChecksFor(book, lines)).results)) };
     const documents = Object.fromEntries(
       documentFilesOf(fileLines)
         .filter((file) => held[file])
         .map((file) => [file, held[file]]),
     );
-    const zip = await writeDiyaGlZip({ book, lines: fileLines, report: reportFor(book, lines), bookchecks, documents });
-    return { filename: "book-diya-gl.zip", format, base64: Buffer.from(zip).toString("base64") };
+    const zip = await writeDiyaGlZip({ book, lines: fileLines, ...figures, documents });
+    return {
+      filename: "book-diya-gl.zip",
+      format,
+      base64: Buffer.from(zip).toString("base64"),
+      ...(heldBack && { figuresHeldBack: heldBack.message }),
+    };
   }
   if (format === "json") {
     const json = writeBookJson(book, fileLines);
     return { filename: "book-diya-gl.json", format, base64: Buffer.from(json, "utf8").toString("base64") };
   }
-  const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
-  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...(leftOut && { leftOut }) };
+  const { workbook, filename, ...differing } = await saveWorkbook(book, lines);
+  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...differing, ...fieldsLeftOut(book, lines) };
+}
+
+// The fields that this version does not know, which a workbook has no place for.
+function fieldsLeftOut(book, lines) {
+  const fields = unknownFields(book, lines);
+  return fields.length > 0 ? { fieldsLeftOut: fields } : {};
 }
 
 // The book and lines a read tool answers over: an explicit pair, or the
@@ -871,7 +936,7 @@ const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
-      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. Replaces the session's loaded book.",
+      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. notCarried is there when the payroll of the workbook holds something that the book does not hold in the same way: each entry has the file, the sheet, the row, a code with its values, the reason in words, and by how many pounds the book is apart from the workbook (difference). notCarriedSummary gives the count. Tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. When the call is refused because the zip has a workbook twice, tell the person what the refusal says of each copy, ask which one is right, and call again with its name in use: never pick one for them. notRead names the workbooks of the zip that are no file of the package, and notReadSummary says it in words: tell the person. openingBalances is there when a Company's opening balances do not balance, in a workbook or in a DIYA-GL book: difference, assetsLessDebts and capitalAndReserves in pounds, and summary in words, with the larger side. The book keeps them as they are. Tell the person, and change them with the edit setOpeningBalances when the person says which balance is wrong. Replaces the session's loaded book.",
     inputSchema: {
       type: "object",
       properties: {
@@ -886,6 +951,12 @@ const TOOL_DEFINITIONS = {
           type: "string",
           description:
             "Optional, YYYY-MM-DD: the year end that the person confirmed, after a refusal because the year end of the workbook is not the one of its entries",
+        },
+        use: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Optional: what the person picked after each refusal that asks which copy is right, by the names that the refusal gives",
         },
       },
       required: ["path"],
@@ -921,7 +992,7 @@ const TOOL_DEFINITIONS = {
   new_book_from_register: {
     name: "new_book_from_register",
     description:
-      "Start the book of a limited company's next accounting period from the data Companies House holds, which you supply as JSON: the company profile, its officers, and optionally the statement of capital with the shareholdings and the result of reading its last filed iXBRL accounts. With the filed accounts the book is the roll forward of them and its opening balance sheet equals the filed closing one; without them it is empty. The company, its directors and secretaries and its members are written in. Returns the book, its lines, the differences the builder found between the register and the book, its report and its book checks. Calls no Companies House interface. Replaces the session's loaded book. Answers: How do I start next year's books for my company from Companies House? What does the register not tell the book?",
+      "Start the book of a limited company's next accounting period from the data Companies House holds, which you supply as JSON: the company profile, its officers, and optionally the statement of capital with the shareholdings and the result of reading its last filed iXBRL accounts. With the filed accounts the book is the roll forward of them and its opening balance sheet equals the filed closing one; without them it is empty. The company, its directors and secretaries and its members are written in. Returns the book, its lines, the differences the builder found between the register and the book (each a code, its values and text, the sentence to tell the person), its report and its book checks. Calls no Companies House interface. Replaces the session's loaded book. Answers: How do I start next year's books for my company from Companies House? What does the register not tell the book?",
     inputSchema: {
       type: "object",
       properties: {
@@ -951,7 +1022,7 @@ const TOOL_DEFINITIONS = {
   roll_forward: {
     name: "roll_forward",
     description:
-      "Start the next year of the loaded book: the year end moves on a year with that year's tax rates, the closing balances become the opening ones (bank accounts, debtors and creditors with their named ledgers, VAT, PAYE and CIS owed, stock, each fixed asset's cost, depreciation and tax written-down value, loans and the retained profit), dividends declared clear, and the lines hold only the opening entries. Returns the new book and lines, its report, its book checks, and rollChecks: each opening figure the new year prints against the closing figure the old year printed for it. Replaces the session's loaded book with the new year's. Answers: How do I start next year's book? What do I bring forward from last year? Does my opening balance sheet agree with last year's closing one?",
+      "Start the next year of the loaded book: the year end moves on a year with that year's tax rates, the closing balances become the opening ones (bank accounts, debtors and creditors with their named ledgers, VAT, PAYE and CIS owed, stock, each fixed asset's cost, depreciation and tax written-down value, loans and the retained profit), dividends declared clear, and the lines hold only the opening entries. Returns the new book and lines, its report, its book checks, and rollChecks: each opening figure the new year prints against the closing figure the old year printed for it. Replaces the session's loaded book with the new year's. A Company book whose opening balances are out is refused with the amount and the larger side: tell the person, and correct them with setOpeningBalances first. Answers: How do I start next year's book? What do I bring forward from last year? Does my opening balance sheet agree with last year's closing one?",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: rollForwardBook,
   },
@@ -983,7 +1054,7 @@ const TOOL_DEFINITIONS = {
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
       EDIT_NAMES.join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages or directors' wages and credits accruals and deferred income.",
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. setOpeningBalances sets the balances the year starts with: params.balances by name, in pounds, each positive on its normal side, the ones not named kept as they are and a nil one taken off, such as {\"longTermDebtors\": 500, \"bankAccounts\": {\"savings-account\": 250}, \"retainedEarnings\": 750}. A Company also takes stock, tradeDebtors, tradeCreditors, directorsLoan, shareCapital, fixedAssetCost, fixedAssetDepreciation and the other names of the book's openingBalances table, and the edit refuses a set whose debits and credits differ and names the difference: ask the person which other balance changes, and never choose it for them. A book whose opening balances were out already takes one correction at a time, and the answer's openingBalances says what is still out: tell the person. A Self Employed book takes bankAccounts and stock, a Basic Sole Trader book tradeDebtors and tradeCreditors, and a Taxi Driver book none. It needs a reason. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages or directors' wages and credits accruals and deferred income.",
     inputSchema: {
       type: "object",
       properties: {
@@ -999,7 +1070,7 @@ const TOOL_DEFINITIONS = {
               reason: {
                 type: "string",
                 description:
-                  "Optional: why, kept in the book's history. reverseEntry, removeLine, closePeriod and reopenPeriod need one, here or as params.reason",
+                  "Optional: why, kept in the book's history. reverseEntry, removeLine, closePeriod, reopenPeriod and setOpeningBalances need one, here or as params.reason",
               },
             },
             required: ["edit", "params"],
@@ -1021,7 +1092,7 @@ const TOOL_DEFINITIONS = {
   save_workbook: {
     name: "save_workbook",
     description:
-      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it. leftOut, when the workbook does not hold every line of the book, gives each such line with its account, amount and reason: tell the person.",
+      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it. leftOut, when the workbook does not hold every line of the book, gives each such line with its account, amount and reason: tell the person. codeLost gives the same of each line whose tax code no workbook holds (the reverse charge, outside the scope, or no supply) and says what that does to the boxes of a VAT return worked out from that workbook: tell the person too. movedPayslips, when the workbook has a payslip on another day that is in another tax month, gives each one with its own day (date), its day in the workbook (paidOn) and the PAYE that moves with it (paye): tell the person, because the PAYE of a book read from that workbook is due a month later. The book keeps the payslip's own day.",
     inputSchema: {
       type: "object",
       properties: {

@@ -7,8 +7,8 @@
   "yearEnd": "2027-04-05",
   "status": "RECONCILES (with warnings)",
   "runs": 9,
-  "updated": "2026-12-30",
-  "version": "1.2.130",
+  "updated": "2027-01-02",
+  "version": "1.2.132",
   "features": {
     "checks": true,
     "sales": true,
@@ -29,12 +29,12 @@
     "screenshots": true
   },
   "pictures": {
-    "Bank.xlsx": "b67f64af1af4800cdf9113bef7c1467fb6c307b89ae6cc44ef0107c77bbe4693",
-    "Cash.xlsx": "137a3616191490b1741f3fcfd8489cdb2f1a92ebd01c34804c25d1f02d464c87",
-    "Financialaccounts.xlsx": "e11756e5eb249466d8289eff1ca27965800921efbcb52003af824f26ff874352",
-    "Fixedassets.xlsx": "a0eade632a180c4142e6a4a1f7c34e7ba5c9e9a863fc2c836ef9b0872936de15",
-    "Payslips.xlsx": "4b5f5f616704bf0adb4c2d9b2d8f0339d0afb949ff680766996a329883098593",
-    "Vat.xlsx": "ae6a7cdbd678bccf970c9ee5eab8574ca625f7d6a15d9b95449113affb42e93f"
+    "Bank.xlsx": "0b2b7d97b48011dc947b59d5764b1df8e87bd265630814f9fe19b8073edafe44",
+    "Cash.xlsx": "62be87738f455df4f86575854eb45cc29f615011cb1ea95e0002e83676753900",
+    "Financialaccounts.xlsx": "a736aff9be9995792d1e525750923f7814bf9c239f789ecf0757a402c4372b46",
+    "Fixedassets.xlsx": "30519bc24ac0b3c2d7671a70cc16195b99bc61e3d88f66689232660af53b7504",
+    "Payslips.xlsx": "a57f2cf654800bcb9fe9713d27ff9b7fe8da4224db33b41b981f2de21c4cd980",
+    "Vat.xlsx": "0afb38a1e1c0f0664850066301e3ab46b9ae3e802e9fa621f07c27f2ea3cdd76"
   },
   "license": "LicenseRef-PolyForm-Internal-Use-1.0.0"
 }

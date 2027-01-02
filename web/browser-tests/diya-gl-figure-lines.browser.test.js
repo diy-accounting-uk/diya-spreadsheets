@@ -101,7 +101,9 @@ test("a VAT box opens the VAT of each sale in its quarter", async ({ page }) => 
     await openExample(page, product);
     await openView(page, view);
     const button = page.locator(`#view-root [data-r-key*="${box}"] .figure-btn`);
-    const figure = Number((await button.textContent()).replace(/,/g, ""));
+    // The quarter has a reverse charge purchase, so the box that is sent has more, and the workbook's figure is under it.
+    await expect(button).toHaveAccessibleName("£16,920.00, Box 1 in the spreadsheet: show the lines", { timeout: 30_000 });
+    const figure = Number((await button.textContent()).replace(/[£,]/g, ""));
     await button.click();
     const amounts = await page.locator(`${PANEL} tbody td.num`).allTextContents();
     expect(sum(amounts.map((text) => Number(text.replace(/[£,]/g, "")))), product).toBeCloseTo(figure, 0);

@@ -12,11 +12,11 @@
 // a book with no payroll passes each one.
 
 import { isPosted } from "../posting-status.js";
+import { SMALL_EMPLOYERS_RECOVERED_PERCENT, statutoryPayReclaim } from "../payroll-year.js";
+import { employmentAllowanceOf } from "../posting-rules.js";
 import { taxMonthDays, taxPeriodOf } from "../tax-calendar.js";
 
 const PAYROLL = "payroll";
-const PERCENT_RECLAIMED = 0.92;
-const PERCENT_COMPENSATION = 0.09;
 
 // Every deduction that comes off gross pay before net pay.
 const DEDUCTIONS = ["incomeTax", "employeeNI", "studentLoan", "postgraduateLoan", "pensionEmployee", "otherDeductions"];
@@ -360,8 +360,9 @@ function epsMatchesWarning(ctx) {
           employees.reduce((total, employee) => total + pence(registerToDate(employee, taxYear)[payField]), 0) +
           toMonth.reduce((total, line) => total + figure(line, payField), 0);
         const relief = summary.smallEmployersRelief === true;
-        const expectedReclaimed = relief ? paid : Math.round(paid * PERCENT_RECLAIMED);
-        const expectedCompensation = relief ? Math.round(paid * PERCENT_COMPENSATION) : 0;
+        const expected = statutoryPayReclaim(pounds(paid), taxYear, relief);
+        const expectedReclaimed = pence(expected.reclaimed);
+        const expectedCompensation = pence(expected.compensation);
         if (pence(claimed.reclaimed) !== expectedReclaimed) {
           offend(
             summary,
@@ -371,7 +372,7 @@ function epsMatchesWarning(ctx) {
         if (pence(claimed.compensation) !== expectedCompensation) {
           offend(
             summary,
-            `${kind} compensation ${pounds(pence(claimed.compensation)).toFixed(2)} is not ${relief ? "9% of the " + pounds(paid).toFixed(2) + " paid to date" : "nil without Small Employers' Relief"}, ${pounds(expectedCompensation).toFixed(2)}.`,
+            `${kind} compensation ${pounds(pence(claimed.compensation)).toFixed(2)} is not ${relief ? SMALL_EMPLOYERS_RECOVERED_PERCENT[taxYear] - 100 + "% of the " + pounds(paid).toFixed(2) + " paid to date" : "nil without Small Employers' Relief"}, ${pounds(expectedCompensation).toFixed(2)}.`,
           );
         }
       }
@@ -395,8 +396,8 @@ function epsMatchesWarning(ctx) {
 
     const claim = ordered.find((summary) => summary.employmentAllowance === true);
     if (!claim) continue;
-    const allowance = book.tax && book.tax.nationalInsurance && book.tax.nationalInsurance.employmentAllowance;
-    if (typeof allowance !== "number") {
+    const allowance = employmentAllowanceOf(book, taxYear);
+    if (allowance === undefined) {
       offend(claim, "The summary claims the Employment Allowance and the book states no tax.nationalInsurance.employmentAllowance.");
       continue;
     }

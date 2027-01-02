@@ -47,7 +47,7 @@ const withLog = (...entries) => ({ ...book, [IMPORT_LOG_FIELD]: entries });
 
 describe("the import log in a book", () => {
   it("is a book field the v5 schema accepts", () => {
-    expect(validateBook(withLog(ENTRY))).toEqual({ valid: true, errors: [] });
+    expect(validateBook(withLog(ENTRY))).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("refuses an entry with no hash, a hash that is not SHA-256 hex, or an unknown balance check state", () => {
@@ -56,7 +56,11 @@ describe("the import log in a book", () => {
     expect(validateBook(withLog(noHash)).valid).toBe(false);
     expect(validateBook(withLog({ ...ENTRY, hash: "abc" })).valid).toBe(false);
     expect(validateBook(withLog({ ...ENTRY, balanceCheck: "close enough" })).valid).toBe(false);
-    expect(validateBook(withLog({ ...ENTRY, colour: "blue" })).valid).toBe(false);
+    expect(validateBook(withLog({ ...ENTRY, colour: "blue" }))).toEqual({
+      valid: true,
+      errors: [],
+      unknown: [`${IMPORT_LOG_FIELD}[0].colour`],
+    });
   });
 
   it("refuses an entry on a bank account the chart does not declare", () => {
@@ -81,7 +85,7 @@ describe("the import log in a book", () => {
       `book/${IMPORT_LOG_FIELD}: import "IMP-0001" names no bank account; only a mailbox pull reads onto none`,
     ]);
     const mailbox = { ...noAccount, format: "mailbox", balanceCheck: "unknown", accepted: false };
-    expect(validateBook(withLog(mailbox))).toEqual({ valid: true, errors: [] });
+    expect(validateBook(withLog(mailbox))).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("refuses two entries with one importID", () => {
@@ -120,7 +124,7 @@ describe("the import log in a book", () => {
       "",
     ]);
     const read = parseTOML(text);
-    expect(validateBook(read)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(read)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(read[IMPORT_LOG_FIELD][0]).toMatchObject({ ...ENTRY, fromDate: expect.anything(), toDate: expect.anything() });
   });
 });

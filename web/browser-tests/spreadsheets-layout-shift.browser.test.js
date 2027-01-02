@@ -117,7 +117,7 @@ test.describe("on a phone with a slow connection", () => {
   test("download.html stays still for a donor who chose no package", async ({ page }) => {
     await openOnSlowPhone(page, "download.html?stripe=success");
     await catalogueHasArrived(page);
-    await expect(page.locator("#donation-thanks > h3")).toBeVisible();
+    await expect(page.locator("#donation-thanks > h2")).toBeVisible();
     await expectStill(page);
   });
 
@@ -127,7 +127,7 @@ test.describe("on a phone with a slow connection", () => {
     await page.goto(`${site.baseUrl}/donate.html?product=Company&filename=company.zip`, { waitUntil: "load" });
     await expectStill(page);
     await page.locator("#skip-donate-link").click();
-    await expect(page.locator("#after-download-filing iframe")).toHaveAttribute("src", /youtube-nocookie/);
+    await expect(page.locator("#after-download-filing .submit-step-video-play")).toBeVisible();
     await expectStill(page, { afterInput: false });
   });
 
@@ -205,7 +205,7 @@ test("download.html shows no form, and the rest of the page, when the catalogue 
   await expect(page.locator("#download-form")).toBeHidden();
   await expect(page.locator("#chosen-package")).toBeHidden();
   await expect(page.locator(".license-notice")).toBeVisible();
-  await expect(page.locator("#donation-thanks > h3")).toBeVisible();
+  await expect(page.locator("#donation-thanks > h2")).toBeVisible();
 });
 
 test.describe("with JavaScript off", () => {

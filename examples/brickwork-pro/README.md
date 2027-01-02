@@ -31,7 +31,12 @@ the self-employment return takes off the tax bill.
 
 The non-VAT scenario is the business as described above. The VAT-registered
 scenario is the same firm trading half as much again, which puts it over the
-registration threshold; its journal amounts then carry VAT at 20% on top.
+registration threshold; its journal amounts then carry VAT at 20% on top, but
+for two kinds of line. Insurance is exempt (tax code E), so the 2,160 it pays is
+all cost. The work under the Construction Industry Scheme is the other: the four sub-contractor
+invoices and its own invoice to Northgate Contracts carry tax code RC, the VAT
+domestic reverse charge, and no VAT: the customer puts the VAT in box 1 and
+box 4 of its own return.
 
 | Metric (net of VAT) | non-VAT | VAT registered |
 |---------------------|--------:|---------------:|
@@ -39,7 +44,7 @@ registration threshold; its journal amounts then carry VAT at 20% on top.
 | Materials | 15,000 | 22,500 |
 | Sub-contractors | 20,000 | 30,000 |
 | Motor expenses | 2,400 | 3,600 |
-| Insurance | 1,200 | 1,800 |
+| Insurance | 1,200 | 2,160 |
 | Legal/professional | 1,000 | 1,500 |
 | Telephone, advertising, repairs | 1,370 | 2,055 |
 | Van purchase (fixed asset) | 12,000 | 12,000 |
@@ -50,7 +55,7 @@ registration threshold; its journal amounts then carry VAT at 20% on top.
 | Variant | VAT | Use Case |
 |---------|:---:|----------|
 | non-vat | No | Under the registration threshold. The rate cell on the first Sales month is set to 0, so the books charge no VAT and the return boxes are nil. |
-| vat-reg | Yes | Over the threshold, journal amounts including VAT at 20%. Output VAT 22,500, input VAT 14,691. |
+| vat-reg | Yes | Over the threshold, journal amounts including VAT at 20%, but for the reverse charge. VAT on the invoices: output 22,200, input 8,331. The return adds the 6,000 of the sub-contractors' work to box 1 and box 4: 28,200 and 14,331. |
 
 The van is the same vehicle in both, so it carries the VAT but not the change
 in size. There is one master: the registered twin is derived from it by a

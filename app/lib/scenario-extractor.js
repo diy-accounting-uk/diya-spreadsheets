@@ -863,6 +863,11 @@ export const PAYSLIPS_STATUTORY_PAY_KINDS = {
   "diya-gl:statutoryNeonatalCarePay": "SNCP",
 };
 
+/** The kinds that HMRC pays back, as [the pay-run field, the key on an Employer Payment Summary]. */
+export const RECOVERED_STATUTORY_PAY = Object.entries(PAYSLIPS_STATUTORY_PAY_KINDS)
+  .filter(([, kind]) => kind !== "SSP")
+  .map(([field, kind]) => [field, kind.toLowerCase()]);
+
 /**
  * A payroll line's other Payslips figures: the other deductions column (Q,
  * the employee's pension and any other deduction from net pay), the
@@ -1377,6 +1382,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
       if (txn.description) parts.push(`description = "${escapeTomlString(txn.description)}"`);
       if (txn.payment) parts.push(`payment = "${escapeTomlString(txn.payment)}"`);
       if (txn.code) parts.push(`code = "${txn.code}"`);
+      if (txn.asset_id) parts.push(`asset_id = "${escapeTomlString(txn.asset_id)}"`);
       parts.push(`amount = ${txn.amount}`);
       if (txn.mileage !== undefined) parts.push(`mileage = ${txn.mileage}`);
       if (txn.cis_deduction !== undefined) parts.push(`cis_deduction = ${txn.cis_deduction}`);
@@ -1627,6 +1633,7 @@ export function formatScenarioToml(metadata, grouped, expected) {
   if (expected.opening_fixed_assets) {
     for (const asset of expected.opening_fixed_assets) {
       parts.push("[[opening_fixed_assets]]");
+      if (asset.asset_id) parts.push(`asset_id = "${escapeTomlString(asset.asset_id)}"`);
       parts.push(`category = "${asset.category}"`);
       parts.push(`description = "${escapeTomlString(asset.description)}"`);
       parts.push(`cost = ${asset.cost}`);

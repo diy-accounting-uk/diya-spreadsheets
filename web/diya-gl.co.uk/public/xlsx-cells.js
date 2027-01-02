@@ -3,8 +3,7 @@
 
 // diya-gl/xlsx-cells.js
 //
-// A minimal reader for one cell's cached value inside an uploaded .xlsx, and
-// for finding the .xlsx entry inside an uploaded .zip.
+// A minimal reader for one cell's cached value inside an uploaded .xlsx.
 //
 // This is glue, not engine logic. app/lib/xlsx-exporter.js already reads
 // cells this way (readCellValue in app/lib/spreadsheet-runner.js), but that
@@ -43,6 +42,17 @@
     return strings;
   }
 
+  // A date cell (t="d") holds its day as ISO 8601 text. It reads as the serial
+  // of that day, as app/lib/xlsx-parts.js reads it.
+  function valueOfDateCell(raw) {
+    const day = /^(\d{4})-(\d\d)-(\d\d)(?:T.*)?$/.exec(raw.trim());
+    if (!day) return raw;
+    const date = new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])));
+    // Date.UTC moves 31 February on into March.
+    if (date.getUTCMonth() !== Number(day[2]) - 1 || date.getUTCDate() !== Number(day[3])) return raw;
+    return (date - Date.UTC(1899, 11, 30)) / 86400000;
+  }
+
   // One cell's value from a sheet's raw XML, following the same <c r="..."
   // t="..."><v>...</v></c> shape spreadsheet-runner.js's readCellValue reads:
   // "s" is a shared-string index, "str"/"inlineStr" a formula/inline string
@@ -79,6 +89,7 @@
     }
     const value = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(inner);
     if (!value) return undefined;
+    if (type === "d") return valueOfDateCell(value[1]);
     const num = Number(value[1]);
     return Number.isFinite(num) ? num : value[1];
   }
@@ -132,86 +143,11 @@
     };
   }
 
-  // The same four rules app/lib/workbook-set.js keeps: a workbook is a
-  // .xlsx entry, addressed by the last segment of its path whatever case it
-  // arrived in, and a macOS re-zip's __MACOSX entries and ._ shadows are not
-  // workbooks. The page cannot import app/lib, so they are stated twice; the
-  // browser test reads one real package through both. So is the name a
-  // workbook uploaded on its own is addressed by, which the engine's
-  // uploadedWorkbookName settles the same way.
+  // The set itself is the engine's (app/lib/workbook-set.js), which addresses
+  // a workbook by the last segment of its path, whatever case it arrived in.
   function workbookBaseName(entryPath) {
     var segments = entryPath.split("/");
     return segments[segments.length - 1];
-  }
-
-  function isWorkbookEntry(entryPath) {
-    var segments = entryPath.split("/");
-    if (segments.indexOf("__MACOSX") !== -1) return false;
-    var base = segments[segments.length - 1];
-    if (base.indexOf("._") === 0) return false;
-    return /\.xlsx$/i.test(base);
-  }
-
-  // One set over however many workbooks a source holds, in the shape
-  // app/lib/workbook-set.js keeps (names, has, bytes, zip). The engine's own
-  // opener, anchor guard and extractors take a set. Each workbook opens on the
-  // first question asked of it and stays open, so a page that reads two cells
-  // off the hub decompresses nothing else.
-  function workbookSet(sources) {
-    var pathByName = new Map();
-    sources.forEach(function (source) {
-      pathByName.set(source.name.toLowerCase(), source);
-    });
-
-    var names = [];
-    pathByName.forEach(function (source) {
-      names.push(source.name);
-    });
-    names.sort(function (left, right) {
-      var a = left.toLowerCase();
-      var b = right.toLowerCase();
-      return a < b ? -1 : a > b ? 1 : 0;
-    });
-
-    function sourceFor(file) {
-      return pathByName.get(workbookBaseName(file).toLowerCase()) || null;
-    }
-
-    var bytesByName = new Map();
-    function bytesFor(file) {
-      var source = sourceFor(file);
-      if (!source) throw new Error("The package holds no workbook named " + file + ".");
-      if (!bytesByName.has(source.name)) bytesByName.set(source.name, source.read());
-      return bytesByName.get(source.name);
-    }
-
-    // The workbook's own JSZip, for the engine's extractors and link-cache
-    // readers, which take any JSZip-shaped object.
-    var zipsByName = new Map();
-    function zipFor(file) {
-      var source = sourceFor(file);
-      if (!source) throw new Error("The package holds no workbook named " + file + ".");
-      if (!zipsByName.has(source.name)) {
-        zipsByName.set(
-          source.name,
-          bytesFor(source.name).then(function (bytes) {
-            return global.JSZip.loadAsync(bytes);
-          }),
-        );
-      }
-      return zipsByName.get(source.name);
-    }
-
-    return {
-      names: function () {
-        return names.slice();
-      },
-      has: function (file) {
-        return pathByName.has(workbookBaseName(file).toLowerCase());
-      },
-      bytes: bytesFor,
-      zip: zipFor,
-    };
   }
 
   /**
@@ -243,48 +179,5 @@
     });
   }
 
-  /**
-   * Every workbook in an uploaded package zip, addressed by file name.
-   * @param {Uint8Array} zipBytes
-   * @returns {Promise<Object>} a workbook set
-   */
-  async function openWorkbookSet(zipBytes) {
-    var zip = await global.JSZip.loadAsync(zipBytes);
-    var sources = Object.keys(zip.files)
-      .filter(function (entryPath) {
-        return !zip.files[entryPath].dir && isWorkbookEntry(entryPath);
-      })
-      .map(function (entryPath) {
-        return {
-          name: workbookBaseName(entryPath),
-          read: function () {
-            return zip.file(entryPath).async("uint8array");
-          },
-        };
-      });
-    return workbookSet(sources);
-  }
-
-  /**
-   * A set of one, for a workbook uploaded on its own. The name is what the
-   * engine's refusals address it by, so a file that arrived under some other
-   * extension is addressed as a workbook rather than by a name no workbook
-   * has.
-   * @param {string} fileName - the name the upload arrived under
-   * @param {Uint8Array} xlsxBytes
-   * @returns {Promise<Object>} a workbook set
-   */
-  async function openWorkbookSetFromWorkbook(fileName, xlsxBytes) {
-    var name = /\.xlsx$/i.test(fileName) ? workbookBaseName(fileName) : "workbook.xlsx";
-    return workbookSet([
-      {
-        name: name,
-        read: function () {
-          return Promise.resolve(xlsxBytes);
-        },
-      },
-    ]);
-  }
-
-  global.DiyaGlXlsxCells = { openWorkbookSet, openWorkbookSetFromWorkbook, withCellReaders };
+  global.DiyaGlXlsxCells = { withCellReaders };
 })(window);

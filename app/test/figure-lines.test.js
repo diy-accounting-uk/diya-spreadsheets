@@ -71,8 +71,10 @@ describe("a VAT box's lines", () => {
     expect(total(box5.rows)).toBeCloseTo(box1.value - box4.value, 6);
     if (options.product !== "ltd") return;
     const vat = await deriveVatReturn(options.book, options.lines, { periodEnd: "2025-06-30" });
+    // The return adds the customer's VAT on a reverse charge purchase to box 1; the package's box 1 is its sales alone.
+    const sales = new Set(options.lines.filter((line) => line.sourceJournalID === "sales").map((line) => line.entryNumber));
     expect(box1.rows.map((row) => row.entryNumber).sort()).toEqual(
-      vat.lines.box1.filter((line) => line.contributes !== 0).map((line) => line.entryNumber).sort(), // prettier-ignore
+      vat.lines.box1.filter((line) => line.contributes !== 0 && sales.has(line.entryNumber)).map((line) => line.entryNumber).sort(), // prettier-ignore
     );
   });
 });

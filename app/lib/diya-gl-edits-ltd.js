@@ -13,7 +13,7 @@
 // array -- the page renders in that order, so rewriting in place rather
 // than removing and re-adding is what keeps the rows still.
 
-import { validateBook, validateLines } from "./diya-gl-schema.js";
+import { unknownFieldsAt, validateBook, validateLines } from "./diya-gl-schema.js";
 import { derivePayrollNetAndAmount } from "./diya-gl-edits.js";
 import { memberNominalValue } from "./share-nominal.js";
 import { describeFiling, isoDay, locksOf, refuseLockedLine } from "./diya-gl-filings.js";
@@ -95,7 +95,10 @@ export function changePayrollLine(book, lines, params) {
     if (typeof params[name] !== "number" || !Number.isFinite(params[name])) {
       throw new Error(`changePayrollLine expects ${name} to be a number, got "${params[name]}"`);
     }
-    if (params[name] < 0) throw new Error(`changePayrollLine expects ${name} to be nil or above, got ${params[name]}`);
+    // Income tax below nil is tax given back to the employee.
+    if (params[name] < 0 && name !== "incomeTax") {
+      throw new Error(`changePayrollLine expects ${name} to be nil or above, got ${params[name]}`);
+    }
     changed[field] = params[name];
   }
   for (const name of PAY_RUN_FIELDS) {
@@ -151,7 +154,9 @@ export function setDividend(book, lines, params) {
     if (declaredDate !== undefined && declaredDate < boardMeetingDate) {
       throw new Error(`setDividend expects a declaredDate on or after the board meeting, got ${declaredDate} before ${boardMeetingDate}`);
     }
-    changed.dividends = [declaredDate === undefined ? { boardMeetingDate, amount } : { declaredDate, boardMeetingDate, amount }];
+    const same = (book.dividends || []).findIndex((dividend) => isoDay(dividend.boardMeetingDate) === boardMeetingDate);
+    const unknown = unknownFieldsAt(book, ["dividends", same]);
+    changed.dividends = [{ ...unknown, ...(declaredDate !== undefined && { declaredDate }), boardMeetingDate, amount }];
   }
   refuseInvalidBook("setDividend", changed);
   for (const dividend of [...(book.dividends || []), ...(changed.dividends || [])]) refuseLockedDividend(book, dividend);
@@ -182,7 +187,8 @@ export function setMembers(book, lines, params) {
   const { members } = params;
   if (!Array.isArray(members)) throw new Error(`setMembers expects members as an array, got "${members}"`);
 
-  const changed = { ...book, members };
+  const placeOf = (member) => (book.members || []).findIndex(({ memberID }) => memberID === member?.memberID);
+  const changed = { ...book, members: members.map((member) => ({ ...unknownFieldsAt(book, ["members", placeOf(member)]), ...member })) };
   for (const member of members) memberNominalValue(member, changed);
   refuseInvalidBook("setMembers", changed);
   const { valid, errors } = validateLines(lines, changed);
@@ -201,7 +207,10 @@ export function setCharges(book, lines, params) {
   const { charges } = params;
   if (!Array.isArray(charges)) throw new Error(`setCharges expects charges as an array, got "${charges}"`);
 
-  const changed = { ...book, charges };
+  const isSame = (one, other) =>
+    isoDay(one.chargeDate) === isoDay(other.chargeDate) && ["description", "holder", "terms"].every((name) => one[name] === other[name]);
+  const placeOf = (charge) => (book.charges || []).findIndex((held) => isSame(held, charge));
+  const changed = { ...book, charges: charges.map((charge) => ({ ...unknownFieldsAt(book, ["charges", placeOf(charge)]), ...charge })) };
   refuseInvalidBook("setCharges", changed);
   return changed;
 }
@@ -225,7 +234,10 @@ export function setStatementBalance(book, lines, params) {
   if (typeof balance !== "number" || !Number.isFinite(balance))
     throw new Error(`setStatementBalance expects balance to be a number, got "${balance}"`);
   const recorded = book["diya-gl:statementBalances"] ?? {};
-  const entries = [...(recorded[account] ?? []).filter((entry) => entry.date !== date), { date, balance }].sort((a, b) =>
+  const held = recorded[account] ?? [];
+  const at = held.findIndex((entry) => isoDay(entry.date) === date);
+  const unknown = unknownFieldsAt(book, ["diya-gl:statementBalances", account, at]);
+  const entries = [...held.filter((_, index) => index !== at), { ...unknown, date, balance }].sort((a, b) =>
     a.date < b.date ? -1 : a.date > b.date ? 1 : 0,
   );
   const changed = { ...book, "diya-gl:statementBalances": { ...recorded, [account]: entries } };

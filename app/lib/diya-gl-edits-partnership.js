@@ -6,7 +6,7 @@
 // (book, lines, params) like every edit and returning a new book; it mutates
 // neither input.
 
-import { validateBook, validateLines } from "./diya-gl-schema.js";
+import { unknownFieldsAt, validateBook, validateLines } from "./diya-gl-schema.js";
 import { describeFiling, isoDay, locksOf, LockedPeriodError } from "./diya-gl-filings.js";
 
 const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
@@ -62,7 +62,11 @@ export function setPartners(book, lines, params) {
     seen.add(partner?.partnerID);
   }
 
-  const changed = { ...book, partners };
+  const placeOf = (partner) => (book.partners || []).findIndex(({ partnerID }) => partnerID === partner?.partnerID);
+  const changed = {
+    ...book,
+    partners: partners.map((partner) => ({ ...unknownFieldsAt(book, ["partners", placeOf(partner)]), ...partner })),
+  };
   const bookCheck = validateBook(changed);
   if (!bookCheck.valid) throw new Error(`setPartners would make the book invalid: ${bookCheck.errors.join("; ")}`);
   const lineCheck = validateLines(lines, changed);

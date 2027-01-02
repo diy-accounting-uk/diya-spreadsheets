@@ -75,7 +75,9 @@ export async function withCustomProperty(workbook, name, text) {
 }
 
 /**
- * The text a workbook's custom document properties hold under a name.
+ * The text a workbook's custom document properties hold under a name. A
+ * spreadsheet program lets a person retype a property as a number or a date,
+ * and its text is then the one that the file holds.
  * @param {JSZip} zip - the opened workbook
  * @param {string} name - the property's name
  * @returns {Promise<string|null>} null when it holds none
@@ -84,7 +86,7 @@ export async function customPropertyOf(zip, name) {
   const part = zip.file(CUSTOM_PART);
   const match = part && (await part.async("string")).match(patternOf(name));
   if (!match) return null;
-  const text = match[1].match(/<vt:lpwstr>([\s\S]*?)<\/vt:lpwstr>/);
-  if (!text) throw new Error(`The workbook's ${name} property holds no text`);
-  return unescapeXml(text[1]);
+  const value = match[1].match(/<vt:(\w+)\s*(?:\/>|>([\s\S]*?)<\/vt:\1>)/);
+  if (!value) throw new Error(`The workbook's ${name} property holds no value`);
+  return unescapeXml(value[2] ?? "");
 }

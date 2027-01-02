@@ -60,9 +60,10 @@ function refuseUnlessCompanyYear(engine, book) {
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {"diya-gl-zip"|"json"|"package"} format
- * @param {Object} [extras] - {report, bookchecks?, overtyped?}
- * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string, leftOut?: Array}>} leftOut: the lines of
- *   the book that the spreadsheet package does not hold, when there are any
+ * @param {Object} [extras] - {report, bookchecks?, overtyped?}; no report for a book whose figures are held back
+ * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string, leftOut?: Array, codeLost?: Array, movedPayslips?: Array}>} leftOut: the
+ *   lines of the book that the spreadsheet package does not hold, when there are any; codeLost: the ones it holds without
+ *   their tax code; movedPayslips: the payslips that it has in another tax month
  */
 export async function buildSaveArtifact(book, lines, format, extras) {
   const engine = await import(ENGINE_MODULE);
@@ -70,10 +71,10 @@ export async function buildSaveArtifact(book, lines, format, extras) {
   if (format === "package") {
     refuseUnlessCompanyYear(engine, book);
     const { browserResourceLoader } = await import(RESOURCES_MODULE);
-    const { zip, filename, leftOut } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
-    return { bytes: zip, filename, mimeType: ZIP_MIME, leftOut };
+    const { zip, filename, ...differing } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
+    return { bytes: zip, filename, mimeType: ZIP_MIME, ...differing };
   }
-  if (!withExtras.report) {
+  if (!withExtras.report && !engine.figuresHeldBack(book)) {
     throw new Error(`buildSaveArtifact: format "${format}" needs extras.report, the current R document.`);
   }
   const slug = businessSlug(book);
@@ -95,27 +96,69 @@ function accountName(book, id) {
   return (declared && declared[id].accountMainDescription) || id;
 }
 
-/** What the toast says of them beside the file's name. */
-export function leftOutInWords(leftOut) {
-  return leftOut.length === 1 ? "One line of the book is not in it." : `${leftOut.length} lines of the book are not in it.`;
+/** What the toast says beside the file's name of what is not in it, or is there on another day. */
+export function differingInWords({ leftOut = [], codeLost = [], movedPayslips = [] }) {
+  const lines = leftOut.length === 1 ? "One line of the book is not in it." : `${leftOut.length} lines of the book are not in it.`;
+  const codes =
+    codeLost.length === 1 ? "One line is in it without its tax code." : `${codeLost.length} lines are in it without their tax codes.`;
+  const moved =
+    movedPayslips.length === 1 ? "One payslip has another date in it." : `${movedPayslips.length} payslips have another date in it.`;
+  return [leftOut.length > 0 && lines, codeLost.length > 0 && codes, movedPayslips.length > 0 && moved].filter(Boolean).join(" ");
 }
 
 /**
- * The lines of a book that its spreadsheet package does not hold: the date, account, amount and reason of each.
- * @param {Array} leftOut - an artifact's leftOut
+ * The lines of a book that its spreadsheet package does not hold, and the ones it holds without their tax code: the
+ * date, account, amount and reason of each. After them, the payslips that it has in another tax month.
+ * @param {{leftOut?: Array, codeLost?: Array, movedPayslips?: Array}} artifact
  * @param {Object} book - the book that was saved
  * @param {{date: Function, money: Function}} format - the page's own formatters
  * @returns {string} HTML
  */
-export function leftOutHtml(leftOut, book, format) {
-  const said = leftOut.length === 1 ? "This line is not in the spreadsheet." : "These lines are not in the spreadsheet.";
-  const items = leftOut.map(
+export function differingHtml({ leftOut = [], codeLost = [], movedPayslips = [] }, book, format) {
+  return (
+    listHtml(
+      leftOut,
+      leftOut.length === 1 ? "This line is not in the spreadsheet." : "These lines are not in the spreadsheet.",
+      book,
+      format,
+    ) +
+    listHtml(
+      codeLost,
+      codeLost.length === 1
+        ? "The tax code of this line is not in the spreadsheet."
+        : "The tax codes of these lines are not in the spreadsheet.",
+      book,
+      format,
+    ) +
+    movedPayslipsHtml(movedPayslips, format)
+  );
+}
+
+function listHtml(lines, said, book, format) {
+  if (lines.length === 0) return "";
+  const items = lines.map(
     ({ date, account, amount, reason }) =>
       `<li><span>${escaped(`${format.date(date)}, ${accountName(book, account)}`)}</span> ` +
       `<span class="vat-left-out-amount">${escaped(format.money(amount))}</span>` +
       `<span class="vat-left-out-reason">${escaped(reason.charAt(0).toUpperCase() + reason.slice(1))}</span></li>`,
   );
-  return `<div class="vat-gap-note vat-left-out"><p>${said} Your book keeps ${leftOut.length === 1 ? "it" : "them"}.</p><ul>${items.join("")}</ul></div>`;
+  return `<div class="vat-gap-note vat-left-out"><p>${said} Your book keeps ${lines.length === 1 ? "it" : "them"}.</p><ul>${items.join("")}</ul></div>`;
+}
+
+// The payslips that the package has in another tax month than the book: the two days, the person and the PAYE of each.
+function movedPayslipsHtml(moved, format) {
+  if (moved.length === 0) return "";
+  const said = moved.length === 1 ? "This payslip has" : "These payslips have";
+  const items = moved.map(
+    ({ date, paidOn, employee, paye }) =>
+      `<li><span>${escaped(`${format.date(date)}, ${employee}`)}</span> ` +
+      `<span class="vat-left-out-amount">${escaped(format.money(paye))}</span>` +
+      `<span class="vat-left-out-reason">${escaped(`In the spreadsheet on ${format.date(paidOn)}. The amount is the PAYE that moves to that tax month.`)}</span></li>`,
+  );
+  return (
+    `<div class="vat-gap-note vat-left-out"><p>${said} another date in the spreadsheet, because each month’s sheet has one date for all its payslips. ` +
+    `Your book keeps ${moved.length === 1 ? "its own date" : "their own dates"}.</p><ul>${items.join("")}</ul></div>`
+  );
 }
 
 /**

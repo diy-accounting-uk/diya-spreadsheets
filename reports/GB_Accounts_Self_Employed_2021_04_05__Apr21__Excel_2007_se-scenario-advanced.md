@@ -38,9 +38,9 @@ Trade: IT consultancy and software development
 | Sales.xlsx Mar: VAT rate charged (H2) | 20 | 20 | 0 | PASS |
 | Purchases.xlsx Mar: VAT rate charged (H2) | 20 | 20 | 0 | PASS |
 | Total Sales | 339200 | 339200 | 0 | PASS |
-| P&L: Gross = Turnover + Grants - CoS | 321563.3333333333 | 321563.333333333 | -2.9103830456733704e-10 | PASS |
-| P&L: Operating = Gross - Admin | 162198.01666666602 | 162198.016666666 | -2.9103830456733704e-11 | PASS |
-| P&L: PBT = Operating | 162198.016666666 | 162198.016666666 | 0 | PASS |
+| P&L: Gross = Turnover + Grants - CoS | 320230 | 320230 | 0 | PASS |
+| P&L: Operating = Gross - Admin | 160864.683333333 | 160864.683333333 | 0 | PASS |
+| P&L: PBT = Operating + Interest | 160864.683333333 | 160864.683333333 | 0 | PASS |
 | P&L: Admin lines sum = Total | 159365.31666666665 | 159365.316666667 | +3.4924596548080444e-10 | PASS |
 | VitalTax: annual product sales = P&L Products A+B+C | 335500 | 335500 | 0 | PASS |
 | VitalTax: annual direct costs = P&L Materials + Other Direct Costs | 13470 | 13470 | 0 | PASS |
@@ -57,46 +57,46 @@ Trade: IT consultancy and software development
 | Closing Debtors total | 7540 | 7540 | 0 | PASS |
 | Opening Creditors total | 2220 | 2220 | 0 | PASS |
 | Closing Creditors total | 1710 | 1710 | 0 | PASS |
-| Income Tax | 45193.327052967994 | 45193.3270529679 | -9.458744898438454e-11 | PASS |
-| Income Tax on transition profit (box 73.3) | 400 | 400 | 0 | PASS |
+| Income Tax | 44675.9937196344 | 44675.9937196346 | +1.964508555829525e-10 | PASS |
+| Income Tax on transition profit (box 73.3) | 400 | 400.000000000007 | +6.991740519879386e-12 | PASS |
 | NI Class 4 (lower) | 3645 | 3645 | 0 | PASS |
-| NI Class 4 (upper) | 1654.6663526483999 | 1654.66635264839 | -9.777068044058979e-12 | PASS |
-| Total Tax + NI, less the CIS already deducted | 50892.99340561639 | 50892.9934056163 | -9.458744898438454e-11 | PASS |
+| NI Class 4 (upper) | 1628.7996859817201 | 1628.79968598173 | +9.777068044058979e-12 | PASS |
+| Total Tax + NI, less the CIS already deducted | 50349.793405616125 | 50349.7934056163 | +1.7462298274040222e-10 | PASS |
 | Tax: Personal allowance after taper | 0 | 0 | 0 | PASS |
 | Tax at additional rate | 0 | 0 | 0 | PASS |
 | Tax: sheet splits the basic and higher bands at the basic band end | 37500 | 37500 | 0 | PASS |
 | Tax: sheet splits the higher and additional bands at the higher band end | 150000 | 150000 | 0 | PASS |
 | Tax: sheet applies the additional rate above the higher band | 0.45 | 0.45 | 0 | PASS |
-| Tax: Taxable = Profit - Allowance | 131733.31763242 | 131733.31763242 | 0 | PASS |
-| Tax: IT = Basic + Higher + Additional | 45193.3270529679 | 45193.3270529679 | 0 | PASS |
-| Tax: Total = IT + transition profit tax + CIS deduction line + NI | 50892.99340561629 | 50892.9934056163 | +7.275957614183426e-12 | PASS |
+| Tax: Taxable = Profit - Allowance | 130439.984299086 | 130439.984299086 | 0 | PASS |
+| Tax: IT = Basic + Higher + Additional | 44675.9937196346 | 44675.9937196346 | 0 | PASS |
+| Tax: Total = IT + transition profit tax + CIS deduction line + NI | 50349.793405616336 | 50349.7934056163 | -3.637978807091713e-11 | PASS |
 | SA103S: Turnover = P&L Sales | 339200 | 339200 | 0 | PASS |
-| SA103S: total expenses = cost of sales + admin expenses less depreciation | 148904.02483333368 | 148904.024833333 | -6.693881005048752e-10 | PASS |
-| SA103S: net profit = turnover + other business income - total expenses | 190295.975166667 | 190295.975166666 | -9.89530235528946e-10 | PASS |
+| SA103S: total expenses = cost of sales + admin expenses less depreciation | 150197.358166667 | 150197.358166667 | 0 | PASS |
+| SA103S: net profit = turnover + other business income - total expenses | 189002.641833333 | 189002.641833333 | 0 | PASS |
 | SA103S: net loss = total expenses - turnover - other business income | 0 | 0 | 0 | PASS |
-| SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71 = Income Tax E5 | 131733.31763242 | 131733.3176324194 | -5.820766091346741e-10 | PASS |
+| SA103S: Profit for tax (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71 = Income Tax E5 | 130439.984299086 | 130439.98429908643 | +4.220055416226387e-10 | PASS |
 | SA103S: Capital allowances (AIA/FYA) = Schedule Q1 | 52500 | 52500 | 0 | PASS |
 | Forecast: months of actual trade = P&L months with turnover | 12 | 12 | 0 | PASS |
 | Forecast: turnover = P&L turnover | 339200 | 339200 | 0 | PASS |
 | Forecast: investment grants = P&L investment grants | 2500 | 2500 | 0 | PASS |
-| Forecast: cost of sales = P&L cost of sales | 20136.6666666667 | 20136.6666666667 | 0 | PASS |
+| Forecast: cost of sales = P&L cost of sales | 21470 | 21470 | 0 | PASS |
 | Forecast: general expenses = P&L administrative expenses | 159365.316666667 | 159365.316666667 | 0 | PASS |
 | Forecast: interest received = P&L interest received | 0 | 0 | 0 | PASS |
-| Forecast: profit before tax = P&L profit before tax | 162198.016666666 | 162198.016666666 | 0 | PASS |
-| Forecast: disallowable costs added back = SA103F box 61, with the share of the months to come | 31237.9585 | 31237.9585 | 0 | PASS |
+| Forecast: profit before tax = P&L profit before tax | 160864.683333333 | 160864.683333333 | 0 | PASS |
+| Forecast: disallowable costs added back = SA103F box 61, with the share of the months to come | 31277.9585 | 31277.9585 | 0 | PASS |
 | Forecast: allowances taken off = SA103F box 63 | 61792.6575342466 | 61792.6575342466 | 0 | PASS |
-| Forecast: taxable profit = forecast profit with the full return's adjustments and losses brought forward | 131733.3176324194 | 131733.31763242 | +5.820766091346741e-10 | PASS |
-| Forecast: tax and NI liability = Income Tax total before the CIS already deducted | 50892.9934056163 | 50892.9934056163 | 0 | PASS |
+| Forecast: taxable profit = forecast profit with the full return's adjustments and losses brought forward | 130439.98429908641 | 130439.984299086 | -4.0745362639427185e-10 | PASS |
+| Forecast: tax and NI liability = Income Tax total before the CIS already deducted | 50349.7934056163 | 50349.7934056163 | 0 | PASS |
 | Forecast: personal allowance after taper | 0 | 0 | 0 | PASS |
 | Forecast: tax at standard rate | 7500 | 7500 | 0 | PASS |
-| Forecast: tax at higher rate | 38093.327052967994 | 38093.3270529679 | -9.458744898438454e-11 | PASS |
+| Forecast: tax at higher rate | 37575.9937196344 | 37575.9937196345 | +9.458744898438454e-11 | PASS |
 | Forecast: tax at additional rate | 0 | 0 | 0 | PASS |
-| Forecast: National Insurance | 5299.6663526484 | 5299.66635264839 | -1.000444171950221e-11 | PASS |
-| Forecast: tax and NI liability | 50892.99340561639 | 50892.9934056163 | -9.458744898438454e-11 | PASS |
+| Forecast: National Insurance | 5273.79968598172 | 5273.79968598173 | +1.000444171950221e-11 | PASS |
+| Forecast: tax and NI liability | 50349.793405616125 | 50349.7934056163 | +1.7462298274040222e-10 | PASS |
 | SA103F box 15 turnover (D55) = the profit and loss account | 339200 | 339200 | 0 | PASS |
 | SA103F box 16 other business income (O55) = the profit and loss account | 0 | 0 | 0 | PASS |
 | SA103F box 17 goods bought for resale (D66) = the profit and loss account | 13470 | 13470 | 0 | PASS |
-| SA103F box 18 subcontractor payments (D70) = the profit and loss account | 6666.66666666667 | 6666.66666666667 | 0 | PASS |
+| SA103F box 18 subcontractor payments (D70) = the profit and loss account | 8000 | 8000 | 0 | PASS |
 | SA103F box 19 wages, salaries and staff costs (D74) = the profit and loss account | 93702.4 | 93702.4 | 0 | PASS |
 | SA103F box 20 car, van and travel expenses (D78) = the profit and loss account | 7984.25 | 7984.25 | 0 | PASS |
 | SA103F box 21 rent, rates, power and insurance (D82) = the profit and loss account | 13200 | 13200 | 0 | PASS |
@@ -109,24 +109,24 @@ Trade: IT consultancy and software development
 | SA103F box 28 accountancy, legal and professional fees (D110) = the profit and loss account | 7550 | 7550 | 0 | PASS |
 | SA103F box 29 depreciation and loss on sale of assets (D114) = the profit and loss account | 21037 | 21037 | 0 | PASS |
 | SA103F box 30 other business expenses (D118) = the profit and loss account | 3615 | 3615 | 0 | PASS |
-| SA103F box 31 total expenses (D122) = the profit and loss account | 179501.9833333337 | 179501.983333333 | -6.984919309616089e-10 | PASS |
+| SA103F box 31 total expenses (D122) = the profit and loss account | 180835.316666667 | 180835.316666667 | 0 | PASS |
 | SA103F box 44 disallowable depreciation and loss on sale of assets (O114) = the profit and loss account | 21037 | 21037 | 0 | PASS |
 | SA103F box 75 other business income (O204) = the profit and loss account | 2500 | 2500 | 0 | PASS |
-| SA103F box 46 total disallowable expenses (O122) = boxes 32 to 45 | 30597.9585 | 30597.9585 | 0 | PASS |
+| SA103F box 46 total disallowable expenses (O122) = boxes 32 to 45 | 30637.9585 | 30637.9585 | 0 | PASS |
 | VitalTax annual sales (G5) excludes the Other Income sales that SA103F box 15 (D55) includes | 339200 | 335500 | -3700 | **WARNING** |
 | VitalTax other income (rows 8, 11 and 38 folded together) treats Investment Grants as ordinary other income, while SA103F reports them apart at box 75 (O204) rather than box 16 (O55) | 3700 | 6200 | +2500 | **WARNING** |
 | SA103F box 57 total capital allowances (O154) = boxes 49 to 56 | 61442.65753424658 | 61442.6575342466 | +2.1827872842550278e-11 | PASS |
-| SA103F box 47 net profit (D129) = boxes 15 and 16 less box 31 | 159698.016666667 | 159698.016666666 | -1.0186340659856796e-9 | PASS |
+| SA103F box 47 net profit (D129) = boxes 15 and 16 less box 31 | 158364.683333333 | 158364.683333333 | 0 | PASS |
 | SA103F box 48 net loss (O129) = box 31 less boxes 15 and 16 | 0 | 0 | 0 | PASS |
-| SA103F box 61 total additions to net profit (D174) = boxes 46, 59 and 60 | 31237.9585 | 31237.9585 | 0 | PASS |
+| SA103F box 61 total additions to net profit (D174) = boxes 46, 59 and 60 | 31277.9585 | 31277.9585 | 0 | PASS |
 | SA103F box 63 total deductions from net profit (O169) = boxes 57 and 62 | 61792.6575342466 | 61792.6575342466 | 0 | PASS |
-| SA103F box 64 net business profit for tax purposes (O174) = box 47 or box 48, plus box 61, less box 63 | 129143.3176324194 | 129143.31763242 | +5.966285243630409e-10 | PASS |
+| SA103F box 64 net business profit for tax purposes (O174) = box 47 or box 48, plus box 61, less box 63 | 127849.98429908641 | 127849.984299086 | -4.0745362639427185e-10 | PASS |
 | SA103F box 65 net business loss for tax purposes (O179) = box 48 or box 47, plus box 63, less box 61 | 0 | 0 | 0 | PASS |
-| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71 | 129233.31763242 | 129233.31763242 | 0 | PASS |
+| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus box 68, floored at nil, plus box 71 | 127939.984299086 | 127939.984299086 | 0 | PASS |
 | SA103F box 77 adjusted loss (D219) = box 65 less boxes 64 and 68, floored at nil | 0 | 0 | 0 | PASS |
 | SA103F box 74 loss brought forward set against this year (O199) = the losses the book states, up to box 73 | 0 | 0 | 0 | PASS |
 | SA103F box 80 loss to carry forward (O224) = box 77 plus the losses brought forward that box 74 does not use | 0 | 0 | 0 | PASS |
-| SA103F box 76 total taxable profits (O210) = box 73 less box 74 plus box 75 | 131733.31763242 | 131733.31763242 | 0 | PASS |
+| SA103F box 76 total taxable profits (O210) = box 73 less box 74 plus box 75 | 130439.984299086 | 130439.984299086 | 0 | PASS |
 | Business Details!D59 overlap profit brought forward = the fixture's own figure | 2400 | 2400 | 0 | PASS |
 | Business Details!O59 transition profit not yet treated as arising = the fixture's own figure | 6000 | 6000 | 0 | PASS |
 | Business Details!O69 additional transition profit elected this year = the fixture's own figure | 1000 | 1000 | 0 | PASS |
@@ -161,13 +161,13 @@ Trade: IT consultancy and software development
 | SA103F box 57 total capital allowances (O154) less the schedule-fed boxes 49, 50, 51, 53, 53.1, 55 and 56 = the allowances the book states (boxes 52, 52.1 and 54) | 2500 | 2500.000000000022 | +2.1827872842550278e-11 | PASS |
 | SA103F box 63 total deductions from net profit (O169) less box 57 = the box 62 figure the book states | 350 | 350 | 0 | PASS |
 | SA103F box 61 total additions to net profit (D174) less boxes 46 and 59 = the box 60 figure the book states | 640 | 640 | 0 | PASS |
-| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus the box 68 the book states, floored at nil, plus the box 71 it states | 129233.31763242 | 129233.31763242 | 0 | PASS |
+| SA103F box 73 adjusted profit (O194) = box 64 less box 65 plus the box 68 the book states, floored at nil, plus the box 71 it states | 127939.984299086 | 127939.984299086 | 0 | PASS |
 | SA103F box 77 adjusted loss (D219) = box 65 less box 64 and the box 68 the book states, floored at nil | 0 | 0 | 0 | PASS |
 | SA103S box 29 loss brought forward set against this year (O94) = the losses the book states, up to box 28 | 0 | 0 | 0 | PASS |
-| SA103F box 64 net business profit for tax purposes: full return (O174) = short return (D99) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 | 129143.31763241942 | 129143.31763242 | +5.820766091346741e-10 | PASS |
+| SA103F box 64 net business profit for tax purposes: full return (O174) = short return (D99) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 | 127849.98429908643 | 127849.984299086 | -4.220055416226387e-10 | PASS |
 | SA103F box 65 net business loss for tax purposes: full return (O179) = short return (O106) plus the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 | 0 | 0 | 0 | PASS |
-| SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71, with each return's own loss set-off | 131733.3176324194 | 131733.31763242 | +5.820766091346741e-10 | PASS |
-| SA103S box 28 net business profit for tax purposes (D99) leaves out the allowances and box 62 adjustment the trader states on SE Full alone | 129143.31763242 | 134817.975166666 | +5674.657534245998 | **WARNING** |
+| SA103F box 76 total taxable profits: full return (O210) = short return (D106) less the SE Full-only boxes 52, 52.1, 53, 53.1, 54 and 62 plus boxes 68 and 71, with each return's own loss set-off | 130439.98429908643 | 130439.984299086 | -4.220055416226387e-10 | PASS |
+| SA103S box 28 net business profit for tax purposes (D99) leaves out the allowances and box 62 adjustment the trader states on SE Full alone | 127849.984299086 | 133524.641833333 | +5674.657534247002 | **WARNING** |
 | SA103F box 15 turnover: full return (D55) = short return (D38) | 339200 | 339200 | 0 | PASS |
 | SA103F box 16 other business income: full return (O55) = short return (O38) | 0 | 0 | 0 | PASS |
 | SA103F box 49 annual investment allowance: full return (D139) = short return (D80) | 52500 | 52500 | 0 | PASS |
@@ -182,9 +182,9 @@ Trade: IT consultancy and software development
 | SA103F box 22 repairs and maintenance: short return (D64) = full return (D86) less its own disallowable share (O86) | 893 | 893 | 0 | PASS |
 | SA103F box 23 phone, stationery and office costs: short return (O55) = full return (D90) less its own disallowable share (O90) | 2822.55 | 2822.55 | 0 | PASS |
 | SA103F box 28 accountancy, legal and professional fees: short return (O46) = full return (D110) less its own disallowable share (O110) | 6644 | 6644 | 0 | PASS |
-| SA103S box 20 total allowable expenses (O64) = boxes 11 to 19 | 148904.02483333333 | 148904.024833333 | -3.2014213502407074e-10 | PASS |
-| SA103F box 31 total expenses (D122) = the short return's total expenses with box 46 disallowable depreciation added back | 179501.98333333302 | 179501.983333333 | -2.9103830456733704e-11 | PASS |
-| SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation | 159698.016666666 | 159698.016666666 | 0 | PASS |
+| SA103S box 20 total allowable expenses (O64) = boxes 11 to 19 | 150197.35816666664 | 150197.358166667 | +3.4924596548080444e-10 | PASS |
+| SA103F box 31 total expenses (D122) = the short return's total expenses with box 46 disallowable depreciation added back | 180835.316666667 | 180835.316666667 | 0 | PASS |
+| SA103F box 47 net profit less box 48 net loss (D129, O129) = the short return's own, less box 46 disallowable depreciation | 158364.683333333 | 158364.683333333 | 0 | PASS |
 | SA103F box 57 total capital allowances (O154) = the short return's allowance boxes 23, 24 and 25 plus the SE Full-only boxes 52, 52.1, 53, 53.1 and 54 | 61442.65753424658 | 61442.6575342466 | +2.1827872842550278e-11 | PASS |
 | SA103S box 25 other capital allowances (O80) leaves out the allowances the trader states or claims on SE Full alone (boxes 52, 52.1, 53, 53.1 and 54) | 8942.657534246602 | 3618 | -5324.657534246602 | **WARNING** |
 | SA103F: the period the return covers starts on the Admin tax year start (Q2 = B4) | 43927 | 43927 | 0 | PASS |
@@ -313,7 +313,7 @@ Trade: IT consultancy and software development
 | P&L may col D28 = Purchases.xlsx l-coded net | 250 | 250 | 0 | PASS |
 | P&L may col D32 = Purchases.xlsx y-coded net | 95.83 | 95.8333333333333 | +0.00333333333330188 | PASS |
 | P&L may col D49 = Purchases.xlsx e-coded net | 0 | 0 | 0 | PASS |
-| P&L jun col E15 = Purchases.xlsx c-coded net | 4166.67 | 4166.66666666667 | -0.003333333330374444 | PASS |
+| P&L jun col E15 = Purchases.xlsx c-coded net | 5000 | 5000 | 0 | PASS |
 | P&L jun col E16 = Purchases.xlsx o-coded net | 237.5 | 237.5 | 0 | PASS |
 | P&L jun col E22 = Purchases.xlsx p-coded net | 1300 | 1300 | 0 | PASS |
 | P&L jun col E23 = Purchases.xlsx m-coded net | 0 | 0 | 0 | PASS |
@@ -368,7 +368,7 @@ Trade: IT consultancy and software development
 | P&L oct col I28 = Purchases.xlsx l-coded net | 250 | 250 | 0 | PASS |
 | P&L oct col I32 = Purchases.xlsx y-coded net | 485.83 | 485.833333333333 | +0.003333333332989241 | PASS |
 | P&L oct col I49 = Purchases.xlsx e-coded net | 0 | 0 | 0 | PASS |
-| P&L nov col J15 = Purchases.xlsx c-coded net | 2500 | 2500 | 0 | PASS |
+| P&L nov col J15 = Purchases.xlsx c-coded net | 3000 | 3000 | 0 | PASS |
 | P&L nov col J16 = Purchases.xlsx o-coded net | 207.5 | 207.5 | 0 | PASS |
 | P&L nov col J22 = Purchases.xlsx p-coded net | 1000 | 1000 | 0 | PASS |
 | P&L nov col J23 = Purchases.xlsx m-coded net | 0 | 0 | 0 | PASS |
@@ -688,11 +688,11 @@ Trade: IT consultancy and software development
 | Payslips!Aug K15 brought forward from Jul (no weekly cycle carried over) | 0 | 0 | 0 | PASS |
 | Payslips!Aug M15 brought forward from Jul (no weekly cycle carried over) |  |  |  | PASS |
 | VAT Q1: box 3 total (G13) = box 1 (G9) + EU acquisitions (G11) | 16920 | 16920 | 0 | PASS |
-| VAT Q1: box 5 net due (G17) = box 3 (G13) - box 4 (G15) | 11208.16666666667 | 11208.1666666667 | +3.092281986027956e-11 | PASS |
+| VAT Q1: box 5 net due (G17) = box 3 (G13) - box 4 (G15) | 12041.5 | 12041.5 | 0 | PASS |
 | VAT Q1: payment due date (G7) falls after the quarter end (G5) | 1 | 1 | 0 | PASS |
 | VAT Q1: box 1/3 output VAT (G9) = scenario sales VAT for the quarter | 16919.999999999993 | 16920 | +7.275957614183426e-12 | PASS |
-| VAT Q1: box 4 input VAT (G15) = scenario purchases VAT for the quarter | 5711.833333333333 | 5711.83333333333 | -2.7284841053187847e-12 | PASS |
-| VAT Q1: box 7 net purchases (G23) = scenario purchases net for the quarter | 30431.416666666664 | 30431.4166666667 | +3.637978807091713e-11 | PASS |
+| VAT Q1: box 4 input VAT (G15) = scenario purchases VAT for the quarter | 4878.5 | 4878.5 | 0 | PASS |
+| VAT Q1: box 7 net purchases (G23) = scenario purchases net for the quarter | 31264.75 | 31264.75 | 0 | PASS |
 | VAT Q2: box 3 total (G13) = box 1 (G9) + EU acquisitions (G11) | 16840 | 16840 | 0 | PASS |
 | VAT Q2: box 5 net due (G17) = box 3 (G13) - box 4 (G15) | 12998.16666666667 | 12998.1666666667 | +3.092281986027956e-11 | PASS |
 | VAT Q2: payment due date (G7) falls after the quarter end (G5) | 1 | 1 | 0 | PASS |
@@ -700,11 +700,11 @@ Trade: IT consultancy and software development
 | VAT Q2: box 4 input VAT (G15) = scenario purchases VAT for the quarter | 3841.8333333333335 | 3841.83333333333 | -3.637978807091713e-12 | PASS |
 | VAT Q2: box 7 net purchases (G23) = scenario purchases net for the quarter | 23347.666666666664 | 23347.6666666667 | +3.637978807091713e-11 | PASS |
 | VAT Q3: box 3 total (G13) = box 1 (G9) + EU acquisitions (G11) | 19780 | 19780 | 0 | PASS |
-| VAT Q3: box 5 net due (G17) = box 3 (G13) - box 4 (G15) | 10917.5 | 10917.5 | 0 | PASS |
+| VAT Q3: box 5 net due (G17) = box 3 (G13) - box 4 (G15) | 11417.5 | 11417.5 | 0 | PASS |
 | VAT Q3: payment due date (G7) falls after the quarter end (G5) | 1 | 1 | 0 | PASS |
 | VAT Q3: box 1/3 output VAT (G9) = scenario sales VAT for the quarter | 19779.999999999993 | 19780 | +7.275957614183426e-12 | PASS |
-| VAT Q3: box 4 input VAT (G15) = scenario purchases VAT for the quarter | 8862.5 | 8862.5 | 0 | PASS |
-| VAT Q3: box 7 net purchases (G23) = scenario purchases net for the quarter | 50512.75 | 50512.75 | 0 | PASS |
+| VAT Q3: box 4 input VAT (G15) = scenario purchases VAT for the quarter | 8362.500000000002 | 8362.5 | -1.8189894035458565e-12 | PASS |
+| VAT Q3: box 7 net purchases (G23) = scenario purchases net for the quarter | 51012.75 | 51012.75 | 0 | PASS |
 | VAT Q4: box 3 total (G13) = box 1 (G9) + EU acquisitions (G11) | 16740 | 16740 | 0 | PASS |
 | VAT Q4: box 5 net due (G17) = box 3 (G13) - box 4 (G15) | 14676.5 | 14676.5 | 0 | PASS |
 | VAT Q4: payment due date (G7) falls after the quarter end (G5) | 1 | 1 | 0 | PASS |
@@ -727,8 +727,8 @@ Trade: IT consultancy and software development
 | Vatinterface J7: May input VAT = Purchases.xlsx May | 1053.5 | 1053.5 | 0 | PASS |
 | Vatinterface D8: Jun sales net = Sales.xlsx Jun | 29333.3333333333 | 29333.3333333333 | 0 | PASS |
 | Vatinterface F8: Jun output VAT = Sales.xlsx Jun | 5866.66666666667 | 5866.66666666667 | 0 | PASS |
-| Vatinterface H8: Jun purchases net = Purchases.xlsx Jun | 20604.1666666667 | 20604.1666666667 | 0 | PASS |
-| Vatinterface J8: Jun input VAT = Purchases.xlsx Jun | 4052.83333333333 | 4052.83333333333 | 0 | PASS |
+| Vatinterface H8: Jun purchases net = Purchases.xlsx Jun | 21437.5 | 21437.5 | 0 | PASS |
+| Vatinterface J8: Jun input VAT = Purchases.xlsx Jun | 3219.5 | 3219.5 | 0 | PASS |
 | Vatinterface D9: Jul sales net = Sales.xlsx Jul | 28133.3333333333 | 28133.3333333333 | 0 | PASS |
 | Vatinterface F9: Jul output VAT = Sales.xlsx Jul | 5626.66666666667 | 5626.66666666667 | 0 | PASS |
 | Vatinterface H9: Jul purchases net = Purchases.xlsx Jul | 8052.75 | 8052.75 | 0 | PASS |
@@ -747,8 +747,8 @@ Trade: IT consultancy and software development
 | Vatinterface J12: Oct input VAT = Purchases.xlsx Oct | 7100.5 | 7100.5 | 0 | PASS |
 | Vatinterface D13: Nov sales net = Sales.xlsx Nov | 29433.3333333333 | 29433.3333333333 | 0 | PASS |
 | Vatinterface F13: Nov output VAT = Sales.xlsx Nov | 5886.66666666667 | 5886.66666666667 | 0 | PASS |
-| Vatinterface H13: Nov purchases net = Purchases.xlsx Nov | 5778.5 | 5778.5 | 0 | PASS |
-| Vatinterface J13: Nov input VAT = Purchases.xlsx Nov | 1139.5 | 1139.5 | 0 | PASS |
+| Vatinterface H13: Nov purchases net = Purchases.xlsx Nov | 6278.5 | 6278.5 | 0 | PASS |
+| Vatinterface J13: Nov input VAT = Purchases.xlsx Nov | 639.5 | 639.5 | 0 | PASS |
 | Vatinterface D14: Dec sales net = Sales.xlsx Dec | 27333.3333333333 | 27333.3333333333 | 0 | PASS |
 | Vatinterface F14: Dec output VAT = Sales.xlsx Dec | 5466.66666666667 | 5466.66666666667 | 0 | PASS |
 | Vatinterface H14: Dec purchases net = Purchases.xlsx Dec | 8829 | 8829 | 0 | PASS |
@@ -788,12 +788,12 @@ Trade: IT consultancy and software development
 | VAT Q1: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E8: quarter sales net = its three period rows | 84599.9999999999 | 84599.9999999999 | 0 | PASS |
 | Vatinterface G8: quarter output VAT = its three period rows | 16920.000000000007 | 16920 | -7.275957614183426e-12 | PASS |
-| Vatinterface I8: quarter purchases net = its three period rows | 30431.4166666667 | 30431.4166666667 | 0 | PASS |
-| Vatinterface K8: quarter input VAT = its three period rows | 5711.83333333333 | 5711.83333333333 | 0 | PASS |
-| Vatinterface O8: quarter capital goods = its three period rows | 28559.1666666667 | 28559.1666666667 | 0 | PASS |
+| Vatinterface I8: quarter purchases net = its three period rows | 31264.75 | 31264.75 | 0 | PASS |
+| Vatinterface K8: quarter input VAT = its three period rows | 4878.5 | 4878.5 | 0 | PASS |
+| Vatinterface O8: quarter capital goods = its three period rows | 24392.5 | 24392.5 | 0 | PASS |
 | VAT Q1: box 1 (G9) = Vatinterface quarter VAT due (G8) | 16920 | 16920 | 0 | PASS |
-| VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 5711.83333333333 | 5711.83333333333 | 0 | PASS |
-| VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 30431.4166666667 | 30431.4166666667 | 0 | PASS |
+| VAT Q1: box 4 (G15) = Vatinterface quarter VAT reclaimed (K8) | 4878.5 | 4878.5 | 0 | PASS |
+| VAT Q1: box 7 (G23) = Vatinterface quarter purchases net (I8) | 31264.75 | 31264.75 | 0 | PASS |
 | VAT Q1: box 6 (G21) = Vatinterface quarter sales net of VAT | 84599.9999999999 | 84599.9999999999 | 0 | PASS |
 | VAT Q1: payment due date (G7) = Vatinterface final date for payment (C8) | 44050 | 44050 | 0 | PASS |
 | VAT Q2: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
@@ -810,12 +810,12 @@ Trade: IT consultancy and software development
 | VAT Q3: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
 | Vatinterface E14: quarter sales net = its three period rows | 98899.9999999999 | 98899.9999999999 | 0 | PASS |
 | Vatinterface G14: quarter output VAT = its three period rows | 19780.000000000007 | 19780 | -7.275957614183426e-12 | PASS |
-| Vatinterface I14: quarter purchases net = its three period rows | 50512.75 | 50512.75 | 0 | PASS |
-| Vatinterface K14: quarter input VAT = its three period rows | 8862.5 | 8862.5 | 0 | PASS |
-| Vatinterface O14: quarter capital goods = its three period rows | 44312.5 | 44312.5 | 0 | PASS |
+| Vatinterface I14: quarter purchases net = its three period rows | 51012.75 | 51012.75 | 0 | PASS |
+| Vatinterface K14: quarter input VAT = its three period rows | 8362.5 | 8362.5 | 0 | PASS |
+| Vatinterface O14: quarter capital goods = its three period rows | 41812.5 | 41812.5 | 0 | PASS |
 | VAT Q3: box 1 (G9) = Vatinterface quarter VAT due (G14) | 19780 | 19780 | 0 | PASS |
-| VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 8862.5 | 8862.5 | 0 | PASS |
-| VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 50512.75 | 50512.75 | 0 | PASS |
+| VAT Q3: box 4 (G15) = Vatinterface quarter VAT reclaimed (K14) | 8362.5 | 8362.5 | 0 | PASS |
+| VAT Q3: box 7 (G23) = Vatinterface quarter purchases net (I14) | 51012.75 | 51012.75 | 0 | PASS |
 | VAT Q3: box 6 (G21) = Vatinterface quarter sales net of VAT | 98899.9999999999 | 98899.9999999999 | 0 | PASS |
 | VAT Q3: payment due date (G7) = Vatinterface final date for payment (C14) | 44234 | 44234 | 0 | PASS |
 | VAT Q4: quarter end date is one of the Vatinterface periods | 1 | 1 | 0 | PASS |
@@ -928,14 +928,14 @@ Trade: IT consultancy and software development
 | Payslips!Payment C14 tax month 11 is due on the 22nd after it | 44277 | 44277 | 0 | PASS |
 | Payslips!Payment B15 tax month 12 ends on the last day of Mar | 44286 | 44286 | 0 | PASS |
 | Payslips!Payment C15 tax month 12 is due on the 22nd after it | 44308 | 44308 | 0 | PASS |
-| Accounting profit to tax profit bridge closes to zero | 0 | -5.820766091346741e-10 | -5.820766091346741e-10 | PASS |
+| Accounting profit to tax profit bridge closes to zero | 0 | 4.220055416226387e-10 | +4.220055416226387e-10 | PASS |
 | Category netting: Sales Product A (sales a) net reaches Profit & Loss Account!B5 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Sales Product B (sales b) net reaches Profit & Loss Account!B6 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Sales Product C (sales c) net reaches Profit & Loss Account!B7 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Other Income (sales d) net reaches Profit & Loss Account!B8 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Investment Grants received (sales g) net reaches Profit & Loss Account!B11 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Bad Debts written off (sales o) net reaches Profit & Loss Account!B29 negated with no residue | 0 | 0 | 0 | PASS |
-| Category netting: Sub contractors (purchases c) net reaches Profit & Loss Account!B15 with no residue | 0 | -2.7284841053187847e-12 | -2.7284841053187847e-12 | PASS |
+| Category netting: Sub contractors (purchases c) net reaches Profit & Loss Account!B15 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Other Direct Cost of Sales (purchases o) net reaches Profit & Loss Account!B16 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Premises Rent Rates Power (purchases p) net reaches Profit & Loss Account!B22 with no residue | 0 | 0 | 0 | PASS |
 | Category netting: Repairs & Maintenance (purchases m) net reaches Profit & Loss Account!B23 with no residue | 0 | 0 | 0 | PASS |
@@ -960,8 +960,8 @@ Trade: IT consultancy and software development
 
 | Line | Cell | Amount |
 |------|------|-------:|
-| Profit before tax per the profit and loss account | Profit & Loss Account!B39 | 162,198.02 |
-| Add disallowable expenses added back (box 46) | SE Full!O122 | 30,597.96 |
+| Profit before tax per the profit and loss account | Profit & Loss Account!B39 | 160,864.68 |
+| Add disallowable expenses added back (box 46) | SE Full!O122 | 30,637.96 |
 | Less grants, taxed as other business income below | Profit & Loss Account!B11 | -2,500 |
 | Less annual investment allowance (box 23) | SE Short!D80 | -52,500 |
 | Less small-balance allowance (box 24) | SE Short!D85 | 0 |
@@ -979,8 +979,8 @@ Trade: IT consultancy and software development
 | Add back the year's loss, carried forward rather than reducing tax below nil | SE Full!D219 | 0 |
 | Less loss brought forward (box 74) | SE Full!O199 | 0 |
 | Add grants as other business income (box 30) | SE Short!O99 | 2,500 |
-| **Tax profit the bridge computes** | | **131,733.32** |
-| Tax profit the sheet carries | Income Tax!E5 | 131,733.32 |
+| **Tax profit the bridge computes** | | **130,439.98** |
+| Tax profit the sheet carries | Income Tax!E5 | 130,439.98 |
 | **Residue** | | **0** |
 
 ## Journal category VAT netting
@@ -995,7 +995,7 @@ Journal amounts include VAT at 20%.
 | Other Income (sales d) | 4,440 | 740 | 3,700 | Profit & Loss Account!B8 | 3,700 | 0 |
 | Investment Grants received (sales g) | 2,500 | 0 | 2,500 | Profit & Loss Account!B11 | 2,500 | 0 |
 | Bad Debts written off (sales o) | -360 | -60 | -300 | Profit & Loss Account!B29 negated | -300 | 0 |
-| Sub contractors (purchases c) | 8,000 | 1,333.33 | 6,666.67 | Profit & Loss Account!B15 | 6,666.67 | 0 |
+| Sub contractors (purchases c) | 8,000 | 0 | 8,000 | Profit & Loss Account!B15 | 8,000 | 0 |
 | Other Direct Cost of Sales (purchases o) | 4,824 | 804 | 4,020 | Profit & Loss Account!B16 | 4,020 | 0 |
 | Premises Rent Rates Power (purchases p) | 15,840 | 2,640 | 13,200 | Profit & Loss Account!B22 | 13,200 | 0 |
 | Repairs & Maintenance (purchases m) | 1,140 | 190 | 950 | Profit & Loss Account!B23 | 950 | 0 |
@@ -1041,10 +1041,10 @@ Journal amounts include VAT at 20%.
 | **Sales Turnover** | 339,200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Grants Received | 2,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Materials / Stock | 9,450 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Sub-Contractors | 6,666.67 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Sub-Contractors | 8,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other Direct Costs | 4,020 |
-| Cost of Sales | 20,136.67 |
-| **Gross Profit** | 321,563.33 |
+| Cost of Sales | 21,470 |
+| **Gross Profit** | 320,230 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Wages & Salaries | 93,702.4 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Premises Rent Rates Power | 13,200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Repairs & Maintenance | 950 |
@@ -1060,28 +1060,28 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss (Profit) on Disposal of Assets | 172 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Depreciation | 20,865 |
 | Total Admin Expenses | 159,365.32 |
-| **Operating Profit** | 162,198.02 |
-| **Profit Before Tax** | 162,198.02 |
+| **Operating Profit** | 160,864.68 |
+| **Profit Before Tax** | 160,864.68 |
 
 ## Income Tax Calculation
 
 | | Amount |
 |---|------:|
-| Profit from Self Employment | 131,733.32 |
+| Profit from Self Employment | 130,439.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Less: Personal Allowance | 0 |
-| Taxable Income | 131,733.32 |
+| Taxable Income | 130,439.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tax at Basic Rate (20%) | 7,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Basic band ceiling the sheet applies | 37,500 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Tax at Higher Rate (40%) | 37,693.33 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Tax at Higher Rate (40%) | 37,175.99 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Additional rate threshold the sheet applies | 150,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Additional rate the sheet applies | 0.45 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tax at Additional Rate (45%) | 0 |
-| **Total Income Tax** | 45,193.33 |
+| **Total Income Tax** | 44,675.99 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Less: CIS Deducted | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Income Tax on transition profit (box 73.3), top-sliced | 400 |
 | &nbsp;&nbsp;&nbsp;&nbsp;NI Class 4 (lower band) | 3,645 |
-| &nbsp;&nbsp;&nbsp;&nbsp;NI Class 4 (upper band) | 1,654.67 |
-| **Total Tax + NI** | 50,892.99 |
+| &nbsp;&nbsp;&nbsp;&nbsp;NI Class 4 (upper band) | 1,628.8 |
+| **Total Tax + NI** | 50,349.79 |
 
 ## Profit Forecast
 
@@ -1090,20 +1090,20 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Months of actual trade | 12 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Forecast Sales Turnover | 339,200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Forecast Investment Grants | 2,500 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Forecast Cost of Sales | 20,136.67 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Forecast Cost of Sales | 21,470 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Forecast General Expenses | 159,365.32 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Forecast Interest Received | 0 |
-| **Forecast Profit before Tax** | 162,198.02 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Add Disallowable Costs | 31,237.96 |
+| **Forecast Profit before Tax** | 160,864.68 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Add Disallowable Costs | 31,277.96 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Less Allowances | 61,792.66 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Taxable Profit | 131,733.32 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Taxable Profit | 130,439.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Personal Allowance | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Profit after Allowance | 131,733.32 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Profit after Allowance | 130,439.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tax at standard rate | 7,500 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Tax at higher rate | 38,093.33 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Tax at higher rate | 37,575.99 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Tax at additional rate | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;National Insurance | 5,299.67 |
-| **Forecast Tax & NI Liability** | 50,892.99 |
+| &nbsp;&nbsp;&nbsp;&nbsp;National Insurance | 5,273.8 |
+| **Forecast Tax & NI Liability** | 50,349.79 |
 
 ## Self Assessment (SA103S)
 
@@ -1113,7 +1113,7 @@ Journal amounts include VAT at 20%.
 | Accounting date | 43,926 |
 | Turnover | 339,200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income | 0 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Cost of sales | 19,667.27 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Cost of sales | 20,960.6 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Car, van and travel | 5,988.19 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Employee costs | 89,954.3 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Premises costs | 12,540 |
@@ -1122,19 +1122,19 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Interest and bank charges | 3,510 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Phone, stationery and office costs | 2,822.55 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business expenses | 6,884.72 |
-| **Total expenses** | 148,904.02 |
-| **Net profit/loss** | 190,295.98 |
+| **Total expenses** | 150,197.36 |
+| **Net profit/loss** | 189,002.64 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Net loss (box 22) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Capital allowances | 52,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;AIA / WDA claimed | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other capital allowances (box 25) | 3,618 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Balancing charges (box 26) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other tax adjustments | 640 |
-| **Net business profit (box 28)** | 134,817.98 |
+| **Net business profit (box 28)** | 133,524.64 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward (box 29) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Grants as other business income (box 30) | 2,500 |
 | Turnover note | SELF-EMPLOYMENT FULL RETURN REQUIRED AS TURNOVER EXCEEDS £85000 VAT threshold |
-| **Net profit for tax calc (box 31)** | 137,317.98 |
+| **Net profit for tax calc (box 31)** | 136,024.64 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Net loss for tax calc | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total loss to carry forward (box 35) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Deductions by contractors (box 38) | 0 |
@@ -1146,7 +1146,7 @@ Journal amounts include VAT at 20%.
 | Turnover (box 15) | 339,200 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income (box 16) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Goods bought for resale (box 17) | 13,470 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Subcontractor payments (box 18) | 6,666.67 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Subcontractor payments (box 18) | 8,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Wages, salaries and staff costs (box 19) | 93,702.4 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Car, van and travel expenses (box 20) | 7,984.25 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Rent, rates, power and insurance (box 21) | 13,200 |
@@ -1159,10 +1159,10 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Accountancy, legal and professional fees (box 28) | 7,550 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Depreciation and loss on sale of assets (box 29) | 21,037 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business expenses (box 30) | 3,615 |
-| **Total expenses (box 31)** | 179,501.98 |
+| **Total expenses (box 31)** | 180,835.32 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Disallowable depreciation (box 44) | 21,037 |
-| **Total disallowable expenses (box 46)** | 30,597.96 |
-| **Net profit (box 47)** | 159,698.02 |
+| **Total disallowable expenses (box 46)** | 30,637.96 |
+| **Net profit (box 47)** | 158,364.68 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Net loss (box 48) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Annual investment allowance (box 49) | 52,500 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Capital allowances at 18% (box 50) | 3,078 |
@@ -1177,18 +1177,18 @@ Journal amounts include VAT at 20%.
 | **Total capital allowances (box 57)** | 61,442.66 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Balancing charge (box 59) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Goods and services for own use (box 60) | 640 |
-| **Total additions to net profit (box 61)** | 31,237.96 |
+| **Total additions to net profit (box 61)** | 31,277.96 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Income included but not taxable as business profits (box 62) | 350 |
 | **Total deductions from net profit (box 63)** | 61,792.66 |
-| **Net business profit for tax purposes (box 64)** | 129,143.32 |
+| **Net business profit for tax purposes (box 64)** | 127,849.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Net business loss for tax purposes (box 65) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Adjustment where accounting period was not 12 months long (box 68) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Adjustment for change of accounting practice (box 71) | 90 |
-| **Adjusted profit (box 73)** | 129,233.32 |
+| **Adjusted profit (box 73)** | 127,939.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Spread of the transition profit treated as arising this year (box 73.3) | 1,000 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Loss brought forward set against this year (box 74) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Other business income not in boxes 15, 16 or 60 (box 75) | 2,500 |
-| **Total taxable profits from this business (box 76)** | 131,733.32 |
+| **Total taxable profits from this business (box 76)** | 130,439.98 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Adjusted loss (box 77) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Total loss to carry forward (box 80) | 0 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Contractor deductions taken off (box 81) | 0 |
@@ -1284,9 +1284,9 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;VAT charged on sales | 70,280 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Sales net of VAT | 353,900 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Purchases invoiced including VAT | 135,342.25 |
-| &nbsp;&nbsp;&nbsp;&nbsp;VAT reclaimed on purchases | 20,479.67 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Purchases net of VAT | 114,862.58 |
-| **VAT due for the year** | 49,800.33 |
+| &nbsp;&nbsp;&nbsp;&nbsp;VAT reclaimed on purchases | 19,146.33 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Purchases net of VAT | 116,195.92 |
+| **VAT due for the year** | 51,133.67 |
 | **How the return periods line up with the accounting year** |  |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q1 covers the periods ending | 30 April 2020, 31 May 2020, 30 June 2020 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 covers the periods ending | 31 July 2020, 31 August 2020, 30 September 2020 |
@@ -1298,14 +1298,14 @@ Journal amounts include VAT at 20%.
 | &nbsp;&nbsp;&nbsp;&nbsp;Input VAT on those | 180 |
 | **The return forms as the package fills them in** |  |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 30 June 2020) box 1: VAT due on sales | 16,920 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 30 June 2020) box 4: VAT reclaimed on purchases | 5,711.83 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 30 June 2020) box 5: net VAT due | 11,208.17 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 30 June 2020) box 4: VAT reclaimed on purchases | 4,878.5 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q1 (period ending 30 June 2020) box 5: net VAT due | 12,041.5 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 (period ending 30 September 2020) box 1: VAT due on sales | 16,840 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 (period ending 30 September 2020) box 4: VAT reclaimed on purchases | 3,841.83 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q2 (period ending 30 September 2020) box 5: net VAT due | 12,998.17 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 December 2020) box 1: VAT due on sales | 19,780 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 December 2020) box 4: VAT reclaimed on purchases | 8,862.5 |
-| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 December 2020) box 5: net VAT due | 10,917.5 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 December 2020) box 4: VAT reclaimed on purchases | 8,362.5 |
+| &nbsp;&nbsp;&nbsp;&nbsp;Q3 (period ending 31 December 2020) box 5: net VAT due | 11,417.5 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 31 March 2021) box 1: VAT due on sales | 16,740 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 31 March 2021) box 4: VAT reclaimed on purchases | 2,063.5 |
 | &nbsp;&nbsp;&nbsp;&nbsp;Q4 (period ending 31 March 2021) box 5: net VAT due | 14,676.5 |
@@ -1345,10 +1345,10 @@ Journal amounts include VAT at 20%.
 | B9 | **Sales Turnover** | 339200 | gl-cor:amount (salesTurnover) |
 | B11 | Grants Received | 2500 | accounts.sales.investment-grants-received |
 | B14 | Materials / Stock | 9450 | accounts.purchases.stock-and-materials |
-| B15 | Sub-Contractors | 6666.66666666667 | accounts.purchases.subcontractors |
+| B15 | Sub-Contractors | 8000 | accounts.purchases.subcontractors |
 | B16 | Other Direct Costs | 4020 | accounts.purchases.other-direct-costs |
-| B17 | Cost of Sales | 20136.6666666667 | gl-cor:amount (costOfSales) |
-| B19 | **Gross Profit** | 321563.333333333 | gl-cor:amount (grossProfit) |
+| B17 | Cost of Sales | 21470 | gl-cor:amount (costOfSales) |
+| B19 | **Gross Profit** | 320230 | gl-cor:amount (grossProfit) |
 | B21 | Wages & Salaries | 93702.4 | accounts.purchases.wages-and-salaries |
 | B22 | Premises Rent Rates Power | 13200 | accounts.purchases.premises-costs |
 | B23 | Repairs & Maintenance | 950 | accounts.purchases.repairs-and-maintenance |
@@ -1364,8 +1364,8 @@ Journal amounts include VAT at 20%.
 | B33 | Loss (Profit) on Disposal of Assets | 172 | gl-cor:amount (lossOnDisposal) |
 | B34 | Depreciation | 20865 | gl-cor:amount (depreciation) |
 | B35 | Total Admin Expenses | 159365.316666667 | gl-cor:amount (totalAdmin) |
-| B37 | **Operating Profit** | 162198.016666666 | gl-cor:amount (operatingProfit) |
-| B39 | **Profit Before Tax** | 162198.016666666 | gl-cor:amount (profitBeforeTax) |
+| B37 | **Operating Profit** | 160864.683333333 | gl-cor:amount (operatingProfit) |
+| B39 | **Profit Before Tax** | 160864.683333333 | gl-cor:amount (profitBeforeTax) |
 | C5 |  | 25333.3333333333 |  |
 | D5 |  | 25633.3333333333 |  |
 | E5 |  | 26533.3333333333 |  |
@@ -1440,12 +1440,12 @@ Journal amounts include VAT at 20%.
 | N29 |  | 300 |  |
 | C15 |  | 0 |  |
 | D15 |  | 0 |  |
-| E15 |  | 4166.66666666667 |  |
+| E15 |  | 5000 |  |
 | F15 |  | 0 |  |
 | G15 |  | 0 |  |
 | H15 |  | 0 |  |
 | I15 |  | 0 |  |
-| J15 |  | 2500 |  |
+| J15 |  | 3000 |  |
 | K15 |  | 0 |  |
 | L15 |  | 0 |  |
 | M15 |  | 0 |  |
@@ -1673,21 +1673,21 @@ Journal amounts include VAT at 20%.
 
 | Cell | DIY Label | Value | diya-gl mapping |
 |------|-----------|-------|-----------------|
-| E5 | Profit from Self Employment | 131733.31763242 | gl-cor:amount (profitSE) |
+| E5 | Profit from Self Employment | 130439.984299086 | gl-cor:amount (profitSE) |
 | E6 | Less: Personal Allowance | 0 | tax.incomeTax.personalAllowance |
-| E7 | Taxable Income | 131733.31763242 | gl-cor:amount (taxableIncome) |
+| E7 | Taxable Income | 130439.984299086 | gl-cor:amount (taxableIncome) |
 | E8 | Tax at Basic Rate (20%) | 7500 | tax.incomeTax.basicRate |
 | C9 | Basic band ceiling the sheet applies | 37500 | tax.incomeTax.basicBandEnd (applied) |
-| E9 | Tax at Higher Rate (40%) | 37693.3270529679 | tax.incomeTax.higherRate |
+| E9 | Tax at Higher Rate (40%) | 37175.9937196346 | tax.incomeTax.higherRate |
 | C10 | Additional rate threshold the sheet applies | 150000 | tax.incomeTax.higherBandEnd (applied) |
 | D10 | Additional rate the sheet applies | 0.45 | tax.incomeTax.additionalRate (applied) |
 | E10 | Tax at Additional Rate (45%) | 0 | tax.incomeTax.additionalRate |
-| E11 | **Total Income Tax** | 45193.3270529679 | tax.incomeTax (total) |
+| E11 | **Total Income Tax** | 44675.9937196346 | tax.incomeTax (total) |
 | E12 | Less: CIS Deducted | 0 | diya-gl:cisDeduction (total) |
-| E14 | Income Tax on transition profit (box 73.3), top-sliced | 400 | gl-cor:amount (transitionProfitTax) |
+| E14 | Income Tax on transition profit (box 73.3), top-sliced | 400.000000000007 | gl-cor:amount (transitionProfitTax) |
 | E15 | NI Class 4 (lower band) | 3645 | tax.nationalInsurance.class4MainRate |
-| E16 | NI Class 4 (upper band) | 1654.66635264839 | tax.nationalInsurance.class4UpperRate |
-| E18 | **Total Tax + NI** | 50892.9934056163 | gl-cor:taxAmount (totalTaxNI) |
+| E16 | NI Class 4 (upper band) | 1628.79968598173 | tax.nationalInsurance.class4UpperRate |
+| E18 | **Total Tax + NI** | 50349.7934056163 | gl-cor:taxAmount (totalTaxNI) |
 
 ### Profit Forecast
 
@@ -1696,20 +1696,20 @@ Journal amounts include VAT at 20%.
 | C21 | Months of actual trade | 12 | gl-cor:amount (forecast.monthsTraded) |
 | C22 | Forecast Sales Turnover | 339200 | gl-cor:amount (forecast.turnover) |
 | C24 | Forecast Investment Grants | 2500 | gl-cor:amount (forecast.grants) |
-| C26 | Forecast Cost of Sales | 20136.6666666667 | gl-cor:amount (forecast.costOfSales) |
+| C26 | Forecast Cost of Sales | 21470 | gl-cor:amount (forecast.costOfSales) |
 | C30 | Forecast General Expenses | 159365.316666667 | gl-cor:amount (forecast.expenses) |
 | C33 | Forecast Interest Received | 0 | gl-cor:amount (forecast.interest) |
-| C34 | **Forecast Profit before Tax** | 162198.016666666 | gl-cor:amount (forecast.profit) |
-| C37 | Add Disallowable Costs | 31237.9585 | gl-cor:amount (sa103f.totalAdditions) |
+| C34 | **Forecast Profit before Tax** | 160864.683333333 | gl-cor:amount (forecast.profit) |
+| C37 | Add Disallowable Costs | 31277.9585 | gl-cor:amount (sa103f.totalAdditions) |
 | C38 | Less Allowances | 61792.6575342466 | gl-cor:amount (sa103f.totalDeductions) |
-| C39 | Taxable Profit | 131733.31763242 | gl-cor:amount (forecast.taxableProfit) |
+| C39 | Taxable Profit | 130439.984299086 | gl-cor:amount (forecast.taxableProfit) |
 | C40 | Personal Allowance | 0 | tax.incomeTax.personalAllowance |
-| C41 | Profit after Allowance | 131733.31763242 | gl-cor:amount (forecast.taxableIncome) |
+| C41 | Profit after Allowance | 130439.984299086 | gl-cor:amount (forecast.taxableIncome) |
 | C42 | Tax at standard rate | 7500 | tax.incomeTax.basicRate |
-| C43 | Tax at higher rate | 38093.3270529679 | tax.incomeTax.higherRate |
+| C43 | Tax at higher rate | 37575.9937196345 | tax.incomeTax.higherRate |
 | C44 | Tax at additional rate | 0 | tax.incomeTax.additionalRate |
-| C45 | National Insurance | 5299.66635264839 | tax.nationalInsurance.class4 |
-| C46 | **Forecast Tax & NI Liability** | 50892.9934056163 | gl-cor:taxAmount (forecast.totalTaxNI) |
+| C45 | National Insurance | 5273.79968598173 | tax.nationalInsurance.class4 |
+| C46 | **Forecast Tax & NI Liability** | 50349.7934056163 | gl-cor:taxAmount (forecast.totalTaxNI) |
 
 ### SE Short
 
@@ -1719,7 +1719,7 @@ Journal amounts include VAT at 20%.
 | S17 | Accounting date | 43926 | documentInfo.periodCoveredEnd |
 | D38 | Turnover | 339200 | gl-cor:amount (sa103s.turnover) |
 | O38 | Other business income | 0 | gl-cor:amount (sa103s.otherIncome) |
-| D46 | Cost of sales | 19667.2666666667 | gl-cor:amount (sa103s.costOfSales) |
+| D46 | Cost of sales | 20960.6 | gl-cor:amount (sa103s.costOfSales) |
 | D51 | Car, van and travel | 5988.1875 | gl-cor:amount (sa103s.travel) |
 | D55 | Employee costs | 89954.304 | gl-cor:amount (sa103s.employeeCosts) |
 | D60 | Premises costs | 12540 | gl-cor:amount (sa103s.premises) |
@@ -1728,19 +1728,19 @@ Journal amounts include VAT at 20%.
 | O51 | Interest and bank charges | 3510 | gl-cor:amount (sa103s.interest) |
 | O55 | Phone, stationery and office costs | 2822.55 | gl-cor:amount (sa103s.office) |
 | O60 | Other business expenses | 6884.71666666666 | gl-cor:amount (sa103s.otherExpenses) |
-| O64 | **Total expenses** | 148904.024833333 | gl-cor:amount (sa103s.totalExpenses) |
-| D71 | **Net profit/loss** | 190295.975166666 | gl-cor:amount (sa103s.netProfit) |
+| O64 | **Total expenses** | 150197.358166667 | gl-cor:amount (sa103s.totalExpenses) |
+| D71 | **Net profit/loss** | 189002.641833333 | gl-cor:amount (sa103s.netProfit) |
 | O71 | Net loss (box 22) | 0 | gl-cor:amount (sa103s.netLoss) |
 | D80 | Capital allowances | 52500 | tax.capitalAllowances (sa103s) |
 | D85 | AIA / WDA claimed | 0 | tax.capitalAllowances.aia (sa103s) |
 | O80 | Other capital allowances (box 25) | 3618 | tax.capitalAllowances.wda (sa103s) |
 | O85 | Balancing charges (box 26) | 0 | tax.capitalAllowances.balancingCharge (sa103s) |
 | D94 | Other tax adjustments | 640 | gl-cor:amount (sa103s.otherAdjust) |
-| D99 | **Net business profit (box 28)** | 134817.975166666 | gl-cor:amount (sa103s.taxableProfit) |
+| D99 | **Net business profit (box 28)** | 133524.641833333 | gl-cor:amount (sa103s.taxableProfit) |
 | O94 | Loss brought forward (box 29) | 0 | gl-cor:amount (sa103s.lossBroughtForward) |
 | O99 | Grants as other business income (box 30) | 2500 | gl-cor:amount (sa103s.otherBusinessIncome) |
 | A33 | Turnover note | SELF-EMPLOYMENT FULL RETURN REQUIRED AS TURNOVER EXCEEDS £85000 VAT threshold | gl-cor:detailComment (sa103s.notes) |
-| D106 | **Net profit for tax calc (box 31)** | 137317.975166666 | gl-cor:amount (sa103s.profitForTax) |
+| D106 | **Net profit for tax calc (box 31)** | 136024.641833333 | gl-cor:amount (sa103s.profitForTax) |
 | O106 | Net loss for tax calc | 0 | gl-cor:amount (sa103s.lossForTax) |
 | D124 | Total loss to carry forward (box 35) | 0 | gl-cor:amount (sa103s.lossCarriedForward) |
 | O124 | Deductions by contractors (box 38) | 0 | diya-gl:cisDeduction (sa103s) |
@@ -1752,7 +1752,7 @@ Journal amounts include VAT at 20%.
 | D55 | Turnover (box 15) | 339200 | gl-cor:amount (sa103f.turnover) |
 | O55 | Other business income (box 16) | 0 | gl-cor:amount (sa103f.otherIncome) |
 | D66 | Goods bought for resale (box 17) | 13470 | gl-cor:amount (sa103f.costOfGoods) |
-| D70 | Subcontractor payments (box 18) | 6666.66666666667 | gl-cor:amount (sa103f.subcontractors) |
+| D70 | Subcontractor payments (box 18) | 8000 | gl-cor:amount (sa103f.subcontractors) |
 | D74 | Wages, salaries and staff costs (box 19) | 93702.4 | gl-cor:amount (sa103f.staffCosts) |
 | D78 | Car, van and travel expenses (box 20) | 7984.25 | gl-cor:amount (sa103f.travel) |
 | D82 | Rent, rates, power and insurance (box 21) | 13200 | gl-cor:amount (sa103f.premises) |
@@ -1765,10 +1765,10 @@ Journal amounts include VAT at 20%.
 | D110 | Accountancy, legal and professional fees (box 28) | 7550 | gl-cor:amount (sa103f.legal) |
 | D114 | Depreciation and loss on sale of assets (box 29) | 21037 | gl-cor:amount (sa103f.depreciation) |
 | D118 | Other business expenses (box 30) | 3615 | gl-cor:amount (sa103f.otherExpenses) |
-| D122 | **Total expenses (box 31)** | 179501.983333333 | gl-cor:amount (sa103f.totalExpenses) |
+| D122 | **Total expenses (box 31)** | 180835.316666667 | gl-cor:amount (sa103f.totalExpenses) |
 | O114 | Disallowable depreciation (box 44) | 21037 | gl-cor:amount (sa103f.disallowableDepreciation) |
-| O122 | **Total disallowable expenses (box 46)** | 30597.9585 | gl-cor:amount (sa103f.totalDisallowable) |
-| D129 | **Net profit (box 47)** | 159698.016666666 | gl-cor:amount (sa103f.netProfit) |
+| O122 | **Total disallowable expenses (box 46)** | 30637.9585 | gl-cor:amount (sa103f.totalDisallowable) |
+| D129 | **Net profit (box 47)** | 158364.683333333 | gl-cor:amount (sa103f.netProfit) |
 | O129 | Net loss (box 48) | 0 | gl-cor:amount (sa103f.netLoss) |
 | D139 | Annual investment allowance (box 49) | 52500 | tax.capitalAllowances.aia (sa103f) |
 | D144 | Capital allowances at 18% (box 50) | 3078 | tax.capitalAllowances.wda (sa103f) |
@@ -1781,18 +1781,18 @@ Journal amounts include VAT at 20%.
 | O154 | **Total capital allowances (box 57)** | 61442.6575342466 | tax.capitalAllowances (sa103f) |
 | O160 | Balancing charge (box 59) | 0 | tax.capitalAllowances.balancingCharge (sa103f) |
 | D169 | Goods and services for own use (box 60) | 640 | gl-cor:amount (sa103f.ownUse) |
-| D174 | **Total additions to net profit (box 61)** | 31237.9585 | gl-cor:amount (sa103f.totalAdditions) |
+| D174 | **Total additions to net profit (box 61)** | 31277.9585 | gl-cor:amount (sa103f.totalAdditions) |
 | D179 | Income included but not taxable as business profits (box 62) | 350 | tax.selfEmployment.adjustments.includedNonTaxableProfits |
 | O169 | **Total deductions from net profit (box 63)** | 61792.6575342466 | gl-cor:amount (sa103f.totalDeductions) |
-| O174 | **Net business profit for tax purposes (box 64)** | 129143.31763242 | gl-cor:amount (sa103f.taxableProfit) |
+| O174 | **Net business profit for tax purposes (box 64)** | 127849.984299086 | gl-cor:amount (sa103f.taxableProfit) |
 | O179 | Net business loss for tax purposes (box 65) | 0 | gl-cor:amount (sa103f.taxableLoss) |
 | D197 | Adjustment where accounting period was not 12 months long (box 68) | 0 | gl-cor:amount (sa103f.basisAdjustment) |
 | D210 | Adjustment for change of accounting practice (box 71) | 90 | tax.selfEmployment.adjustments.accountingAdjustment |
-| O194 | **Adjusted profit (box 73)** | 129233.31763242 | gl-cor:amount (sa103f.adjustedProfit) |
+| O194 | **Adjusted profit (box 73)** | 127939.984299086 | gl-cor:amount (sa103f.adjustedProfit) |
 | D201 | Spread of the transition profit treated as arising this year (box 73.3) | 1000 | gl-cor:amount (sa103f.transitionProfitSpread) |
 | O199 | Loss brought forward set against this year (box 74) | 0 | gl-cor:amount (sa103f.lossBroughtForward) |
 | O204 | Other business income not in boxes 15, 16 or 60 (box 75) | 2500 | gl-cor:amount (sa103f.otherBusinessIncome) |
-| O210 | **Total taxable profits from this business (box 76)** | 131733.31763242 | gl-cor:amount (sa103f.profitForTax) |
+| O210 | **Total taxable profits from this business (box 76)** | 130439.984299086 | gl-cor:amount (sa103f.profitForTax) |
 | D219 | Adjusted loss (box 77) | 0 | gl-cor:amount (sa103f.adjustedLoss) |
 | O224 | Total loss to carry forward (box 80) | 0 | gl-cor:amount (sa103f.lossCarriedForward) |
 | D231 | Contractor deductions taken off (box 81) | 0 | diya-gl:cisDeduction (sa103f) |
@@ -1802,7 +1802,7 @@ Journal amounts include VAT at 20%.
 | G141 |  | 0.18 |  |
 | J280 |  | 9500 |  |
 | O66 |  | 269.4 |  |
-| O70 |  | 200 |  |
+| O70 |  | 240 |  |
 | O74 |  | 3748.096 |  |
 | O78 |  | 1996.0625 |  |
 | O82 |  | 660 |  |
@@ -2142,9 +2142,9 @@ Journal amounts include VAT at 20%.
 | A2 |  | 182.25 |  |
 | C2 |  | 405 |  |
 | G2 |  | 90 |  |
-| H1 |  | 4052.83333333333 |  |
-| I1 |  | 20604.1666666667 |  |
-| J1 |  | 20264.1666666667 |  |
+| H1 |  | 3219.5 |  |
+| I1 |  | 21437.5 |  |
+| J1 |  | 16097.5 |  |
 | H2 |  | 20 |  |
 | AD1 |  | 1000 |  |
 
@@ -2212,9 +2212,9 @@ Journal amounts include VAT at 20%.
 | A2 |  | 436.5 |  |
 | C2 |  | 970 |  |
 | G2 |  | 81 |  |
-| H1 |  | 1139.5 |  |
-| I1 |  | 5778.5 |  |
-| J1 |  | 5697.5 |  |
+| H1 |  | 639.5 |  |
+| I1 |  | 6278.5 |  |
+| J1 |  | 3197.5 |  |
 | H2 |  | 20 |  |
 | AD1 |  | 600 |  |
 
@@ -2283,10 +2283,10 @@ Journal amounts include VAT at 20%.
 | G9 |  | 16920 |  |
 | G11 |  | 0 |  |
 | G13 |  | 16920 |  |
-| G15 |  | 5711.83333333333 |  |
-| G17 |  | 11208.1666666667 |  |
+| G15 |  | 4878.5 |  |
+| G17 |  | 12041.5 |  |
 | G21 |  | 84599.9999999999 |  |
-| G23 |  | 30431.4166666667 |  |
+| G23 |  | 31264.75 |  |
 
 ### Vat.xlsx!VATQtr2
 
@@ -2311,10 +2311,10 @@ Journal amounts include VAT at 20%.
 | G9 |  | 19780 |  |
 | G11 |  | 0 |  |
 | G13 |  | 19780 |  |
-| G15 |  | 8862.5 |  |
-| G17 |  | 10917.5 |  |
+| G15 |  | 8362.5 |  |
+| G17 |  | 11417.5 |  |
 | G21 |  | 98899.9999999999 |  |
-| G23 |  | 50512.75 |  |
+| G23 |  | 51012.75 |  |
 
 ### Vat.xlsx!VATQtr4
 
@@ -2396,13 +2396,13 @@ Journal amounts include VAT at 20%.
 | E8 |  | 84599.9999999999 |  |
 | F8 |  | 5866.66666666667 |  |
 | G8 |  | 16920 |  |
-| H8 |  | 20604.1666666667 |  |
-| I8 |  | 30431.4166666667 |  |
-| J8 |  | 4052.83333333333 |  |
-| K8 |  | 5711.83333333333 |  |
+| H8 |  | 21437.5 |  |
+| I8 |  | 31264.75 |  |
+| J8 |  | 3219.5 |  |
+| K8 |  | 4878.5 |  |
 | M8 |  | 0 |  |
-| N8 |  | 20264.1666666667 |  |
-| O8 |  | 28559.1666666667 |  |
+| N8 |  | 16097.5 |  |
+| O8 |  | 24392.5 |  |
 | B9 |  | 44043 |  |
 | C9 |  | 44081 |  |
 | D9 |  | 28133.3333333333 |  |
@@ -2410,12 +2410,12 @@ Journal amounts include VAT at 20%.
 | F9 |  | 5626.66666666667 |  |
 | G9 |  | 16980 |  |
 | H9 |  | 8052.75 |  |
-| I9 |  | 33978.4166666667 |  |
+| I9 |  | 34811.75 |  |
 | J9 |  | 1006.5 |  |
-| K9 |  | 6112.83333333333 |  |
+| K9 |  | 5279.5 |  |
 | M9 |  | 0 |  |
 | N9 |  | 5032.5 |  |
-| O9 |  | 30564.1666666667 |  |
+| O9 |  | 26397.5 |  |
 | B10 |  | 44074 |  |
 | C10 |  | 44111 |  |
 | D10 |  | 30433.3333333333 |  |
@@ -2423,12 +2423,12 @@ Journal amounts include VAT at 20%.
 | F10 |  | 5586.66666666667 |  |
 | G10 |  | 17080 |  |
 | H10 |  | 4102.41666666667 |  |
-| I10 |  | 32759.3333333334 |  |
+| I10 |  | 33592.6666666667 |  |
 | J10 |  | 652.833333333333 |  |
-| K10 |  | 5712.16666666666 |  |
+| K10 |  | 4878.83333333333 |  |
 | M10 |  | 0 |  |
 | N10 |  | 3264.16666666667 |  |
-| O10 |  | 28560.8333333334 |  |
+| O10 |  | 24394.1666666667 |  |
 | B11 |  | 44104 |  |
 | C11 |  | 44142 |  |
 | D11 |  | 28133.3333333333 |  |
@@ -2461,13 +2461,13 @@ Journal amounts include VAT at 20%.
 | E13 |  | 99699.9999999999 |  |
 | F13 |  | 5886.66666666667 |  |
 | G13 |  | 19940 |  |
-| H13 |  | 5778.5 |  |
-| I13 |  | 52876.25 |  |
-| J13 |  | 1139.5 |  |
-| K13 |  | 10422.5 |  |
+| H13 |  | 6278.5 |  |
+| I13 |  | 53376.25 |  |
+| J13 |  | 639.5 |  |
+| K13 |  | 9922.5 |  |
 | M13 |  | 0 |  |
-| N13 |  | 5697.5 |  |
-| O13 |  | 52112.5 |  |
+| N13 |  | 3197.5 |  |
+| O13 |  | 49612.5 |  |
 | B14 |  | 44196 |  |
 | C14 |  | 44234 |  |
 | D14 |  | 27333.3333333333 |  |
@@ -2475,12 +2475,12 @@ Journal amounts include VAT at 20%.
 | F14 |  | 5466.66666666667 |  |
 | G14 |  | 19780 |  |
 | H14 |  | 8829 |  |
-| I14 |  | 50512.75 |  |
+| I14 |  | 51012.75 |  |
 | J14 |  | 622.5 |  |
-| K14 |  | 8862.5 |  |
+| K14 |  | 8362.5 |  |
 | M14 |  | 0 |  |
 | N14 |  | 3112.5 |  |
-| O14 |  | 44312.5 |  |
+| O14 |  | 41812.5 |  |
 | B15 |  | 44227 |  |
 | C15 |  | 44262 |  |
 | D15 |  | 29533.3333333333 |  |
@@ -2488,12 +2488,12 @@ Journal amounts include VAT at 20%.
 | F15 |  | 5906.66666666667 |  |
 | G15 |  | 17260 |  |
 | H15 |  | 3765.75 |  |
-| I15 |  | 18373.25 |  |
+| I15 |  | 18873.25 |  |
 | J15 |  | 745.5 |  |
-| K15 |  | 2507.5 |  |
+| K15 |  | 2007.5 |  |
 | M15 |  | 0 |  |
 | N15 |  | 3727.5 |  |
-| O15 |  | 12537.5 |  |
+| O15 |  | 10037.5 |  |
 | B16 |  | 44255 |  |
 | C16 |  | 44293 |  |
 | D16 |  | 28633.3333333333 |  |

@@ -14,6 +14,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import JSZip from "jszip";
 import * as engine from "../lib/diya-gl-engine.js";
+import { ACCOUNTS_DIFFERENCE_CODES } from "../lib/ixbrl-summary-book.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../lib/xlsx-parts.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -133,6 +134,6 @@ describe("the package generated from a filed set with called up share capital", 
     expect(assets - liabilities).toBe(filed.netAssets);
     expect(assets).toBe(filed.currentAssets + filed.fixedAssets);
     expect(liabilities).toBe(filed.creditorsWithinOneYear + filed.creditorsAfterOneYear);
-    expect(result.built.differences.filter((difference) => difference.code === "filed-accounts")).toEqual([]);
+    expect(result.built.differences.filter((difference) => ACCOUNTS_DIFFERENCE_CODES.includes(difference.code))).toEqual([]);
   }, 600000);
 });

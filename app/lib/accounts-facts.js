@@ -34,6 +34,7 @@
 
 import { FRS_105_LINES } from "./account-classes.js";
 import { accountsFilingOfYearEnding, isoDay } from "./diya-gl-filings.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 function concept(name, dimension, member) {
   return dimension ? { concept: name, dimension, member } : { concept: name };
@@ -123,6 +124,7 @@ function facts(values, concepts) {
  * @returns {{frs105: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, frs102: Object<string, {value: number, concept: string, dimension?: string, member?: string}>, intangibleAssetNote?: Object<string, number>}}
  */
 export function accountsFacts(results, book) {
+  refuseFiguresOfUnknownNeeds(book);
   const sheet = results?.PubBalSht;
   const published = results?.["PubP&L"];
   if (!sheet || !published) throw new Error("Only a Company (ltd) book's results carry the published statements accountsFacts reads");
@@ -339,6 +341,7 @@ function priorYearOf(published, trialBalance, openAccounts, book) {
  * @returns {number}
  */
 export function averageEmployees(book, lines) {
+  refuseFiguresOfUnknownNeeds(book);
   const isoDay = (value) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
   const start = isoDay(book.documentInfo.periodCoveredStart);
   const end = isoDay(book.documentInfo.periodCoveredEnd);

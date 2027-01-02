@@ -17,6 +17,7 @@ import { calculateFromDiyaGl } from "../lib/diya-gl-calculator.js";
 import { loadTaxDataForBook } from "../lib/product-workbook.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
 import { IxbrlError } from "../lib/ixbrl-reader.js";
+import { ACCOUNTS_DIFFERENCE_CODES } from "../lib/ixbrl-summary-book.js";
 import { context, ixbrlDocument, money, words, xbrlInstance } from "./helpers/ixbrl-document.js";
 import { accountsFacts } from "../lib/accounts-facts.js";
 
@@ -48,6 +49,16 @@ function expectTotals(actual, expected) {
     expect(Math.abs(actual[name] - value), `${name}: ${actual[name]} against ${value}`).toBeLessThanOrEqual(1);
   }
 }
+
+const codesOf = (source) => source.differences.map((difference) => difference.code);
+
+describe("the list of codes of the differences", () => {
+  it("names each code that the summary book gives and no other", () => {
+    const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "..", "lib", "ixbrl-summary-book.js"), "utf8");
+    const given = [...source.matchAll(/differences\.push\(\{\s*code: "([a-z-]+)"/g)].map(([, code]) => code);
+    expect([...new Set(given)].sort()).toEqual(ACCOUNTS_DIFFERENCE_CODES);
+  });
+});
 
 describe("readBookSource on DIY Accounting Limited's 2025 accounts", () => {
   it("sniffs the file as iXBRL whatever it is called, and reads it as a Company book", async () => {
@@ -235,7 +246,7 @@ describe("the builders' small company accounts, read back", () => {
     const source = await readBookSource(fixture("builder-small-consistent.xhtml"), "x");
     // The annual investment allowance on the 1,000 addition lowers the engine's charge on 5,100 to 874; the file states 969.
     expect(source.differences).toEqual([
-      "Current year: the book works 874 Corporation Tax; the file states 969. The accounts filed keep the file's figure.",
+      { code: "corporation-tax-worked", values: { year: "current-year", bookAmount: 874, fileAmount: 969 } },
     ]);
     expect(source.accounts.profitAndLoss.currentYear.tax).toBe(969);
   });
@@ -319,8 +330,14 @@ describe("the builders' small company accounts, read back", () => {
   it("names the difference when the file's own year does not follow from its profit", async () => {
     const source = await readBookSource(fixture("builder-small.xhtml"), "x");
     // 14,900 of reserves a year earlier and a profit after tax of 4,100 do not make the 19,900 the file states.
-    expect(source.differences.join(" ")).toMatch(/the book's profit and loss account is 19126 and the file's 19900/);
-    expect(source.differences.join(" ")).toMatch(/the book works 874 Corporation Tax; the file states 1000/);
+    expect(source.differences).toContainEqual({
+      code: "profit-and-loss",
+      values: { year: "current-year", bookAmount: 19126, fileAmount: 19900 },
+    });
+    expect(source.differences).toContainEqual({
+      code: "corporation-tax-worked",
+      values: { year: "current-year", bookAmount: 874, fileAmount: 1000 },
+    });
   });
 });
 
@@ -395,8 +412,8 @@ describe("another vendor's files", () => {
     // its net assets are the file's less that tax.
     expect(Math.round(results["PubP&L"].F50)).toBe(2340);
     expect(source.differences).toEqual([
-      "Current year: the book's profit and loss account is 84728.15 and the file's 87068.",
-      "Current year: the book's net assets are 84729.15 and the file's 87069.",
+      { code: "profit-and-loss", values: { year: "current-year", bookAmount: 84728.15, fileAmount: 87068 } },
+      { code: "net-assets", values: { year: "current-year", bookAmount: 84729.15, fileAmount: 87069 } },
     ]);
   });
 });
@@ -488,7 +505,7 @@ describe("a Format 2 small company file", () => {
     // 1,000 turnover, 30 more stock and 300 of materials; 900 turnover, 10 less stock and 200 of materials.
     closeTo((await resultsOf(source.book, source.lines))["PubP&L"].F49, 730);
     closeTo((await resultsOf(source.comparative.book, source.comparative.lines))["PubP&L"].F49, 690);
-    expect(source.differences.join(" ")).not.toMatch(/profit before tax/);
+    expect(codesOf(source)).not.toContain("profit-before-tax");
   });
 
   it("names the difference when the file's change in stocks is not the movement of its stock", async () => {
@@ -500,12 +517,8 @@ describe("a Format 2 small company file", () => {
         money("core:RawMaterialsConsumablesUsed", "CY", "300"),
       ]),
       "x",
-    ).catch((error) => error);
-    expect(source.differences ?? [source.message]).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("the file states a change in stocks of 10 and its balance sheets a stock movement of 30"),
-      ]),
     );
+    expect(source.differences).toContainEqual({ code: "stocks", values: { year: "current-year", change: 10, movement: 30 } });
   });
 });
 
@@ -564,7 +577,7 @@ describe("a Format 1 small company file with distribution costs and other operat
     const source = await readBookSource(document(), "x");
     closeTo((await resultsOf(source.book, source.lines))["PubP&L"].F49, 2600);
     closeTo((await resultsOf(source.comparative.book, source.comparative.lines))["PubP&L"].F49, 2000);
-    expect(source.differences.join(" ")).not.toMatch(/profit before tax/);
+    expect(codesOf(source)).not.toContain("profit-before-tax");
   });
 });
 
@@ -666,7 +679,7 @@ describe("fixed asset disposals", () => {
     const results = await resultsOf(source.book, source.lines);
     closeTo(results.PubBalSht.F6, 0);
     closeTo(results["PubP&L"].F49, profitBeforeTax);
-    expect(source.differences.filter((text) => /dispos|fall by/.test(text))).toEqual([]);
+    expect(codesOf(source).filter((code) => ["disposal", "fixed-assets-fall"].includes(code))).toEqual([]);
   });
 
   it("posts a disposal with a loss as a sale at the net book value less the loss, and puts the loss back in the expenses", async () => {
@@ -681,7 +694,7 @@ describe("fixed asset disposals", () => {
     const results = await resultsOf(source.book, source.lines);
     closeTo(results.PubBalSht.F6, 0);
     closeTo(results["PubP&L"].F49, profitBeforeTax);
-    expect(source.differences.filter((text) => /dispos|fall by/.test(text))).toEqual([]);
+    expect(codesOf(source).filter((code) => ["disposal", "fixed-assets-fall"].includes(code))).toEqual([]);
   });
 });
 
@@ -898,7 +911,10 @@ describe("a fixed asset note that opens above the prior-year balance sheet", () 
     expect(source.book.fixedAssets).toEqual([
       expect.objectContaining({ assetID: "FA-IXBRL-plantMachinery", cost: 2000, accumulatedDepreciation: 700 }),
     ]);
-    expect(source.differences.join(" ")).toMatch(/net book value of 1300 .* fixed assets of 1000/);
+    expect(source.differences).toContainEqual({
+      code: "fixed-assets-opening",
+      values: { year: "current-year", noteValue: 1300, balanceSheetValue: 1000, gap: 300 },
+    });
     const sheet = (await resultsOf(source.book, source.lines)).PubBalSht;
     expect(Math.abs(sheet.F6 - 1170)).toBeLessThan(0.01);
     expect(Math.abs(sheet.E12 - 800)).toBeLessThan(0.01);
@@ -967,7 +983,7 @@ describe("a micro-entity file with the headings outside the totals", () => {
     expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "trade-debtors", debitCreditCode: "D", amount: 160 }));
     expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "current-account", debitCreditCode: "D", amount: 3000 }));
     expect(opening).toContainEqual(expect.objectContaining({ accountMainID: "trade-creditors", debitCreditCode: "C", amount: 1590 }));
-    expect(source.differences.join(" ")).not.toMatch(/net assets/);
+    expect(codesOf(source)).not.toContain("net-assets");
   });
 });
 

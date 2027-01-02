@@ -202,7 +202,9 @@ test("the quarter after the year end says so beside its button, and its figures 
   ]);
   await buttons(page, VAT).first().click();
   await expect(go).toBeEnabled({ timeout: 30_000 });
-  await expect(message).toBeEmpty();
+  // The first quarter has its own notice, and nothing of the days after the year.
+  await expect(message).toHaveText(/^3 sales and purchases lines are not standard rated \(1 E, 2 RC\)/);
+  await expect(message).not.toContainText("30 June 2026");
   await expect(dialog.locator(".vat-gap")).toHaveCount(0);
 });
 

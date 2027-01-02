@@ -27,6 +27,7 @@ import { parse as parseTOML } from "smol-toml";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { join, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { entryOf } from "../lib/entry-attribution.js";
 import { accountOfLongCode, accountOnChart } from "../lib/account-codes.js";
 import { bookAsV5, withAccountsRenamed, withLongCodes } from "../lib/diya-gl-v5.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
@@ -332,7 +333,24 @@ const OPENING_ASSET_CATEGORIES = { motorVehicles: "motor", computerTechnology: "
 
 // An asset a purchase line names by diya-gl:assetID is bought in the year, so
 // it reaches the Schedule through that line and is not held at the opening date.
-const purchasedAssetIDs = new Set(precisionLines.map((line) => line["diya-gl:assetID"]).filter(Boolean));
+const assetIDsNamedIn = (journalID) =>
+  new Set(
+    precisionLines
+      .filter((line) => line.sourceJournalID === journalID)
+      .map((line) => line["diya-gl:assetID"])
+      .filter(Boolean),
+  );
+const purchasedAssetIDs = assetIDsNamedIn("purchases");
+// A sale says which asset it sells when more than one can be it, so a
+// scenario keeps the name on the sale and on the asset.
+const soldAssetIDs = assetIDsNamedIn("sales");
+function nameSoldAssets(grouped) {
+  const assetIDByEntry = new Map(precisionLines.map((line) => [line.entryNumber, line["diya-gl:assetID"]]));
+  for (const sale of Object.values(grouped.sales).flat()) {
+    const assetID = assetIDByEntry.get(entryOf(sale));
+    if (soldAssetIDs.has(assetID)) sale.asset_id = assetID;
+  }
+}
 // The van the master book states goes into the Basic Sole Trader subset alone.
 // The Self Employed and Company Schedules have Vans & Lorries rows too, and a
 // purchase that names no asset goes on their New Plant & Machinery rows. Their
@@ -350,6 +368,7 @@ const openingFixedAssets = book.fixedAssets
   .filter((asset) => !purchasedAssetIDs.has(asset.assetID))
   .map((asset) => {
     const opening = {
+      ...(soldAssetIDs.has(asset.assetID) && { asset_id: asset.assetID }),
       category: OPENING_ASSET_CATEGORIES[asset.class],
       description: asset.description,
       cost: asset.cost,
@@ -679,6 +698,7 @@ const advGrouped = buildGrouped(advLines, SE_PURCHASE_CODE_MAP, {
   carriesMileage: "claims",
   marksLineVat: true,
 });
+nameSoldAssets(advGrouped);
 advGrouped.payroll = buildPayroll(advLines, { carriesSourceFields: true, employees: book.employees });
 const advPurchLines = advLines.filter((l) => l.sourceJournalID === "purchases");
 const advNetByCode = {};
@@ -794,6 +814,7 @@ const LTD_TURNOVER_ACCOUNTS = new Set(
 const fullTurnoverLines = fullSalesLines.filter((l) => LTD_TURNOVER_ACCOUNTS.has(l.accountMainID));
 const fullTotalSales = computeSpreadsheetNetSales(fullTurnoverLines);
 const fullGrouped = buildGrouped(fullLines, LTD_PURCHASE_CODE_MAP, { carriesSourceFields: true, marksLineVat: true });
+nameSoldAssets(fullGrouped);
 fullGrouped.payroll = buildPayroll(fullLines, { carriesSourceFields: true, employees: book.employees });
 const fullPurchLines = fullLines.filter((l) => l.sourceJournalID === "purchases");
 const fullNetByCode = {};
@@ -952,9 +973,8 @@ const brickAddress = {
   organizationTelephone: brickEntity.organizationTelephone,
 };
 
-// The payslip identifiers the two employees carry. A diya-gl book's employee
-// table has no field for a National Insurance number, so the Payslips
-// workbook takes them from here.
+// The payslip identifiers the two employees carry. They are in the scenario
+// alone, for the Payslips workbook, and not in the book.
 const BRICKWORK_NI_NUMBERS = { EMP001: "AB123456C", EMP002: "CD654321A" };
 
 function brickworkEmployees(employees) {
@@ -966,7 +986,9 @@ function brickworkEmployees(employees) {
 // ---------------------------------------------------------------------------
 
 // The same firm trading half as much again, which is what puts it over the
-// registration threshold, with VAT at 20% on top of every trade amount. The
+// registration threshold, with VAT at 20% on top of every trade amount but two.
+// Insurance is exempt, so none of its price is VAT to reclaim. Work under the Construction Industry Scheme falls under the domestic reverse
+// charge, so its invoice carries no VAT and the customer accounts for it. The
 // van is the same vehicle at the same net cost, so it carries the VAT and not
 // the change in size. Money banked against a scaled invoice scales with it;
 // wages, PAYE and corporation tax do not.
@@ -974,18 +996,19 @@ const TWIN_TRADE_SCALE = 1.5;
 const TWIN_VAT_RATE = 0.2;
 const TWIN_VAT_NUMBER = "376543219";
 const TWIN_SCALED_OPENING_ACCOUNTS = new Set(["trade-debtors", "trade-creditors"].map((longCode) => accountOfLongCode("ltd", longCode)));
+const TWIN_INSURANCE_ACCOUNT = accountOfLongCode("ltd", "insurance");
 const TWIN_VAT_ACCOUNT = accountOfLongCode("ltd", "vat-liability");
 const TWIN_RETAINED_EARNINGS_ACCOUNT = accountOfLongCode("ltd", "retained-earnings");
 
 // What the twin owes HMRC at the year start, and the three quarterly
-// settlements that fall inside the year. The fourth quarter is still owed at
-// the year end, which is what leaves the VAT return with a closing balance to
+// settlements that fall inside the year, each box 5 of its quarter's return.
+// The fourth quarter is still owed at the year end, which is what leaves the VAT return with a closing balance to
 // carry.
 const TWIN_OPENING_VAT_DUE = { date: "2025-04-07", amount: 1000 };
 const TWIN_VAT_SETTLEMENTS = [
-  { date: "2025-08-07", amount: 1900 },
-  { date: "2025-11-07", amount: 1900 },
-  { date: "2026-02-07", amount: 1900 },
+  { date: "2025-08-07", amount: 3681 },
+  { date: "2025-11-07", amount: 1716 },
+  { date: "2026-02-07", amount: 4191 },
 ];
 
 const round2 = (value) => Math.round(value * 100) / 100;
@@ -1049,11 +1072,23 @@ function registeredTwin(lines, book) {
   const twinTrade = lines.map((line) => {
     if (line.sourceJournalID !== "sales" && line.sourceJournalID !== "purchases") return line;
     // A capital purchase buys the same asset either way, so only the VAT is
-    // added to it. The tax withheld from a sub-contractor is worked out on
-    // the amount net of VAT, so it follows the trade and not the invoice.
+    // added to it.
     const scale = line["diya-gl:assetID"] ? 1 : TWIN_TRADE_SCALE;
+    if (line.accountMainID === TWIN_INSURANCE_ACCOUNT) {
+      return { ...line, amount: round2(line.amount * scale * (1 + TWIN_VAT_RATE)), taxCode: "E", taxRate: 0 };
+    }
+    if (line[CIS_DEDUCTION_FIELD]) {
+      const reverseCharged = {
+        ...line,
+        amount: round2(line.amount * scale),
+        taxCode: "RC",
+        [CIS_DEDUCTION_FIELD]: round2(line[CIS_DEDUCTION_FIELD] * scale),
+      };
+      // The invoice states no rate: the customer's own return works the VAT out.
+      delete reverseCharged.taxRate;
+      return reverseCharged;
+    }
     const traded = { ...line, amount: round2(line.amount * scale * (1 + TWIN_VAT_RATE)), taxCode: "S", taxRate: TWIN_VAT_RATE };
-    if (line[CIS_DEDUCTION_FIELD]) traded[CIS_DEDUCTION_FIELD] = round2(line[CIS_DEDUCTION_FIELD] * TWIN_TRADE_SCALE);
     return traded;
   });
 
@@ -1068,8 +1103,7 @@ function registeredTwin(lines, book) {
       // The receipt in the year's first month settles the debtors brought
       // forward, which scale with the ledger. Every later one settles the
       // month before it, net of the tax a contractor customer withheld from
-      // those invoices -- worked out on the amount before VAT, so it does not
-      // scale with the invoice the way the trade does.
+      // those invoices.
       const month = line.postingDate.slice(0, 7);
       if (month === openingMonth) return { ...line, amount: round2(line.amount * TWIN_TRADE_SCALE * (1 + TWIN_VAT_RATE)) };
       const settles = monthsBefore(month, 1);
@@ -1345,7 +1379,7 @@ function writeBrickworkSe(vatRegistered) {
   });
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const entity = brickworkEntity("SelfEmployed", { vatRegistered, soleTrader: true });
-  const employees = brickworkEmployees(brickBook.employees.filter((employee) => !employee.isDirector));
+  const employees = brickBook.employees.filter((employee) => !employee.isDirector);
 
   const expected = {
     total_sales: computeNetSales(salesLines),
@@ -1365,14 +1399,14 @@ function writeBrickworkSe(vatRegistered) {
       description:
         "Construction sole trader, CIS sub-contractors, one labourer on the payroll. " +
         (vatRegistered
-          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%. ${BRICKWORK_TWIN_NOTE}`
+          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%, but for insurance, which is exempt, and work under the Construction Industry Scheme, which is a reverse charge. ${BRICKWORK_TWIN_NOTE}`
           : `Turnover is under the VAT registration threshold. Journal amounts carry no VAT. ${BRICKWORK_PLAIN_NOTE}`) +
         ` ${BRICKWORK_ALLOWANCE_NOTE}`,
       product: "se",
       tax_regime: "se",
       vat_registered: vatRegistered,
       business: businessBlock(entity, { vat_number: entity["diya-gl:vatNumber"], nino: SOLE_TRADER_NINO }),
-      employees,
+      employees: brickworkEmployees(employees),
     },
     grouped,
     expected,
@@ -1451,7 +1485,7 @@ function writeBrickworkLtd(vatRegistered) {
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const openingBalance = buildOpeningBalance(lines);
   const entity = brickworkEntity("Company", { vatRegistered, soleTrader: false });
-  const employees = brickworkEmployees(brickBook.employees);
+  const { employees } = brickBook;
   const members = brickBook.members.map((member) => ({
     name: member.name,
     shares: member.shares,
@@ -1487,7 +1521,7 @@ function writeBrickworkLtd(vatRegistered) {
       description:
         "Construction company, CIS sub-contractors, a director and one labourer on the payroll. " +
         (vatRegistered
-          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%. ${BRICKWORK_TWIN_NOTE}`
+          ? `Turnover is over the VAT registration threshold, which is why the business is registered. Journal amounts include VAT at 20%, but for insurance, which is exempt, and work under the Construction Industry Scheme, which is a reverse charge. ${BRICKWORK_TWIN_NOTE}`
           : `Turnover is under the VAT registration threshold. Journal amounts carry no VAT. ${BRICKWORK_PLAIN_NOTE} ${BRICKWORK_LTD_SWEEP_NOTE}`) +
         ` ${BRICKWORK_ALLOWANCE_NOTE}`,
       product: "ltd",
@@ -1498,7 +1532,7 @@ function writeBrickworkLtd(vatRegistered) {
         vat_number: entity["diya-gl:vatNumber"],
         associated_companies: associatedCompanies,
       }),
-      employees,
+      employees: brickworkEmployees(employees),
       members,
     },
     grouped,

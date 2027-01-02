@@ -12,6 +12,7 @@
 // it nets the bank accounts and their transfers into one cash figure, where
 // each bank sheet needs its own opening balance.
 
+import { openingBalanceDifference, openingDifferenceInWords } from "./diya-gl-edits-opening.js";
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
 import { isLand } from "./scenario-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
@@ -30,7 +31,9 @@ import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { accountClasses } from "./account-classes.js";
 import { accountOfLongCode, accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
+import { unknownPlacesOf } from "./diya-gl-schema.js";
 import { migrateToV5 } from "./diya-gl-v5.js";
+import { withUnknownFieldsOf } from "./unknown-fields.js";
 import { trialBalance } from "./book-queries.js";
 import { COMPANY_ACCOUNT_NAMES, isOnAccountWithNoColumn } from "./posting-rules.js";
 import { reverseEntry } from "./diya-gl-edits.js";
@@ -87,6 +90,17 @@ function closingFlatRate(entity) {
   const last = entity["diya-gl:vatFlatRatePeriods"]?.at(-1);
   if (!last) return {};
   return last.percent > 0 ? { "diya-gl:vatFlatRatePercent": last.percent } : { "diya-gl:vatFlatRateScheme": false };
+}
+
+/** A book that names no business, which the book of the next year has to. */
+export class BusinessNameMissingError extends Error {
+  constructor() {
+    super(
+      "There is no business name in this year's records, and the next year's book needs one. " +
+        "Type the name in the workbook or in Business details, save, and roll the year forward again.",
+    );
+    this.name = "BusinessNameMissingError";
+  }
 }
 
 function productOfBook(book) {
@@ -732,6 +746,9 @@ function bstLedgerClosing(book, ledger) {
   };
 }
 
+// An invoice left open goes to the next year with every field that it has, and
+// one that was paid leaves nothing there.
+const CARRIED_WHOLE = new Set(["debtors", "creditors"]);
 function rolledLedger(entries) {
   if (!entries) return undefined;
   const carried = entries.filter((entry) => entry.timing === "closing").map((entry) => ({ ...entry, timing: "opening" }));
@@ -835,8 +852,21 @@ function setOrDelete(target, key, value) {
   else target[key] = value;
 }
 
+/** A Company book whose opening balances are out, so that its closing ones give the next year no true reserves. */
+export class OpeningBalancesOutError extends Error {
+  constructor(out) {
+    super(
+      `${openingDifferenceInWords(out)} The next year is not started, because its retained earnings would take the difference, and no accounts give that. ` +
+        "Correct the opening balances of this year first: on the books page, under Records, Opening balances, or with the edit setOpeningBalances.",
+    );
+    this.name = "OpeningBalancesOutError";
+    this.openingBalances = out;
+  }
+}
+
 /**
- * The next year of a book.
+ * The next year of a book. A Company book whose opening balances are out is
+ * refused (OpeningBalancesOutError).
  * @param {Object} book - the year's book
  * @param {Array} lines - the year's lines
  * @param {Object} rateData - the parsed app/data/<year>.toml the next year end falls in
@@ -849,6 +879,9 @@ function setOrDelete(target, key, value) {
  */
 export function rollForward(book, lines, rateData, deps = {}) {
   const product = productOfBook(book);
+  if (!book.entityInformation.organizationIdentifier?.trim()) throw new BusinessNameMissingError();
+  const out = openingBalanceDifference(book, lines);
+  if (out) throw new OpeningBalancesOutError(out);
   const position = closingPosition(book, lines, product, deps.yearFiles);
   const { taxData, scenario, results } = position;
   const companyTax = product === "ltd" ? companyTaxOf(book, lines, position, deps) : undefined;
@@ -953,7 +986,9 @@ export function rollForward(book, lines, rateData, deps = {}) {
     delete rolled.openingBalances;
   }
 
-  return migrateToV5(withAccountsInKeyOrder(withDayDates(rolled)), rolledLines);
+  const places = unknownPlacesOf(book).filter(([table]) => !CARRIED_WHOLE.has(table));
+  const nextYear = withUnknownFieldsOf(withDayDates(rolled), book, places);
+  return migrateToV5(withAccountsInKeyOrder(nextYear), rolledLines);
 }
 
 // Each partner still in the business at the year end opens the next year on

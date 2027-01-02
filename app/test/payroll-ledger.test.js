@@ -112,7 +112,7 @@ describe("the pay-run fields of a payroll line", () => {
       "diya-gl:statutoryNeonatalCarePay": 0,
       "diya-gl:yearToDate": { taxablePay: 3610, incomeTax: 530, employeeNI: 200, studentLoan: 45, pensionNetPay: 140 },
     };
-    expect(validateLines([filed], book)).toEqual({ valid: true, errors: [] });
+    expect(validateLines([filed], book)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(canonicalLinesJsonl([filed], book)).toContain(
       '"diya-gl:yearToDate":{"taxablePay":3610.00,"incomeTax":530.00,"employeeNI":200.00,"studentLoan":45.00,"pensionNetPay":140.00}',
     );
@@ -124,12 +124,26 @@ describe("the pay-run fields of a payroll line", () => {
     expect(validateLines([{ ...sale, "diya-gl:studentLoan": 10 }], book).valid).toBe(false);
   });
 
+  it("take an income tax to date below nil, after a refund of tax from an earlier job", () => {
+    const refunded = { ...line, "diya-gl:yearToDate": { taxablePay: 1500, incomeTax: -310.4, employeeNI: 36 } };
+    expect(validateLines([refunded], book)).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(canonicalLinesJsonl([refunded], book)).toContain(
+      '"diya-gl:yearToDate":{"taxablePay":1500.00,"incomeTax":-310.40,"employeeNI":36.00}',
+    );
+  });
+
   it("refuses a malformed value", () => {
     const refused = (fields) => validateLines([{ ...line, ...fields }], book).valid;
     expect(refused({ "diya-gl:taxWeek": 57 })).toBe(false);
     expect(refused({ "diya-gl:niCategory": "a" })).toBe(false);
     expect(refused({ "diya-gl:pensionEmployer": -5 })).toBe(false);
-    expect(refused({ "diya-gl:yearToDate": { taxablePay: 1, overtime: 2 } })).toBe(false);
+    expect(refused({ "diya-gl:yearToDate": { taxablePay: "one" } })).toBe(false);
+    expect(refused({ "diya-gl:yearToDate": { employeeNI: -1 } })).toBe(false);
+    expect(validateLines([{ ...line, "diya-gl:yearToDate": { taxablePay: 1, overtime: 2 } }], book)).toEqual({
+      valid: true,
+      errors: [],
+      unknown: ["lines[0].diya-gl:yearToDate.overtime"],
+    });
   });
 });
 
@@ -166,7 +180,17 @@ describe("the employees and Employer Payment Summary register fields", () => {
   };
 
   it("validates a register with every field", () => {
-    expect(validateBook(registered)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(registered)).toEqual({ valid: true, errors: [], unknown: [] });
+  });
+
+  it("takes an income tax below nil in the year to date before the book opens, and no other figure", () => {
+    const openedWith = (figures) => {
+      const [first, ...others] = registered.employees;
+      return validateBook({ ...registered, employees: [{ ...first, taxYearToDate: { taxYear: "2025-26", ...figures } }, ...others] });
+    };
+    expect(openedWith({ taxablePay: 1500, incomeTax: -310.4 })).toEqual({ valid: true, errors: [], unknown: [] });
+    for (const field of ["taxablePay", "employeeNI", "employerNI", "studentLoan"])
+      expect(openedWith({ [field]: -1 }).valid, field).toBe(false);
   });
 
   it("refuses a malformed register value", () => {

@@ -617,6 +617,7 @@ customer = "Private buyer"
 reference = "INV-1901"
 description = "Disposal of company van"
 code = "fs"
+asset_id = "LTD-FA-1"
 amount = 15000
 account = "fixed-asset-sales"
 
@@ -1771,6 +1772,7 @@ description = "Sub-contractor network installation"
 code = "c"
 amount = 5000
 cis_deduction = 1000
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.jun]]
@@ -3141,6 +3143,7 @@ description = "Sub-contractor cabling works"
 code = "c"
 amount = 3000
 cis_deduction = 600
+vat_exempt = true
 account = "subcontractors"
 
 [[purchases.nov]]
@@ -6466,6 +6469,7 @@ computer_technology = 270
 land_buildings = 40000
 
 [[opening_fixed_assets]]
+asset_id = "LTD-FA-1"
 category = "motor"
 description = "Van (2.5 years old)"
 cost = 30000

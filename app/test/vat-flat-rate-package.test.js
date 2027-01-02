@@ -276,7 +276,7 @@ describe.each(Object.keys(PRODUCTS))("the flat rate marker of a %s workbook, rea
       percent: undefined,
       periods: periods.map(([from, rate]) => ({ from, percent: rate })),
     });
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it.each([

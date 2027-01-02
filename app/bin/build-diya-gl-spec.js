@@ -338,6 +338,7 @@ const CHECK_DESCRIPTIONS = {
   "book-bank-account-has-workbook": "Every bank entry is on an account the package keeps a workbook for.",
   "book-bank-code-analysed": "Every bank entry is coded to a column its workbook analyses.",
   "book-asset-without-purchase": "Every asset on the register that is dated in the year has its purchase in the book.",
+  "book-asset-sale-pairs": "Every sale of an asset names it, where the tax depends on which sale goes with which asset.",
   "book-car-vat-taken-back": "No VAT is taken back on a car, unless the business can show that it may.",
   "book-bought-asset-register": "The fixed asset register describes every asset bought, so a car claims as a car.",
   "book-bank-line-has-side": "Every bank entry says whether it is a receipt or a payment.",
@@ -681,10 +682,24 @@ function buildPage() {
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>
       <p>
-        The schemas allow no field they do not name, so a reader refuses a book that holds a field added after it was published. The field
-        <code>diya-gl:vatFlatRatePeriods</code> came after version 1.2.121 of the <code>diya-gl</code> package: that version and earlier ones
-        refuse a book that holds it. Only a business whose VAT flat rate percentage changes during the period has it. The
-        field <code>diya-gl:finalTradingDate</code> came after version 1.2.129 in the same way, and only a sole trader whose trade ended has it.
+        A book can hold a field that the schemas do not name, because a later version or another program put it there. A reader keeps it,
+        says which field it is, and refuses nothing for it. Each writer puts it back where it stood, in <code>book.toml</code>, in
+        <code>lines.jsonl</code> and in the single JSON file. A spreadsheet has no place for it. A field that the schemas do name is refused
+        when its value is wrong. It keeps the value and not every form of it: <code>5.0</code> is written as <code>5</code>, and a day or a
+        time is text after the single JSON file, which has no dates. A field that holds <code>inf</code>, <code>nan</code>, an empty value, a
+        whole number that is not exact in 53 bits, or lists and tables more than 900 deep is refused. An edit that reverses a line leaves the
+        field off the new line.
+      </p>
+      <p>
+        A field that changes a figure is also named in <code>diya-gl:needs</code>, with words for a person. A program that does not know a
+        name there opens the book, shows its lines and saves it, and gives no figure, report or check from it. It says what the records use.
+        A writer states a need from the release after the one that first works the field out, or at once for a field that no released version
+        works out. No writer states one today, because the versions that lack <code>diya-gl:finalTradingDate</code> refuse it themselves.
+      </p>
+      <p>
+        Versions of the <code>diya-gl</code> package up to 1.2.131 refuse a book that holds any field they do not know. They do not know
+        <code>diya-gl:needs</code>, so they refuse a book that states a need. The field <code>diya-gl:vatFlatRatePeriods</code> came after
+        version 1.2.121 and <code>diya-gl:finalTradingDate</code> after version 1.2.129.
       </p>`);
 
   for (const group of groups) {

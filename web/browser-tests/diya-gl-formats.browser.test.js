@@ -202,7 +202,8 @@ test.describe("DIYA-GL page — every way in", () => {
       const binary = atob(zipBase64);
       const array = new Uint8Array(binary.length);
       for (let i = 0; i < binary.length; i++) array[i] = binary.charCodeAt(i);
-      const set = window.DiyaGlXlsxCells.withCellReaders(await window.DiyaGlXlsxCells.openWorkbookSet(array));
+      const engine = await import("./engine/diya-gl-engine.js");
+      const set = window.DiyaGlXlsxCells.withCellReaders(await engine.workbookSetFromZipBytes(array));
       return {
         names: set.names(),
         hubHasSeFull: await set.hasSheet("Financialaccounts.xlsx", "SE Full"),

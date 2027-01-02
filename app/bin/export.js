@@ -45,7 +45,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve, dirname, basename } from "path";
-import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
+import { extractBook, extractLines, payrollNotCarried } from "../lib/xlsx-exporter.js";
 import { workbookSetFromDirectory } from "../lib/workbook-set.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { stampV5 } from "../lib/diya-gl-v5.js";
@@ -59,6 +59,7 @@ import { runBookChecks, bookChecksJson } from "../lib/book-checks.js";
 import { loadTaxDataForBook, productOf } from "../lib/product-workbook.js";
 import {
   readBookSource,
+  packageInFolder,
   AnchorError,
   XlsBookSourceError,
   UnknownBookSourceError,
@@ -72,7 +73,12 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
+import { COPY_ERRORS, SecondCopyError, notReadInWords } from "../lib/second-copies.js";
+import { openingBalanceDifference, openingDifferenceReport } from "../lib/diya-gl-edits-opening.js";
 import { leftOutReport } from "../lib/left-out-rows.js";
+import { notCarriedReport, notCarriedToShow } from "../lib/not-carried.js";
+import { placesInWords } from "../lib/unknown-fields.js";
+import { figuresHeldBack, UnknownNeedError } from "../lib/book-needs.js";
 import { OlderPackageError, YearEndQuestionError, YearEndNotUsableError, packageInWords } from "../lib/workbook-layouts.js";
 import { workbookAgreement, differingFigures, agreementReport } from "../lib/workbook-agreement.js";
 
@@ -105,13 +111,24 @@ const NAMED_BOOK_SOURCE_ERRORS = [
   PackagePartError,
   ProductNotAvailableError,
   PackageMismatchError,
+  ...COPY_ERRORS,
+  UnknownNeedError,
 ];
 
 /** What --year-end is for, in the usage of each command that reads a workbook. */
 export const YEAR_END_USAGE = "--year-end: the year end of a workbook whose own year end is not the one of its entries.";
 
+/** What --use is for, in the same place. */
+export const USE_USAGE =
+  "--use: what to read where a package has a workbook twice, by the name that the refusal gives. Give it once for each question.";
+
 function isNamedBookSourceError(err) {
   return NAMED_BOOK_SOURCE_ERRORS.some((ErrorClass) => err instanceof ErrorClass);
+}
+
+/** Each value that an option is given, in order. */
+export function everyArg(args, name) {
+  return args.flatMap((arg, index) => (arg === name && args[index + 1] ? [args[index + 1]] : []));
 }
 
 function parseArgs(argv) {
@@ -126,11 +143,12 @@ function parseArgs(argv) {
   const file = getArg("--file");
   const outputDir = getArg("--output-dir");
   const yearEnd = getArg("--year-end") ?? undefined;
+  const use = everyArg(args, "--use");
 
   const usage =
-    "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path>\n" +
-    "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>] [--year-end <YYYY-MM-DD>]\n" +
-    `${YEAR_END_USAGE}\n` +
+    "Usage: diya-gl read-workbook --package <bst|taxi|se|ltd> --source-dir <path> --output-dir <path> [--use <name.xlsx>]\n" +
+    "   or: diya-gl read-workbook --file <path.xlsx|path.zip> [--package <bst|taxi|se|ltd>] [--output-dir <path>] [--year-end <YYYY-MM-DD>] [--use <name.xlsx>]\n" +
+    `${YEAR_END_USAGE}\n${USE_USAGE}\n` +
     "Exit 3: the workbook has no entries yet.\n" +
     "Exit 4: the files are written, and a figure in the workbook's accounts differs from the one worked out from its entries.";
   exitWithUsageOnHelp(argv, usage);
@@ -156,7 +174,7 @@ function parseArgs(argv) {
     process.exit(1);
   }
 
-  return { packageName, sourceDir, file, outputDir, yearEnd };
+  return { packageName, sourceDir, file, outputDir, yearEnd, use };
 }
 
 // R for a (book, lines) pair: the JS engine's own D -> R loop --
@@ -249,7 +267,7 @@ async function writeBookChecksJson(outputDir, book, lines) {
 // already knows which product it expects (--package, or the MCP tool's own
 // argument) passes it as `product` and gets a named refusal when the file
 // disagrees, rather than silently reading it as something it is not.
-export async function extractBookFromFile(filePath, { product, yearEnd } = {}) {
+export async function extractBookFromFile(filePath, { product, yearEnd, use } = {}) {
   const resolvedFile = resolve(filePath);
   const bytes = readFileSync(resolvedFile);
   const {
@@ -260,13 +278,32 @@ export async function extractBookFromFile(filePath, { product, yearEnd } = {}) {
     agreement,
     leftOut,
     layout,
-  } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts, yearEnd });
+    unknown,
+    notRead,
+    notCarried,
+    openingBalances,
+  } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts, yearEnd, use });
   if (product && product !== sniffedProduct) {
     throw new PackageMismatchError(product, PRODUCTS[sniffedProduct].PRODUCT.name);
   }
   const productMod = PRODUCTS[sniffedProduct];
-  const document = buildFileReportDocument(book, lines, sniffedProduct, productMod);
-  return { product: sniffedProduct, book, lines, document, overtyped, agreement, leftOut, layout };
+  const heldBack = figuresHeldBack(book);
+  const document = heldBack ? undefined : buildFileReportDocument(book, lines, sniffedProduct, productMod);
+  return {
+    product: sniffedProduct,
+    book,
+    lines,
+    document,
+    heldBack,
+    unknown,
+    overtyped,
+    agreement,
+    leftOut,
+    layout,
+    notRead,
+    notCarried,
+    openingBalances,
+  };
 }
 
 // The v2 schema validation, then book.toml + lines.jsonl written through
@@ -317,7 +354,7 @@ export async function writeBookDirectory(outputDir, book, lines) {
  * entries, on standard error. A source that is no workbook has nothing to say.
  * @param {Object} [agreement] - from workbookAgreement
  */
-export function sayAgreement(agreement) {
+function sayAgreement(agreement) {
   if (agreement) for (const line of agreementReport(agreement)) console.error(line);
 }
 
@@ -326,17 +363,52 @@ export function sayAgreement(agreement) {
  * nothing for a source with none.
  * @param {Array} [leftOut] - from readBookSource
  */
-export function sayLeftOut(leftOut = []) {
+function sayLeftOut(leftOut = []) {
   for (const line of leftOutReport(leftOut)) console.error(line);
 }
 
-function endOnAgreement(agreement) {
+/**
+ * What the payroll of a workbook holds and its book does not in the same way,
+ * on standard error, and nothing for a source with none.
+ * @param {Array} [notCarried] - from readBookSource
+ */
+function sayNotCarried(notCarried) {
+  for (const line of notCarriedReport(notCarriedToShow(notCarried))) console.error(line);
+}
+
+/**
+ * The fields of a book that this version does not know, on standard error, and nothing for a book with none.
+ * @param {string[]} [unknown] - from readBookSource or unknownFields
+ */
+export function sayUnknownFields(unknown = []) {
+  if (unknown.length > 0)
+    console.error(`This version of DIYA-GL does not know these fields. The book keeps them: ${placesInWords(unknown)}.`);
+}
+
+/**
+ * Everything that the read of a source has to say beside the book, on
+ * standard error. A DIYA-GL book says its opening balances that are out.
+ * @param {{leftOut?: Array, agreement?: Object, notRead?: string[], notCarried?: Array, openingBalances?: Object}} source - from readBookSource
+ */
+export function sayWhatWasRead({ leftOut, agreement, notRead = [], notCarried, openingBalances }) {
+  if (notRead.length > 0) console.error(notReadInWords(notRead));
+  if (openingBalances) console.error(openingDifferenceReport(openingBalances, agreement ? "Your workbook shows the same." : ""));
+  sayLeftOut(leftOut);
+  sayNotCarried(notCarried);
   sayAgreement(agreement);
+}
+
+function endOnAgreement(agreement) {
   if (agreement && differingFigures(agreement).length > 0) process.exitCode = FIGURES_DIFFER_EXIT_CODE;
 }
 
 function refusalLines(error) {
   const details = (error.details ?? []).map((line) => `  - ${line}`);
+  if (error instanceof SecondCopyError) {
+    const flags = ({ name }) => [...error.answered, name].map((one) => `--use ${JSON.stringify(one)}`).join(" ");
+    const choices = error.copies.map((copy) => `  ${flags(copy)}`);
+    return [error.message, ...details, `Run the command again with ${choices.length === 1 ? "this" : "one of these"}:`, ...choices];
+  }
   if (!(error instanceof YearEndQuestionError)) return [error.message, ...details];
   const keep = error.stated ? `, or with --year-end ${error.stated} to keep the year end of the workbook` : "";
   return [error.message, `Run the command again with --year-end ${error.suggested}${keep}.`];
@@ -361,7 +433,7 @@ export function endOnError(error) {
   process.exit(1);
 }
 
-async function runFileMode(filePath, outputDirArg, packageName, yearEnd) {
+async function runFileMode(filePath, outputDirArg, packageName, { yearEnd, use }) {
   const resolvedFile = resolve(filePath);
   const resolvedOutput = resolve(outputDirArg || dirname(resolvedFile));
 
@@ -369,34 +441,34 @@ async function runFileMode(filePath, outputDirArg, packageName, yearEnd) {
   console.log(`File:       ${resolvedFile}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  const { product, book, lines, document, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolvedFile, {
-    product: packageName,
-    yearEnd,
-  });
+  const source = await extractBookFromFile(resolvedFile, { product: packageName, yearEnd, use });
+  const { product, book, lines, document, heldBack, unknown, overtyped, agreement, layout } = source;
   console.log(`Package:    ${product}`);
   if (layout)
     console.log(
       `Opened:     ${packageInWords(product, new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10))}, as ${layout}`,
     );
   writeDiyaGlData(resolvedOutput, book, lines);
-  writeReportJson(resolvedOutput, document);
+  if (document) writeReportJson(resolvedOutput, document);
   if (overtyped) writeOvertypedJson(resolvedOutput, overtyped);
-  await writeBookChecksJson(resolvedOutput, book, lines);
+  if (document) await writeBookChecksJson(resolvedOutput, book, lines);
 
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
-  sayLeftOut(leftOut);
+  sayUnknownFields(unknown);
+  if (heldBack) console.error(heldBack.message);
+  sayWhatWasRead({ ...source, openingBalances: openingBalanceDifference(book, lines) });
   endOnAgreement(agreement);
 }
 
 async function main() {
-  const { packageName, sourceDir, file, outputDir, yearEnd } = parseArgs(process.argv);
+  const { packageName, sourceDir, file, outputDir, yearEnd, use } = parseArgs(process.argv);
   if (packageName && !PRODUCTS[packageName]) {
     console.error(`Unknown package: ${packageName}. Available: ${Object.keys(PRODUCTS).join(", ")}`);
     process.exit(1);
   }
 
   if (file) {
-    await runFileMode(file, outputDir, packageName, yearEnd);
+    await runFileMode(file, outputDir, packageName, { yearEnd, use });
     return;
   }
 
@@ -409,19 +481,23 @@ async function main() {
   console.log(`Source:     ${resolvedSource}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  const set = await workbookSetFromDirectory(resolvedSource);
-  if (set.names().length === 0) {
+  const inFolder = await workbookSetFromDirectory(resolvedSource);
+  if (inFolder.names().length === 0) {
     console.error(`No xlsx file found in ${resolvedSource}`);
     process.exit(1);
   }
+
+  const { set, notRead } = productMod.MULTI_FILE ? await packageInFolder(inFolder, packageName, { use }) : { set: inFolder, notRead: [] };
 
   const leftOut = [];
   const lines = await extractLines(set, packageName, undefined, leftOut);
   const book = await extractBook(set, packageName, lines, productMod.CELL_MAP);
   writeDiyaGlData(resolvedOutput, book, lines);
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
-  sayLeftOut(leftOut);
-  endOnAgreement(await workbookAgreement(set, packageName, book, lines));
+  const agreement = await workbookAgreement(set, packageName, book, lines);
+  const notCarried = productMod.MULTI_FILE ? await payrollNotCarried(set, packageName, book) : [];
+  sayWhatWasRead({ leftOut, agreement, notRead, notCarried, openingBalances: openingBalanceDifference(book, lines) });
+  endOnAgreement(agreement);
 }
 
 // Only run as a CLI when invoked directly; a caller importing

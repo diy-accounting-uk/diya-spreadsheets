@@ -410,7 +410,7 @@ test.describe("DIYA-GL page — a month's lines on a phone", () => {
       await openPhoneMonth(page, VIEWPORTS[name], "bst", "bst-scenario-basic", "sales");
       const before = await lineCount(page);
       const add = page.getByRole("button", { name: "Add a line" });
-      expect(await add.evaluate((button) => getComputedStyle(button).position)).toBe("fixed");
+      expect(await add.evaluate((button) => button.closest(".month-detail-head") !== null)).toBe(true);
       await add.click();
       const sheet = page.getByRole("dialog", { name: "Add a line" });
       const box = (field) => sheet.locator(`[data-add-field="${field}"]`);

@@ -16,7 +16,7 @@
 
 import { parse as parseTOML } from "smol-toml";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "fs";
-import { resolve, dirname } from "path";
+import { resolve, dirname, basename } from "path";
 import { fileURLToPath } from "url";
 import { generateSpreadsheet, applyYearEndSequence, applyCoreProperties } from "../lib/generator.js";
 import { generatePdf } from "../lib/guide.js";
@@ -38,6 +38,7 @@ async function generateProduct(productDir, tomlPath, sourceDateEpoch, skipGuide,
 
   const taxData = opts.overrideTaxData || parseTOML(readFileSync(tomlPath, "utf8"));
   const yearEndMonth = opts.yearEndMonth || 0;
+  const product = basename(productDir);
   const window = packageInWindow(productMeta, sharedMeta, taxData, new Date());
   const { ty, endDate, dirName, xlsxFilename } = window;
 
@@ -60,9 +61,9 @@ async function generateProduct(productDir, tomlPath, sourceDateEpoch, skipGuide,
       const sheetsConfig = productMeta.sheets?.[fileKey];
 
       if (sheetsConfig && Object.keys(sheetsConfig).length > 0) {
-        buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig);
+        buffer = await generateSpreadsheet(buffer, taxData, sheetsConfig, { product });
       } else {
-        buffer = await applyCoreProperties(buffer);
+        buffer = await applyCoreProperties(buffer, { product });
       }
 
       buffer = await applyYearEndSequence(buffer, templateFile, sheetsConfig, yearEndMonth, endDate, ty);
@@ -76,7 +77,7 @@ async function generateProduct(productDir, tomlPath, sourceDateEpoch, skipGuide,
     const templatePath = resolve(productDir, productMeta.template.spreadsheet);
     const templateBuffer = readFileSync(templatePath);
 
-    const xlsxBuffer = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets);
+    const xlsxBuffer = await generateSpreadsheet(templateBuffer, taxData, productMeta.sheets, { product });
 
     writeFileSync(resolve(outDir, xlsxFilename), xlsxBuffer);
     console.log(`  Written: ${dirName}/`);

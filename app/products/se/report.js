@@ -603,7 +603,7 @@ export function fixturePoolAssets(expected, taxData, rate) {
         .filter((asset) => existingAssetBlock(asset) === category)
         .slice(0, EXISTING_ASSET_ROWS[category].length),
     ),
-    ...bought.map(({ source }) => source).filter((tx) => tx.asset_id !== undefined),
+    ...bought.map(({ source }) => source),
   ];
   const priceOf = new Map(
     [...pairDisposalsWithAssets(sales, seated).assetOf].map(([sale, asset]) => [

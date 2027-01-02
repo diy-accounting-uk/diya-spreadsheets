@@ -147,8 +147,9 @@ describe("activitiesFor", () => {
 });
 
 describe("the figures a book hands over", () => {
-  it("VAT: the seven box ids and the quarter's dates, from a VAT registered company book", async () => {
-    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+  it("VAT: the seven box ids and the quarter's dates, from a VAT registered company book with no reverse charge", async () => {
+    const { book, lines: every } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const lines = every.filter((line) => line.taxCode !== "RC");
     const monthEnds = ["2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31", "2025-07-31", "2025-08-31", "2025-10-31", "2025-11-30"];
     let periodEnd = null;
     for (const candidate of monthEnds) {
@@ -215,6 +216,15 @@ describe("the figures a book hands over", () => {
     expect(inside).not.toHaveProperty("hmrcExact");
   });
 
+  it("VAT: the notice is the one of the return that the person answered with", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
+    const built = { ...(await handoff.buildHandoff(engine, "vat", book, lines, "2026-04-30", source)), notice: "Of the first book." };
+    const noticeOf = (workbookDifference) =>
+      handoff.withAnswer(built, { vat: { ...built.vat, workbookDifference }, notCovered: built.notCovered }).notice;
+    expect(noticeOf("Of both books.")).toBe("Of both books.");
+    expect(noticeOf(null)).toBeUndefined();
+  });
+
   it("VAT: the quarters the VAT view shows become the choices, by quarter and period end", async () => {
     const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "ltd-vat"));
     const quarters = [
@@ -241,6 +251,90 @@ describe("the figures a book hands over", () => {
     expect(sent.period.periodEndDate).toBe(choices[0].value);
     expect(Object.keys(sent.figures).sort()).toEqual(["periodDisallowableExpenses", "periodExpenses", "periodIncome"]);
     Object.values(sent.figures).forEach(expectNumbers);
+  });
+
+  it("ITSA quarterly: standard quarters first, then calendar ones, and the dates of each in the link", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
+    const choices = await handoff.periodChoices(engine, "itsa-quarterly", book, lines);
+    expect(choices.map(({ value }) => value)).toEqual([
+      ...["2025-07-05", "2025-10-05", "2026-01-05", "2026-04-05"],
+      ...["2025-06-30", "2025-09-30", "2025-12-31", "2026-03-31"],
+    ]);
+    expect(choices[0].label).toBe("6 April to 5 July 2025");
+    expect(choices[4].label).toBe("6 April to 30 June 2025, calendar quarters");
+    for (const { value } of choices) {
+      const quarterlyPeriodType = value.endsWith("-05") ? "standard" : "calendar";
+      const { periods } = await engine.deriveItsaQuarterlyUpdate(book, lines, { periodEndDate: value, quarterlyPeriodType });
+      const sent = decodeFragment(handoff.encodeFragment(await handoff.buildHandoff(engine, "itsa-quarterly", book, lines, value, source)));
+      expect(sent.period).toEqual({ taxYear: "2025-26", ...periods[0].periodDates });
+      expect(sent.figures.periodIncome).toEqual(periods[0].periodIncome);
+      expect(sent.figures.periodExpenses).toEqual(periods[0].periodExpenses);
+    }
+  });
+
+  it("ITSA quarterly: what the update says of its figures is for the page, and never in the link", async () => {
+    const { book, lines } = await loadDiyaGlData(resolve(examples, "brickwork-pro", "se-vat"));
+    const sale = lines.find((line) => line.sourceJournalID === "sales");
+    const grant = { ...sale, entryNumber: "G-1", accountMainID: "investment-grants-received", amount: 900, detailComment: "<b>Council" };
+    const debit = { ...sale, entryNumber: "D-1", debitCreditCode: "D" };
+    const withBoth = [...lines, grant, debit];
+    const built = await handoff.buildHandoff(engine, "itsa-quarterly", book, withBoth, "2026-04-05", source);
+    const { periods, warnings } = await engine.deriveItsaQuarterlyUpdate(book, withBoth, { periodEndDate: "2026-04-05" });
+    expect(built.said.leftOut).toEqual(periods[0].leftOut);
+    expect(built.said.leftOut.map(({ entryNumber }) => entryNumber)).toContain("G-1");
+    expect(built.said.sideUnclear.map(({ entryNumber }) => entryNumber)).toEqual(["D-1"]);
+    expect(built.said.warnings).toEqual(warnings);
+    expect(Object.keys(decodeFragment(handoff.encodeFragment(built))).sort()).toEqual([
+      "figures",
+      "kind",
+      "packageVersion",
+      "period",
+      "sourceFileName",
+    ]);
+
+    const html = handoff.saidHtml(built.said, { date: (day) => day, money: (amount) => "£" + amount });
+    expect(html).toContain('data-said="leftOut"');
+    expect(html).toContain('data-said="sideUnclear"');
+    expect(html).toContain("&lt;b&gt;Council");
+    expect(html).toContain("£900");
+    expect(html).toContain("Notes on these figures: " + warnings.length);
+  });
+
+  it("names each figure that is not the workbook's, with both amounts and the reason", () => {
+    const difference = {
+      field: "periodExpenses.carVanTravelExpenses",
+      figure: 200,
+      workbookFigure: 100,
+      causes: [{ reason: "the quarter of a sale", entries: ["E-1"] }],
+    };
+    const nothing = { leftOut: [], sideUnclear: [], workbookDifferences: [], warnings: [] };
+    const format = { date: (day) => day, money: (amount) => "£" + amount };
+    const html = handoff.saidHtml({ ...nothing, workbookDifferences: [difference] }, format);
+    expect(html).toContain("Car, van and travel expenses");
+    expect(html).toContain("£200");
+    expect(html).toContain("The workbook has £100: the quarter of a sale.");
+    expect(handoff.saidHtml(nothing, format)).toBe("");
+  });
+
+  it("names every figure and gives every reason with no name of a field", async () => {
+    const format = { date: (day) => day, money: (amount) => "£" + amount };
+    const shown = [];
+    for (const [example, kind] of [
+      ["precision-code-ltd/advanced", "itsa-quarterly"],
+      ["precision-code-ltd/bst", "itsa-annual"],
+      ["brickwork-pro/se-vat", "itsa-quarterly"],
+      ["brickwork-pro/se-vat", "itsa-annual"],
+      ["basic-taxi-driver", "itsa-quarterly"],
+      ["basic-taxi-driver", "itsa-annual"],
+    ]) {
+      const { book, lines } = await loadDiyaGlData(resolve(examples, example));
+      const choices = await handoff.periodChoices(engine, kind, book, lines);
+      const built = await handoff.buildHandoff(engine, kind, book, lines, choices?.[0].value, source);
+      shown.push(handoff.saidHtml(built.said, format).replace(/<[^>]*>/g, " "));
+    }
+    expect(shown.join(" ")).toContain("Interest on bank and other loans, disallowable part");
+    expect(shown.join(" ")).toContain("The book states no disallowable share for admin costs, so SA103F box 38 is left out");
+    expect(shown.join(" ").match(/\b[a-z]+[A-Z]\w*|\b[a-z]+\.[a-zA-Z]+\.\w+/g)).toBeNull();
   });
 
   it("ITSA annual: the tax year and numeric allowances and adjustments", async () => {

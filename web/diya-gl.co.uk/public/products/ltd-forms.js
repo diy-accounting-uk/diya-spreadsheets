@@ -680,6 +680,8 @@
     var dates =
       vatDateRow(snap, helpers, vat, quarter, vat.period.endCell, "Period ending") +
       vatDateRow(snap, helpers, vat, quarter, vat.period.dueCell, "Payment due by");
+    var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
+    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     var rows = vat.boxes
       .map(function (box) {
         var words = snap.context.engine.vatReturnBox(box.box);
@@ -693,12 +695,10 @@
           rule: box.rule,
           cell: box.cell ? vatRef(vat, quarter, box.cell) : undefined,
         };
-        var resolved = resolveRow(snap, helpers, vat, row);
-        return rowHtml(helpers, resolved) + noteHtml(helpers, resolved.note);
+        var resolved = helpers.form.asSent(ends, box.box, resolveRow(snap, helpers, vat, row));
+        return rowHtml(helpers, resolved) + (resolved.workbookNote || "") + noteHtml(helpers, resolved.note);
       })
       .join("");
-    var periodEnd = rawValue(snap, vatRef(vat, quarter, vat.period.endCell));
-    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     return helpers.form.render(
       heading,
       vat.microcopy,
@@ -793,7 +793,7 @@
   function wagesGridHtml(snap, helpers) {
     var months = snap.months;
     var head =
-      "<tr><th></th>" +
+      "<tr><td></td>" +
       WAGES_BLOCKS.map(function (block) {
         return '<th colspan="' + WAGES_COLUMNS.length + '">' + helpers.esc(block.title) + "</th>";
       }).join("") +
@@ -890,7 +890,7 @@
           "</td><td>" +
           helpers.esc(employee.niCategory || "") +
           "</td><td>" +
-          (employee.isDirector ? "Director" : "") +
+          (employee.isDirector ? "Yes" : "No") +
           "</td></tr>"
         );
       })
@@ -898,7 +898,7 @@
     return (
       '<div class="panel-card"><h3>People on the payroll</h3>' +
       '<div class="ltd-payroll-scroll"><table class="register-table"><thead><tr><th>Name</th><th class="text">Role</th><th>Gross pay</th>' +
-      '<th class="text">Frequency</th><th class="text">Tax code</th><th class="text">NI category</th><th class="text"></th></tr></thead><tbody>' +
+      '<th class="text">Frequency</th><th class="text">Tax code</th><th class="text">NI category</th><th class="text">Director</th></tr></thead><tbody>' +
       body +
       "</tbody></table></div></div>"
     );

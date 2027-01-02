@@ -40,7 +40,7 @@ Trade: Bricklaying, plastering and general building
 | Total Sales | 75000 | 75000 | 0 | PASS |
 | P&L: Gross = Turnover + Grants - CoS | 39500 | 39500 | 0 | PASS |
 | P&L: Operating = Gross - Admin | 14330 | 14330 | 0 | PASS |
-| P&L: PBT = Operating | 14330 | 14330 | 0 | PASS |
+| P&L: PBT = Operating + Interest | 14330 | 14330 | 0 | PASS |
 | P&L: Admin lines sum = Total | 25170 | 25170 | 0 | PASS |
 | VitalTax: annual product sales = P&L Products A+B+C | 75000 | 75000 | 0 | PASS |
 | VitalTax: annual direct costs = P&L Materials + Other Direct Costs | 15500 | 15500 | 0 | PASS |

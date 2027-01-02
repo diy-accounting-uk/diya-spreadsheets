@@ -7,7 +7,11 @@
 // pair, one Bedrock Converse call reads the gov.uk pages and answers through a
 // forced tool call whose schema lists that file's fields. Each figure carries
 // a verbatim quote and the page it came from. A figure is used only when the
-// quote is on that page and the quote states the figure.
+// quote is on that page, the quote states the figure, and the quote's words,
+// its table column or the heading above it name the file's year.
+//
+// The two files of one year share the rates that are one rule for a trader and
+// a company. When they would disagree, the run stops and writes nothing.
 //
 // The writer edits a data file line by line. A line changes only when its
 // value differs from the accepted figure, and the new value is written in a
@@ -119,6 +123,13 @@ export const FIELDS = {
     ...VAT_FIELDS,
   ],
 };
+
+// The rates that one rule sets for a trader and a company: [se field, ltd field].
+export const SHARED_RATES = [
+  ["capital_allowances.writing_down_allowance", "capital_allowances.writing_down_allowance_main"],
+  ["capital_allowances.writing_down_allowance_special", "capital_allowances.writing_down_allowance_special"],
+  ...[...MILEAGE_FIELDS, ...VAT_FIELDS].map(([field]) => [field, field]),
+];
 
 // ── Data files ──────────────────────────────────────────────────────────────
 
@@ -363,10 +374,63 @@ export function normaliseText(text) {
     .trim();
 }
 
-/** The readable text of a gov.uk page: its <main> element when it has one. */
-export function pageText(html) {
-  const main = /<main[\s\S]*?<\/main>/i.exec(html);
-  return normaliseText(main ? main[0] : html).slice(0, PAGE_TEXT_LIMIT);
+/** A table's caption and its rows, each with its cells by column and the headings over each column. */
+function readTable(html) {
+  const caption = normaliseText(/<caption[^>]*>([\s\S]*?)<\/caption>/i.exec(html)?.[1] ?? "");
+  const grid = [];
+  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
+  rows.forEach(([, row], r) => {
+    grid[r] ??= [];
+    let column = 0;
+    for (const [, attributes, content] of row.matchAll(/<t[hd]((?:\s[^>]*)?)>([\s\S]*?)<\/t[hd]>/gi)) {
+      const span = (name) => Number(new RegExp(`${name}="?(\\d+)`, "i").exec(attributes)?.[1] ?? 1);
+      while (grid[r][column] !== undefined) column++;
+      for (let down = 0; down < span("rowspan"); down++) {
+        grid[r + down] ??= [];
+        for (let across = 0; across < span("colspan"); across++) grid[r + down][column + across] = normaliseText(content);
+      }
+      column += span("colspan");
+    }
+  });
+  const head = /<thead[\s\S]*?<\/thead>/i.exec(html)?.[0];
+  const headingRows = head ? [...head.matchAll(/<tr[\s>]/gi)].length : 1;
+  const width = Math.max(0, ...grid.map((cells) => cells.length));
+  const columns = Array.from({ length: width }, (_, c) =>
+    grid
+      .slice(0, headingRows)
+      .map((cells) => cells[c] ?? "")
+      .join(" "),
+  );
+  return { caption, columns, rows: grid.slice(headingRows, rows.length).map((cells) => Array.from(cells, (cell) => cell ?? "")) };
+}
+
+/** The parts of a page between its headings, each with the headings above it, nearest first. */
+function readSections(html) {
+  const sections = [];
+  let open = [];
+  let from = 0;
+  const close = (to) => {
+    const part = html.slice(from, to);
+    sections.push({
+      headings: open.map(({ text }) => text).reverse(),
+      text: normaliseText(part),
+      tables: [...part.matchAll(/<table[\s\S]*?<\/table>/gi)].map(([table]) => readTable(table)),
+    });
+  };
+  for (const heading of html.matchAll(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi)) {
+    close(heading.index);
+    const level = Number(heading[1]);
+    open = [...open.filter((above) => above.level < level), { level, text: normaliseText(heading[2]) }];
+    from = heading.index + heading[0].length;
+  }
+  close(html.length);
+  return sections;
+}
+
+/** A gov.uk page as the job reads it: the text of its <main> element when it has one, and that text's sections and tables. */
+export function readPage(url, html) {
+  const main = /<main[\s\S]*?<\/main>/i.exec(html)?.[0] ?? html;
+  return { url, text: normaliseText(main).slice(0, PAGE_TEXT_LIMIT), sections: readSections(main) };
 }
 
 function trimNumber(value, places) {
@@ -472,23 +536,107 @@ export function quoteOnPage(quote, pageText) {
   return false;
 }
 
-/** The page the quote is on: the page the figure names, else any other page the job read that holds it, else null. */
-export function quotePage(figure, pages) {
-  const named = pages.find((p) => p.url === figure.url);
-  if (named && quoteOnPage(figure.quote, named.text)) return named;
-  return pages.find((p) => p !== named && quoteOnPage(figure.quote, p.text)) ?? null;
+/** The pages the quote is on, the page the figure names first. */
+export function quotePages(figure, pages) {
+  const holding = pages.filter((p) => quoteOnPage(figure.quote, p.text));
+  return [...holding.filter((p) => p.url === figure.url), ...holding.filter((p) => p.url !== figure.url)];
+}
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const DATE = `(?:(\\d{1,2})(?:st|nd|rd|th)? )?(${MONTHS.join("|")}) (20\\d\\d)`;
+
+function isoDate(day, month, year) {
+  return `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 /**
- * Why a figure cannot be used, or null when it can: the quote must be on a
- * page the job read, its words in order on that page, and it must state the
- * figure.
+ * The periods a text names, as ISO dates: { start, end }, with null for the
+ * side it does not state. "from April 2026" has no end, "until 31 March 2027"
+ * has no start, and "2027 to 2028" is the year from April to April.
+ */
+export function namedPeriods(text) {
+  const periods = [];
+  let rest = normaliseText(text).toLowerCase();
+  const take = (pattern, period) => {
+    rest = rest.replace(new RegExp(`(?<![\\w/])${pattern}(?![\\w/])`, "g"), (...match) => {
+      periods.push(period(...match.slice(1)));
+      return "|";
+    });
+  };
+  const years = (first, last) => ({ start: `${first}-04-01`, end: `${last}-04-05` });
+  take(`${DATE} ?(?:to|until|-) ?${DATE}`, (d1, m1, y1, d2, m2, y2) => ({
+    start: isoDate(d1 ?? 1, m1, y1),
+    end: isoDate(d2 ?? 31, m2, y2),
+  }));
+  take("(?:april )?(20\\d\\d) ?(?:to|-|/) ?(?:20)?(\\d\\d)", (first, last) => years(first, `20${last}`));
+  take(`(?:to|until|before|up to) ${DATE}`, (day, month, year) => ({ start: null, end: isoDate(day ?? 31, month, year) }));
+  take(DATE, (day, month, year) => ({ start: isoDate(day ?? 1, month, year), end: null }));
+  take("(?:financial year |fy ?)(20\\d\\d)", (year) => years(year, Number(year) + 1));
+  return periods;
+}
+
+// A rate that starts inside the year is the year's. A rate that started before
+// it is the year's only when the text also gives an end, and the end is after
+// the year: an open "from" says nothing about a change that came since.
+function isPeriodOfYear({ start, end }, year) {
+  const first = `${year}-04-01`;
+  const last = `${year + 1}-03-31`;
+  if (start === null || start > last) return false;
+  return start >= first || (end !== null && end >= last);
+}
+
+/** Why one section of a page does not give a quoted figure for the year, or null when it does. */
+function sectionYearProblem(section, quote, valueKind, value, year) {
+  const label = `${year} to ${year + 1}`;
+  const ofYear = (period) => isPeriodOfYear(period, year);
+
+  const inWords = namedPeriods(quote);
+  if (inWords.length > 0) {
+    if (!inWords.every(ofYear)) return `the quote's words give a date or a year other than ${label}`;
+    const before = figureForms(valueKind, value).some((form) =>
+      new RegExp(`(?<![\\d.,])${escapeRegExp(form)} before\\b`, "i").test(normaliseText(quote)),
+    );
+    return before ? "the quote gives the figure for the time before the date in it" : null;
+  }
+
+  const tables = section.tables.filter((table) => table.rows.some((cells) => quoteOnPage(quote, cells.join(" "))));
+  for (const table of tables) {
+    const ownYear = table.columns.map((heading) => namedPeriods(heading).some(ofYear));
+    if (!table.columns.some((heading) => namedPeriods(heading).length > 0)) continue;
+    if (!ownYear.includes(true)) return `no column of the quote's table is ${label}`;
+    const row = table.rows.find((cells) => quoteOnPage(quote, cells.join(" ")));
+    const stated = row.some((cell, column) => ownYear[column] && quoteStatesFigure(cell, valueKind, value));
+    return stated ? null : `the column for ${label} does not state ${formatValue(valueKind, value)}`;
+  }
+
+  const above = [...tables.map((table) => table.caption), ...section.headings].map(namedPeriods).find((periods) => periods.length > 0);
+  if (!above) return `the quote's words, its column and its headings do not name ${label}`;
+  return above.every(ofYear) ? null : `the heading above the quote is not ${label}`;
+}
+
+/** The page that gives a quoted figure for the year, as { page }, or why none does, as { problem }. */
+export function figureYearPage(figure, valueKind, year, pages) {
+  let problem = null;
+  for (const page of quotePages(figure, pages)) {
+    for (const section of page.sections.filter((part) => quoteOnPage(figure.quote, part.text))) {
+      const found = sectionYearProblem(section, figure.quote, valueKind, figure.value, year);
+      if (found === null) return { page };
+      problem ??= found;
+    }
+  }
+  return { problem: problem ?? "the quote runs over a heading of the page" };
+}
+
+/**
+ * Why a figure's quote does not support it, or null when it does: the quote
+ * must be on a page the job read, its words in order on that page, and it must
+ * state the figure. figureYearPage then checks the year.
  */
 export function figureProblem(figure, kind, pages) {
   if (!plausible(kind, figure.value)) return `the value ${JSON.stringify(figure.value)} is not a ${kind}`;
   if (typeof figure.quote !== "string" || normaliseText(figure.quote).length === 0) return "the quote is empty";
   if (!words(figure.quote).some((word) => /[a-z]{2}/.test(word))) return "the quote has no words besides figures";
-  if (!quotePage(figure, pages)) return `the quote is not on ${figure.url}`;
+  if (quotePages(figure, pages).length === 0) return `the quote is not on ${figure.url}`;
   if (!quoteStatesFigure(figure.quote, kind, figure.value)) return `the quote does not state ${formatValue(kind, figure.value)}`;
   return null;
 }
@@ -513,6 +661,7 @@ export const INSTRUCTIONS = [
   "Answer with one call to the record_rates tool.",
   "Give a figure only when a page states it for the year the request names. A table often has one column per year: read the column for that year.",
   "Leave out a field the pages do not state for that year. Never carry a figure across from another year.",
+  "The quote's own words, its table column or the heading above it must name that year. A rate that a page gives from an earlier date is not a figure for that year: look for the page that has the year's own column.",
   "For each figure, quote copies the page text word for word: the sentence or the table row that states the figure, as the page prints it, without the column headings. In a table row, start the quote at the row's label and keep the figure of every year column in the page's order.",
   "url is the URL of the page the quote is on.",
   "value is a number: a rate as a decimal fraction (25% is 0.25), an amount in whole pounds (£12,570 is 12570), money in pounds (£3.65 is 3.65, 55p is 0.55).",
@@ -626,12 +775,42 @@ export async function requestRates(client, request, attempts = 2) {
   throw lastError;
 }
 
+// ── One rule, two files ─────────────────────────────────────────────────────
+
+/**
+ * Stops the run when the two files of a year hold different figures for a rate
+ * that is one rule for both. `files` are { kind, year, name, text } as they
+ * would be written; `answers` maps a file name to the figures the model gave.
+ */
+export function checkSharedRates(files, answers) {
+  const disagreements = [];
+  const evidence = (file, field, value) => {
+    const given = (answers.get(file.name) ?? []).filter((figure) => figure.field === field);
+    const figure = given.find((candidate) => candidate.value === value) ?? given[0];
+    const source = figure ? `quote: ${JSON.stringify(figure.quote)} (${figure.url})` : "this run has no quote for it";
+    return `  ${file.name} ${field} = ${value}, ${source}`;
+  };
+  for (const se of files.filter((file) => file.kind === "se")) {
+    const ltd = files.find((file) => file.kind === "ltd" && file.year === se.year);
+    if (!ltd) continue;
+    const seNumbers = readNumbers(se.text);
+    const ltdNumbers = readNumbers(ltd.text);
+    for (const [seField, ltdField] of SHARED_RATES) {
+      if (!seNumbers.has(seField) || !ltdNumbers.has(ltdField) || seNumbers.get(seField) === ltdNumbers.get(ltdField)) continue;
+      disagreements.push(evidence(se, seField, seNumbers.get(seField)), evidence(ltd, ltdField, ltdNumbers.get(ltdField)));
+    }
+  }
+  if (disagreements.length > 0)
+    throw new Error(`Two files of one year disagree on a rate that is one rule for both. Nothing is written.\n${disagreements.join("\n")}`);
+}
+
 // ── The run ─────────────────────────────────────────────────────────────────
 
 /**
  * Reads the pages through the model and updates the data files in `dataDir`.
  * `today` is an ISO date: a file whose period ended before it is left alone.
- * Nothing is written until every call has answered.
+ * Nothing is written until every call has answered and the two files of each
+ * year agree on the rates they share.
  *
  * @returns {Promise<{ written: string[], created: string[], changes: object[], rejected: object[] }>}
  */
@@ -659,6 +838,7 @@ export async function updateTaxRates({ dataDir, pages, client, today, model = MO
   const rejected = [];
   const created = [];
   const results = new Map();
+  const answers = new Map();
   for (const item of work) {
     const numbers = readNumbers(item.text);
     const fields = fieldsFor(item.kind, numbers);
@@ -672,6 +852,7 @@ export async function updateTaxRates({ dataDir, pages, client, today, model = MO
         continue;
       }
     }
+    answers.set(item.name, [...answer.figures]);
     const accepted = new Map();
     const judge = (figures, askedFields) => {
       const refused = [];
@@ -682,10 +863,18 @@ export async function updateTaxRates({ dataDir, pages, client, today, model = MO
           continue;
         }
         if (accepted.has(spec.field)) continue;
-        const problem = figureProblem(figure, spec.kind, pages);
+        let problem = figureProblem(figure, spec.kind, pages);
+        let source = null;
+        let isOtherYear = false;
+        if (!problem) {
+          source = figureYearPage(figure, spec.kind, item.year, pages);
+          isOtherYear = source.problem !== undefined;
+          problem = source.problem;
+        }
         if (problem) {
           const entry = { file: item.name, field: spec.field, value: figure.value, quote: figure.quote, url: figure.url, reason: problem };
-          if (problem.startsWith("the quote is not on") || problem.startsWith("the quote has no words")) refused.push({ spec, entry });
+          if (isOtherYear || problem.startsWith("the quote is not on") || problem.startsWith("the quote has no words"))
+            refused.push({ spec, entry });
           else rejected.push(entry);
           continue;
         }
@@ -697,27 +886,32 @@ export async function updateTaxRates({ dataDir, pages, client, today, model = MO
             from: formatValue(spec.kind, numbers.get(spec.field)),
             to: formatValue(spec.kind, figure.value),
             quote: figure.quote,
-            url: quotePage(figure, pages).url,
+            url: source.page.url,
           });
         }
       }
       return refused;
     };
-    const refused = judge(answer.figures, fields);
-    // One more call for the figures whose quote was not on any page: it names
-    // each refused quote and asks for the page's own words, or no figure.
+    const judged = judge(answer.figures, fields);
+    // A field with another quote that passed needs no second call.
+    for (const { entry } of judged.filter(({ spec }) => accepted.has(spec.field))) rejected.push(entry);
+    const refused = judged.filter(({ spec }) => !accepted.has(spec.field));
+    // One more call for the figures whose quote was on no page or was not of
+    // the year: it names each refused quote and why, and asks for the page's
+    // own words, or no figure.
     if (refused.length > 0) {
       const retryFields = refused.map(({ spec }) => spec);
       const retryUser = [
         user,
         "",
-        "These quotes are not accepted: a quote must be on a page above word for word and hold more than its figure. For each field, give a quote copied from the page text, or leave the field out. Start a table row's quote at its label and keep the figure of every year column in the page's order:",
-        ...refused.map(({ spec, entry }) => `- ${spec.field}: ${JSON.stringify(entry.quote)}`),
+        "These quotes are not accepted: a quote must be on a page above word for word, hold more than its figure, and have words, a table column or a heading that name the year. For each field, give a quote copied from the page text, or leave the field out. Start a table row's quote at its label and keep the figure of every year column in the page's order:",
+        ...refused.map(({ spec, entry }) => `- ${spec.field}: ${JSON.stringify(entry.quote)} (${entry.reason})`),
       ].join("\n");
       const second = await requestRates(
         client,
         ratesRequest({ pages, user: retryUser, fields: retryFields, askForYearEvidence: false, model }),
       );
+      answers.get(item.name).push(...second.figures);
       const again = new Set(judge(second.figures, retryFields).map(({ spec }) => spec.field));
       for (const { spec, entry } of refused) {
         if (accepted.has(spec.field)) continue;
@@ -740,6 +934,8 @@ export async function updateTaxRates({ dataDir, pages, client, today, model = MO
     const previousNumbers = previous ? readNumbers(previous.text) : null;
     item.text = applyValues(item.text, derivedValues(item.kind, readNumbers(item.text), previousNumbers));
   }
+
+  checkSharedRates(work.map((item) => results.get(item.name)).filter(Boolean), answers);
 
   const written = [];
   for (const item of ordered) {

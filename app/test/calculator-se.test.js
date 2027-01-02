@@ -75,7 +75,7 @@ function fixtureNet(journal, codes, rate) {
   for (const transactions of Object.values(journal || {})) {
     for (const tx of transactions) {
       if (!wanted.has(tx.code)) continue;
-      total += tx.amount - (tx.amount * rate) / (1 + rate);
+      total += tx.vat_exempt ? tx.amount : tx.amount - (tx.amount * rate) / (1 + rate);
     }
   }
   return total;

@@ -282,6 +282,25 @@ describe("readBookSource: every kind reaches the same D", () => {
   });
 });
 
+describe("a year end asked of a file that holds a DIYA-GL book", () => {
+  const sources = async () => ({
+    "book.zip": referenceDiyaGlZipBytes,
+    "book.json": new TextEncoder().encode(referenceJson),
+    "book-json.zip": await zipOf({ "book.json": referenceJson }),
+  });
+
+  it("is read where the book has it, and refused by the one that the book has where it is another", async () => {
+    for (const [name, bytes] of Object.entries(await sources())) {
+      const { book } = await readBookSource(bytes, name, { yearEnd: "2027-03-31" });
+      expect(new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10), name).toBe("2027-03-31");
+      await expect(readBookSource(bytes, name, { yearEnd: "2026-03-31" }), name).rejects.toThrow(
+        "This DIYA-GL book holds the year to 31 March 2027, and no year to 31 March 2026. Open it with that year end, or with none.",
+      );
+      await expect(readBookSource(bytes, name, { yearEnd: "2027-02-30" }), name).rejects.toThrow('"2027-02-30" is not a date.');
+    }
+  });
+});
+
 describe("a multi-file package, sniffed by the files and sheets it carries", () => {
   it("detects an SE package zip as a package set", async () => {
     expect(await detectBookSource(await packageZipOf(SE_PACKAGE_DIR), "se.zip")).toBe("package-set");
@@ -585,11 +604,29 @@ describe("breakability: a corrupted diya-gl book fails validation by name", () =
     await expect(readBookSource(cleanBytes, "clean.zip")).resolves.toBeDefined();
   });
 
-  it("says a book with a field no published schema names was made with a newer version", async () => {
+  it("lists every fault of a book behind one short message, however many there are", async () => {
+    let number = 0;
+    const brokenLines = referenceLinesJsonl.replace(/"accountMainID":"[^"]+"/g, (account) =>
+      number < 15 ? `"accountMainID":"none-${++number}"` : account,
+    );
+    const bytes = await zipOf({ "book.toml": writtenBookToml, "lines.jsonl": brokenLines });
+    const refusal = await readBookSource(bytes, "broken.zip").catch((error) => error);
+    expect(refusal.message).toMatch(/^This DIYA-GL book is not in the form that we read\. Open an earlier copy/);
+    for (let fault = 1; fault <= 15; fault++)
+      expect(
+        refusal.details.some((line) => line.includes(`none-${fault}`)),
+        `none-${fault}`,
+      ).toBe(true);
+    expect(refusal.details).toEqual(refusal.errors);
+  });
+
+  it("opens a book with a field no published schema names, and names the field", async () => {
     const newer = writtenBookToml.replace("[entityInformation]\n", '[entityInformation]\n"diya-gl:notYetPublished" = true\n');
     expect(newer).not.toBe(writtenBookToml);
     const bytes = await zipOf({ "book.toml": newer, "lines.jsonl": referenceLinesJsonl });
-    await expect(readBookSource(bytes, "newer.zip")).rejects.toThrow(/^This DIYA-GL book was made with a newer version of DIYA-GL/);
+    const source = await readBookSource(bytes, "newer.zip");
+    expect(source.unknown).toEqual(["entityInformation.diya-gl:notYetPublished"]);
+    expect(source.book.entityInformation["diya-gl:notYetPublished"]).toBe(true);
   });
 
   it("fails a diya-gl zip missing book.toml, naming the missing file", async () => {

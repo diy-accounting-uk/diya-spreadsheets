@@ -8,6 +8,7 @@
 // the same sale of the same asset.
 
 import { bookAssetOf } from "./diya-gl-loader.js";
+import { entryOf } from "./entry-attribution.js";
 
 const day = (date) => (date instanceof Date ? date.toISOString().slice(0, 10) : String(date ?? "").slice(0, 10));
 
@@ -20,25 +21,33 @@ function assetIdOf(opening) {
 
 // The day the book's fixedAssets entry says the asset was sold, if it says.
 function declaredDisposalDayOf(opening) {
-  const disposed = bookAssetOf(opening)?.disposedDate;
+  const disposed = opening.disposedDate ?? bookAssetOf(opening)?.disposedDate;
   return disposed ? day(disposed) : undefined;
 }
+
+const byDay = (dateOf) => (a, b) => day(dateOf(a)).localeCompare(day(dateOf(b)));
+
+// What a sale that names no asset can be the sale of.
+const isForSale = (asset) => asset.cost !== 0 && asset.lease_id === undefined;
+const isOwnedOn = (asset, date) => !(asset.date && day(asset.date) > day(date));
 
 /**
  * Pair each in-year disposal with the asset it sells.
  *
  * A disposal whose sale line names an asset (tx.asset_id) takes that asset.
  * One that names none takes an asset whose book entry declares a disposal on
- * the sale's own date, then the next asset still free in the order given.
- * It never takes one of no cost, which is what a pool still holds of assets
- * sold before: there is nothing there to sell.
+ * the sale's own date. Any other takes the next asset, in the order given, that
+ * it can be: free, the business's own and not under a lease, and not bought
+ * after the sale. The sales take theirs in order of date, so one that fits few
+ * assets comes before one that fits more. No sale takes an asset of no cost,
+ * which is what a pool still holds of assets sold before: there is nothing
+ * there to sell.
  * A disposal naming an asset that has no row is left unpaired: putting it on
  * another asset's row would work that asset's balancing allowance out on the
- * wrong cost.
+ * wrong cost. So is one with no asset left that it can be.
  *
  * @param {Object[]} disposals - the "fs" sale transactions, in book order
- * @param {Object[]} seated - the assets that have a Schedule row, in the order
- *   an unnamed disposal takes them
+ * @param {Object[]} seated - the assets that have a Schedule row, each bought in the year with its date
  * @returns {{ assetOf: Map<Object, Object>, unpaired: Array<{ disposal: Object, reason: "unknownAsset"|"noRow" }> }}
  */
 export function pairDisposalsWithAssets(disposals, seated) {
@@ -61,16 +70,17 @@ export function pairDisposalsWithAssets(disposals, seated) {
     else unpaired.push({ disposal, reason: "unknownAsset" });
   }
 
-  const isFree = (candidate) => !claimed.has(candidate) && candidate.cost !== 0;
   const undated = [];
   for (const disposal of unnamed) {
-    const asset = seated.find((candidate) => isFree(candidate) && declaredDisposalDayOf(candidate) === day(disposal.date));
+    const asset = seated.find(
+      (candidate) => !claimed.has(candidate) && candidate.cost !== 0 && declaredDisposalDayOf(candidate) === day(disposal.date),
+    );
     if (asset) claim(disposal, asset);
     else undated.push(disposal);
   }
 
-  for (const disposal of undated) {
-    const asset = seated.find(isFree);
+  for (const disposal of undated.sort(byDay((sale) => sale.date))) {
+    const asset = seated.find((candidate) => !claimed.has(candidate) && isForSale(candidate) && isOwnedOn(candidate, disposal.date));
     if (asset) claim(disposal, asset);
     else unpaired.push({ disposal, reason: "noRow" });
   }
@@ -78,4 +88,115 @@ export function pairDisposalsWithAssets(disposals, seated) {
   // Unpaired disposals keep the order the book gave them.
   unpaired.sort((a, b) => disposals.indexOf(a.disposal) - disposals.indexOf(b.disposal));
   return { assetOf, unpaired };
+}
+
+/**
+ * The pairs that pairDisposalsWithAssets made for disposals that say nothing of
+ * their asset: no name, and no day that the asset's own entry gives.
+ * @param {Map<Object, Object>} assetOf
+ * @returns {Array<{disposal: Object, asset: Object}>}
+ */
+export function pairsNotStated(assetOf) {
+  return [...assetOf]
+    .map(([disposal, asset]) => ({ disposal, asset }))
+    .filter(({ disposal, asset }) => disposal.asset_id === undefined && declaredDisposalDayOf(asset) !== day(disposal.date));
+}
+
+// Stands in a pair for the sale of an asset that no sale of the year takes.
+const NOT_SOLD = Object.freeze({ date: "9999-12-31" });
+export const isSold = ({ disposal }) => disposal !== NOT_SOLD;
+
+/**
+ * The assets that no sale takes and that a sale naming none could have taken,
+ * each as a pair that is not sold.
+ * @param {Object[]} seated
+ * @param {Map<Object, Object>} assetOf - from pairDisposalsWithAssets
+ * @returns {Array<{disposal: Object, asset: Object}>}
+ */
+export function assetsNotSold(seated, assetOf) {
+  const taken = new Set(assetOf.values());
+  return seated.filter((asset) => !taken.has(asset) && isForSale(asset)).map((asset) => ({ disposal: NOT_SOLD, asset }));
+}
+
+const canTake = ({ disposal }, { asset }) => isOwnedOn(asset, disposal.date);
+
+/**
+ * The sales that could each have had the asset of another pair.
+ * @param {Array<{disposal: Object, asset: Object}>} pairs - with assetsNotSold
+ * @returns {Array<{disposal: Object, asset: Object}>}
+ */
+export function pairsThatCanChange(pairs) {
+  return pairs.filter((one) => isSold(one) && pairs.some((other) => other !== one && canTake(one, other) && canTake(other, one)));
+}
+
+/**
+ * Other ways to pair the same disposals with the same assets, for a caller that
+ * asks whether a total of the pairs depends on the way: two of them differ in
+ * the total whenever any two do. Each way of a total already given is left out.
+ * @param {Array<{disposal: Object, asset: Object}>} pairs - with assetsNotSold
+ * @param {function} totalKeyOf - a text that is the same for ways of the same total, from a list of pairs
+ * @yields {Array<{disposal: Object, asset: Object}>}
+ */
+export function* otherPairings(pairs, totalKeyOf) {
+  const seen = new Set([totalKeyOf(pairs)]);
+  // Any two ways are joined by steps that change two pairs, so it is enough to
+  // try each change of two beside one way to pair the rest.
+  const restOf = (taken, given) => {
+    const sales = pairs.filter((pair) => !taken.includes(pair)).sort(byDay(({ disposal }) => disposal.date));
+    const assets = pairs.filter((pair) => !given.includes(pair)).sort(byDay(({ asset }) => asset.date));
+    return sales.every((sale, index) => canTake(sale, assets[index])) ? joined(sales, assets) : null;
+  };
+  const joined = (sales, assets) => sales.map(({ disposal }, index) => ({ disposal, asset: assets[index].asset }));
+
+  for (const [i, first] of pairs.entries()) {
+    for (const second of pairs.slice(i + 1)) {
+      if (!isSold(first) && !isSold(second)) continue;
+      for (const [k, one] of pairs.entries()) {
+        for (const other of pairs.slice(k + 1)) {
+          if (![first, second].every((sale) => canTake(sale, one) && canTake(sale, other))) continue;
+          const ways = [joined([first, second], [one, other]), joined([first, second], [other, one])];
+          if (totalKeyOf(ways[0]) === totalKeyOf(ways[1])) continue;
+          const rest = restOf([first, second], [one, other]);
+          if (!rest) continue;
+          for (const way of ways.map((two) => [...two, ...rest])) {
+            const key = totalKeyOf(way);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            yield way;
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * The sale lines that are on no asset's row of a Self Employed or Company Schedule, for a check of the book to name.
+ * @param {Object[]} saleLines
+ * @param {Object[]} held - the register's assets brought forward that have a row
+ * @param {Object[]} bought - the purchase lines that have a row
+ * @returns {Object[]}
+ */
+export function saleLinesOfNoAsset(saleLines, held, bought) {
+  const sales = saleLines.map((line) => ({ line, asset_id: line["diya-gl:assetID"], date: line.postingDate }));
+  const seated = [
+    ...held.map(({ assetID, cost, disposedDate, leaseID }) => ({ asset_id: assetID, cost, disposedDate, lease_id: leaseID })),
+    ...bought.map((line) => ({ asset_id: line["diya-gl:assetID"], cost: line.amount, date: line.postingDate })),
+  ];
+  return pairDisposalsWithAssets(sales, seated).unpaired.map(({ disposal }) => disposal.line);
+}
+
+const WHY_ON_NO_ROW = {
+  unknownAsset: ({ asset_id: assetID }) => `the sale names asset ${assetID}, which has no row on the Schedule`,
+  noRow: () => "the Schedule has no asset left for the sale",
+};
+
+/**
+ * A sale that pairDisposalsWithAssets leaves unpaired, as a writer names what it leaves out.
+ * @param {Object} disposal
+ * @param {"unknownAsset"|"noRow"} reason
+ */
+export function skippedDisposal(disposal, reason) {
+  const { date, code, amount } = disposal;
+  return { kind: "assetDisposal", entryNumber: entryOf(disposal), date, code, amount, why: WHY_ON_NO_ROW[reason](disposal) };
 }

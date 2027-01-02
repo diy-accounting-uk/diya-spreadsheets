@@ -19,7 +19,9 @@
 import { accountOfLongCode } from "../account-codes.js";
 import { accountNameOf } from "./account-names.js";
 import { vansPastTheirRowsAdvice } from "./bought-assets.js";
+import { saleLinesOfNoAsset } from "../asset-disposals.js";
 import { changeLineBankAccount } from "../diya-gl-edits.js";
+import { assetsHeldAtTheStart } from "../diya-gl-loader.js";
 import { SE_PURCHASE_CODE_MAP, LTD_SALES_CODE_MAP } from "../scenario-extractor.js";
 import {
   businessStructureOf,
@@ -95,6 +97,23 @@ function formatMoney(value) {
 // for, in the offender shape runChecks reports lines in.
 function noRowOffender(entryNumber, postingDate, detail, amount) {
   return { entryNumber: entryNumber, postingDate: postingDate, accountMainID: "", detailComment: detail, amount: amount };
+}
+
+// Whether a payslip is of a person who is not among the employees, by its id or else by its name.
+function namesNobodyOf(employees) {
+  const ids = new Set(
+    employees.map(function (employee) {
+      return employee.employeeID;
+    }),
+  );
+  const names = new Set(
+    employees.map(function (employee) {
+      return nameOf(employee.name);
+    }),
+  );
+  return function (line) {
+    return !ids.has(line["diya-gl:employeeID"]) && !names.has(nameOf(line.detailComment));
+  };
 }
 
 function monthKeyOf(dateStr) {
@@ -280,11 +299,10 @@ function assetPurchasesWithNoRow(book, lines) {
   });
 }
 
-// The assets brought forward: the ones the book declares, less any the
-// year's own purchase lines already claim by asset id. An asset bought in
+// The assets brought forward, as the loader takes them. An asset bought in
 // the year reaches the Schedule through its purchase line and a block for new
 // assets, so counting it against a class block as well
-// would enter it on the sheet twice (diya-gl-loader.js does the same).
+// would enter it on the sheet twice.
 function assetsBroughtForward(book, lines) {
   const purchased = new Set(
     lines
@@ -296,9 +314,7 @@ function assetsBroughtForward(book, lines) {
       })
       .filter(Boolean),
   );
-  return ((book && book.fixedAssets) || []).filter(function (asset) {
-    return !purchased.has(asset.assetID);
-  });
+  return assetsHeldAtTheStart(book, purchased);
 }
 
 // The Schedule rows the assets brought forward take up, block by block, and
@@ -320,8 +336,7 @@ function existingAssetRows(assets) {
     }
     seatedByBlock[block] = taken + 1;
   }
-  const seated = Object.values(seatedByBlock).reduce((total, count) => total + count, 0);
-  return { seated: seated, unseated: unseated };
+  return { seated: assets.filter((asset) => !unseated.includes(asset)), unseated: unseated };
 }
 
 export const SE_CHECK_SPECS = [
@@ -409,14 +424,7 @@ export const SE_CHECK_SPECS = [
     label: "Every payslip names someone the book employs",
     offenders: function (ctx) {
       const employees = declaredEmployees(ctx.book);
-      const names = new Set(
-        employees.map(function (employee) {
-          return nameOf(employee.name);
-        }),
-      );
-      const offenders = payrollLines(ctx.lines).filter(function (line) {
-        return !names.has(nameOf(line.detailComment));
-      });
+      const offenders = payrollLines(ctx.lines).filter(namesNobodyOf(employees));
       for (const employee of employees.slice(PAYSLIP_EMPLOYEE_BLOCKS)) {
         offenders.push(noRowOffender(employee.employeeID, "", nameOf(employee.name), employee.grossPay));
       }
@@ -424,9 +432,9 @@ export const SE_CHECK_SPECS = [
     },
     consequence: function () {
       return (
-        "The Payslips month tabs key their rows by the employee's name and the Employee sheet has " +
+        "Each employee has a row of their own on the Payslips month tabs, and the Employee sheet has " +
         PAYSLIP_EMPLOYEE_BLOCKS +
-        " blocks to name them in. A payslip naming nobody the book employs reaches no row, so its pay, tax and National Insurance leave the payroll, and an employee past the last block has no block to be named in at all."
+        " blocks to name them in. The pay of a person with no block goes on a free row, so the wages and the PAYE of the month are right. The pay to date and the printed payslip of that row can be another employee's, and a month with more people than rows cannot be saved as a package."
       );
     },
     buildHelper: null,
@@ -445,9 +453,8 @@ export const SE_CHECK_SPECS = [
         offenders.push(noRowOffender(asset.assetID, "", asset.description || String(asset.class), asset.cost));
       }
 
-      // A disposal is written onto the row of the asset it disposed of, so
-      // only the assets brought forward that found a row can carry one.
-      for (const line of assetSaleLines(ctx.lines).slice(rows.seated)) offenders.push(line);
+      const bought = assetPurchaseLines(ctx.lines).filter((line) => !offenders.includes(line));
+      offenders.push(...saleLinesOfNoAsset(assetSaleLines(ctx.lines), rows.seated, bought));
 
       for (const agreement of agreements.slice(HP_AGREEMENT_ROWS.length)) {
         offenders.push(noRowOffender(agreement.agreementID, agreement.startDate, agreement.financeCompany || "", agreement.amountFinanced));
@@ -466,7 +473,8 @@ export const SE_CHECK_SPECS = [
           .join(", ") +
         "), one disposal per asset row, and " +
         HP_AGREEMENT_ROWS.length +
-        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all." +
+        " hire purchase rows. Anything past the end of a block has nowhere to go, and the package cannot be written at all. " +
+        "A sale that names an asset the book does not have, or that comes when no asset is left to sell, is on no row, so its price is in no figure." +
         vansPastTheirRowsAdvice(ctx.book, offenders, NEW_VAN_ROWS.length)
       );
     },
@@ -605,15 +613,11 @@ export const SE_SHARED_OFFENDERS = {
 // Adding the employee a payslip names changes the book, not the lines.
 
 function unnamedPayslips(ctx) {
-  const names = new Set(
-    declaredEmployees(ctx.book).map(function (employee) {
-      return nameOf(employee.name);
-    }),
-  );
+  const namesNobody = namesNobodyOf(declaredEmployees(ctx.book));
   const seen = new Set();
   return payrollLines(ctx.lines).filter(function (line) {
     const name = nameOf(line.detailComment);
-    if (!name || names.has(name) || seen.has(name)) return false;
+    if (!name || !namesNobody(line) || seen.has(name)) return false;
     seen.add(name);
     return true;
   });

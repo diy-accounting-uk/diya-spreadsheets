@@ -24,7 +24,7 @@ import {
   runSpreadsheet,
   xslRoundtrip,
 } from "./spreadsheet-runner.js";
-import { buildSheetMap, decodeXmlEntities, loadSharedStrings } from "./xlsx-parts.js";
+import { buildSheetMap, decodeXmlEntities, loadSharedStrings, valueOfDateCell } from "./xlsx-parts.js";
 
 export const HUB_WORKBOOK = "Financialaccounts.xlsx";
 const POST_HUB_WORKBOOKS = ["Vatreturns.xlsx", "Vat.xlsx"];
@@ -83,6 +83,7 @@ function storedValue(attributes, inner, sharedStrings) {
   if (type === "str") return decodeXmlEntities(v[1]);
   if (type === "b") return v[1].trim() === "1";
   if (type === "e") return { error: decodeXmlEntities(v[1]).trim() };
+  if (type === "d") return valueOfDateCell(v[1]);
   const number = Number(v[1]);
   return Number.isNaN(number) ? v[1] : number;
 }

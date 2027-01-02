@@ -69,26 +69,26 @@ The engine layer is drawn by the code, not by directory. The diya-gl package has
 `diya-gl/scripts/engine-closure.mjs`). The browser engine, which the package and diya-gl.co.uk ship as
 one compiled file, has one more: `app/lib/diya-gl-engine.js` (`BROWSER_ENGINE_ENTRY_POINT` in the same
 file). Everything those 15 import, directly or through another module, is Apache-2.0. That closure is
-175 of the 207 modules in `app/lib` and its folders, all 32 modules in `app/products` (the four product
+181 of the 214 modules in `app/lib` and its folders, all 32 modules in `app/products` (the four product
 facades and the modules under them), the runtime data in `app/data` and the published schemas.
 
-The 32 `app/lib` modules outside the closure are PolyForm:
+The 33 `app/lib` modules outside the closure are PolyForm:
 
 `atom-feed.js`, `cheese-shop-company.js`, `cheese-shop-driver.js`, `cheese-shop.js`,
 `compliance-report.js`, `course-pages.js`, `course-videos.js`, `example-workbooks.js`, `guide.js`,
 `help-jobs.js`, `help-page.js`, `knowledge-base.js`, `ladder-pages.js`, `library-site.js`,
 `llms-txt.js`, `ltd-admin-cell-names.js`, `manual.js`, `package-builder.js`, `package-help.js`,
 `package-plan.js`, `pinned.js`, `product-pages.js`, `references.js`, `report-indicators.js`,
-`share-tags.js`, `sitemap-builder.js`, `structured-data-checks.js`, `tax-rate-update.js`,
+`share-tags.js`, `sitemap-builder.js`, `structured-data-checks.js`, `supported-versions-page.js`, `tax-rate-update.js`,
 `watch-address.js`, `workbook-formula-allow-lists.js`, `workbook-integrity.js`, `workbook-recalc.js`.
 
-The 28 `app/bin` build scripts outside the closure are PolyForm:
+The 29 `app/bin` build scripts outside the closure are PolyForm:
 
 `build-article-steps.js`, `build-cheese-shop.js`, `build-course-pages.js`, `build-diya-gl-spec.js`,
 `build-example-workbooks.js`, `build-feed.js`, `build-knowledge-base.js`, `build-ladder-pages.js`, `build-llms-txt.js`,
 `build-ltd-admin-names.js`, `build-manuals.js`, `build-packages.js`, `build-product-pages.js`,
 `build-reconciliation-pages.js`, `build-references.js`, `build-sitemaps.js`,
-`build-workbook-screenshots.js`, `compliance-report.js`, `cross-package-reconciliation.js`,
+`build-supported-versions-page.js`, `build-workbook-screenshots.js`, `compliance-report.js`, `cross-package-reconciliation.js`,
 `extract-scenarios.js`, `generate.js`, `judge-reconciliation.js`, `recalc-set.js`, `reconcile.js`,
 `update-tax-rates.js`, `verify-roundtrip.js`, `verify-stability.js`, `write-sweep-set.js`.
 

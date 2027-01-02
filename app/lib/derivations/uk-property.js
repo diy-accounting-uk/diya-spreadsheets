@@ -23,6 +23,7 @@ import { productOf } from "../product-workbook.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD, UK_PROPERTY_ACCOUNT_FIELD, propertyAccount } from "../property-accounts.js";
 import { amountsWithNoField, netAmountIn, refuseMisplacedLines, refuseTotalsUnderNil } from "./property-lines.js";
 import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
+import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
 
 export const PERIOD_INCOME_FIELDS = [
   "periodAmount",
@@ -223,6 +224,7 @@ export function deriveUkPropertyPeriod(
   bookLines,
   { periodStartDate, periodEndDate, residentialFinancialCostsCarriedForward: costBroughtForward } = {},
 ) {
+  refuseFiguresOfUnknownNeeds(book);
   requirePropertyBook(book, bookLines, "deriveUkPropertyPeriod");
   const lines = inEntryOrder(bookLines);
   const update = propertyUpdate(book, { periodStartDate, periodEndDate });
@@ -305,6 +307,7 @@ export function deriveUkPropertyPeriod(
  * @returns {Object} { taxYear, adjustments, allowances, fieldSlots, omitted, leftToPage, lines, warnings }
  */
 export function deriveUkPropertyAnnual(book, bookLines, { taxYear } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   requirePropertyBook(book, bookLines, "deriveUkPropertyAnnual");
   const lines = inEntryOrder(bookLines);
   const { taxYear: label, startYear, start, end } = propertyYear(book, taxYear);

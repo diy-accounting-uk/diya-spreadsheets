@@ -516,7 +516,7 @@
           },
           "smallEmployersRelief": {
             "type": "boolean",
-            "description": "Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 109%; otherwise 92%"
+            "description": "Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 103% for a tax year to 2024-25, 108.5% for 2025-26 and 109% from 2026-27; otherwise 92%"
           },
           "employmentAllowance": {
             "type": "boolean",

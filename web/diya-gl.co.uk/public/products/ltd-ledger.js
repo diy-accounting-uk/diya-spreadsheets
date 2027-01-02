@@ -40,28 +40,6 @@
     return S.formatByUnit(value, unit, helpers);
   }
 
-  // A fixed asset's own class enum, translated to the Schedule block's label
-  // through S.SCHEDULE_ASSET_CLASSES -- the same key
-  // diya-gl-loader.js's ASSET_CLASS_TO_CATEGORY maps a class onto for the
-  // calculator, kept here rather than reached for across the bundle
-  // boundary.
-  var ASSET_CLASS_KEY_BY_ENUM = {
-    landBuildings: "land",
-    plantMachinery: "plant",
-    fixturesFittings: "fixtures",
-    computerTechnology: "computer",
-    motorVehicles: "motor",
-  };
-
-  function assetClassLabel(rawClass) {
-    var key = ASSET_CLASS_KEY_BY_ENUM[rawClass];
-    var found = null;
-    S.SCHEDULE_ASSET_CLASSES.forEach(function (klass) {
-      if (klass.key === key) found = klass;
-    });
-    return (found && found.label) || rawClass || "";
-  }
-
   // ============================== the bank book ==============================
 
   function bankViewState(snap, helpers) {
@@ -825,8 +803,9 @@
       ) +
       "</div>" +
       global.DiyaGlEntryForms.wayIn(
-        "Stock you buy goes in Purchases, under Materials / Stock. The opening stock comes from the opening balance sheet, under Business details.",
+        "Stock you buy goes in Purchases, under Materials / Stock. The opening stock is one of the opening balances.",
         [
+          { label: "Change the opening balances", open: "opening" },
           {
             label: "Add a stock purchase",
             journal: "purchases",
@@ -906,9 +885,104 @@
 
   // ============================== fixed assets ==============================
 
+  // The purchase code letter of a fixed asset.
+  var FIXED_ASSET_PURCHASE_CODE = "fa";
+
+  // The assets that came in the year, each with its row of the Schedule: the purchases on the
+  // fixed asset account, then the leases that start in the year, which no purchase brings.
+  function assetsOfTheYear(snap, scheduleRows, scenario) {
+    var engine = snap.context.engine;
+    var vatIn = engine.vatInSheetOf(snap.book, "ltd");
+    var purchased = {};
+    Object.keys(scenario.purchases || {}).forEach(function (month) {
+      scenario.purchases[month].forEach(function (transaction) {
+        if (transaction.code === FIXED_ASSET_PURCHASE_CODE) purchased[String(transaction.account)] = true;
+      });
+    });
+    function withFigures(asset, row) {
+      return Object.assign(asset, {
+        description: (asset.description + (row && row.disposed ? " (sold)" : "")).trim(),
+        accumulatedDepreciation: row ? row.depreciationCarriedForward : null,
+        writtenDownValue: row ? row.netBookValueCarriedForward : null,
+      });
+    }
+    var bought = snap.lines
+      .filter(function (line) {
+        return line.sourceJournalID === "purchases" && purchased[String(line.accountMainID)];
+      })
+      .map(function (line) {
+        var said = global.DiyaGlEntryForms.boughtAssetSaid(snap.book, line);
+        var row = scheduleRows.filter(function (one) {
+          return one.entryNumber !== undefined && one.entryNumber === line.entryNumber;
+        })[0];
+        return withFigures(
+          {
+            description: line.lineItemComment || (said ? "" : "No description"),
+            said: said,
+            supplier: line.detailComment,
+            cost: line.amount - Math.abs(vatIn(line)),
+            postingDate: line.postingDate,
+          },
+          row,
+        );
+      });
+    var leased = scheduleRows
+      .filter(function (row) {
+        return row.acquiredInYear && row.leaseID !== undefined;
+      })
+      .map(function (row) {
+        var lease = snap.book.leases.filter(function (one) {
+          return one.leaseID === row.leaseID;
+        })[0];
+        return withFigures(
+          {
+            description: lease.description || "No description",
+            said: "On a lease, " + lease.leaseID,
+            cost: row.cost,
+            postingDate: lease.commencementDate,
+          },
+          row,
+        );
+      });
+    return { bought: bought, leased: leased };
+  }
+
   function renderFixedAssets(snap, state, helpers) {
     var productMod = snap.context.productMod;
     var assets = snap.fixedAssets;
+    var scenario = snap.context.engine.diyaGlToScenario(snap.book, snap.lines, "ltd");
+    var registerRows = snap.context.engine.ltdScheduleRows(snap.book, snap.context.taxData, scenario);
+    var ofTheYear = assetsOfTheYear(snap, registerRows, scenario);
+    var additionsList = ofTheYear.bought.concat(ofTheYear.leased);
+
+    // An asset past the last row of its class has no figures on the sheet.
+    function yearEndMoney(value) {
+      return value === null ? "—" : helpers.fmtMoney(value);
+    }
+    // The cost is the sheet's own total of the block, so a row that is not on the sheet is not in it.
+    function totalsRow(nameColumns, costCell, acquiredInYear) {
+      var rows = registerRows.filter(function (row) {
+        return row.acquiredInYear === acquiredInYear;
+      });
+      function sumOf(field) {
+        return rows.reduce(function (total, row) {
+          return total + row[field];
+        }, 0);
+      }
+      return (
+        '<tfoot><tr class="total"><th colspan="' +
+        nameColumns +
+        '">Total on the Schedule sheet</th><td class="num"' +
+        cellRk(snap, helpers, S.SCHEDULE_SHEET, costCell) +
+        ">" +
+        helpers.fmtMoney(cellValue(snap.results, S.SCHEDULE_SHEET, costCell)) +
+        '</td><td class="num">' +
+        helpers.fmtMoney(sumOf("depreciationCarriedForward")) +
+        '</td><td class="num">' +
+        helpers.fmtMoney(sumOf("netBookValueCarriedForward")) +
+        "</td></tr></tfoot>"
+      );
+    }
 
     var broughtForward = assets.broughtForward.length
       ? assets.broughtForward
@@ -917,7 +991,7 @@
               "<tr><td>" +
               helpers.esc(asset.description) +
               "</td><td>" +
-              helpers.esc(assetClassLabel(asset.assetClass)) +
+              helpers.esc(asset.assetClass) +
               '</td><td class="num">' +
               helpers.fmtMoney(asset.cost) +
               '</td><td class="num">' +
@@ -930,8 +1004,8 @@
           .join("")
       : '<tr><td colspan="5">No assets came into the year.</td></tr>';
 
-    var additions = assets.additions.length
-      ? assets.additions
+    var additions = additionsList.length
+      ? additionsList
           .map(function (asset) {
             return (
               "<tr><td>" +
@@ -939,13 +1013,19 @@
               "</td><td>" +
               helpers.esc(asset.description) +
               (asset.said ? '<span class="asset-said">' + helpers.esc(asset.said) + "</span>" : "") +
+              "</td><td>" +
+              helpers.esc(asset.supplier || "—") +
               '</td><td class="num">' +
               helpers.fmtMoney(asset.cost) +
+              '</td><td class="num">' +
+              yearEndMoney(asset.accumulatedDepreciation) +
+              '</td><td class="num">' +
+              yearEndMoney(asset.writtenDownValue) +
               "</td></tr>"
             );
           })
           .join("")
-      : '<tr><td colspan="3">No assets bought during the year.</td></tr>';
+      : '<tr><td colspan="6">No assets bought during the year.</td></tr>';
 
     // Row 1's own grand totals beyond SCHEDULE_TOTAL_CELLS: written down
     // value carried forward on the existing-assets side (G), accumulated
@@ -1048,16 +1128,22 @@
       '<div class="panel-card"><h3>Brought into the year</h3><div class="ltd-months-scroll">' +
       '<table class="register-table"><thead><tr><th>Asset</th><th class="text">Class</th><th>Cost</th><th>Depreciation at year end</th><th>Written down at year end</th></tr></thead><tbody>' +
       broughtForward +
-      "</tbody></table></div>" +
+      "</tbody>" +
+      (assets.broughtForward.length ? totalsRow(2, "E57", false) : "") +
+      "</table></div>" +
       global.DiyaGlEntryForms.wayIn(
         "An asset the company owned when the year began goes on the Schedule sheet of Fixedassets.xlsx. Type it there, then open the workbooks here.",
         [{ label: "Open your workbooks", open: "file" }],
       ) +
       "</div>" +
-      '<div class="panel-card"><h3>Bought during the year</h3>' +
-      '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th>Cost</th></tr></thead><tbody>' +
+      '<div class="panel-card"><h3>' +
+      (ofTheYear.leased.length ? "Bought or leased during the year" : "Bought during the year") +
+      '</h3><div class="ltd-payroll-scroll">' +
+      '<table class="register-table"><thead><tr><th>Date</th><th class="text">Asset</th><th class="text">Supplier</th><th>Cost</th><th>Depreciation at year end</th><th>Written down at year end</th></tr></thead><tbody>' +
       additions +
-      "</tbody></table>" +
+      "</tbody>" +
+      (additionsList.length ? totalsRow(3, "E110", true) : "") +
+      "</table></div>" +
       global.DiyaGlEntryForms.wayIn("An asset you buy goes in Purchases, and shows here.", [
         {
           label: "Add an asset you bought",
@@ -1113,9 +1199,8 @@
 
   // Where an opening balance sheet comes from, for a company that has none here yet or a wrong one.
   function openingBalanceWaysIn(helpers) {
-    var text =
-      "A new company starts from nil. For a company that traded last year, type last year's closing figures on the OpenAccounts sheet of this year's workbook, then open the workbooks here.";
-    var ways = [{ label: "Open your workbooks", open: "file" }];
+    var text = "A new company starts from nil. For a company that traded last year, type last year's closing figures here.";
+    var ways = [{ label: "Type the opening balances", open: "opening" }];
     if (helpers.looksUpCompanies()) {
       text += " Or look the company up at Companies House, which starts a new book from its last filed accounts.";
       ways.push({ label: "Look up the company", open: "company" });
@@ -1158,13 +1243,8 @@
       })
       .join("");
 
-    // Read-only throughout: the opening balance sheet is calculated from the
-    // book's own opening journal lines (the "OB-001" lines
-    // buildOpeningBalance() reads, diya-gl-loader.js), not from a
-    // book.openingBalances field a form could write straight back to -- a
-    // book's openingBalances only exists as extractBook()'s own read-back of
-    // the same cells, with no path from there into the calculator. Editing
-    // an opening balance is a lines edit, not a book-field edit.
+    // Each figure of the sheet can total several balances, so the boxes to
+    // type them in are in the opening balances dialog.
     var openingRows = helpers
       .sectionRows(S.OPENING_BALANCE_SECTION)
       .map(function (row) {
@@ -1181,7 +1261,7 @@
       periodAndVatFields(snap.book, helpers) +
       helpers.flatRateFields(snap.book) +
       "</div>" +
-      "<h3>Opening balance sheet</h3>" +
+      '<h3 id="opening-balance-sheet" tabindex="-1">Opening balance sheet</h3>' +
       '<p class="view-lede">What the company owned and owed when the year began. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
       openingBalanceWaysIn(helpers) +
       '<div class="panel-card panel-form-width">' +

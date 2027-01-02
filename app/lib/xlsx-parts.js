@@ -57,6 +57,24 @@ async function loadSharedStrings(zip) {
   return strings;
 }
 
+const ISO_DAY = /^(\d{4})-(\d\d)-(\d\d)(?:T.*)?$/;
+const MILLISECONDS_PER_DAY = 86400000;
+
+/**
+ * The value of a date cell (t="d"), which holds its day as ISO 8601 text and
+ * not as a serial: the serial of that day, as every other program writes it.
+ * @param {string} raw - the text of the cell's <v>
+ * @returns {number|string} the serial, or the text itself where it names no day
+ */
+function valueOfDateCell(raw) {
+  const [, year, month, day] = ISO_DAY.exec(raw.trim()) ?? [];
+  if (!year) return raw;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  // Date.UTC moves 31 February on into March.
+  if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return raw;
+  return (date - Date.UTC(1899, 11, 30)) / MILLISECONDS_PER_DAY;
+}
+
 // Read a cell's value from sheet XML (after recalculation, values are in <v> tags).
 // An empty cell is written self-closing and carries no </c>, so the content
 // group must stop at the next cell's opening or closing tag; scanning past it
@@ -101,6 +119,8 @@ function readCellValue(xml, cellRef, sharedStrings = []) {
 
   if (cellType === "b") return raw === "1";
 
+  if (cellType === "d") return valueOfDateCell(raw);
+
   // Numeric or date
   const num = parseFloat(raw);
   return isNaN(num) ? raw : num;
@@ -110,4 +130,4 @@ function escapeXml(str) {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export { buildSheetMap, loadSharedStrings, readCellValue, decodeXmlEntities, escapeXml };
+export { buildSheetMap, loadSharedStrings, readCellValue, valueOfDateCell, decodeXmlEntities, escapeXml };

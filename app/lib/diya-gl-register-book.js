@@ -35,24 +35,61 @@ const DIRECTOR_ROLES = new Set(["director", "corporate-director"]);
 const SECRETARY_ROLES = new Set(["secretary", "corporate-secretary"]);
 const CORPORATE_ROLES = new Set(["corporate-director", "corporate-secretary"]);
 
+// The code of each difference between the register and the book. A book that rolls forward filed
+// accounts also has the codes of ACCOUNTS_DIFFERENCE_CODES.
+export const REGISTER_DIFFERENCE_CODES = [
+  "capital",
+  "capital-currency",
+  "first-period",
+  "holding-left-out",
+  "no-figures",
+  "no-members",
+  "officers-left-out",
+  "period",
+  "periods-between",
+  "share-classes",
+  "shareholders-date",
+  "shareholdings-total",
+];
+
+// The code of each refusal to build the book.
+export const REGISTER_ERROR_CODES = [
+  "accounts-of-other-company",
+  "accounts-period-end",
+  "company-name-missing",
+  "company-number-format",
+  "company-number-missing",
+  "period-end-before-register",
+  "period-end-format",
+  "period-end-missing",
+  "period-reversed",
+  "period-start-missing",
+  "profile-missing",
+  "tax-rates-not-loaded",
+  "tax-year-missing",
+];
+
 /**
- * A refusal to build the book, naming the input at fault.
+ * A refusal to build the book, naming the input at fault. A page makes its
+ * sentence from the code and the values.
  */
 export class RegisterBookError extends Error {
   /**
    * @param {"profile"|"period"|"periodEnd"|"lastAccounts"|"taxYear"} field
+   * @param {string} code - one of REGISTER_ERROR_CODES
+   * @param {Object} values - the values that the sentence names: dates as YYYY-MM-DD and company numbers
    * @param {string} message
    */
-  constructor(field, message) {
+  constructor(field, code, values, message) {
     super(message);
     this.name = "RegisterBookError";
     this.field = field;
+    this.code = code;
+    this.values = values;
   }
 }
 
 const money = (value) => Math.round(value * 100) / 100;
-const pounds = (value) =>
-  money(value).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "negative" });
 const present = (value) => typeof value === "string" && value.trim() !== "";
 const isDay = (value) => typeof value === "string" && ISO_DAY.test(value);
 
@@ -77,22 +114,55 @@ const sameName = (left, right) => left.toLowerCase().replace(/\s+/g, "") === rig
 // The period
 // ============================================================================
 
+const isMonthEnd = (day) => addDays(day, 1).endsWith("-01");
+
+// The first day of the twelve months that end on a day. Twelve months before the
+// last day of a month is the last day of that month, in a leap year and out of one.
+function startOfYearTo(end) {
+  const [year, month, date] = end.split("-").map(Number);
+  const lastOfMonth = new Date(Date.UTC(year - 1, month, 0)).getUTCDate();
+  const sameDay = isMonthEnd(end) ? lastOfMonth : Math.min(date, lastOfMonth);
+  return addDays(new Date(Date.UTC(year - 1, month - 1, sameDay)).toISOString().slice(0, 10), 1);
+}
+
+// The period of the book, and the register's next period, which the book's is unless the chosen year end is later.
 function periodOf(profile, periodEnd) {
-  const start =
+  const nextStart =
     profile.accountsNextPeriodStart ||
     (profile.accountsLastPeriodEnd ? addDays(profile.accountsLastPeriodEnd, 1) : undefined) ||
     profile.dateOfCreation;
   const nextEnd = profile.accountsNextPeriodEnd;
   const end = periodEnd || nextEnd;
-  if (!isDay(start)) throw new RegisterBookError("period", "The register gives no start for the next accounting period.");
-  if (!isDay(end)) throw new RegisterBookError("period", "The register gives no end for the next accounting period.");
-  if (periodEnd && !isDay(periodEnd)) throw new RegisterBookError("periodEnd", `The period end ${periodEnd} is not a YYYY-MM-DD date.`);
+  if (periodEnd && !isDay(periodEnd))
+    throw new RegisterBookError("periodEnd", "period-end-format", { periodEnd }, `The period end ${periodEnd} is not a YYYY-MM-DD date.`);
+  if (!isDay(nextStart))
+    throw new RegisterBookError("period", "period-start-missing", {}, "The register gives no start for the next accounting period.");
+  if (!isDay(end))
+    throw new RegisterBookError("period", "period-end-missing", {}, "The register gives no end for the next accounting period.");
   if (periodEnd && isDay(nextEnd) && periodEnd < nextEnd) {
-    throw new RegisterBookError("periodEnd", `The period end ${periodEnd} is before the register's next period end ${nextEnd}.`);
+    throw new RegisterBookError(
+      "periodEnd",
+      "period-end-before-register",
+      { periodEnd, nextEnd },
+      `The period end ${periodEnd} is before the register's next period end ${nextEnd}.`,
+    );
   }
-  if (start > end) throw new RegisterBookError("period", `The period starts ${start}, after its end ${end}.`);
-  return { start, end, nextEnd };
+  const registerEnd = isDay(nextEnd) ? nextEnd : end;
+  if (nextStart > registerEnd) {
+    throw new RegisterBookError(
+      "period",
+      "period-reversed",
+      { start: nextStart, end: registerEnd },
+      `The period starts ${nextStart}, after its end ${registerEnd}.`,
+    );
+  }
+  const isLater = end > registerEnd;
+  return { start: isLater ? startOfYearTo(end) : nextStart, end, nextStart, nextEnd, isLater };
 }
+
+// Whether a resource loader's error says that there is no such file: Node's code, or the status of the site's
+// answer. The site's store answers 403 for a file that it does not have.
+const isMissingFile = (error) => error.code === "ENOENT" || error.status === 403 || error.status === 404;
 
 async function rateDataFor(period, resources) {
   const probe = {
@@ -102,7 +172,20 @@ async function rateDataFor(period, resources) {
   try {
     return await loadTaxDataForBook(probe, { resources });
   } catch (cause) {
-    throw new RegisterBookError("taxYear", `diya-gl has no rate data for the year ending ${period.end} (${cause.message}).`);
+    if (!isMissingFile(cause)) {
+      throw new RegisterBookError(
+        "taxYear",
+        "tax-rates-not-loaded",
+        { end: period.end },
+        `The rate data for the year ending ${period.end} did not load (${cause.message}). Try again.`,
+      );
+    }
+    throw new RegisterBookError(
+      "taxYear",
+      "tax-year-missing",
+      { end: period.end },
+      `diya-gl has no rate data for the year ending ${period.end} (${cause.message}).`,
+    );
   }
 }
 
@@ -129,12 +212,12 @@ function directorsOf(officers, periodStart, differences) {
     const resigned = officer?.resignedOn;
     const named = personName(officer?.name, role);
     if (!DIRECTOR_ROLES.has(role) && !SECRETARY_ROLES.has(role)) {
-      leftOut.push(`${named} (${role || "no role"}) holds a role the book does not carry`);
+      leftOut.push({ name: named, role, reason: "role" });
       continue;
     }
     if (resigned && resigned < periodStart) continue;
     if (held.length >= MAX_OFFICERS) {
-      leftOut.push(`${named} (${role}) is past the ${MAX_OFFICERS} places of the officers sheet`);
+      leftOut.push({ name: named, role, reason: "places" });
       continue;
     }
     const entry = { name: named, role: DIRECTOR_ROLES.has(role) ? "Director" : "Company Secretary" };
@@ -143,7 +226,10 @@ function directorsOf(officers, periodStart, differences) {
     held.push(entry);
   }
   if (leftOut.length > 0) {
-    differences.push({ code: "officers-left-out", text: `The book leaves out ${leftOut.length} officer(s): ${leftOut.join("; ")}.` });
+    differences.push({
+      code: "officers-left-out",
+      values: { officers: leftOut, places: MAX_OFFICERS },
+    });
   }
   return held;
 }
@@ -209,33 +295,40 @@ function membersOf(capital, shareholdings, capitalDate, differences) {
   const byKey = new Map(classes.map((entry) => [entry.key, entry]));
   const leftOut = [];
   const members = [];
-  const describe = (holding, name) =>
-    `${holding.shareClass ?? "unnamed class"}, ${name || "no holder named"}, ${holding.numberHeld ?? "no"} shares`;
+  const leaveOut = (holding, name, reason) =>
+    leftOut.push({
+      code: "holding-left-out",
+      values: {
+        shareClass: holding.shareClass ?? null,
+        holder: name || null,
+        shares: holding.numberHeld ?? null,
+        reason,
+        places: MAX_MEMBERS,
+      },
+    });
 
   for (const holding of shareholdings) {
     const name = holderName(holding);
     const entry = byKey.get(classKey(holding.shareClass));
     const shares = wholeNumber(holding.numberHeld);
     if (!entry || entry.nominalValue === undefined || !carried.has(entry.key)) {
-      leftOut.push(`${describe(holding, name)}, in a class the book does not carry`);
+      leaveOut(holding, name, "class");
     } else if (shares === undefined) {
-      leftOut.push(`${describe(holding, name)}, not a whole number of shares`);
+      leaveOut(holding, name, "not-whole");
     } else if (name === "") {
-      leftOut.push(`${describe(holding, name)}, with no holder`);
+      leaveOut(holding, name, "no-holder");
     } else if (members.length >= MAX_MEMBERS) {
-      leftOut.push(`${describe(holding, name)}, past the ${MAX_MEMBERS} places of the register of members`);
+      leaveOut(holding, name, "places");
     } else {
       members.push({ memberID: `M${members.length + 1}`, name, shares, nominalValue: entry.nominalValue });
     }
   }
-  for (const text of leftOut) differences.push({ code: "holding-left-out", text: `The book leaves out a holding: ${text}.` });
+  differences.push(...leftOut);
 
   if (classes.length > 1 || new Set(shareholdings.map((holding) => classKey(holding.shareClass))).size > 1) {
     differences.push({
       code: "share-classes",
-      text: `The company has ${Math.max(classes.length, 2)} share classes and the book states one nominal value, so it holds the members of ${
-        carried.size === classes.length ? "every class" : "the class with the largest nominal value"
-      }.`,
+      values: { count: Math.max(classes.length, 2), carried: carried.size === classes.length ? "every-class" : "largest-class" },
     });
   }
   for (const entry of classes) {
@@ -245,13 +338,13 @@ function membersOf(capital, shareholdings, capitalDate, differences) {
     if (total !== entry.numShares) {
       differences.push({
         code: "shareholdings-total",
-        text: `The holdings of the ${entry.name} shares add up to ${total} and the statement of capital gives ${entry.numShares}.`,
+        values: { shareClass: entry.name, held: total, stated: entry.numShares },
       });
     }
   }
   differences.push({
     code: "shareholders-date",
-    text: `The members are stated as at ${capitalDate || "a date the register does not give"}; shares issued, bought back or transferred since are not in the book.`,
+    values: { date: capitalDate || null },
   });
   return members;
 }
@@ -261,15 +354,19 @@ function membersOf(capital, shareholdings, capitalDate, differences) {
 // ============================================================================
 
 function checkProfile(profile) {
-  if (!profile || typeof profile !== "object") throw new RegisterBookError("profile", "A company profile is required.");
-  if (!present(profile.companyNumber)) throw new RegisterBookError("profile", "The profile has no company number.");
+  if (!profile || typeof profile !== "object")
+    throw new RegisterBookError("profile", "profile-missing", {}, "A company profile is required.");
+  if (!present(profile.companyNumber))
+    throw new RegisterBookError("profile", "company-number-missing", {}, "The profile has no company number.");
   if (!COMPANY_NUMBER.test(profile.companyNumber)) {
     throw new RegisterBookError(
       "profile",
+      "company-number-format",
+      { companyNumber: profile.companyNumber },
       `The company number ${profile.companyNumber} is not eight digits or two letters and six digits.`,
     );
   }
-  if (!present(profile.companyName)) throw new RegisterBookError("profile", "The profile has no company name.");
+  if (!present(profile.companyName)) throw new RegisterBookError("profile", "company-name-missing", {}, "The profile has no company name.");
 }
 
 function checkLastAccounts(lastAccounts, profile, start) {
@@ -277,6 +374,8 @@ function checkLastAccounts(lastAccounts, profile, start) {
   if (!sameNumber(lastAccounts.company?.number, profile.companyNumber)) {
     throw new RegisterBookError(
       "lastAccounts",
+      "accounts-of-other-company",
+      { filedNumber: lastAccounts.company?.number, companyNumber: profile.companyNumber },
       `The filed accounts are for company ${lastAccounts.company?.number}, not ${profile.companyNumber}.`,
     );
   }
@@ -284,6 +383,8 @@ function checkLastAccounts(lastAccounts, profile, start) {
   if (lastAccounts.period?.end !== expectedEnd) {
     throw new RegisterBookError(
       "lastAccounts",
+      "accounts-period-end",
+      { filedEnd: lastAccounts.period?.end, start, expectedEnd },
       `The filed accounts end ${lastAccounts.period?.end}; the next period starts ${start}, so they must end ${expectedEnd}.`,
     );
   }
@@ -340,8 +441,19 @@ function previousYearFromFiling(book, lastAccounts) {
   } else delete priorYear.averageEmployees;
 }
 
+// A rolled book moved to a later year. Its balances stay those of the filed
+// accounts, and it states no previous year, because that one is not filed.
+function moveToLaterYear(book, lines, period) {
+  const rolledStart = book.documentInfo.periodCoveredStart;
+  book.documentInfo.periodCoveredStart = period.start;
+  delete book["diya-gl:priorYear"];
+  return lines.map((line) => (line.postingDate === rolledStart ? { ...line, postingDate: period.start } : line));
+}
+
 /**
- * The book of a company's next accounting period from the register's data.
+ * The book of a company's next accounting period from the register's data, or of
+ * the twelve months to a later year end. A later year opens on the balances of
+ * the last filed accounts.
  *
  * @param {Object} input
  * @param {Object} input.profile - the company profile: companyNumber, companyName, dateOfCreation, registeredOffice, accountsNextPeriodStart, accountsNextPeriodEnd, accountsLastPeriodEnd
@@ -353,7 +465,7 @@ function previousYearFromFiling(book, lastAccounts) {
  * @param {string} [input.periodEnd] - the year end the reader chose, on or after the register's next period end
  * @param {Object} [deps]
  * @param {Object} [deps.resources] - resource loader for the rate data; defaults to reading app/
- * @returns {Promise<{book: Object, lines: Array, differences: Array<{code: string, text: string}>}>}
+ * @returns {Promise<{book: Object, lines: Array, differences: Array<{code: string, values: Object}>}>}
  * @throws {RegisterBookError}
  */
 export async function buildBookFromRegister(
@@ -362,81 +474,89 @@ export async function buildBookFromRegister(
 ) {
   checkProfile(profile);
   const period = periodOf(profile, periodEnd);
-  checkLastAccounts(lastAccounts, profile, period.start);
+  checkLastAccounts(lastAccounts, profile, period.nextStart);
   const resources = deps.resources ?? nodeResourceLoader();
   const rateData = await rateDataFor(period, resources);
   const differences = [];
 
   let book;
   let lines;
-  const rolls = Boolean(lastAccounts) && (!period.nextEnd || period.end === period.nextEnd);
-  if (rolls) {
+  if (lastAccounts) {
     const summary = await buildIxbrlSummaryBooks(lastAccounts, { resources });
-    for (const text of summary.differences) differences.push({ code: "filed-accounts", text });
+    differences.push(...summary.differences);
     const yearFiles = await loadTaxYearFilesFor(summary.book, "ltd", resources);
     ({ book, lines } = rollForward(summary.book, summary.lines, rateData, { yearFiles, isFiled: true }));
     book.documentInfo.periodCoveredEnd = period.end;
-    previousYearFromFiling(book, lastAccounts);
+    if (period.isLater) lines = moveToLaterYear(book, lines, period);
+    else previousYearFromFiling(book, lastAccounts);
   } else {
     book = buildNewBook({ product: "ltd", businessName: profile.companyName, yearEnd: period.end, vatRegistered: false }, rateData);
     book.documentInfo.periodCoveredStart = period.start;
     lines = [];
-    if (lastAccounts) {
-      differences.push({
-        code: "periods-between",
-        text: `The book ends ${period.end}, after the register's next period end ${period.nextEnd}. The periods between are not on the register, so type the opening balances.`,
-      });
-    } else if (profile.accountsLastPeriodEnd) {
+    if (profile.accountsLastPeriodEnd && !period.isLater) {
       differences.push({
         code: "no-figures",
-        text: `The register holds accounts to ${profile.accountsLastPeriodEnd}, but no figures could be read from them. Type the opening balances from the filed accounts.`,
+        values: { date: profile.accountsLastPeriodEnd },
       });
     }
+  }
+  if (period.isLater) {
+    differences.push({
+      code: "periods-between",
+      values: {
+        end: period.end,
+        nextEnd: period.nextEnd,
+        from: period.nextStart,
+        to: addDays(period.start, -1),
+        accountsEnd: lastAccounts ? lastAccounts.period.end : null,
+      },
+    });
   }
 
   const gbp = !capital || capital.shareCurrency === undefined || capital.shareCurrency === "GBP";
   const issued = capital && gbp ? Number(capital.totalAggregateNominalValue) : undefined;
   if (!lastAccounts && !profile.accountsLastPeriodEnd) {
-    const issuedText = Number.isFinite(issued)
-      ? ` The statement of capital gives £${pounds(issued)} share capital issued; post it on the incorporation date.`
-      : "";
-    differences.push({ code: "first-period", text: `The company has filed no accounts, so the book starts empty.${issuedText}` });
+    differences.push({
+      code: "first-period",
+      values: { issued: Number.isFinite(issued) ? money(issued) : null },
+    });
   }
   if (!isTwelveWholeMonths(period.start, period.end)) {
     differences.push({
       code: "period",
-      text: `The period runs ${period.start} to ${period.end}, which is not twelve whole months. The book file is available; the spreadsheet package is not.`,
+      values: { start: period.start, end: period.end },
     });
   }
 
   if (capital && !gbp) {
     differences.push({
       code: "capital-currency",
-      text: `The statement of capital is in ${capital.shareCurrency}, not GBP, so the book carries no members.`,
+      values: { currency: capital.shareCurrency },
     });
   }
   const filedCapital = lastAccounts?.balanceSheet?.currentYear?.calledUpShareCapital;
   if (Number.isFinite(issued) && Number.isFinite(filedCapital) && Math.abs(issued - filedCapital) > CAPITAL_TOLERANCE) {
     differences.push({
       code: "capital",
-      text: `The filed accounts show £${pounds(filedCapital)} called up share capital and the statement of capital £${pounds(issued)}. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.`,
+      values: { filed: money(filedCapital), stated: money(issued) },
     });
   }
 
   // Only a book of twelve whole months has a spreadsheet package, where the register is typed.
-  const addMembers = isTwelveWholeMonths(period.start, period.end)
-    ? " Add them to the register of members in the spreadsheet package."
-    : "";
+  const hasPackage = isTwelveWholeMonths(period.start, period.end);
   let members = [];
   const holdings = Array.isArray(shareholdings) ? shareholdings : [];
   if (holdings.length > 0 && capital && gbp) members = membersOf(capital, holdings, capitalDate, differences);
   else if (holdings.length > 0 && !capital) {
     differences.push({
       code: "no-members",
-      text: `There is no statement of capital to give the value of each share, so the book lists no members.${addMembers}`,
+      values: { reason: "no-capital", hasPackage },
     });
   } else if (holdings.length === 0) {
-    differences.push({ code: "no-members", text: `The shareholders were not looked up, so the book lists no members.${addMembers}` });
+    differences.push({
+      code: "no-members",
+      values: { reason: "not-looked-up", hasPackage },
+    });
   }
 
   const officerList = Array.isArray(officers) ? officers : [];

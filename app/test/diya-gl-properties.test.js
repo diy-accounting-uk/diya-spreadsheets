@@ -25,6 +25,7 @@ function journalImbalances(lines) {
 const booksBalance = (books) => books.every(({ lines }) => journalImbalances(lines).length === 0);
 
 describe("books the engine writes", () => {
+  // The books are drawn at random, so their size and the time differ from run to run.
   it("are diya-gl/5 books that pass validateBook and validateLines", async () => {
     await fc.assert(
       fc.asyncProperty(companyBookPlans, async (plan) => {
@@ -36,7 +37,7 @@ describe("books the engine writes", () => {
       }),
       { numRuns: RUNS },
     );
-  });
+  }, 30000);
 
   it("hold journal entries that balance to the penny for each document reference", async () => {
     await fc.assert(

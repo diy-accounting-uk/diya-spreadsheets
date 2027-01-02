@@ -9,6 +9,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
+import { coloursOf } from "./computed-colours.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const docsDir = path.join(publicDir, "docs");
@@ -67,4 +68,14 @@ test("a manifest that does not load leaves the form saying so", async ({ page })
   await page.goto(`${server.baseUrl}/download.html`);
   await expect(page.locator("#doc-title-select option")).toHaveText(["The document list did not load"]);
   await expect(page.locator("#doc-download-btn")).toHaveClass(/disabled/);
+});
+
+test("the button looks disabled before the document list has come", async ({ page }) => {
+  await page.route(`${server.baseUrl}/docs/manifest.json`, () => {});
+  await page.goto(`${server.baseUrl}/download.html`, { waitUntil: "domcontentloaded" });
+  expect(await coloursOf(page.locator("#doc-download-btn"))).toEqual({
+    words: [74, 85, 104],
+    fill: [223, 227, 234],
+    edge: [138, 148, 166],
+  });
 });

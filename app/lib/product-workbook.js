@@ -35,9 +35,12 @@ import { workbookBytes } from "./open-workbook.js";
 import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
-import { linesWithoutAPlace } from "./lines-without-a-place.js";
-import { linesOutsideYear } from "./year-lines.js";
-import { SALES_CODE_MAP } from "./scenario-extractor.js";
+import { linesWhoseCodeIsLost, linesWithoutAPlace, refusePayBelowNil } from "./lines-without-a-place.js";
+import { postedLines } from "./posting-status.js";
+import { payslipTabMonth, payslipsInAnotherTaxMonth } from "./product-sheets/payslips.js";
+import { linesOutsideYear, linesTheYearCounts } from "./year-lines.js";
+import { leftOutLine } from "./calculators/itsa-records.js";
+import { SALES_CODE_MAP, signedAmount } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
 import { SCHEMA_PRODUCT_NAMES } from "./xlsx-exporter.js";
@@ -48,6 +51,7 @@ import * as taxi from "../products/taxi.js";
 import { TaxiDateOffGridError } from "../products/taxi.js";
 import * as se from "../products/se.js";
 import * as ltd from "../products/ltd.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const SHARED_META = "templates/meta.toml";
 const DOS_EPOCH = new Date(Date.UTC(1980, 0, 1));
@@ -192,6 +196,7 @@ export async function loadTaxDataForBook(book, options = {}) {
  * @param {number} [options.today] - the Excel date serial TODAY() is stored as; defaults to the day of the write
  */
 export async function resolveInputs(book, lines, options = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const resources = options.resources || nodeResourceLoader();
   const today = options.today ?? todaySerial();
 
@@ -232,6 +237,7 @@ export async function resolveInputs(book, lines, options = {}) {
   if (fares.length > 0) throw new TaxiDateOffGridError([...new Set(fares.map((line) => line.date))].sort());
 
   const scenario = diyaGlToScenario(book, lines, product);
+  refusePayBelowNil(scenario, product);
   const multiFile = Boolean(productMod.MULTI_FILE);
   // The tax year the writes are dated into: the year a statutory year opened
   // in, and for a company the year before the one its year end falls in, which
@@ -243,6 +249,13 @@ export async function resolveInputs(book, lines, options = {}) {
   // year happens to disagree with the scenario's own dates by.
   const targetStartYear = yearEndFromBook ? endDate.getUTCFullYear() - 1 : new Date(yearInfo.start).getUTCFullYear();
   const writes = productMod.cellWrites(scenario, multiFile ? targetStartYear : undefined, yearEndMonth);
+  const skips = multiFile ? productMod.writerSkips(scenario, targetStartYear, yearEndMonth) : [];
+
+  const allLeftOut = [...leftOut, ...linesWithoutAPlace(book, lines, product)];
+  const isLeftOut = new Set(allLeftOut.map(({ entryNumber }) => entryNumber));
+  const payslips = postedLines(linesTheYearCounts(book, lines)).filter(
+    (line) => line.sourceJournalID === "payroll" && !isLeftOut.has(line.entryNumber),
+  );
 
   const templateFiles = productMeta.template.files || [productMeta.template.spreadsheet];
 
@@ -262,15 +275,33 @@ export async function resolveInputs(book, lines, options = {}) {
     scenario,
     writes,
     today,
-    leftOut: [...leftOut, ...linesWithoutAPlace(book, lines, product)],
+    leftOut: [...allLeftOut, ...salesOnNoAssetsRow(lines, skips)],
+    codeLost: linesWhoseCodeIsLost(book, lines, product),
+    movedPayslips: payslipsInAnotherTaxMonth(payslips, (day) => payslipTabMonth(product, bookPeriodEnd.toISOString().slice(0, 10), day)),
   };
+}
+
+// A sale of an asset that the Schedule has no row for is on the Sales sheets alone.
+function salesOnNoAssetsRow(lines, skips) {
+  return skips
+    .filter(({ kind }) => kind === "assetDisposal")
+    .map(({ entryNumber, why }) => {
+      const line = lines.find((candidate) => candidate.entryNumber === entryNumber);
+      return leftOutLine(line, signedAmount(line), `it is on the Sales sheets, and on no asset's row of the Schedule: ${why}.`);
+    });
 }
 
 // The lines that the written workbook does not hold, because their dates are
 // outside the book's year (linesOutsideYear) or the workbook has no place for
-// them (linesWithoutAPlace), for the caller to name.
-function notWritten({ leftOut }) {
-  return leftOut.length > 0 ? { leftOut } : {};
+// them (linesWithoutAPlace), the ones it holds without their tax code
+// (linesWhoseCodeIsLost), and the payslips that it has on another day, in
+// another tax month (payslipsInAnotherTaxMonth), for the caller to name.
+function notAsInTheBook({ leftOut, codeLost, movedPayslips }) {
+  return {
+    ...(leftOut.length > 0 && { leftOut }),
+    ...(codeLost.length > 0 && { codeLost }),
+    ...(movedPayslips.length > 0 && { movedPayslips }),
+  };
 }
 
 // The day of the write as an Excel date serial, in UTC.
@@ -287,13 +318,13 @@ const todayIn = ({ multiFile, writes, today }, templateFile) => ((multiFile ? wr
 // One workbook of a package, open: the template with the year's rates in it,
 // moved to the year end being written for, carrying the book's own figures.
 async function composeWorkbook(inputs, templateFile, zip, recalculation) {
-  const { multiFile, taxData, yearInfo, endDate, yearEndMonth, productMeta, writes } = inputs;
+  const { product, multiFile, taxData, yearInfo, endDate, yearEndMonth, productMeta, writes } = inputs;
   const fileKey = templateFile.replace(".xlsx", "").toLowerCase();
   const sheetsConfig = multiFile ? productMeta.sheets?.[fileKey] : productMeta.sheets;
   const fileWrites = multiFile ? writes[templateFile] : writes;
 
-  if (sheetsConfig && Object.keys(sheetsConfig).length > 0) await generateSpreadsheet(zip, taxData, sheetsConfig);
-  else await applyCoreProperties(zip);
+  if (sheetsConfig && Object.keys(sheetsConfig).length > 0) await generateSpreadsheet(zip, taxData, sheetsConfig, { product });
+  else await applyCoreProperties(zip, { product });
   await applyYearEndSequence(zip, templateFile, sheetsConfig, yearEndMonth, endDate, yearInfo);
   if (fileWrites) {
     await recalculation.run();
@@ -362,7 +393,7 @@ async function withBookProperties(zip, book) {
  * @param {Object} [options.resources] - resource loader; defaults to reading app/
  * @param {string} [options.taxYearName] - override the tax year the book's dates imply
  * @param {Object} [options.taxData] - already-parsed tax data, skipping the load
- * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array }>}
+ * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array, codeLost?: Array, movedPayslips?: Array }>}
  */
 export async function saveWorkbookFiles(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -372,20 +403,20 @@ export async function saveWorkbookFiles(book, lines, options = {}) {
     bytes,
   }));
 
-  return { product: inputs.product, dirName: inputs.dirName, files, ...notWritten(inputs) };
+  return { product: inputs.product, dirName: inputs.dirName, files, ...notAsInTheBook(inputs) };
 }
 
 /**
  * A single-file product's book as the one workbook it writes.
  *
- * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array }>}
+ * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array, movedPayslips?: Array }>}
  */
 export async function saveWorkbook(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
   if (inputs.multiFile) throw new SingleFileOnlyError(inputs.productMeta.product.name);
 
   const [{ bytes: workbook }] = await composeFiles(inputs, book, lines);
-  return { workbook, filename: inputs.xlsxFilename, ...notWritten(inputs) };
+  return { workbook, filename: inputs.xlsxFilename, ...notAsInTheBook(inputs) };
 }
 
 /**
@@ -394,7 +425,7 @@ export async function saveWorkbook(book, lines, options = {}) {
  * directory named for the package. The shipped package also carries the PDF
  * guides, which need a PDF renderer and so stay with the CLI.
  *
- * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array }>}
+ * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array, movedPayslips?: Array }>}
  */
 export async function savePackageZip(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -417,5 +448,5 @@ export async function savePackageZip(book, lines, options = {}) {
     compressionOptions: { level: 6 },
   });
 
-  return { zip: buffer, filename: `${inputs.dirName}.zip`, ...notWritten(inputs) };
+  return { zip: buffer, filename: `${inputs.dirName}.zip`, ...notAsInTheBook(inputs) };
 }

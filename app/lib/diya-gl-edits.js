@@ -18,7 +18,7 @@
 // one line needs no separate counter-leg entry.
 
 import { accountOfLongCode } from "./account-codes.js";
-import { validateBook, validateLines } from "./diya-gl-schema.js";
+import { unknownFieldsAt, validateBook, validateLines, withoutUnknownFields } from "./diya-gl-schema.js";
 import { hasUnclearSide } from "./line-direction.js";
 import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { isOpeningBankLine } from "./opening-bank-line.js";
@@ -889,7 +889,8 @@ function mirrorOf(book, line) {
  * diya-gl:reversesEntry and carrying the reason. A sales or purchases line
  * reverses as a credit note (or a credit note as an invoice), a bank or
  * journal line with the other debit/credit code. The original line stays.
- * A mirror keeps the reversed line's date unless postingDate is given; a
+ * A mirror has no field that the schema does not name, because such a field can
+ * be the line's own identity, and keeps the reversed line's date unless postingDate is given; a
  * line a filing locks is reversed on a day in a period still open.
  * @param {Object} book - parsed book.toml, for its product
  * @param {Array} lines - the book's current lines.jsonl entries
@@ -927,7 +928,7 @@ export function reverseEntry(book, lines, params) {
   };
   const mirrors = reversed.map((line) => {
     const mirror = {
-      ...mirrorOf(book, line),
+      ...mirrorOf(book, withoutUnknownFields(line, book)),
       "entryNumber": nextNumber(line.entryNumber),
       "diya-gl:reversesEntry": line.entryNumber,
       "detailComment": reason.trim(),
@@ -992,7 +993,10 @@ export function setPaymentTerms(book, lines, params) {
     terms[key] = params[key];
   }
   const { "diya-gl:paymentTerms": _previous, ...rest } = book;
-  const changed = Object.keys(terms).length > 0 ? { ...rest, "diya-gl:paymentTerms": terms } : rest;
+  const changed =
+    Object.keys(terms).length > 0
+      ? { ...rest, "diya-gl:paymentTerms": { ...unknownFieldsAt(book, ["diya-gl:paymentTerms"]), ...terms } }
+      : rest;
   const { valid, errors } = validateBook(changed);
   if (!valid) throw new Error(`setPaymentTerms would leave the book invalid: ${errors.join("; ")}`);
   return changed;
@@ -1011,7 +1015,8 @@ export function setProject(book, lines, { project }) {
   if (!project || typeof project.projectID !== "string") throw new Error("setProject expects a project with a projectID");
   const projects = book.projects || [];
   const at = projects.findIndex((existing) => existing.projectID === project.projectID);
-  const changed = { ...book, projects: at < 0 ? [...projects, project] : projects.map((existing, i) => (i === at ? project : existing)) };
+  const entry = { ...unknownFieldsAt(book, ["projects", at]), ...project };
+  const changed = { ...book, projects: at < 0 ? [...projects, entry] : projects.map((existing, i) => (i === at ? entry : existing)) };
   const { valid, errors } = validateBook(changed);
   if (!valid) throw new Error(`setProject would leave the book invalid: ${errors.join("; ")}`);
   return changed;
@@ -1080,8 +1085,8 @@ export function setBudget(book, lines, { accountMainID, month, amount, kind }) {
     return kept.length > 0 ? { ...rest, budget: kept } : rest;
   }
   refuseUnknownAccounts(book, [], [accountMainID]);
-  const row = { accountMainID, month, amount, ...(kind !== undefined && { kind }) };
   const at = rows.findIndex(same);
+  const row = { ...unknownFieldsAt(book, ["budget", at]), accountMainID, month, amount, ...(kind !== undefined && { kind }) };
   const changed = { ...book, budget: at < 0 ? [...rows, row] : rows.map((existing, i) => (i === at ? row : existing)) };
   const { valid, errors } = validateBook(changed);
   if (!valid) throw new Error(`setBudget would leave the book invalid: ${errors.join("; ")}`);
@@ -1105,7 +1110,8 @@ export function setKeepUntil(book, lines, { keepUntil }) {
     throw new Error(`setKeepUntil expects keepUntil.date as an ISO 8601 date, got "${keepUntil?.date}"`);
   if (typeof keepUntil.reason !== "string" || keepUntil.reason.trim() === "")
     throw new Error("setKeepUntil needs the reason the book is kept that long");
-  const changed = { ...rest, "diya-gl:keepUntil": { date: keepUntil.date, reason: keepUntil.reason } };
+  const unknown = unknownFieldsAt(book, ["diya-gl:keepUntil"]);
+  const changed = { ...rest, "diya-gl:keepUntil": { ...unknown, date: keepUntil.date, reason: keepUntil.reason } };
   const { valid, errors } = validateBook(changed);
   if (!valid) throw new Error(`setKeepUntil would leave the book invalid: ${errors.join("; ")}`);
   return changed;
@@ -1219,7 +1225,8 @@ export function setMatchRule(book, lines, params) {
   if (rule.accountMainID !== undefined) refuseUndeclaredAccount(book, rule.accountMainID, "setMatchRule");
   const rules = book[MATCH_RULES_FIELD] || [];
   const at = rules.findIndex((existing) => existing.ruleID === rule.ruleID);
-  const changed = { ...book, [MATCH_RULES_FIELD]: at < 0 ? [...rules, rule] : rules.map((existing, i) => (i === at ? rule : existing)) };
+  const entry = { ...unknownFieldsAt(book, [MATCH_RULES_FIELD, at]), ...rule };
+  const changed = { ...book, [MATCH_RULES_FIELD]: at < 0 ? [...rules, entry] : rules.map((existing, i) => (i === at ? entry : existing)) };
   const { valid, errors } = validateBook(changed);
   if (!valid) throw new Error(`setMatchRule would leave the book invalid: ${errors.join("; ")}`);
   return changed;

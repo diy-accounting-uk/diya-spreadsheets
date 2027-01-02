@@ -35,6 +35,7 @@ import { businessStructureOf } from "../calculators/partnership.js";
 import { loadTaxDataForBook, productOf } from "../product-workbook.js";
 import { postedLines } from "../posting-status.js";
 import { signedAmount } from "../scenario-extractor.js";
+import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
 
 export const QUARTERLY_PERIOD_TYPES = ["standard", "calendar"];
 
@@ -202,6 +203,7 @@ function periodLabel(period) {
  *   the book cannot answer, with the reason, which a call that names the period throws instead
  */
 export async function deriveItsaQuarterlyUpdate(book, lines, { periodEndDate, quarterlyPeriodType, taxYear, resources } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const product = requireSoleTraderBook(book, lines, "deriveItsaQuarterlyUpdate");
   const taxData = await taxDataFor(book, taxYear, resources);
   const label = taxData.tax_year.label;
@@ -331,6 +333,7 @@ function differencesBetween(ours, theirs, slots, causesOf) {
  * @returns {Promise<Object>} { taxYear, fieldSlots, allowances, adjustments, omitted, leftOut?, warnings }
  */
 export async function deriveItsaAnnualSubmission(book, lines, { taxYear, resources } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const product = requireSoleTraderBook(book, lines, "deriveItsaAnnualSubmission");
   const taxData = await taxDataFor(book, taxYear, resources);
   const label = taxData.tax_year.label;

@@ -176,7 +176,9 @@ async function collectRenderedFigures(page, view, running, keysByView) {
       className: el.className,
       // An SE form box prints whole pounds, except the VAT return's boxes 1
       // to 5, which print pence.
-      wholePounds: el.classList.contains("form-amount-box") && !/!VATQtr\d!G(9|11|13|15|17)( |$)/.test(el.getAttribute("data-r-key")),
+      wholePounds:
+        (el.classList.contains("form-amount-box") || !!el.closest("[data-workbook-box]")) &&
+        !/!VATQtr\d!G(9|11|13|15|17)( |$)/.test(el.getAttribute("data-r-key")),
     }));
   });
   for (const { raw, text, className, wholePounds } of found) {
@@ -551,8 +553,8 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
 
     expect(loaded.product).toBe("se");
     expect(loaded.declared).toBe("SelfEmployed");
-    expect(loaded.bookValidation).toEqual({ valid: true, errors: [] });
-    expect(loaded.linesValidation).toEqual({ valid: true, errors: [] });
+    expect(loaded.bookValidation).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(loaded.linesValidation).toEqual({ valid: true, errors: [], unknown: [] });
 
     // The CLI reads the same package through the same extractLines, so the
     // page's own count is the CLI's.
@@ -675,6 +677,7 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
 
 // A form row's own three facts: the box number on its chip, whether the
 // amount box carries a report key, and what it prints.
+// A VAT box that is sent with another figure than the workbook's has the workbook's under it, with its key.
 async function formRows(page, viewId) {
   await openView(page, viewId);
   await expect(page.locator("#view-root .form-render").first()).toBeAttached({ timeout: 30_000 });
@@ -682,12 +685,15 @@ async function formRows(page, viewId) {
     rows.map((row) => {
       const chip = row.querySelector(".box-chip");
       const box = row.querySelector(".form-amount-box");
+      const workbookFigure = row.nextElementSibling?.matches("[data-workbook-box]")
+        ? row.nextElementSibling.querySelector("[data-r-key]")
+        : box;
       return {
         box: chip ? chip.textContent : null,
         hasAmountBox: !!box,
         words: row.querySelector(".form-row-words")?.textContent ?? null,
-        rKey: box ? box.getAttribute("data-r-key") : null,
-        amount: box ? box.textContent.trim() : null,
+        rKey: workbookFigure ? workbookFigure.getAttribute("data-r-key") : null,
+        amount: workbookFigure ? workbookFigure.textContent.trim().replace("£", "") : null,
       };
     }),
   );

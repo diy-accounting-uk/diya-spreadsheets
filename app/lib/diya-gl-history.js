@@ -9,7 +9,7 @@
 // book (the books page, the MCP edit tool, the CLI, the hosted connector)
 // writes its event through these two. Nothing here reads or writes a file.
 
-import { refuseIfItWouldNotOpen } from "./book-opens.js";
+import { PUTS_BACK_OPS, refuseIfItWouldNotOpen } from "./book-opens.js";
 import { enteredEdit } from "./diya-gl-edits.js";
 import { refuseUnlistedInLines } from "./closed-lists.js";
 import { stampV5 } from "./diya-gl-v5.js";
@@ -19,16 +19,13 @@ import { refuseUndeclaredAccounts } from "./unknown-account.js";
 export const HISTORY_FIELD = "diya-gl:history";
 
 // The ops the engine refuses without a reason: a reversal, a removed line, a
-// period close and a reopen.
-export const REASON_REQUIRED_OPS = ["reverseEntry", "removeLine", "closePeriod", "reopenPeriod"];
+// period close, a reopen and a change of the opening balances.
+export const REASON_REQUIRED_OPS = ["reverseEntry", "removeLine", "closePeriod", "reopenPeriod", "setOpeningBalances"];
 
 // Ops that keep an approval mark on the lines they touch: the approval
 // itself, and an undo (a saved version restored, or the last change put
 // back from the history), which puts back the lines as they were.
 const KEEPS_APPROVAL_OPS = new Set(["approveEntry", "restore", "undoLastChange"]);
-
-// Ops that put a book back as it was, its register with its lines.
-const PUTS_BACK_OPS = new Set(["restore", "undoLastChange"]);
 
 const APPROVAL_FIELDS = ["diya-gl:approvedBy", "diya-gl:approvedDate"];
 
@@ -220,7 +217,8 @@ export function recordChange({ before, after: changed, op, by, via, reason, tool
 /**
  * Run an engine edit and record it. A line edit (one that returns the new
  * lines) has its new lines stamped with enteredBy and enteredDate; a book
- * edit (one that returns the new book) leaves the lines as they are. The
+ * edit (one that returns the new book) leaves the lines as they are, and an
+ * edit of both returns {book, lines}, its lines stamped like a line edit's. The
  * event's op is the edit's name and its reason the option's, else the
  * edit's own params.reason.
  * @param {Function} edit - an engine edit taking (book, lines, params)
@@ -233,11 +231,12 @@ export function recordChange({ before, after: changed, op, by, via, reason, tool
 export function recordedEdit(edit, book, lines, params, { by, via, reason, tool, at } = {}) {
   const when = at ?? nowUtc();
   const result = edit(book, lines, params);
+  const resultLines = Array.isArray(result) ? result : result.lines;
   let after;
-  if (Array.isArray(result)) {
+  if (resultLines) {
     if (typeof by !== "string" || by.trim() === "") throw new Error("recordChange needs by");
-    const stamped = enteredEdit(() => result, book, lines, params, { author: by, today: when.slice(0, 10) });
-    after = { book, lines: stamped };
+    const stamped = enteredEdit(() => resultLines, book, lines, params, { author: by, today: when.slice(0, 10) });
+    after = { book: Array.isArray(result) ? book : result.book, lines: stamped };
   } else {
     after = { book: result, lines };
   }

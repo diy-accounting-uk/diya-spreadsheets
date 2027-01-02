@@ -16,6 +16,7 @@ import { calculateSeCells, calculateSeResults } from "./calculators/se.js";
 import { calculateLtdCells, calculateLtdResults } from "./calculators/ltd.js";
 import { postedLines } from "./posting-status.js";
 import { linesTheYearCounts } from "./year-lines.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 export { aggregateByAccountAndMonth, annualTotal, sumValues, aggregateByCode } from "./calculators/shared.js";
 export { buildSelfEmploymentQuarterlyUpdates, buildSelfEmploymentAnnualSubmission } from "./calculators/se-derivations.js";
@@ -33,6 +34,7 @@ export { buildSelfEmploymentQuarterlyUpdates, buildSelfEmploymentAnnualSubmissio
  * @returns {Object} { "SheetName": { "CellRef": value, ... }, ... }
  */
 export function calculateFromDiyaGl(book, allLines, product, taxData, scenario = {}, { attribution } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const lines = postedLines(linesTheYearCounts(book, allLines));
   if (product === "bst") return calculateBstResults(book, lines, taxData, scenario, attribution);
   if (product === "taxi") return calculateTaxiResults(book, lines, taxData, scenario, attribution);
@@ -53,6 +55,7 @@ export function calculateFromDiyaGl(book, allLines, product, taxData, scenario =
  * @returns {Object} { "SheetName": { "CellRef": value, ... }, ... }
  */
 export function calculateLinkCells(book, allLines, product, taxData, scenario = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const lines = postedLines(linesTheYearCounts(book, allLines));
   if (product === "se") return calculateSeCells(book, lines, taxData, scenario);
   if (product === "ltd") return calculateLtdCells(book, lines, taxData, scenario);

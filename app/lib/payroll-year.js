@@ -90,6 +90,41 @@ export function statutoryPayRecoveryRate(startYear, smallEmployersRelief) {
   return smallEmployersRelief ? statutoryPay.recovery_small_employers : statutoryPay.recovery_standard;
 }
 
+// The percentage of statutory pay that an employer gets back, which HMRC gives
+// for each tax year (https://www.gov.uk/recover-statutory-payments and
+// https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2025-to-2026).
+// A page holds the payroll rules of a book's own year alone, and a book can
+// run over two tax years with two rates.
+const RECOVERED_PERCENT = 92;
+export const SMALL_EMPLOYERS_RECOVERED_PERCENT = {
+  "2020-21": 103,
+  "2021-22": 103,
+  "2022-23": 103,
+  "2023-24": 103,
+  "2024-25": 103,
+  "2025-26": 108.5,
+  "2026-27": 109,
+  "2027-28": 109,
+};
+
+const toPence = (amount) => Math.round(amount * 100);
+
+/**
+ * What an employer gets back of the statutory pay paid, as an Employer Payment
+ * Summary states it: the pay reclaimed, and under Small Employers' Relief the
+ * compensation above the whole of it.
+ * @param {number} paid - in pounds
+ * @param {string} taxYear - such as 2025-26
+ * @param {boolean} smallEmployersRelief
+ * @returns {{reclaimed: number, compensation?: number}} in pounds
+ */
+export function statutoryPayReclaim(paid, taxYear, smallEmployersRelief) {
+  if (!smallEmployersRelief) return { reclaimed: Math.round((toPence(paid) * RECOVERED_PERCENT) / 100) / 100 };
+  const percent = SMALL_EMPLOYERS_RECOVERED_PERCENT[taxYear];
+  if (percent === undefined) throw new Error(`No Small Employers' Relief rate is known for the tax year ${taxYear}`);
+  return { reclaimed: toPence(paid) / 100, compensation: Math.round((toPence(paid) * (percent - 100)) / 100) / 100 };
+}
+
 /**
  * The calendar year the payroll year a day falls in opens in: a day before
  * 6 April belongs to the payroll year that opened the April before.

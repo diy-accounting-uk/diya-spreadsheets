@@ -176,16 +176,13 @@ Quarterly dividends: Q1 3,000, Q2 3,000, Q3 3,000, Q4 (final) 6,000 = 15,000 tot
 | 19 Dec 2025 | CIS deducted from BuildTech in November | `RC` | 600 |
 | 7 Feb 2026 | VAT, quarter to 31 Dec 2025 | `RV` | 10,917.50 |
 
-The books charge VAT at 20/120 on every line of both journals, whatever a line's own tax code
-says, because that is what the shipped Sales and Purchases sheets do. On that basis the year
-raises 70,816.67 of output VAT against 22,498.71 of input, and the four payments above settle
-the prior year's closing 1,500 and three quarters of this year's. What is left is a VAT
-creditor of 9,135.79, the fourth quarter falling due after the year end. The payment amounts
-themselves were set from the lines' own tax codes and so do not match any one quarter the
-sheets compute; the creditor is the year's own arithmetic either way.
+The Sales and Purchases sheets take VAT at 20/120 out of each standard rated line, and none
+out of a line whose code carries none. On that basis the year raises 70,280.00 of output VAT
+against 19,146.33 of input, and the four payments above settle the prior year's closing 1,500
+and most of this year's first three quarters. What is left is a VAT creditor of 11,951.50. The payment amounts
+themselves do not match any one quarter the sheets compute; the creditor is the year's own arithmetic either way.
 
-This year's corporation tax stays a creditor too: 29,221.27 charged, less the 64.51 the working
-sheet credits for tax already suffered on the interest received, leaves 29,156.77 owed.
+This year's corporation tax stays a creditor too: 31,425.93 charged and all of it owed.
 
 The Company bank workbooks analyse PAYE under `RP`, VAT under `RV`, CIS under `RC` and
 corporation tax under `RT` (Currentaccount columns AH, AI, AJ and AK), and the trial balance
@@ -258,6 +255,11 @@ package has no finance agreement schedule, so these two purchases stay out of th
 |------|----------|------:|--------------------:|---------:|
 | Jun 2025 | BuildTech Solutions | 5,000 | 1,000 | 4,000 |
 | Nov 2025 | BuildTech Solutions | 3,000 | 600 | 2,400 |
+
+BuildTech's work is construction work under the scheme, and the company supplies it onward, so
+its invoices fall under the VAT domestic reverse charge (tax code RC). They charge no VAT: the
+gross above is the net. The company's own VAT return puts 1,000 and 600 in box 1 and in box 4.
+The workbook has no cell for that, so its boxes 1 and 4 are lower by the same VAT.
 
 Each deduction rides on its own purchase as `diya-gl:cisDeduction` and reaches the CIS
 certificates column of the purchase journal (`Purchases.xlsx` AK for the company, AD for the

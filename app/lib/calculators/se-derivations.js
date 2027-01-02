@@ -15,7 +15,7 @@
 import mapping from "../../data/hmrc/sa103-mtd-mapping.json" with { type: "json" };
 import { accountOfLongCode } from "../account-codes.js";
 import { diyaGlToScenario } from "../diya-gl-loader.js";
-import { calculateSeCells } from "./se.js";
+import { calculateSeCells, payrollTotals, recoveryRateOf, seScheduleRegister } from "./se.js";
 import { SE_YEAR_END_MONTH, SBA_CLAIM_ROWS } from "../../products/se.js";
 import { extractTaxYearStart, parseDate } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
@@ -106,13 +106,34 @@ export function quartersWithResidue(values, annual) {
  * and exact, for a running total to add up and round once. The fourth takes
  * what the other three leave of the year, in both.
  * @param {number[]} values
- * @param {number|null} annual - the year's figure, or null for quarters that come to no whole year
+ * @param {number} annual - the year's figure
  * @returns {{pennies: number[], exact: number[]}}
  */
-export function settledQuarters(values, annual) {
-  if (annual === null) return { pennies: values.map(round2), exact: values };
+export function quartersOfThePrintedYear(values, annual) {
   const [q1, q2, q3] = values;
   return { pennies: quartersWithResidue(values, annual), exact: [q1, q2, q3, annual - q1 - q2 - q3] };
+}
+
+// The most that roundings to the penny can part four quarters from their year.
+const PENCE_TO_SETTLE = 1;
+
+/**
+ * quartersOfThePrintedYear for quarters that come to the year but for pence. A
+ * wider gap is an amount that no quarter has, so it is refused by name.
+ * @param {number[]} values
+ * @param {number|null} annual - the year's figure, or null for quarters that come to no whole year
+ * @param {string} figure - what the refusal calls it
+ */
+export function settledQuarters(values, annual, figure) {
+  if (annual === null) return { pennies: values.map(round2), exact: values };
+  const gap = annual - total(values);
+  if (Math.abs(gap) >= PENCE_TO_SETTLE) {
+    throw new Error(
+      `The four quarters of ${figure} come to ${round2(total(values)).toFixed(2)}, and the year's figure is ${round2(annual).toFixed(2)}. ` +
+        "The difference is in no quarter, so no update is given.",
+    );
+  }
+  return quartersOfThePrintedYear(values, annual);
 }
 
 const total = (values) => values.reduce((sum, value) => sum + value, 0);
@@ -389,10 +410,11 @@ export function quarterFinder(year, monthOffset, nominalBoundaries) {
 // map the engine uses, splits VAT at the book's own rate, and lands in
 // whichever quarter its (period-shifted) posting date falls in. Two things
 // the lines cannot carry are added separately: the depreciation pair, which
-// the schedule spreads evenly across the year regardless of period type, and
-// the stock movement, which sits wholly in the quarter holding the
+// the Profit & Loss Account spreads over twelve equal months, and which
+// depreciationOwned then puts in the quarters that each asset is owned in and
+// resultOfSales in the quarter of each sale, and the stock movement, which sits wholly in the quarter holding the
 // accounting period end.
-function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates }) {
+function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates, recoveryRate }) {
   const rows = {};
   for (const row of [5, 6, 7, 8, 14, 15, 16, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 38, ENTERTAINMENT_ROW]) {
     rows[row] = [0, 0, 0, 0];
@@ -423,9 +445,10 @@ function quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, milea
     rows[row][quarter] += net;
     if (tx.code === "e") rows[ENTERTAINMENT_ROW][quarter] += net;
   }
-  for (const entry of flatten(scenario.payroll)) {
-    const quarter = quarterOf(entry.date);
-    if (quarter !== null) rows[21][quarter] += (entry.grossPay || 0) + (entry.employerNI || 0);
+  const payslips = flatten(scenario.payroll);
+  for (const quarter of [0, 1, 2, 3]) {
+    const paid = payslips.filter((entry) => quarterOf(entry.date) === quarter);
+    rows[21][quarter] += payrollTotals(paid, recoveryRate).employerCost;
   }
   for (const tx of flatten(scenario.bank)) {
     const quarter = quarterOf(tx.date);
@@ -497,6 +520,90 @@ export function mileageClaims(milesByQuarter, rates) {
     claimed = claim;
     return own;
   });
+}
+
+const MONTHS_IN_QUARTER = 3;
+
+/**
+ * Each asset's charge of the year in the quarters that the business owns it
+ * in: in equal parts from the quarter of the purchase, or from the first for an
+ * asset brought forward, to the quarter of the sale or the last. The
+ * Profit & Loss Account spreads the whole charge over twelve equal months.
+ * @param {Array} register - seScheduleRegister's
+ * @param {function} quarterOf - from quarterFinder
+ * @param {Object} year - from bookYearOnTaxYear
+ * @param {Array<{start: string, end: string}>} boundaries - the tax year's four quarters
+ * @param {number} monthOffset - from the book's own dates to the tax year's
+ * @returns {{charges: number[], causes: Array}} each quarter's charge, and the entries that part it from an equal one
+ */
+function depreciationOwned(register, quarterOf, year, boundaries, monthOffset) {
+  const inTaxYear = (date) => {
+    const moved = shiftMonths(parseDate(date), monthOffset);
+    return isoDate(moved.getUTCFullYear(), moved.getUTCMonth() + 1, moved.getUTCDate());
+  };
+  // A book whose year crosses two tax years has quarters of its own, so each
+  // quarter of the tax year takes the part of the book's quarter that it opens in.
+  const bookQuarterOn = (iso) => {
+    const [[fromYear, fromMonth, fromDay], [toYear, toMonth, toDay]] = [year.bookStart, iso].map((day) => day.split("-").map(Number));
+    const months = (toYear - fromYear) * 12 + toMonth - fromMonth - (toDay < fromDay ? 1 : 0);
+    return Math.floor(months / MONTHS_IN_QUARTER);
+  };
+  const placeOfQuarter = (quarter) => (year.isTaxYear ? quarter : bookQuarterOn(boundaries[quarter].start));
+  const placeOf = (date) => {
+    const quarter = quarterOf(date);
+    return quarter === null ? bookQuarterOn(inTaxYear(date)) : placeOfQuarter(quarter);
+  };
+
+  const charges = [0, 0, 0, 0];
+  const causes = [];
+  for (const { purchase, sale, row } of register) {
+    if (typeof row.I !== "number" || row.I === 0) continue;
+    const first = purchase ? Math.max(0, placeOf(purchase.date)) : 0;
+    const last = sale ? Math.min(3, placeOf(sale.date)) : 3;
+    for (const quarter of [0, 1, 2, 3]) {
+      const place = placeOfQuarter(quarter);
+      if (place >= first && place <= last) charges[quarter] += row.I / (last - first + 1);
+    }
+    const reason = "depreciation from the quarter of a purchase to that of a sale, which the workbook spreads over the whole year";
+    if (first > 0) causes.push({ entry: entryOf(purchase) ?? null, key: "depreciation", amount: 0, reason });
+    if (last < 3) causes.push({ entry: entryOf(sale) ?? null, key: "depreciation", amount: 0, reason });
+  }
+  return { charges, causes };
+}
+
+const UNPAIRED_SALE = {
+  unknownAsset: ({ asset_id: assetID }) => `it sells the asset ${assetID}, which the book does not have, so its price is in no figure.`,
+  noRow: () => "the book has no asset left for it to sell, so its price is in no figure.",
+};
+
+// The sales that are on no asset's row, for an answer to name.
+function salesOfNoAsset(lines, unpaired) {
+  return unpaired.map(({ disposal, reason }) => {
+    const line = lines.find(({ entryNumber }) => entryNumber === entryOf(disposal));
+    return { ...leftOutLine(line, signedAmount(line), UNPAIRED_SALE[reason](disposal)), code: reason };
+  });
+}
+
+/**
+ * The loss or profit on each sale of an asset, in the quarter of the sale: its
+ * net book value less its price. The Profit & Loss Account spreads the year's
+ * sum over twelve equal months (row 33).
+ * @param {Array} register - seScheduleRegister's
+ * @param {function} quarterOf - from quarterFinder
+ * @returns {{losses: number[], causes: Array}} each quarter's loss, below nil for a profit, and the sales that part it from an equal one
+ */
+function resultOfSales(register, quarterOf) {
+  const losses = [0, 0, 0, 0];
+  const causes = [];
+  for (const { sale, row } of register) {
+    if (!sale) continue;
+    const loss = row.W - row.X - row.V;
+    const quarter = quarterOf(sale.date);
+    if (quarter !== null) losses[quarter] += loss;
+    const reason = "the loss or profit on a sale in the quarter of the sale, which the workbook spreads over the whole year";
+    if (loss !== 0) causes.push({ entry: entryOf(sale) ?? null, key: "depreciation", amount: 0, reason });
+  }
+  return { losses, causes };
 }
 
 const LOAN_INTEREST_ACCOUNT = accountOfLongCode("se", "interest-payable");
@@ -617,6 +724,12 @@ export function buildSelfEmploymentQuarterlyUpdates(book, bookLines, taxData, op
     if (reason && quarter !== null) leftOut.push({ ...leftOutLine(line, signedAmount(line), reason), quarter });
   }
 
+  const { unpaired } = seScheduleRegister(diyaGlToScenario(book, counted, "se"), taxData);
+  for (const sold of salesOfNoAsset(counted, unpaired)) {
+    const quarter = quarterOf(sold.date);
+    if (quarter !== null) leftOut.push({ ...sold, quarter });
+  }
+
   const { quarterOf: _finder, corrections: _corrections, ...figures } = answer;
   return {
     ...figures,
@@ -673,7 +786,11 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   const usesMonthlyGrid = !explicitPeriods && quarterlyPeriodType === "calendar" && tabsFit;
   const quarterly = usesMonthlyGrid
     ? quarterlyFromMonthlyGrid(pl)
-    : quarterlyFromLines(scenario, rawResults, rate, quarterOf, { year, mileageRates: taxData.mileage });
+    : quarterlyFromLines(scenario, rawResults, rate, quarterOf, {
+        year,
+        mileageRates: taxData.mileage,
+        recoveryRate: recoveryRateOf(scenario, startYear),
+      });
 
   const annualAnchor = {
     turnover: seFull.D55,
@@ -697,6 +814,16 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
 
   const shares = scenario.disallowable || {};
   const corrections = year && !options.asTheWorkbook ? correctionsOf(scenario, rate, quarterOf, shares) : [];
+  if (year && !options.asTheWorkbook) {
+    const { register } = seScheduleRegister(scenario, taxData);
+    const { charges, causes } = depreciationOwned(register, quarterOf, year, nominalBoundaries, monthOffset);
+    const sales = resultOfSales(register, quarterOf);
+    for (const key of ["depreciation", "depreciationDisallowable"]) {
+      quarterly[key] = charges.map((charge, quarter) => charge + sales.losses[quarter]);
+    }
+    // One total of expenses has no depreciation in it, so nothing of this parts it from the workbook's.
+    if (!asksForOneTotalOfExpenses(book)) corrections.push(...causes, ...sales.causes);
+  }
   const corrected = {};
   for (const { key, quarter, amount } of corrections) {
     quarterly[key] = quarterly[key].map((value, index) => (index === quarter ? value + amount : value));
@@ -705,10 +832,10 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   // A book whose year crosses two tax years prints no figure of this one, so
   // its quarters are their own days' and carry no year's remainder.
   const isWholeYear = !year || year.isTaxYear;
-  const settle = (values, annual) => settledQuarters(values, isWholeYear ? annual : null);
+  const settle = (figure, values, annual) => settledQuarters(values, isWholeYear ? annual : null, figure);
 
   const quarters = {};
-  for (const key of Object.keys(annualAnchor)) quarters[key] = settle(quarterly[key], annualAnchor[key] + (corrected[key] ?? 0));
+  for (const key of Object.keys(annualAnchor)) quarters[key] = settle(key, quarterly[key], annualAnchor[key] + (corrected[key] ?? 0));
 
   const fieldsOfBoxes = (named) => Object.fromEntries(Object.entries(named).map(([key, box]) => [key, primaryField(boxes, box)]));
   const incomeField = fieldsOfBoxes(INCOME_BOXES);
@@ -717,7 +844,8 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
 
   const disallowable = disallowableQuarters(
     quarterly,
-    (cell, key, values, less) => settle(values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0) + less),
+    (cell, key, values, less) =>
+      settle(`the part of ${key} that is not allowable`, values, seFull[cell] + (corrected[key] ?? 0) * (shares[key] ?? 0) + less),
     shares,
     options.asTheWorkbook === true,
   );
@@ -735,7 +863,7 @@ function selfEmploymentQuarters(book, lines, taxData, options, year) {
   const allowable = [0, 1, 2, 3].map((quarter) =>
     total(allowableKeys.map((key) => quarters[key].exact[quarter] - (disallowable[key]?.exact[quarter] ?? 0))),
   );
-  const allowableTotal = settle(allowable, total(allowable));
+  const allowableTotal = settle("the one total of expenses", allowable, total(allowable));
 
   const isRunningTotal = loadMapping().api.years[taxYearLabel(taxData, book)]?.quarterly === "cumulative-period-summary";
   const periodsIn = (kind) =>
@@ -871,7 +999,12 @@ export function buildSelfEmploymentAnnualSubmission(book, bookLines, taxData, op
   if (options.scenario) return selfEmploymentYear(book, lines, taxData, options);
   const { year, counted, leftOut } = annualRecords(book, lines, taxData);
   const answer = selfEmploymentYear(book, counted, taxData);
-  return { ...answer, warnings: [...anotherYearWarning(year), ...answer.warnings], leftOut };
+  const { unpaired } = seScheduleRegister(diyaGlToScenario(book, counted, "se"), taxData);
+  return {
+    ...answer,
+    warnings: [...anotherYearWarning(year), ...answer.warnings],
+    leftOut: [...leftOut, ...salesOfNoAsset(counted, unpaired)],
+  };
 }
 
 /** The lines that a year's annual submission counts: those of the book's own year. */

@@ -122,7 +122,7 @@ describe("the rows", () => {
     it(`${product}: each row's totals reach the figure it names, for the quarter and for the year so far`, async () => {
       const book = newBook(product);
       const lines = writtenLines(product, book);
-      expect(validateLines(lines, book)).toEqual({ valid: true, errors: [] });
+      expect(validateLines(lines, book)).toEqual({ valid: true, errors: [], unknown: [] });
       expect(lines.every((line) => line["diya-gl:summary"] === true)).toBe(true);
       const { periods } = await deriveItsaQuarterlyUpdate(book, lines);
       entry.ROWS[product].forEach((row, index) => {

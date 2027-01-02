@@ -9,7 +9,7 @@
 
 import { describe, it, expect } from "vitest";
 import { parse as parseTOML } from "smol-toml";
-import { readFileSync } from "fs";
+import { globSync, readFileSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
@@ -135,4 +135,61 @@ describe("canonicalBookToml", () => {
     expect(reparsed.employees.find((employee) => employee.employeeID === employeeID).address).toEqual(address);
     expect(validateBook(reparsed).valid).toBe(true);
   });
+});
+
+describe("an empty list that a book states", () => {
+  const book = readBook(FULL_DIR);
+  const written = (changed) => {
+    const text = canonicalBookToml({ ...book, ...changed });
+    expect(canonicalBookToml(parseTOML(text))).toBe(text);
+    return { text, book: parseTOML(text) };
+  };
+
+  it("is kept for a table of the book, before the first table", () => {
+    const { text, book: again } = written({ employees: [], dividends: [] });
+    expect(again.employees).toEqual([]);
+    expect(again.dividends).toEqual([]);
+    expect(text.indexOf("employees = []")).toBeLessThan(text.indexOf("[documentInfo]"));
+    expect(validateBook(again).errors).toEqual([]);
+  });
+
+  it("is kept inside a table, beside its other fields and alone", () => {
+    const tax = { capitalAllowances: { structuresBuildingsAllowanceClaim: [] } };
+    expect(written({ tax }).book.tax).toEqual(tax);
+    const beside = { capitalAllowances: { annualInvestmentAllowanceLimit: 1000000, structuresBuildingsAllowanceClaim: [] } };
+    expect(written({ tax: beside }).book.tax).toEqual(beside);
+  });
+
+  it("is kept for an account with no statement balance, beside one that has some", () => {
+    const balances = { "current-account": [], "savings-account": [{ date: "2025-04-30", balance: 100 }] };
+    const { book: again } = written({ "diya-gl:statementBalances": balances });
+    expect(again["diya-gl:statementBalances"]["current-account"]).toEqual([]);
+    expect(again["diya-gl:statementBalances"]["savings-account"]).toHaveLength(1);
+  });
+
+  it("is in no book that does not state one", () => {
+    expect(canonicalBookToml(book)).not.toMatch(/= \[\]$/m);
+  });
+});
+
+// Books that a person wrote, in their own order and with their own quotes.
+const WRITTEN_BY_HAND = [
+  "autumn-start-cabs",
+  "basic-taxi-driver",
+  "brickwork-pro",
+  "brickwork-pro-accruals/ltd",
+  "brickwork-pro-payroll/ltd",
+  "kestrel-executive-cars",
+  "precision-code-ltd",
+  "sp-sixty-driving",
+];
+
+it("writes each example book as the same text, to the byte", () => {
+  const files = globSync("examples/**/book.toml", { cwd: ROOT });
+  expect(files.length).toBeGreaterThan(20);
+  const changed = files.filter((file) => {
+    const text = readFileSync(join(ROOT, file), "utf8");
+    return canonicalBookToml(parseTOML(text)) !== text.replace(/^(#.*\n|\n)*/, "");
+  });
+  expect(changed.sort()).toEqual(WRITTEN_BY_HAND.map((name) => `examples/${name}/book.toml`).sort());
 });

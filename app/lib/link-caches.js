@@ -16,7 +16,7 @@
 // byte-level helper at the bottom; the bundle already carries JSZip.
 
 import JSZip from "jszip";
-import { buildSheetMap, decodeXmlEntities, escapeXml } from "./xlsx-parts.js";
+import { buildSheetMap, decodeXmlEntities, escapeXml, valueOfDateCell } from "./xlsx-parts.js";
 import { colToNum, formulasIn, parseCellRef, rangeCells, sortCellRefs } from "./template-formula-map.js";
 import { canonicalValue } from "./report-serializer.js";
 import { refreshZipCachedValues } from "./cached-values.js";
@@ -210,6 +210,7 @@ function cachedCellValue(attributes, body) {
   if (type === undefined) return Number(raw);
   if (type === "b") return raw === "1";
   if (type === "e") return raw;
+  if (type === "d") return valueOfDateCell(raw);
   return decodeXmlEntities(raw);
 }
 

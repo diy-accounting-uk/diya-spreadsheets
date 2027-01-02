@@ -35,7 +35,8 @@ export const ENTRY_POINTS = [
 
 export const BROWSER_ENGINE_ENTRY_POINT = "app/lib/diya-gl-engine.js";
 
-const STATIC_IMPORT = /(?:^|[^\w.])(?:import\s+[\s\S]*?\s+from\s*|import\s*|export\s+[\s\S]*?\s+from\s*)["']([^"']+)["']/g;
+// A bare import (import "./file.js") has no from, so it must not run on to the next import's.
+const STATIC_IMPORT = /(?:^|[^\w.])(?:import\s+(?!["'])[\s\S]*?\s+from\s*|import\s*|export\s+[\s\S]*?\s+from\s*)["']([^"']+)["']/g;
 const DYNAMIC_IMPORT = /import\(\s*["']([^"']+)["']\s*\)/g;
 
 function filesReachedFrom(repoRoot, entryPoints) {

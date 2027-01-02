@@ -95,7 +95,9 @@
 
   function fileButton(model, place) {
     var why = whyNot(model);
-    var describedBy = (why ? ["filing-view-why-not"] : []).concat(model.said ? ["filing-view-said"] : []).join(" ");
+    var describedBy = []
+      .concat(why ? "filing-view-why-not" : [], model.said ? "filing-view-said" : [], model.notice ? "filing-view-notice" : [])
+      .join(" ");
     return (
       '<button type="button" class="btn btn-primary filing-view-file" data-filing-file="' +
       place +
@@ -236,7 +238,7 @@
    *   boxes whose lines are open, by name, which bind keeps up to date), differences (the
    *   boxes in which the chat showed another figure: { box, chat, here }), asks (the book does not
    *   cover some days, and no one has said what they held), said (the person's answer about them, or
-   *   ""), leftOut (the lines in no box, as HTML), refusal, canCopyLink, and the formatters esc,
+   *   ""), notice (how the boxes part from the workbook's and what they can lack, or ""), leftOut (the lines in no box, as HTML), refusal, canCopyLink, and the formatters esc,
    *   formatBox, formatMoney, formatDate
    */
   function render(model) {
@@ -262,6 +264,7 @@
       model.esc(paymentInWords(model)) +
       "</p>" +
       (why ? '<div class="filing-view-note" id="filing-view-why-not">' + why + "</div>" : "") +
+      (model.notice ? '<div class="filing-view-note" id="filing-view-notice">' + model.esc(model.notice) + "</div>" : "") +
       fileButton(model, "first") +
       '<p class="filing-view-status" role="status"></p><p>' +
       whatHappensNext(model) +

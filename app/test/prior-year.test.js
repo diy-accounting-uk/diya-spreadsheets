@@ -85,7 +85,7 @@ describe("rolling Precision Code Ltd forward", () => {
   it("states the year rolled as the previous year, with its average of three employees", () => {
     const priorYear = rolled.book["diya-gl:priorYear"];
     expect(priorYear).toMatchObject({ periodStart: "2025-04-01", periodEnd: "2026-03-31", source: "rolled", averageEmployees: 3 });
-    expect(priorYear.profitAndLoss).toMatchObject({ salesTurnover: 339200, dividends: 15000, corporationTax: 31774.9 });
+    expect(priorYear.profitAndLoss).toMatchObject({ salesTurnover: 339200, dividends: 15000, corporationTax: 31425.93 });
     expect(priorYear.profitAndLoss.corporationTax).toBeCloseTo(tax.accounts.taxOnProfit.amount, 2);
     expect(tax.accounts.taxOnProfit.difference).toBeCloseTo(0, 2);
     expect(validateBook(rolled.book).valid).toBe(true);
@@ -282,7 +282,7 @@ describe("rolling Precision Code Ltd forward", () => {
         }
       }
       expect(next.priorYear.frs105.creditorsWithinOneYear.value).toBeCloseTo(
-        69954.59 + loanTax.accounts.corporationTaxCreditor.difference,
+        70938.98 + loanTax.accounts.corporationTaxCreditor.difference,
         1,
       );
       expect(next.priorYear.frs105.creditorsAfterOneYear.value).toBeCloseTo(47090.95, 2);
@@ -366,13 +366,13 @@ describe("a book with no previous year", () => {
     for (const cell of ["B9", "B16", "B44", "B49", "B54"]) expect(before["PubP&L"][cell], cell).toBe(0);
   });
 
-  it("validates as every existing book does, and the schema refuses a line the block does not hold", () => {
+  it("validates as every existing book does, and a line the block does not hold is an unknown field", () => {
     for (const path of ["precision-code-ltd/full", "brickwork-pro/ltd-vat", "brickwork-pro/ltd-nonvat"]) {
       expect(validateBook(loadDiyaGlData(resolve(ROOT, "examples", path)).book).valid, path).toBe(true);
     }
     const unknown = structuredClone(rolled.book);
     unknown["diya-gl:priorYear"].profitAndLoss.closingStock = 1;
-    expect(validateBook(unknown).valid).toBe(false);
+    expect(validateBook(unknown).unknown).toEqual(["diya-gl:priorYear.profitAndLoss.closingStock"]);
   });
 });
 

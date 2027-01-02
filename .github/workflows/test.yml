@@ -643,7 +643,7 @@ jobs:
         run: diff target/ltd-excel/data/lines.jsonl target/ltd-exported-data2/lines.jsonl
 
   workbook-recalc:
-    name: 'workbook recalculation and flow (${{ matrix.product }})'
+    name: "workbook recalculation and flow (${{ matrix.product }}${{ matrix.shard != '1/1' && format(', {0}', matrix.shard) || '' }})"
     needs: [green-check]
     if: needs.green-check.outputs.green != 'true'
     runs-on: ubuntu-24.04
@@ -651,7 +651,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        product: [ltd, se, bst, taxi]
+        # A Company's specs fill the CPUs of one machine for longer than the
+        # job may take, so they are on three.
+        include:
+          - { product: ltd, shard: "1/3" }
+          - { product: ltd, shard: "2/3" }
+          - { product: ltd, shard: "3/3" }
+          - { product: se, shard: "1/1" }
+          - { product: bst, shard: "1/1" }
+          - { product: taxi, shard: "1/1" }
     steps:
 
       - name: Checkout
@@ -686,15 +694,16 @@ jobs:
           NPM_CONFIG_FETCH_RETRIES: "3"
 
       - name: 'T3 stored against recalculated, T4 link graph and flows'
-        run: npx vitest run --project workbook-recalc --reporter=tap-flat
+        run: npx vitest run --project workbook-recalc --reporter=tap-flat --shard="$RECALC_SHARD"
         env:
           WORKBOOK_PRODUCT: ${{ matrix.product }}
+          RECALC_SHARD: ${{ matrix.shard }}
 
       - name: Upload the differences
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: workbook-recalc-${{ matrix.product }}
+          name: workbook-recalc-${{ matrix.product }}-${{ strategy.job-index }}
           retention-days: 3
           path: target/workbook-recalc/${{ matrix.product }}
 

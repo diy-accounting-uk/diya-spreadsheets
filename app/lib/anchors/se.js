@@ -30,6 +30,7 @@ import {
   BUSINESS_NAME_CELL,
   BUSINESS_POSTCODE_CELL,
   BUSINESS_UTR_CELL,
+  TRADITIONAL_ACCOUNTING_CELL,
   DISALLOWABLE_PERCENT_CELLS,
   ANNUAL_ALLOWANCE_CELLS,
   ANNUAL_ADJUSTMENT_CELLS,
@@ -470,6 +471,7 @@ function isHubInputCell(sheet, cellRef) {
       cellRef === BUSINESS_ADDRESS_CELL ||
       cellRef === BUSINESS_POSTCODE_CELL ||
       cellRef === BUSINESS_UTR_CELL ||
+      cellRef === TRADITIONAL_ACCOUNTING_CELL ||
       cellRef === GOODS_FOR_OWN_USE_CELL ||
       BUSINESS_DETAILS_BASIS_PERIOD_CELLS.has(cellRef)
     );
@@ -530,15 +532,6 @@ export function isSeInputCell(file, sheet, cellRef) {
 
 /**
  * The nine SE template workbooks the overtype sidecar reads its formula
- * baseline from, one per file SE_ANCHORS names. Resolved lazily: path and
- * url are Node-only, so this module only reaches them when a caller actually
- * asks for the paths, keeping SE_ANCHORS and isSeInputCell safe to import
- * under the books bundle's node-absent stubs (see build-diya-gl-bundle.mjs).
- * @returns {Promise<Object>} { [file]: templatePath }
+ * baseline from, one per file SE_ANCHORS names, by their path under app/.
  */
-export async function seTemplatePaths() {
-  const { resolve: resolvePath, dirname: directoryOf } = await import("path");
-  const { fileURLToPath } = await import("url");
-  const dir = resolvePath(directoryOf(fileURLToPath(import.meta.url)), "..", "..", "templates", "se");
-  return Object.fromEntries(Object.keys(SE_ANCHORS).map((file) => [file, resolvePath(dir, file)]));
-}
+export const SE_TEMPLATES = Object.fromEntries(Object.keys(SE_ANCHORS).map((file) => [file, `templates/se/${file}`]));

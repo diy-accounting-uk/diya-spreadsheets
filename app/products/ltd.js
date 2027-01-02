@@ -63,7 +63,7 @@ export {
 } from "./ltd/layout.js";
 export { TAX_SHEET, CELL_MAP, HEADLINES } from "./ltd/cell-map.js";
 
-export { cellWrites } from "./ltd/writes.js";
+export { cellWrites, writerSkips } from "./ltd/writes.js";
 
 export { standardReads, multiFileOptions } from "./ltd/reads.js";
 

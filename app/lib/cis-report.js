@@ -43,6 +43,7 @@ import { signedAmount } from "./scenario-extractor.js";
 import { isPosted } from "./posting-status.js";
 import { taxMonthOf, payeDueDay } from "./paye-report.js";
 import { MATCH_FIELD, isCreditNote } from "./diya-gl-match.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const RETURN_DUE_DAY = 19;
 const STATEMENT_DAYS_AFTER_TAX_MONTH = 14;
@@ -195,6 +196,7 @@ function paidSlices(line, figures, payments) {
  * @returns {{months: Array, statements: Array, total: Object, gaps: Array<string>, warnings: Array<string>, unpaid: Array}}
  */
 export function cisDeductedByTaxMonth(book, lines) {
+  refuseFiguresOfUnknownNeeds(book);
   const months = new Map();
   const warnings = [];
   const unpaid = [];
@@ -312,6 +314,7 @@ export function cisDeductedByTaxMonth(book, lines) {
  * @returns {Object}
  */
 export function cisReport(book, lines) {
+  refuseFiguresOfUnknownNeeds(book);
   const periodEnd = book.documentInfo?.periodCoveredEnd;
   const lastDay = periodEnd === undefined ? null : isoDay(periodEnd);
   const report = cisDeductedByTaxMonth(book, lines);

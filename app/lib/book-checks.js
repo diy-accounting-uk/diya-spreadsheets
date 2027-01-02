@@ -26,7 +26,13 @@ import {
 } from "./diya-gl-edits.js";
 import { accountOfLongCode, accountOrderOf } from "./account-codes.js";
 import { accountNameOf } from "./book-checks/account-names.js";
-import { BOUGHT_ASSET_WARNINGS, CAR_VAT_WARNINGS, REGISTER_BOOK_HELPERS, REGISTER_WARNINGS } from "./book-checks/bought-assets.js";
+import {
+  ASSET_SALE_WARNINGS,
+  BOUGHT_ASSET_WARNINGS,
+  CAR_VAT_WARNINGS,
+  REGISTER_BOOK_HELPERS,
+  REGISTER_WARNINGS,
+} from "./book-checks/bought-assets.js";
 import { LTD_PRODUCT_RULES } from "./book-checks/ltd.js";
 import { hasUnclearSide, takesOff } from "./line-direction.js";
 import { TAXI_PRODUCT_RULES } from "./book-checks/taxi.js";
@@ -49,6 +55,7 @@ import {
   isPropertySupply,
   propertyAccount,
 } from "./property-accounts.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
@@ -358,9 +365,9 @@ const withRegister = (rules, warnings = []) => ({
   bookHelpers: { ...rules.bookHelpers, ...REGISTER_BOOK_HELPERS },
 });
 const PRODUCT_RULES = {
-  Company: withRegister(LTD_PRODUCT_RULES, [...BOUGHT_ASSET_WARNINGS, ...CAR_VAT_WARNINGS]),
+  Company: withRegister(LTD_PRODUCT_RULES, [...BOUGHT_ASSET_WARNINGS, ...CAR_VAT_WARNINGS, ...ASSET_SALE_WARNINGS]),
   TaxiDriver: withRegister(TAXI_PRODUCT_RULES),
-  SelfEmployed: withRegister(SE_PRODUCT_RULES, [...BOUGHT_ASSET_WARNINGS, ...CAR_VAT_WARNINGS]),
+  SelfEmployed: withRegister(SE_PRODUCT_RULES, [...BOUGHT_ASSET_WARNINGS, ...CAR_VAT_WARNINGS, ...ASSET_SALE_WARNINGS]),
   BasicSoleTrader: withRegister(SHARED_RULES_ONLY, BOUGHT_ASSET_WARNINGS),
 };
 
@@ -437,6 +444,18 @@ function salesTotal(lines) {
   return total;
 }
 
+// The year's sales net of VAT at the rate a registered book's sales carry. A
+// reverse charge invoice carries no VAT, so its amount is its net.
+function salesNetTotal(lines, rate) {
+  const reverseCharged = lines.filter(function (line) {
+    return line.taxCode === "RC";
+  });
+  const withVat = lines.filter(function (line) {
+    return line.taxCode !== "RC";
+  });
+  return salesTotal(withVat) / (1 + rate) + salesTotal(reverseCharged);
+}
+
 function isVatRegistered(book) {
   return ((book && book.entityInformation) || {})["diya-gl:vatRegistered"] === true;
 }
@@ -451,11 +470,9 @@ const CODES_OUTSIDE_TAXABLE_TURNOVER = new Set(["E", "OS", "NA"]);
 // counts whatever its code. A property line counts by its code, and one with no
 // code counts, as it does on the VAT return.
 function taxableTurnoverOf(ctx, vat) {
-  const trade = salesTotal(
-    ctx.lines.filter(function (line) {
-      return !propertyAccount(line.accountMainID);
-    }),
-  );
+  const trade = ctx.lines.filter(function (line) {
+    return !propertyAccount(line.accountMainID);
+  });
   const property = ctx.lines.filter(function (line) {
     return line.sourceJournalID === "sales" && isPropertySupply(line) && isPosted(line) && !isStraddlingLine(line);
   });
@@ -471,7 +488,8 @@ function taxableTurnoverOf(ctx, vat) {
   const leftOut = property.filter(function (line) {
     return !isTaxable(line);
   });
-  const tradeNet = registered ? round2(trade / (1 + (typeof vat.standard_rate === "number" ? vat.standard_rate : 0))) : trade;
+  const rate = registered && typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
+  const tradeNet = registered ? round2(salesNetTotal(trade, rate)) : salesTotal(trade);
   return {
     turnover: counted.length > 0 ? round2(tradeNet + counted.reduce(net, 0)) : tradeNet,
     leftOut: round2(leftOut.reduce(net, 0)),
@@ -1253,7 +1271,7 @@ function oneTotalOfExpensesChecks(ctx, taxData) {
     return !propertyAccount(line.accountMainID);
   });
   const rate = isVatRegistered(ctx.book) && typeof vat.standard_rate === "number" ? vat.standard_rate : 0;
-  const turnover = round2(salesTotal(tradeLines) / (1 + rate));
+  const turnover = round2(salesNetTotal(tradeLines, rate));
   const fail = threshold !== null && turnover >= threshold;
   return [
     {
@@ -1474,6 +1492,7 @@ function runWarnings(ctx, taxData, results) {
  * @returns {{results: Array, summary: {pass: number, warn: number, fail: number}}}
  */
 export function runBookChecks({ book, lines, taxData, results }) {
+  refuseFiguresOfUnknownNeeds(book);
   const ctx = contextOf(book, lines);
   const checkResults = runChecks(ctx).concat(
     [historySequenceCheck(ctx)],

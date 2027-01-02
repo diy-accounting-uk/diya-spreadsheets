@@ -192,7 +192,8 @@
    * @param {string} text
    * @param {Array<{label: string, journal: (string|undefined), account: (string|undefined), open: (string|undefined)}>} actions
    *   journal opens that journal's add row, on the account when one is named; open is "file" for
-   *   the page's Open a file, or "company" for the look-up at Companies House
+   *   the page's Open a file, "company" for the look-up at Companies House, or "opening" for the
+   *   opening balances
    */
   function wayIn(text, actions) {
     return (

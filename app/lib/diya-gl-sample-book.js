@@ -222,7 +222,7 @@ function marlowLines(start, end) {
 }
 
 // ── Priya Shah Photography ────────────────────────────────────────────────
-// A sole trader photographer on the cash basis, not registered for VAT, her
+// A sole trader photographer who is paid on the day, not registered for VAT, her
 // year 6 April 2026 to 5 April 2027. Weddings run May to September; portraits
 // and prints the year round.
 
@@ -319,8 +319,7 @@ function priyaLines(start, end) {
       }),
     );
   });
-  // The cash basis records a line on the day the money moves, so each sale or
-  // purchase is matched by a bank line on its own day.
+  // Each sale or purchase is paid on its own day, by a bank line of that day.
   settled.forEach((line, index) => {
     lines.push(line);
     if (line.postingDate > end) return;

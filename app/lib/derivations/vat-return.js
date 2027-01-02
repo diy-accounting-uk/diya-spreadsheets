@@ -37,9 +37,10 @@ import { splitVat, VATINTERFACE_FIRST_MONTH_ROW, VATINTERFACE_FIRST_ROW, VATINTE
 import { isLoanFeeLine } from "../loans.js";
 import { postedLines } from "../posting-status.js";
 import { takesOff } from "../line-direction.js";
-import { linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
+import { isReadFromWorkbook, linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
 import { isPropertySupply, propertyAccount } from "../property-accounts.js";
 import { accountNameOf } from "../book-checks/account-names.js";
+import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
 // map that picks the purchase lines the journals take.
@@ -496,6 +497,45 @@ function workbookDifferenceOf(
   );
 }
 
+/**
+ * A workbook has no cell for the reverse charge, so a book read from one holds
+ * such a purchase as exempt. A construction purchase with no VAT can be one,
+ * and then box 1 and box 4 lack its VAT.
+ * @param {Object} book
+ * @param {Array} lines - the lines that the boxes count
+ * @param {{standard: number}} rates
+ * @returns {Array<{entryNumber: string, vat: number}>} vat is that of the line at the standard rate, below nil for a credit note
+ */
+function constructionWithNoVat(book, lines, rates) {
+  if (!isReadFromWorkbook(book)) return [];
+  return lines
+    .filter((line) => line.sourceJournalID === "purchases" && isConstructionReverseCharge(line) && taxCodeOf(line) === "E")
+    .map((line) => ({ entryNumber: line.entryNumber, vat: signedAmount(line) * rates.standard }));
+}
+
+/**
+ * @param {Array<{entryNumber: string, vat: number}>} purchases - as constructionWithNoVat gives them
+ * @returns {null|{entryNumbers: string[], vat: number}} vat is what box 1 and box 4 each lack when every one is under the
+ *   reverse charge: below nil where credit notes outweigh the bills, and then each box is too high by it
+ */
+function reverseChargeUnsaidOf(purchases) {
+  const vat = pence(purchases.reduce((total, purchase) => total + purchase.vat, 0));
+  return vat === 0 ? null : { entryNumbers: purchases.map(({ entryNumber }) => entryNumber), vat };
+}
+
+function reverseChargeUnsaidNote({ entryNumbers, vat }, named = entryNumbers.join(", ")) {
+  const one = entryNumbers.length === 1;
+  const amount = `£${money(Math.abs(vat))}`;
+  return (
+    `${entryNumbers.length} construction ${one ? "purchase has" : "purchases have"} no VAT (${named}), ` +
+    `and a workbook has no cell for the reverse charge. If ${one ? "its invoice says" : "their invoices say"} that the reverse charge applies, ` +
+    (vat > 0
+      ? `box 1 and box 4 are each ${amount} too low: add the VAT of ${one ? "that bill" : "those bills"} to both. `
+      : `box 1 and box 4 are each ${amount} too high, because the credit notes are more than the bills: take it off both. `) +
+    "Box 5 is the same."
+  );
+}
+
 // The month of the year whose tab holds a line: the month its date names, and,
 // in a workbook that holds a line dated outside its year, that month of the
 // year the workbook is for.
@@ -835,7 +875,7 @@ function reconcile(label, attributed, engine) {
  *   obligation's period end (YYYY-MM-DD); resources is the loader the tax data reads through (defaults to reading app/); periodStart is the period's first day, for one that is not the quarter: a first period opens on the day of registration, inside the quarter or in an earlier month of the book; periodKey is
  *   echoed back untouched
  * @returns {Promise<Object>} { vatRegistrationNumber, periodKey, periodStart, periodEnd, dueDate, scheme,
- *   months, boxes, hmrc, hmrcExact, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, sideUnclear, warnings? }:
+ *   months, boxes, hmrc, hmrcExact, followsTaxCodes, workbookBoxes, workbookDifference, lines, notes, notCovered, leftOut, sideUnclear, reverseChargeUnsaid?, warnings? }:
  *   hmrcExact holds boxes 6 to 9 under HMRC's names before they are rounded to the pound, for a caller that adds the
  *   returns of several books and rounds the sum;
  *   notCovered holds the days of the quarter that are outside the book's year, as { from, to, lines },
@@ -849,9 +889,16 @@ function reconcile(label, attributed, engine) {
  *   is true when a line in the quarter is not standard rated, is on a property account or is on an
  *   account that the workbook has no column for, or when a tax point moves a line into the quarter
  *   or out of it, and
- *   workbookDifference then names each box that differs from the package's (null when none does)
+ *   workbookDifference then names each box that differs from the package's (null when none does), and for a book read
+ *   from a workbook the construction purchases with no VAT that can be reverse charges;
+ *   reverseChargeUnsaid gives the same purchases as { entryNumbers, vat }, where vat is the VAT at the standard rate that
+ *   box 1 and box 4 each lack, below nil when credit notes outweigh the bills and each box is then too high. It is
+ *   absent when there is no such purchase, or when their VAT comes to nil;
+ *   workbookParts holds what workbookDifference is made of, for vatWordsOfBooks: boxes, the words on the boxes or null,
+ *   and constructionWithNoVat, each of those purchases as { entryNumber, vat }, whatever their VAT comes to
  */
 export async function deriveVatReturn(book, lines, { periodEnd, periodStart, periodKey, resources } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!book || !lines) throw new Error("deriveVatReturn requires a book and its lines");
   if (!periodEnd) throw new Error("deriveVatReturn requires periodEnd (the obligation's period end, YYYY-MM-DD)");
   const product = productOf(book);
@@ -860,6 +907,42 @@ export async function deriveVatReturn(book, lines, { periodEnd, periodStart, per
   const taxData = await loadTaxDataForBook(book, { resources });
   const results = calculateFromDiyaGl(book, lines, product, taxData, diyaGlToScenario(book, lines, product));
   return vatReturnFromResults(book, lines, taxData, results, { periodEnd, periodStart, periodKey });
+}
+
+/**
+ * What the returns of two books say of one VAT period that they share, for the
+ * return that adds their boxes. Each book covers the days that the other does
+ * not, and its words name it, because two workbooks number their entries alike.
+ * @param {Array<{book: Object, vat: Object}>} returns - each book and deriveVatReturn's answer for it, the one whose period it is first
+ * @returns {{notes: string[], workbookDifference: string|null, reverseChargeUnsaid?: {entryNumbers: string[], vat: number}}}
+ */
+export function vatWordsOfBooks(returns) {
+  const books = returns.map(({ book, vat }) => ({
+    name: `DIYA-GL book to ${dayInWords(isoDate(book.documentInfo.periodCoveredEnd))}`,
+    vat,
+    purchases: vat.workbookParts.constructionWithNoVat,
+  }));
+  const reverseChargeUnsaid = reverseChargeUnsaidOf(books.flatMap(({ purchases }) => purchases));
+  const named = books
+    .filter(({ purchases }) => purchases.length > 0)
+    .map(({ name, purchases }) => `${purchases.map(({ entryNumber }) => entryNumber).join(", ")} in the ${name}`);
+  const sentences = books.filter(({ vat }) => vat.workbookParts.boxes).map(({ name, vat }) => `The ${name}: ${vat.workbookParts.boxes}`);
+  if (reverseChargeUnsaid) sentences.push(reverseChargeUnsaidNote(reverseChargeUnsaid, named.join("; ")));
+  const workbookDifference = sentences.join(" ") || null;
+
+  const ownNotes = books.map(({ vat }, at) => {
+    const answered = vat.notCovered.flatMap((days) => ["quarter", "period"].map((span) => notCoveredNote(days, span)));
+    const ofItsStart = at === 0 ? [] : [true, false].map((isLater) => startsOnNote(vat.periodStart, isLater));
+    return vat.notes.filter((note) => ![vat.workbookDifference, ...answered, ...ofItsStart].includes(note));
+  });
+  const ofThePeriod = [true, false].map((isLater) => startsOnNote(returns[0].vat.periodStart, isLater));
+  const shared = ownNotes[0].filter((note) => ofThePeriod.includes(note) || ownNotes.every((notes) => notes.includes(note)));
+  const notes = [
+    ...shared,
+    ...books.flatMap(({ name }, at) => ownNotes[at].filter((note) => !shared.includes(note)).map((note) => `The ${name}: ${note}`)),
+    ...(workbookDifference ? [workbookDifference] : []),
+  ];
+  return { notes, workbookDifference, ...(reverseChargeUnsaid && { reverseChargeUnsaid }) };
 }
 
 function refuseUnregistered(book) {
@@ -955,6 +1038,7 @@ function noPeriodMessage(wantedEnd, rows) {
  * @returns {Object} what deriveVatReturn resolves to
  */
 export function vatReturnFromResults(book, bookLines, taxData, results, { periodEnd, periodStart, periodKey } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!periodEnd) throw new Error("vatReturnFromResults requires periodEnd (the obligation's period end, YYYY-MM-DD)");
   const lines = inEntryOrder(bookLines);
   const product = productOf(book);
@@ -1113,6 +1197,10 @@ export function vatReturnFromResults(book, bookLines, taxData, results, { period
       beforeStart,
     });
   }
+  const workbookParts = { boxes: workbookDifference, constructionWithNoVat: constructionWithNoVat(book, quarterLines, rates) };
+  const reverseChargeUnsaid = reverseChargeUnsaidOf(workbookParts.constructionWithNoVat);
+  if (reverseChargeUnsaid)
+    workbookDifference = [workbookDifference, reverseChargeUnsaidNote(reverseChargeUnsaid)].filter(Boolean).join(" ");
   const reverseCharged = quarterLines.filter(
     (line) => line.sourceJournalID === "purchases" && taxCodeOf(line) === "RC" && treatmentOf(line) === null,
   );
@@ -1232,6 +1320,8 @@ export function vatReturnFromResults(book, bookLines, taxData, results, { period
     followsTaxCodes,
     workbookBoxes,
     workbookDifference,
+    workbookParts,
+    ...(reverseChargeUnsaid && { reverseChargeUnsaid }),
     lines: {
       box1: linesOfBox(treated, "box1"),
       box2: linesOfBox(treated, "box2"),

@@ -1,9 +1,24 @@
 {
+  "about": "The DIYA-GL book formats and the layouts of our packages. writtenFrom is the day of the first release of the npm package @diy-accounting-uk/diya-gl that writes the format, as app/data/releases.json records it. The site runs the same code from the same day. givenOut is the first and the last day on which the site gave a layout out, and yearEnds the first and the last year end that it has.",
   "bookFormats": [
-    { "format": "diya-gl/2", "schema": "v2", "writtenFrom": "2026-08-30", "reads": true },
-    { "format": "diya-gl/3", "schema": "v3", "writtenFrom": "2026-11-23", "reads": true },
+    { "format": "diya-gl/1", "schema": "v2", "writtenFrom": "2026-09-10", "reads": true },
+    { "format": "diya-gl/2", "schema": "v2", "writtenFrom": "2026-10-29", "reads": true },
+    { "format": "diya-gl/3", "schema": "v3", "writtenFrom": "2026-11-30", "reads": true },
     { "format": "diya-gl/4", "schema": "v4", "writtenFrom": "2026-12-06", "reads": true },
-    { "format": "diya-gl/5", "schema": "v5", "writtenFrom": "2026-12-24", "reads": true, "writes": true }
+    {
+      "format": "diya-gl/5",
+      "schema": "v5",
+      "writtenFrom": "2026-12-25",
+      "reads": true,
+      "writes": true,
+      "needs": {
+        "finalTradingDate": {
+          "field": "entityInformation.diya-gl:finalTradingDate",
+          "words": "the final date of trading",
+          "since": "1.2.130"
+        }
+      }
+    }
   ],
   "workbookLayouts": [
     {
@@ -12,6 +27,7 @@
       "name": "Company package with a Journals sheet",
       "givenOut": ["2026-12-06", ""],
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "{mon}", "sheet": "Financialaccounts.xlsx!Journals" }
     },
     {
@@ -85,6 +101,7 @@
       "name": "Self Employed package with the structures and buildings rows",
       "givenOut": ["2026-09-15", ""],
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "{mon}", "cell": "Fixedassets.xlsx!Schedule!C114", "is": "Building name" }
     },
     {
@@ -124,6 +141,7 @@
       "product": "bst",
       "name": "Basic Sole Trader workbook with tabs SalesApr to SalesMar",
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "Sales{mon}" }
     },
     {
@@ -140,6 +158,7 @@
       "name": "Taxi Driver workbook with the heading Cars bought in the year",
       "givenOut": ["2026-12-14", ""],
       "reads": true,
+      "writes": true,
       "knownBy": { "tabs": "Sales{mon}", "cell": "Fixed Assets!A46", "is": "Cars bought in the year" }
     },
     {

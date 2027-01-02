@@ -32,17 +32,29 @@ const EXAMPLES_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."
 const BRICKWORK_LTD_VAT = resolve(EXAMPLES_DIR, "brickwork-pro", "ltd-vat");
 
 const EXAMPLES = [
-  { name: "BrickWork Pro Ltd", dir: BRICKWORK_LTD_VAT, vrn: "376543219", straddling: 0, allStandardRated: true },
+  { name: "BrickWork Pro Ltd", dir: BRICKWORK_LTD_VAT, vrn: "376543219", straddling: 0, onlyReverseChargeDeparts: true },
   {
     name: "Precision Code Ltd",
     dir: resolve(EXAMPLES_DIR, "precision-code-ltd", "full"),
     vrn: "123456789",
     straddling: 10,
-    allStandardRated: false,
+    onlyReverseChargeDeparts: false,
   },
 ];
 
 const pence = (value) => Math.round(value * 100) / 100;
+
+// The package puts no VAT on a reverse charge purchase, and the return puts
+// the customer's VAT on it in box 1 and box 4, so box 5 is the same in both.
+function expectOnlyReverseChargeApart(answer, lines) {
+  const reverseCharged = lines.filter(
+    (l) =>
+      l.sourceJournalID === "purchases" && l.taxCode === "RC" && l.postingDate >= answer.periodStart && l.postingDate <= answer.periodEnd,
+  );
+  const vat = reverseCharged.reduce((sum, l) => sum + l.amount * 0.2, 0);
+  const { box1, box3, box4, ...others } = answer.workbookBoxes;
+  expect(answer.boxes).toEqual({ ...others, box1: pence(box1 + vat), box3: pence(box3 + vat), box4: pence(box4 + vat) });
+}
 
 function expectWorkbookForm(boxes, form) {
   expect(boxes.box1).toBe(pence(form.G9));
@@ -101,11 +113,7 @@ describe("deriveVatReturn", () => {
           expect(answer.periodEnd).toBe(periodEnd);
           expect(answer.dueDate).toBe(dueDate);
           expectWorkbookForm(answer.workbookBoxes, form);
-          if (example.allStandardRated) {
-            expect(answer.followsTaxCodes).toBe(false);
-            expect(answer.boxes).toEqual(answer.workbookBoxes);
-            expect(answer.workbookDifference).toBeNull();
-          }
+          if (example.onlyReverseChargeDeparts) expectOnlyReverseChargeApart(answer, lines);
         }
       });
 
@@ -118,10 +126,26 @@ describe("deriveVatReturn", () => {
           expect(answer.workbookBoxes.box4).toBe(pence(row.quarter.purchasesVat));
           expect(answer.workbookBoxes.box6).toBe(Math.round(row.quarter.salesNet));
           expect(answer.workbookBoxes.box7).toBe(Math.round(row.quarter.purchasesNet));
-          if (example.allStandardRated) expect(answer.boxes).toEqual(answer.workbookBoxes);
+          if (example.onlyReverseChargeDeparts) expectOnlyReverseChargeApart(answer, lines);
           expect(answer.months).toHaveLength(3);
           expect(answer.months[2].periodEnd).toBe(row.periodEnd);
         }
+      });
+
+      it.runIf(example.onlyReverseChargeDeparts)("gives a quarter of standard rated lines the workbook's boxes, and says so", async () => {
+        const answer = await deriveVatReturn(
+          book,
+          lines.filter((l) => l.taxCode !== "RC"),
+          { periodEnd: "2025-09-30" },
+        );
+        expect(answer.followsTaxCodes).toBe(false);
+        expect(answer.boxes).toEqual(answer.workbookBoxes);
+        expect(answer.workbookDifference).toBeNull();
+      });
+
+      it.runIf(example.onlyReverseChargeDeparts)("puts a subcontractor's reverse charge VAT in box 1 and box 4", async () => {
+        const { boxes } = await deriveVatReturn(book, lines, { periodEnd: "2025-09-30" });
+        expect(boxes).toEqual({ box1: 7080, box2: 0, box3: 7080, box4: 5364, box5: 1716, box6: 27900, box7: 26820, box8: 0, box9: 0 });
       });
 
       it("attributes lines whose contributions add up to the boxes, and box 5 to HMRC's own check", async () => {
@@ -169,7 +193,7 @@ describe("deriveVatReturn", () => {
         expect(answer.workbookBoxes.box4).toBe(pence(total("purchasesVat")));
         expect(answer.workbookBoxes.box6).toBe(Math.round(total("salesNet")));
         expect(answer.workbookBoxes.box7).toBe(Math.round(total("purchasesNet")));
-        if (example.allStandardRated) expect(answer.boxes).toEqual(answer.workbookBoxes);
+        if (example.onlyReverseChargeDeparts) expectOnlyReverseChargeApart(answer, lines);
         const contributed = answer.lines.box1.reduce((sum, { contributes }) => sum + contributes, 0);
         expect(Math.abs(contributed - answer.boxes.box1)).toBeLessThan(0.005 * answer.lines.box1.length + 0.01);
       });
@@ -205,7 +229,7 @@ describe("deriveVatReturn", () => {
       const sales = departingLines(lines, "sales", start, end);
       const purchases = departingLines(lines, "purchases", start, end);
       expect(sales.every((l) => l.taxCode === "OS" || l.taxCode === "NA")).toBe(true);
-      expect(purchases.every((l) => l.taxCode === "OS" || l.taxCode === "E")).toBe(true);
+      expect(purchases.every((l) => l.taxCode === "OS" || l.taxCode === "E" || l.taxCode === "RC")).toBe(true);
       expect(purchases.length).toBeGreaterThan(0);
       const workbook = answer.workbookBoxes;
       // The workbook takes no VAT off a line whose code carries none, and
@@ -215,8 +239,10 @@ describe("deriveVatReturn", () => {
       const notSupply = sales.filter((l) => l.taxCode === "NA");
       notSupplies.push(...notSupply);
       const outsideScopePurchases = purchases.filter((l) => l.taxCode === "OS");
-      expect(Math.abs(answer.boxes.box1 - workbook.box1)).toBeLessThan(0.011);
-      expect(Math.abs(answer.boxes.box4 - workbook.box4)).toBeLessThan(0.011);
+      // The workbook has no VAT for the reverse charge, which the return puts in box 1 and box 4.
+      const reverseChargeVat = grossOf(purchases.filter((l) => l.taxCode === "RC")) * 0.2;
+      expect(Math.abs(answer.boxes.box1 - workbook.box1 - reverseChargeVat)).toBeLessThan(0.011);
+      expect(Math.abs(answer.boxes.box4 - workbook.box4 - reverseChargeVat)).toBeLessThan(0.011);
       expect(answer.boxes.box3).toBe(answer.boxes.box1);
       expect(answer.boxes.box5).toBe(pence(answer.boxes.box3 - answer.boxes.box4));
       expect(Math.abs(answer.boxes.box6 - (workbook.box6 - grossOf(notSupply)))).toBeLessThanOrEqual(1);
@@ -283,6 +309,19 @@ describe("deriveVatReturn", () => {
         ["S", 200],
         ["E", 300],
       ]);
+    });
+
+    it("construction work under the reverse charge fills the buyer's boxes 1, 4 and 7, and the seller's box 6 alone", async () => {
+      const work = ["2025-10-08", 1000, "RC", { "diya-gl:cisRate": 0.2, "diya-gl:cisDeduction": 200 }];
+      const boxesOf = async (journal, account) => {
+        const [date, amount, code, cis] = work;
+        const { book, lines } = bookWith([trade(journal, date, account, amount, code, cis)]);
+        return (await deriveVatReturn(book, lines, { periodEnd: "2025-12-31" })).boxes;
+      };
+      const nil = { box1: 0, box2: 0, box3: 0, box4: 0, box5: 0, box6: 0, box7: 0, box8: 0, box9: 0 };
+      // VAT Notice 700/12 section 4.6: the customer fills boxes 1, 4 and 7, and the supplier box 6.
+      expect(await boxesOf("purchases", "subcontractors")).toEqual({ ...nil, box1: 200, box3: 200, box4: 200, box7: 1000 });
+      expect(await boxesOf("sales", "sales-product-a")).toEqual({ ...nil, box6: 1000 });
     });
 
     it("every tax code puts its line in the boxes HMRC names for it", async () => {

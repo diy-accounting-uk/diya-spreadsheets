@@ -120,6 +120,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible,
 .year-row:focus-visible,
 .tab-btn:focus-visible {
@@ -195,6 +196,8 @@ body[data-default-example] .sheet-tabs.hidden {
 }
 
 .app-title {
+  /* The view's name, out of sight on a phone, stands in this box, so a long business name cannot push it past the page. */
+  position: relative;
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -681,11 +684,16 @@ div.workbook-note {
    behind a 5px error bar. */
 .upload-error {
   color: var(--correction);
-  font-weight: 700;
   text-align: left;
   white-space: pre-line;
   border-left: 5px solid var(--correction);
   padding-left: 0.75rem;
+}
+
+.upload-error-link {
+  display: block;
+  margin-top: 0.5rem;
+  color: inherit;
 }
 
 /* ============================== Empty state ============================= */
@@ -1096,6 +1104,13 @@ div.workbook-note {
   gap: 0.5rem;
 }
 
+/* The list behind a message names everything, so a long one scrolls in its box. */
+.message-details {
+  max-height: 14rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
 /* -- Drop zone (T7): the empty-state card doubles as a drop target while no
    book is loaded. A dragover highlights the whole card and the drop-hint
    line names the four accepted kinds; a drop while a book is loaded is
@@ -1371,6 +1386,37 @@ tfoot.year-totals th {
   position: relative;
   min-width: 0;
   max-width: 100%;
+}
+.held-back-scroll {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+.held-back-lines {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.held-back-lines caption {
+  text-align: left;
+  padding-bottom: 0.5rem;
+}
+.held-back-lines th,
+.held-back-lines td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  vertical-align: top;
+}
+.held-back-lines td:first-child {
+  white-space: nowrap;
+}
+.held-back-lines th:last-child,
+.held-back-lines td:last-child {
+  text-align: right;
+  white-space: nowrap;
 }
 /* Fixed layout, so a long account name or detail can never widen the grid
    past the month panel it is pinned inside. */
@@ -1932,15 +1978,6 @@ table.entries-table :is(input, select)[aria-invalid="true"] {
   text-align: right;
   white-space: nowrap;
 }
-.line-add {
-  position: fixed;
-  right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  z-index: 16;
-  min-height: 48px;
-  padding: 0 1.25rem;
-  box-shadow: var(--shadow);
-}
 .line-sheet {
   position: fixed;
   inset: 0;
@@ -2067,20 +2104,17 @@ html:has(.line-sheet, .paste-preview) {
 .line-sheet [data-add-entry] {
   width: 100%;
 }
-/* A box that takes the focus stops clear of the toast and the Add button below it, as it does of
-   the sticky bars above it (--sticky-bars-h). */
+/* A box that takes the focus stops clear of the toast below it, as it does of the sticky bars
+   above it (--sticky-bars-h). */
 html:has(.line-add) {
-  scroll-padding-bottom: 9rem;
+  scroll-padding-bottom: 6rem;
 }
 .line-sheet {
   scroll-padding: 5rem 0 1rem;
 }
-body:has(.line-add) {
-  padding-bottom: 5rem;
-}
 body:has(.line-add) #toast {
   top: auto;
-  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 /* While a toast shows, an open sheet ends above it, so its Add button is never under the words.
    The shadow is the sheet's own colour down to the foot of the screen. */
@@ -2453,6 +2487,36 @@ th[aria-sort="descending"] .entry-sort::after {
   font-family: var(--font-mono);
   text-align: right;
 }
+/* On a phone the cell's name has a line of its own, and its two figures stand under it. */
+@container app (max-width: 420px) {
+  .figures-that-differ,
+  .figures-that-differ :is(caption, thead, tbody) {
+    display: block;
+  }
+  .figures-that-differ tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--rule-faint);
+  }
+  .figures-that-differ :is(th, td) {
+    border-bottom: none;
+  }
+  .figures-that-differ :is(th, td):first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+    overflow-wrap: break-word;
+  }
+  .figures-that-differ th:not(:first-child) {
+    text-align: right;
+  }
+}
+.workbook-note .drift-table thead th:last-child,
+#agreement-note .drift-table thead th {
+  text-align: right;
+}
+.workbook-note .drift-table thead th:last-child {
+  white-space: nowrap;
+}
 .drift-cell-label {
   color: var(--ink-faint);
   font-size: 0.78rem;
@@ -2660,6 +2724,14 @@ ul.checks-passing-list {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
 }
+/* A column for each code a bank book has: a table as wide as the page, its headings on two lines. */
+.bank-codes {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bank-codes .register-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
 .panel-card {
   border: 1px solid var(--rule-faint);
   border-radius: var(--radius-lg);
@@ -2754,6 +2826,7 @@ table.kv-table td:first-child {
   color: var(--ink-faint);
 }
 table.kv-table td:last-child {
+  padding-left: 0.75rem;
   font-family: var(--font-mono);
   text-align: right;
   white-space: nowrap;
@@ -4463,6 +4536,30 @@ html.shows-cards #consent-banner {
 .filing-dialog-message {
   font-weight: 700;
 }
+.copy-choice {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+.copy-choice legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+}
+.copy-choice label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule-faint);
+  overflow-wrap: anywhere;
+}
+.copy-choice input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
 .filing-dialog .editable-field input,
 .filing-dialog .editable-field select {
   font: inherit;
@@ -4763,6 +4860,38 @@ table .lines-panel-row.lines-panel-row > td:first-child {
 #journal-more {
   margin-bottom: 0.75rem;
 }
+.opening-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0 0.75rem;
+  align-items: end;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.75rem 0.2rem;
+  border: 1px solid var(--rule-faint);
+  border-radius: var(--radius);
+}
+.opening-group legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+.opening-group input {
+  text-align: right;
+}
+/* The two sides of the balance sheet stay in sight while a person types further up, and a box
+   that takes the focus stops above them. */
+.filing-dialog:has(#opening-totals) {
+  scroll-padding-bottom: 5rem;
+}
+#opening-totals {
+  position: sticky;
+  bottom: 0;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 2px solid var(--rule);
+  background: var(--paper-raised);
+  font-weight: 700;
+}
 .journal-list {
   margin: 0;
   padding: 0;
@@ -4896,7 +5025,7 @@ body.is-filing-view .sheet-tabs {
   min-height: 48px;
   margin-bottom: 0.6rem;
 }
-.filing-view-note + .filing-view-file {
+.filing-view-note + :is(.filing-view-file, .filing-view-note) {
   margin-top: 0.6rem;
 }
 .filing-view-note ul {
@@ -5063,6 +5192,11 @@ body.is-filing-view .sheet-tabs {
 .vat-left-out {
   margin-top: 0.8rem;
   color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.vat-left-out summary {
+  padding: 0.7rem 0;
+  cursor: pointer;
 }
 .vat-left-out ul {
   margin: 0;

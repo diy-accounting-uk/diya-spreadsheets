@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { readPackageFacts } from "../../scripts/package-facts.mjs";
 import { startStaticServer } from "./serve.js";
+import { contrastOf, coloursOf } from "./computed-colours.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
 const booksDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
@@ -29,6 +30,37 @@ const helpPages = ["guides/index.html"];
 function readBooksHtml(filename) {
   return fs.readFileSync(path.join(booksDir, filename), "utf-8");
 }
+
+test.describe("the contrast of the buttons and the menu", () => {
+  let server;
+  test.beforeAll(async () => {
+    server = await startStaticServer(publicDir);
+  });
+  test.afterAll(async () => {
+    await server.close();
+  });
+
+  for (const address of ["index.html", "community.html", "guides/index.html", "donate.html?product=Company&filename=company.zip"]) {
+    test(`each one on ${address} has words that stand out at rest, with the focus and under the pointer`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("consent.analytics", "denied"));
+      await page.goto(`${server.baseUrl}/${address}`);
+      const buttons = page.locator("button:visible, a[class*='btn-']:visible, .top-nav a:visible");
+      expect(await buttons.count()).toBeGreaterThan(0);
+      for (const button of await buttons.all()) {
+        const words = (await button.textContent()).trim();
+        const atRest = contrastOf(await coloursOf(button));
+        await button.focus();
+        const withFocus = contrastOf(await coloursOf(button));
+        await button.hover();
+        const underPointer = contrastOf(await coloursOf(button));
+        await page.mouse.move(0, 0);
+        for (const [state, contrast] of Object.entries({ atRest, withFocus, underPointer })) {
+          expect(contrast, `${words}: ${state}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+  }
+});
 
 test.describe("Spreadsheets index.html", () => {
   test("every reviews link is a touch target at least 24px high", async ({ page }) => {

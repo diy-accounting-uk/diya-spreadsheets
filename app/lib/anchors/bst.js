@@ -37,6 +37,8 @@ const BST_REQUIRED_SHEETS = [
 // row on every one, so checking the sheets exist (BST_REQUIRED_SHEETS above)
 // plus one representative header block is what catches both a renamed sheet
 // and a reshuffled column, without reading the same header text 24 times.
+// B2 of PurchasesApr is no anchor: its formula prints a request in place of
+// "Supplier" while a purchase has no expense letter.
 const BST_HEADER_ANCHORS = [
   { sheet: "Business Details", cell: "C3", label: "Your name" },
   { sheet: "SalesApr", cell: "A1", label: "Sales    Date" },
@@ -44,7 +46,6 @@ const BST_HEADER_ANCHORS = [
   { sheet: "SalesApr", cell: "C2", label: "Sales Invoice or reference" },
   { sheet: "SalesApr", cell: "F2", label: "Gross Sales Value" },
   { sheet: "PurchasesApr", cell: "A2", label: "Purchase Date" },
-  { sheet: "PurchasesApr", cell: "B2", label: "Supplier" },
   { sheet: "PurchasesApr", cell: "C2", label: "Purchase Reference / Invoice Number" },
   { sheet: "PurchasesApr", cell: "E2", label: "Enter Expense Code Letter" },
   { sheet: "PurchasesApr", cell: "F2", label: "Enter Mileage on purchases" },

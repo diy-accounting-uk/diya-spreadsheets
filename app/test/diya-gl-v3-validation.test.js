@@ -46,8 +46,8 @@ describe("a diya-gl/5 Company book", () => {
   it("passes as the engine writes it", () => {
     const { book, lines } = company();
     expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/5");
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
-    expect(validateLines(lines, book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(validateLines(lines, book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("is rejected when one leg of a journal entry changes, naming the entry and its lines", () => {
@@ -109,7 +109,7 @@ describe("the rules apply from v3 on", () => {
     expect(book.accounts.sales).toHaveProperty("4000");
     const leg = lines.findIndex((line) => line.documentReference === "JNL-001");
     const corrupted = lines.map((line, i) => (i === leg ? { ...line, amount: line.amount + 1, amountCurrency: "EUR" } : line));
-    expect(validateLines(corrupted, book)).toEqual({ valid: true, errors: [] });
+    expect(validateLines(corrupted, book)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(validateBook({ ...book, documentInfo: { ...book.documentInfo, defaultCurrency: "EUR" } }).valid).toBe(true);
   });
 

@@ -142,9 +142,11 @@ export const NEW_BOOK_CHARTS = {
 const VAT_PRODUCTS = new Set(["se", "ltd"]);
 const NON_VAT_PRODUCT_NAMES = { bst: "Basic Sole Trader", taxi: "Taxi Driver" };
 
-// A Company keeps accruals accounts; the sole trader products start on the
-// cash basis the books pages start them on.
-const CASH_BASIS_PRODUCTS = new Set(["bst", "taxi", "se"]);
+// The basis that a book starts on. A Self Employed book and its package count
+// an invoice from its own date and claim the investment allowance, which is
+// traditional accounting. A Company keeps accruals accounts by law, and its
+// book states no basis.
+const STARTING_BASIS = { bst: "cash", taxi: "cash", se: "accrual" };
 const BUSINESS_STRUCTURES = new Set(["soleTrader", "partnership", "llp"]);
 const PARTNERSHIP_STRUCTURES = new Set(["partnership", "llp"]);
 
@@ -224,9 +226,7 @@ export function buildNewBook({ product, businessName, yearEnd, vatRegistered = f
     "diya-gl:vatRegistered": Boolean(vatRegistered),
   };
   if (businessStructure) entityInformation["diya-gl:businessStructure"] = businessStructure;
-  // An LLP's trade is excluded from the cash basis (ITTOIA 2005 s25B).
-  if (businessStructure === "llp") entityInformation["diya-gl:basisOfAccounting"] = "accrual";
-  else if (CASH_BASIS_PRODUCTS.has(product)) entityInformation["diya-gl:basisOfAccounting"] = "cash";
+  if (STARTING_BASIS[product]) entityInformation["diya-gl:basisOfAccounting"] = STARTING_BASIS[product];
   const book = {
     documentInfo: {
       entriesType: "journal",

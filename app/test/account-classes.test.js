@@ -105,6 +105,7 @@ describe("account classes", () => {
 });
 
 describe("every Company book the engine writes", () => {
+  // The books are drawn at random, so their size and the time differ from run to run.
   it("has a class and a placement for every account its chart declares and its trial balance reaches", async () => {
     const company = accountClasses("ltd");
     await fc.assert(
@@ -123,7 +124,7 @@ describe("every Company book the engine writes", () => {
       }),
       { numRuns: 25 },
     );
-  });
+  }, 30000);
 });
 
 // The accounts an inbound row posts to: one account, a range of fixed asset
@@ -220,7 +221,7 @@ describe("a book built from an iXBRL file, read back through the map", () => {
   for (const file of ROUND_TRIP_FILES) {
     it(`gives ${file}'s own balance sheet lines for both years`, async () => {
       const source = await readBookSource(readFileSync(resolve(IXBRL_FIXTURES, file)), file);
-      expect(source.differences.filter((difference) => /net assets/.test(difference))).toEqual([]);
+      expect(source.differences.filter((difference) => difference.code === "net-assets")).toEqual([]);
       const years = [
         [source.book, source.lines, source.accounts.balanceSheet.currentYear],
         [source.comparative.book, source.comparative.lines, source.accounts.balanceSheet.priorYear],

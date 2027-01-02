@@ -41,6 +41,7 @@
     "build:article-steps": "node app/bin/build-article-steps.js",
     "build:references": "node app/bin/build-references.js",
     "build:manuals": "node app/bin/build-manuals.js",
+    "build:supported-versions-page": "node app/bin/build-supported-versions-page.js",
     "build:ladder-pages": "node app/bin/build-ladder-pages.js",
     "build:course-pages": "node app/bin/build-course-pages.js",
     "build:redirects": "node scripts/build-spreadsheets-redirects.cjs --site spreadsheets && node scripts/build-spreadsheets-redirects.cjs --site diya-gl",
@@ -134,7 +135,7 @@
   },
   "overrides": {
     "js-yaml": "$js-yaml",
-    "ws": ">=8.23.0",
+    "ws": ">=8.23.4",
     "brace-expansion": ">=5.0.9",
     "form-data": ">=4.0.6",
     "tmp": ">=0.2.7",
@@ -154,7 +155,7 @@
     "@puppeteer/browsers": "^3.2.2",
     "cross-spawn": "^7.1.1",
     "minimatch": "^11.0.8",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "parse5": ">=8.1.1",
     "domutils": ">=4.1.0"
   },

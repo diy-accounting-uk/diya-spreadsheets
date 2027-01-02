@@ -7,7 +7,7 @@
 // next year is written by the roll forward, which also carries the two
 // accounts' balances in the opening journal. The example book's year-end
 // accrual (1,500.00 of legal and professional fees), holiday pay accrual
-// (600.00 of casual wages) and prepayment (900.00 of insurance) reverse on 2026-04-01, so the next year's accountancy invoice nets
+// (600.00 of casual wages) and prepayment (1,080.00 of insurance) reverse on 2026-04-01, so the next year's accountancy invoice nets
 // to the fee less what the year before accrued.
 
 import { describe, it, expect } from "vitest";
@@ -68,7 +68,7 @@ describe("an accrual marked to reverse inside the year", () => {
     ]);
     expect(added.slice(2).map((line) => line["diya-gl:reversesEntry"])).toEqual(["TXN-8001", "TXN-8002"]);
     expect(added.slice(2).every((line) => line["diya-gl:reverseOn"] === undefined)).toBe(true);
-    expect(validateLines(added, book)).toEqual({ valid: true, errors: [] });
+    expect(validateLines(added, book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("leaves accruals-and-deferred-income where it stood, and the reversal checks pass", () => {
@@ -189,7 +189,7 @@ describe("the roll forward of a year-end accrual and prepayment", async () => {
     expect(await accuracyCheck(rolled.lines)).toBe(0);
     expect(Number(opening.find((entry) => entry.key === "cell/Financialaccounts.xlsx!TrialBalance!EJ91").value)).toBe(0);
     // The reversals' profit and loss legs (casual wages C600, insurance
-    // D900, legal and professional C1,500) stay in the new year's trading: a 1,200.00 credit, the
+    // D1,080, legal and professional C1,500) stay in the new year's trading: a 1,020.00 credit, the
     // accruals less the prepayment.
     const legs = reversals.filter((line) => ["casual-wages", "insurance", "legal-and-professional"].includes(line.accountMainID));
     expect(legs.reduce((total, line) => total + (line.debitCreditCode === "C" ? line.amount : -line.amount), 0)).toBe(

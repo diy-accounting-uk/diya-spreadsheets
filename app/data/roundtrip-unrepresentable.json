@@ -16,6 +16,14 @@
       "reason": "The Basic Sole Trader Fixed Assets sheet and the Self Employed Schedule hold no asset identifier, so a purchase that buys a stated asset comes back naming the register's own numbering (FA-0001 on) or nothing, never the book's identifier."
     },
     {
+      "field": "diya-gl:assetID",
+      "blocks": [
+        { "product": "se", "block": "sales" },
+        { "product": "ltd", "block": "sales" }
+      ],
+      "reason": "The Self Employed and Company Sales sheets have no column for the asset that a sale sells. The Schedule holds the date and the price on the asset's own row, so a sale reads back with the name only where two assets are sold on one day, or where the asset was bought in the year."
+    },
+    {
       "field": "diya-gl:cisDeduction",
       "products": ["bst", "taxi"],
       "reason": "The BST and Taxi single-file templates carry no contractors column on either journal. The SE and Ltd packages keep both sides of the scheme: the tax withheld from a sub-contractor on the purchases journal's CIS certificates column, and the tax a contractor customer withheld on the sales journal's CIS tax deducted column."
@@ -80,8 +88,13 @@
     },
     {
       "field": "lineItemComment",
-      "products": ["bst", "taxi"],
-      "reason": "The single-file sales and purchases sheets carry a customer or supplier name and an invoice reference, and no description column beside them."
+      "products": ["bst"],
+      "reason": "The sales and purchases sheets carry a customer or supplier name and an invoice reference, and no description column beside them. The purchase of an asset reads back with the description that its row of the Fixed Assets sheet holds."
+    },
+    {
+      "field": "lineItemComment",
+      "products": ["taxi"],
+      "reason": "A day's row of the sales sheets has its customer's name in column C, and the purchases sheets a supplier's name, with no description column beside either. Three kinds of row do hold the text: the week's \"Rental due\" and \"Any other income\" rows say in column C who paid, and the purchase of an asset reads back with the description that its row of the Fixed Assets sheet holds. A reach names a product or a journal and no row of one, so those rows are not compared either."
     },
     {
       "field": "lineItemComment",
@@ -262,7 +275,12 @@
     },
     {
       "path": "entityInformation.diya-gl:basisOfAccounting",
-      "products": ["bst", "taxi", "se"],
+      "products": ["se"],
+      "reason": "An X in box 10 of the return (Business Details!C39) reads back as traditional accounting. A blank box means the cash basis and an unfinished form alike, so a book on the cash basis comes back with none stated."
+    },
+    {
+      "path": "entityInformation.diya-gl:basisOfAccounting",
+      "products": ["bst", "taxi"],
       "reason": "The self-employment return carries the basis as a tick box (\"If you used traditional accounting rather than cash basis to calculate your income and expenses, put 'X' in the box\"). An unticked box means the cash basis and an unfinished form alike, so a blank states nothing to read back."
     },
     {

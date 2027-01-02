@@ -41,9 +41,9 @@ test.beforeAll(async () => {
 test.afterAll(() => site.close());
 test.beforeEach(({ context }) => signInToSubmit(context));
 
-async function openBook(page, lines) {
-  await page.goto(`${site.accountingUrl}/bst.html`, { waitUntil: "domcontentloaded" });
-  const buffer = Buffer.from(writeBookJson(book, lines));
+async function openBook(page, lines, own = book, product = "bst") {
+  await page.goto(`${site.accountingUrl}/${product}.html`, { waitUntil: "domcontentloaded" });
+  const buffer = Buffer.from(writeBookJson(own, lines));
   await page.locator("#file-picker").setInputFiles({ name: "own.json", mimeType: "application/json", buffer });
   await expect(page.locator("#save-status")).toHaveText(/^(Saved|Only) in this browser/, { timeout: 30_000 });
 }
@@ -101,6 +101,60 @@ test("a book whose every line is in the workbook gets the message about the down
   const filename = await downloadPackage(page);
   await expect(page.locator("#toast")).toHaveText(`Saved ${filename}.`);
   await expect(page.locator("#workbook-left-out")).toHaveCount(0);
+});
+
+test("a reverse charge line is named as in the workbook without its tax code", async ({ page }) => {
+  const registered = buildNewBook({ product: "se", businessName: "Priory Lane Joinery", yearEnd: "2027-04-05", vatRegistered: true });
+  const work = { ...cost("OWN-4", "2026-07-01", "subcontractors", 9000), "taxCode": "RC", "diya-gl:cisDeduction": 1800 };
+  await openBook(page, [work], registered, "se");
+  const filename = await downloadPackage(page);
+  await expect(page.locator("#toast")).toContainText(`Saved ${filename}. One line is in it without its tax code.`);
+  await page.locator("#toast").getByRole("button", { name: "See it" }).click();
+  const message = page.locator("#workbook-left-out");
+  await expect(message).toContainText("The tax code of this line is not in the spreadsheet. Your book keeps it.");
+  await expect(message.locator("li")).toContainText("its VAT leaves box 1 and box 4.");
+});
+
+test("a payslip that the package has in the next tax month is named with its two dates and its PAYE", async ({ page }) => {
+  const employee = {
+    employeeID: "E-1",
+    name: "Ann Example",
+    grossPay: 300,
+    payFrequency: "monthly",
+    taxCode: "1257L",
+    startDate: "2024-04-06",
+  };
+  const company = {
+    ...buildNewBook({ product: "ltd", businessName: "Priory Lane Framing", yearEnd: "2026-03-31", vatRegistered: false }),
+    employees: [employee],
+  };
+  const payslip = (entryNumber, postingDate) => ({
+    entryNumber,
+    "sourceJournalID": "payroll",
+    postingDate,
+    "accountMainID": "casual-wages",
+    "amount": 300,
+    "detailComment": employee.name,
+    "diya-gl:employeeID": employee.employeeID,
+    "diya-gl:grossPay": 300,
+    "diya-gl:incomeTax": 30,
+    "diya-gl:employeeNI": 15,
+    "diya-gl:employerNI": 37.5,
+    "diya-gl:netPay": 255,
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openBook(page, [payslip("P-1", "2025-10-03"), payslip("P-2", "2025-10-31")], company, "ltd");
+  const filename = await downloadPackage(page);
+  await expect(page.locator("#toast")).toContainText(`Saved ${filename}. One payslip has another date in it.`);
+  await page.locator("#toast").getByRole("button", { name: "See it" }).click();
+  const message = page.locator("#workbook-left-out");
+  await expect(message).toBeFocused();
+  await expect(message.locator("li")).toHaveText([
+    /3 Oct(ober)? 2025, Ann Example\s*£?82\.50\s*In the spreadsheet on 31 Oct(ober)? 2025\./,
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const { violations } = await new AxeBuilder({ page }).include("#workbook-left-out").analyze();
+  expect(violations).toEqual([]);
 });
 
 test("a quick entry names the line under its own package button", async ({ page }) => {

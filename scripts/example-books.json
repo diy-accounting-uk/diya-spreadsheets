@@ -132,9 +132,10 @@
     {
       "key": "ltd-brickwork-pro-vat",
       "name": "BrickWork Pro Ltd",
-      "note": "CIS sub-contractors, VAT",
+      "note": "CIS sub-contractors, VAT; a warning names 4 purchases under the reverse charge",
       "dir": "brickwork-pro",
-      "product": "ltd-vat"
+      "product": "ltd-vat",
+      "attention": ["book-ltd-vat-code-not-applied"]
     },
     {
       "key": "ltd-brickwork-pro-nonvat",
@@ -147,9 +148,10 @@
     {
       "key": "ltd-brickwork-pro-accruals",
       "name": "BrickWork Pro Ltd",
-      "note": "a year-end accrual and a prepayment",
+      "note": "a year-end accrual and a prepayment; a warning names 4 purchases under the reverse charge",
       "dir": "brickwork-pro-accruals",
-      "product": "ltd"
+      "product": "ltd",
+      "attention": ["book-ltd-vat-code-not-applied"]
     },
     {
       "key": "ltd-brickwork-pro-payroll",

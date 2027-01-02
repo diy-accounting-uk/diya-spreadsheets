@@ -259,7 +259,7 @@ describe("Self Employed: the BrickWork Pro twins ask for different VAT rates", (
         .flat()
         .reduce((sum, tx) => sum + tx.amount, 0);
     expect(total(nonVat.sales)).toBe(75000);
-    expect(total(vat.sales)).toBe(135000);
+    expect(total(vat.sales)).toBe(134700);
     expect(total(vat.purchases)).toBeGreaterThan(total(nonVat.purchases));
   });
 
@@ -268,15 +268,18 @@ describe("Self Employed: the BrickWork Pro twins ask for different VAT rates", (
       [nonVat, 0],
       [vat, 0.2],
     ]) {
-      const total = (journal) =>
+      // A reverse charge invoice holds no VAT, so its amount is its net.
+      const vatIn = (journal) =>
         Object.values(journal)
           .flat()
-          .reduce((sum, tx) => sum + tx.amount, 0);
-      const vatIn = (gross) => Math.round((gross - gross / (1 + rate)) * 100) / 100;
-      expect(scenario.expected.total_sales).toBeCloseTo(total(scenario.sales) / (1 + rate), 2);
+          .reduce((sum, tx) => sum + (tx.vat_exempt ? 0 : tx.amount - tx.amount / (1 + rate)), 0);
+      const gross = Object.values(scenario.sales)
+        .flat()
+        .reduce((sum, tx) => sum + tx.amount, 0);
+      expect(scenario.expected.total_sales).toBeCloseTo(gross - vatIn(scenario.sales), 2);
       if (scenario.expected.vat_output_total !== undefined) {
-        expect(scenario.expected.vat_output_total).toBeCloseTo(vatIn(total(scenario.sales)), 2);
-        expect(scenario.expected.vat_input_total).toBeCloseTo(vatIn(total(scenario.purchases)), 2);
+        expect(scenario.expected.vat_output_total).toBeCloseTo(vatIn(scenario.sales), 2);
+        expect(scenario.expected.vat_input_total).toBeCloseTo(vatIn(scenario.purchases), 2);
       }
     }
   });

@@ -20,7 +20,7 @@ taxRegistrationNumber = "1234567890"
 taxAuthorityIdentifier = "HMRC"
 "diya-gl:product" = "SelfEmployed"
 "diya-gl:vatRegistered" = false
-"diya-gl:basisOfAccounting" = "cash"
+"diya-gl:basisOfAccounting" = "accrual"
 "diya-gl:nino" = "AB123456C"
 
 [accounts.sales."sales-product-a"]

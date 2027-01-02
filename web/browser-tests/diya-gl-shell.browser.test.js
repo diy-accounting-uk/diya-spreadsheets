@@ -32,6 +32,7 @@ import { calculateFromDiyaGl } from "../../app/lib/diya-gl-calculator.js";
 import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { applyCellWrites, toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
+import { readXlsxCellValues } from "../../app/lib/xlsx-reader.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
 import {
   exampleFiles,
@@ -41,6 +42,8 @@ import {
   withInterestAnswer,
   withSaleChangedLater,
 } from "../../app/test/helpers/typed-over-accounts.js";
+import { linkedToCopy, readFromBoth, savedOn } from "../../app/test/helpers/second-copies.js";
+import { withPayrollPoints } from "../../app/test/helpers/payroll-points.js";
 import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
@@ -999,6 +1002,37 @@ for (const product of ["bst", "taxi", "se", "ltd"]) {
   });
 }
 
+for (const product of ["se", "ltd"]) {
+  test(`the ${product} page names what the payroll of a workbook holds and the book does not, in the same note`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await openPackage(page, product, await withPayrollPoints(product));
+    await openView(page, "year");
+    const note = leftOutNote(page);
+    await expect(note.locator("span").first()).toHaveText("The payroll of the workbook has 2 points to look at.");
+    await note.locator("summary").click();
+    await expect(note.locator("tbody")).toHaveText([
+      /^The wages of \w+ \d{4} are typed in the accounts, .*Financialaccounts\.xlsx, Wages[Ii]nterface, row 5£[\d,.]+$/,
+      /^The sheet does not know the kind of statutory pay "SMP ", .*Payslips\.xlsx, Apr, row 51No difference$/,
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include("#left-out-note").analyze()).violations).toEqual([]);
+    if (process.env.SHOTS_TO)
+      await page.screenshot({ path: path.join(process.env.SHOTS_TO, `not-carried-${product}.png`), fullPage: true });
+    await page.locator("#left-out-note-close").click();
+    await expect(note).toHaveCount(0);
+    await openView(page, "business-details");
+    await openView(page, "year");
+    await expect(note).toHaveCount(0);
+  });
+
+  test(`a whole ${product} package has no such note`, async ({ page }) => {
+    await openPackage(page, product, exampleFiles(product));
+    await openView(page, "year");
+    await expect(page.locator("#workbook-note")).toBeVisible();
+    await expect(leftOutNote(page)).toHaveCount(0);
+  });
+}
+
 // ── The package that a workbook is ──
 
 const OCTOBER = "2026-10-31";
@@ -1010,6 +1044,51 @@ async function chooseFiles(page, product, files) {
   await expect(page.locator(".empty-state")).toBeVisible();
   await page.locator("#file-picker").setInputFiles({ name, mimeType: "application/zip", buffer: bytes });
 }
+
+const MONTH_TABS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+
+// The Company package whose month tabs carry the year, such as Apr23, which DIYA-GL does not read.
+async function packageWithYearsInTabs() {
+  const named = (tab) => {
+    const month = MONTH_TABS.indexOf(tab);
+    return month === -1 ? tab : `${tab}${month > 8 ? 24 : 23}`;
+  };
+  const files = await todaysPackage("2026-03-31");
+  const renamed = Object.entries(files).map(async ([name, bytes]) => {
+    const zip = await JSZip.loadAsync(bytes);
+    const xml = await zip.file("xl/workbook.xml").async("string");
+    zip.file(
+      "xl/workbook.xml",
+      xml.replace(/(<sheet [^>]*?name=")([^"]*)/g, (match, before, tab) => before + named(tab)),
+    );
+    return [name, await zip.generateAsync({ type: "uint8array" })];
+  });
+  return Object.fromEntries(await Promise.all(renamed));
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`an older package has a link to what DIYA-GL opens, inside the message box, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await chooseFiles(page, "ltd", await packageWithYearsInTabs());
+    await expect(page.locator("#empty-state-message")).toContainText("This is one of our older packages: Company, year to 31 March 2024.");
+    const link = page.getByRole("link", { name: "Does DIYA-GL open my package or my book?" });
+    await expect(link).toHaveAttribute("href", "https://spreadsheets.diyaccounting.co.uk/guides/what-diya-gl-opens.html");
+    const [box, message] = await Promise.all([link.boundingBox(), page.locator("#empty-state-message").boundingBox()]);
+    expect(box.y).toBeGreaterThan(message.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(message.y + message.height);
+    expect(box.x).toBeGreaterThanOrEqual(message.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(message.x + message.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include(".start-choice").analyze()).violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `older-package-${width}.png`) });
+  });
+}
+
+test("another refusal has no link to what DIYA-GL opens", async ({ page }) => {
+  await chooseFiles(page, "ltd", { "Sales.xlsx": (await todaysPackage("2026-03-31"))["Sales.xlsx"] });
+  await expect(page.locator("#empty-state-message")).toHaveClass(/upload-error/);
+  await expect(page.getByRole("link", { name: "Does DIYA-GL open my package or my book?" })).toHaveCount(0);
+});
 
 test("a Company package for any year end opens, and the page says which package it is", async ({ page }) => {
   await openPackage(page, "ltd", await anyYearPackage(OCTOBER));
@@ -1129,8 +1208,253 @@ test("a Company package with a tab renamed is refused by that tab, and many miss
   await chooseFiles(page, "ltd", { ...files, "Purchases.xlsx": await renamed("Purchases.xlsx", /(<sheet [^>]*name=")/g, "$1Old ") });
   await expect(message).toContainText("is not in Purchases.xlsx", { timeout: 60_000 });
   await page.locator("#empty-state-details summary").click();
-  await expect(page.locator("#empty-state-details li")).toHaveCount(11);
-  await expect(page.locator("#empty-state-details li").last()).toHaveText(/^and \d+ more$/);
+  await expect(page.locator("#empty-state-details li")).toHaveCount(14);
+  await expect(page.locator("#empty-state-details li").last()).toHaveText('Purchases.xlsx, sheet "ClosingCreditors" is missing');
+  const box = page.getByRole("region", { name: "Details of the message" });
+  expect(await box.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  await box.press("End");
+  await expect(page.locator("#empty-state-details li").last()).toBeInViewport();
+  const { violations } = await new AxeBuilder({ page }).include("#empty-state-details").analyze();
+  expect(violations).toEqual([]);
+});
+
+// ── A zip with a workbook of the package twice ──
+
+const RECOVERED = "Purchases(AutoRecovered).xlsx";
+
+async function withSecondCopy() {
+  const files = exampleFiles("se");
+  const more = await applyCellWrites(files["Purchases.xlsx"], { Jun: { A250: JUNE, B250: "Hill Farm Dairy", F250: "s", G250: 48 } });
+  return {
+    ...files,
+    "Purchases.xlsx": await savedOn(files["Purchases.xlsx"], "2026-05-03"),
+    [RECOVERED]: await savedOn(more, "2026-06-11"),
+    "Financialaccounts.xlsx": await linkedToCopy(files["Financialaccounts.xlsx"], "Purchases.xlsx", RECOVERED),
+    "Mileage plan.xlsx": Buffer.from("a list of journeys"),
+  };
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`a zip with two copies of a workbook asks which one is right, and reads that one, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await chooseFiles(page, "se", await withSecondCopy());
+    const dialog = page.locator("#second-copy-dialog");
+    await expect(dialog).toContainText("This zip has two copies of Purchases.xlsx. Which one is right?", { timeout: 60_000 });
+    await expect(dialog.locator("label")).toHaveText([
+      /^"Purchases\.xlsx", last saved 3 May 2026, \d+ entries that come to £[\d,.]+$/,
+      /^"Purchases\(AutoRecovered\)\.xlsx", last saved 11 June 2026, \d+ entries that come to £[\d,.]+, the accounts read every figure from it$/,
+    ]);
+    await expect(dialog.locator("input:checked")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Read this one" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Choose one of the copies.");
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#second-copy-dialog").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `second-copy-${width}.png`) });
+
+    await dialog.getByLabel(RECOVERED).check();
+    await dialog.getByRole("button", { name: "Read this one" }).click();
+    await expect(page.locator("#workbook-note")).toContainText('Not read: "Mileage plan.xlsx", because it is no file of the package.', {
+      timeout: 60_000,
+    });
+    const bought = await page.evaluate(
+      () => window.DIYA_GL_SNAPSHOT.lines.filter((line) => line.detailComment === "Hill Farm Dairy").length,
+    );
+    expect(bought).toBe(1);
+  });
+}
+
+test("a zip with two copies of a workbook stays closed when the person leaves the question", async ({ page }) => {
+  await chooseFiles(page, "se", await withSecondCopy());
+  await page.locator("#second-copy-cancel").click({ timeout: 60_000 });
+  await expect(page.locator("#empty-state-message")).toHaveText(
+    "package.zip is not open, because you chose none of them. Open it again to choose one.",
+  );
+});
+
+// A question or a refusal about the files of a package, at the width of a desk and of a phone.
+const COPY_MESSAGES = {
+  "two whole packages": {
+    files: async (package_) => ({
+      ...Object.fromEntries(Object.entries(package_).map(([name, bytes]) => [`2025/${name}`, bytes])),
+      ...Object.fromEntries(Object.entries(package_).map(([name, bytes]) => [`2026/${name}`, bytes])),
+      "2026/Purchases.xlsx": await savedOn(package_["Purchases.xlsx"], "2026-06-11"),
+    }),
+    question: "This zip has two packages, each in a folder. Which one is right?",
+    choices: [/^"2025\/", last saved .*, 702 entries that come to £[\d,.]+$/, /^"2026\/"/],
+  },
+  "months from each copy": {
+    files: async (package_) => ({
+      ...package_,
+      [RECOVERED]: await savedOn(package_["Purchases.xlsx"], "2026-06-11"),
+      "Financialaccounts.xlsx": await readFromBoth(package_["Financialaccounts.xlsx"], "Purchases.xlsx", RECOVERED, ["Feb", "Mar"]),
+    }),
+    question: "and the accounts read some months from each. Put the entries of both in one file, or choose the one to read.",
+    choices: [/the accounts read Apr to Jan from it$/, /the accounts read Feb and Mar from it$/],
+    after: "because they read part of Purchases.xlsx from another copy of it.",
+  },
+  "a copy that does not open": {
+    files: async (package_) => ({ ...package_, "Purchases (1).xlsx": Buffer.from("not a workbook") }),
+    question: "This zip has two copies of Purchases.xlsx. Which one is right?",
+    choices: [/^"Purchases\.xlsx"/, /^"Purchases \(1\)\.xlsx", does not open, because it has a password or is damaged$/],
+  },
+  "a file with another name": {
+    files: async (package_) =>
+      Object.fromEntries(Object.entries(package_).map(([name, bytes]) => [name === "Payslips.xlsx" ? "Payslips (1).xlsx" : name, bytes])),
+    refusal: 'Payslips.xlsx is not in this zip, and "Payslips (1).xlsx" is. Give it the name Payslips.xlsx,',
+  },
+  "a file that does not open": {
+    files: async (package_) => ({ ...package_, "Purchases.xlsx": Buffer.from("not a workbook") }),
+    refusal: '"Purchases.xlsx" does not open. It has a password, or it is damaged.',
+  },
+};
+
+for (const width of [1440, 390]) {
+  for (const [name, { files, question, choices, after, refusal }] of Object.entries(COPY_MESSAGES)) {
+    test(`${name}: the page says so in its own words, ${width} wide`, async ({ page }) => {
+      const shot = async (stage) => {
+        if (process.env.SHOTS_TO)
+          await page.screenshot({ path: path.join(process.env.SHOTS_TO, `${stage}-${name.replaceAll(" ", "-")}-${width}.png`) });
+      };
+      await page.setViewportSize({ width, height: 900 });
+      await chooseFiles(page, "se", await files(exampleFiles("se")));
+      if (refusal) {
+        await expect(page.locator("#empty-state-message")).toContainText(refusal, { timeout: 60_000 });
+        await shot("refused");
+        return;
+      }
+      const dialog = page.locator("#second-copy-dialog");
+      await expect(dialog).toContainText(question, { timeout: 60_000 });
+      await expect(dialog.locator("label")).toHaveText(choices);
+      expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await shot("asked");
+      await dialog.locator("input").first().check();
+      await dialog.getByRole("button", { name: "Read this one" }).click();
+      await openView(page, "year");
+      await expect(dialog).toHaveCount(0);
+      if (after) {
+        await expect(page.locator("#agreement-note")).toContainText(after);
+        await expect(page.locator("#agreement-note table")).toHaveCount(0);
+      }
+      await shot("read");
+    });
+  }
+}
+
+// ── Opening balances that do not balance ──
+
+const openingNote = (page) => page.locator("#opening-difference-note");
+
+async function companyOutBy(pounds) {
+  const files = exampleFiles("ltd");
+  const name = "Financialaccounts.xlsx";
+  const { OpenAccounts } = await readXlsxCellValues(files[name], { OpenAccounts: ["E34"] });
+  return { ...files, [name]: await applyCellWrites(files[name], { OpenAccounts: { E34: OpenAccounts.E34 - pounds } }) };
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`opening balances 30p out are said, and one press puts them in retained earnings, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openPackage(page, "ltd", await companyOutBy(0.3));
+    await openView(page, "year");
+    await expect(openingNote(page)).toContainText(
+      /Your opening balances are 30p out: assets less debts come to £[\d,]+\.\d\d, share capital and reserves to £[\d,]+\.\d\d\. Assets less debts are the larger side\. Your workbook shows the same\./,
+    );
+    expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("opening-difference-note");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#opening-difference-note").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `opening-30p-${width}.png`) });
+
+    const reserves = () =>
+      page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.accountMainID === "retained-earnings").amount);
+    const before = await reserves();
+    await page.getByRole("button", { name: "Put 30p in retained earnings" }).click();
+    await expect(openingNote(page)).toHaveCount(0);
+    expect(await reserves()).toBeCloseTo(before + 0.3, 2);
+    const event = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.book["diya-gl:history"].at(-1));
+    expect(event.reason).toBe("The opening balances were 30p out");
+    await page.locator("#undo-btn").click();
+    await expect(openingNote(page)).toBeVisible();
+  });
+}
+
+test("where the reserves are the larger side, the button, its message and the undo say that the difference comes off them", async ({
+  page,
+}) => {
+  await openPackage(page, "ltd", await companyOutBy(-0.09));
+  await openView(page, "year");
+  const reserves = () =>
+    page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.accountMainID === "retained-earnings").amount);
+  const before = await reserves();
+  await page.getByRole("button", { name: "Take 9p off retained earnings" }).click();
+  await expect(page.locator("#toast")).toContainText("Take 9p off retained earnings. Your opening balances balance.");
+  expect(await reserves()).toBeCloseTo(before - 0.09, 2);
+  await page.locator("#undo-btn").click();
+  await expect(page.locator("#toast")).toContainText("Undid: take 9p off retained earnings");
+  await expect(openingNote(page)).toBeVisible();
+});
+
+test("a difference that divides by 9p says to look for two digits turned round before its button, and one that does not says nothing of it", async ({
+  page,
+}) => {
+  await openPackage(page, "ltd", await companyOutBy(-0.09));
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText(
+    /9p out: .* Your workbook shows the same\. A difference that divides by 9p often comes from two digits turned round, such as 54 typed for 45\. Look for that first\.\s*Correct the opening balances/,
+  );
+  await page.getByRole("button", { name: "Correct the opening balances" }).click();
+  await expect(page.locator("#opening-totals")).toContainText("They are £0.09 apart.");
+  await page.locator("#opening-cancel").click();
+
+  await openPackage(page, "ltd", await companyOutBy(0.3));
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText("30p out");
+  await expect(openingNote(page)).not.toContainText("two digits");
+});
+
+test("with two balances wrong, the form takes one correction and says what is still out, then the other", async ({ page }) => {
+  const files = exampleFiles("ltd");
+  const name = "Financialaccounts.xlsx";
+  const { OpenAccounts: typed } = await readXlsxCellValues(files[name], { OpenAccounts: ["E16", "E20"] });
+  const wrong = { E16: typed.E16 + 450, E20: typed.E20 + 20 };
+  await openPackage(page, "ltd", { ...files, [name]: await applyCellWrites(files[name], { OpenAccounts: wrong }) });
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText("Your opening balances are £430.00 out");
+
+  const correct = async (box, amount) => {
+    await page.getByRole("button", { name: "Correct the opening balances" }).click();
+    await expect(page.locator("#opening-was-out")).toContainText("You can correct one balance and save it");
+    await page.locator(box).fill(String(amount));
+    await page.locator("#opening-reason").fill("Typed wrong");
+    await page.locator("#opening-save").click();
+  };
+  await correct("#opening-tradeDebtors", typed.E16);
+  await expect(page.locator("#toast")).toContainText("Changed the opening balances. They are still £20.00 out.", { timeout: 30_000 });
+  await expect(openingNote(page)).toContainText("Your opening balances are £20.00 out");
+  await expect(openingNote(page)).not.toContainText("Your workbook shows the same");
+  await correct("#opening-tradeCreditors", typed.E20);
+  await expect(page.locator("#toast")).toHaveText(/Changed the opening balances\.(?! They)/, { timeout: 30_000 });
+  await expect(openingNote(page)).toHaveCount(0);
+});
+
+test("a larger difference leads to the opening balances form, and stays said in the saved book", async ({ page }) => {
+  await openPackage(page, "ltd", await companyOutBy(1250));
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText("Your opening balances are £1,250.00 out");
+  await page.getByRole("button", { name: "Correct the opening balances" }).click();
+  await expect(page.locator("#opening-totals")).toContainText("They are £1,250.00 apart.");
+  await page.locator("#opening-cancel").click();
+  await expect(openingNote(page)).toBeVisible();
+  if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, "opening-1250.png") });
+
+  const { book, lines } = await page.evaluate(() => {
+    const { book, lines } = window.DIYA_GL_SNAPSHOT;
+    return JSON.parse(JSON.stringify({ book, lines }));
+  });
+  await openOnSite(page, "ltd", "book.json", Buffer.from(writeBookJson(book, lines)));
+  await expect(openingNote(page)).toContainText("Your opening balances are £1,250.00 out");
+  await expect(openingNote(page)).not.toContainText("Your workbook");
 });
 
 test("a file that is none of ours is refused with what the page reads", async ({ page }) => {
@@ -1155,7 +1479,9 @@ for (const width of [1440, 390, 320]) {
     await openPackage(page, "bst", await withCostTypedOver("bst"));
     await openView(page, "year");
     const note = agreementNote(page);
-    await expect(note).toContainText("3 figures differ between the accounts in the workbook and the figures that DIYA-GL works out");
+    await expect(note).toContainText(
+      "Your workbook shows a profit of £263,386.00. We work it out as a profit of £264,651.00. 2 other figures differ too.",
+    );
     await expect(note).toContainText(
       "This book uses the figures worked out from the entries. Look for an amount typed over a formula in the accounts, or a row that was left out.",
     );
@@ -1166,12 +1492,158 @@ for (const width of [1440, 390, 320]) {
       /^Profit before tax: differs\s*Profit & Loss Acc!C24\s*£263,386\.00\s*£264,651\.00$/,
       /^Income tax and National Insurance: differs\s*Income Tax!E18\s*£92,921\.02\s*£93,515\.57$/,
     ]);
+    await expectHeadingOverFigures(note.locator("table"));
     expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("agreement-note");
     expect(await note.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const { violations } = await new AxeBuilder({ page }).include("#agreement-note").analyze();
     expect(violations).toEqual([]);
     if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `typed-over-${width}.png`), fullPage: true });
+  });
+}
+
+// ── The formulas typed over in an opened workbook ──
+
+const typedOverNote = (page) => page.locator("#typed-over-note");
+
+// The heading of the last column ends where its figures end, on one line.
+async function expectHeadingOverFigures(table) {
+  const rightOfText = (cell) =>
+    cell.evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return { right: range.getBoundingClientRect().right, lines: range.getClientRects().length };
+    });
+  const heading = await rightOfText(table.locator("thead th").last());
+  const figure = await rightOfText(table.locator("tbody td").last());
+  expect(Math.abs(heading.right - figure.right)).toBeLessThan(1);
+  expect(heading.lines).toBe(1);
+}
+
+const WHERE_TYPED = {
+  bst: "Profit & Loss Acc, cell C15",
+  taxi: "Profit & Loss Acc, cell B16",
+  se: "Financialaccounts.xlsx, Profit & Loss Account, cell B25",
+  ltd: "Financialaccounts.xlsx, PubP&L, cell E33",
+};
+
+for (const product of ["bst", "taxi", "se", "ltd"]) {
+  test(`the ${product} page names the cell of a formula that is typed over, until the note is closed`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await openPackage(page, product, await withCostTypedOver(product));
+    await openView(page, "year");
+    const note = typedOverNote(page);
+    await expect(note).toContainText("1 formula in your workbook has something typed over it.", { timeout: 60_000 });
+    await note.locator("summary").click();
+    await expect(note.locator("tbody")).toHaveCount(1);
+    await expect(note.locator("tbody td")).toHaveText([WHERE_TYPED[product], "9,000"]);
+    await expectHeadingOverFigures(note.locator("table"));
+    await page.locator("#typed-over-note-close").focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(note.locator("summary")).toBeFocused();
+    const ring = (control) => control.evaluate((node) => getComputedStyle(node).boxShadow);
+    const ofSummary = await ring(note.locator("summary"));
+    await page.keyboard.press("Tab");
+    expect(ofSummary).not.toBe("none");
+    expect(ofSummary).toBe(await ring(page.locator("#typed-over-note-close")));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include("#typed-over-note").analyze()).violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `typed-over-cell-${product}-320.png`) });
+    await openView(page, "business-details");
+    await openView(page, "year");
+    await expect(note).toBeVisible();
+    await page.locator("#typed-over-note-close").click();
+    await expect(note).toHaveCount(0);
+  });
+}
+
+test("a formula that is cleared is named as gone, by the tab that the person sees", async ({ page }) => {
+  const files = await anyYearPackage(OCTOBER);
+  const cleared = await applyCellWrites(files["Sales.xlsx"], { "Month 02": { F1: 5 } }, { refreshFormulaResults: false });
+  const zip = await JSZip.loadAsync(files["Purchases.xlsx"]);
+  for (const name of Object.keys(zip.files).filter((entry) => /^xl\/worksheets\/sheet2\.xml$/.test(entry))) {
+    zip.file(name, (await zip.file(name).async("string")).replace(/(<c r="F1"[^>]*>)[\s\S]*?<\/c>/, "$1</c>"));
+  }
+  await openPackage(page, "ltd", { ...files, "Sales.xlsx": cleared, "Purchases.xlsx": await zip.generateAsync({ type: "nodebuffer" }) });
+  await openView(page, "year");
+  const note = typedOverNote(page);
+  await expect(note).toContainText("has something typed over it. 1 formula in your workbook is gone, and the cell is empty.", {
+    timeout: 60_000,
+  });
+  await note.locator("summary").click();
+  await expect(note).toContainText("Sales.xlsx, Month 02, cell F1");
+  await expect(note).toContainText("Purchases.xlsx, Month 01, cell F1");
+  await expect(note).toContainText("Nothing");
+});
+
+test("a workbook with each formula in its place has no note of formulas", async ({ page }) => {
+  await openPackage(page, "bst", exampleFiles("bst"));
+  await expect.poll(() => page.evaluate(() => window.DIYA_GL_SNAPSHOT.findTypedOver())).toBeNull();
+  await expect(typedOverNote(page)).toHaveCount(0);
+});
+
+test.describe("with no service worker between the page and the site", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("a template that does not load is said in place of the formulas", async ({ page }) => {
+    await page.route("**/bst-excel.xlsx", (route) => route.fulfill({ status: 503, body: "" }));
+    await openPackage(page, "bst", exampleFiles("bst"));
+    await openView(page, "year");
+    await expect(typedOverNote(page)).toContainText("This page could not check the formulas of your workbook.");
+  });
+});
+
+// ── The Add button of a phone ──
+
+// What lies over or under a button that floats: words and controls that share its place on the screen.
+const sharesItsPlace = (page) =>
+  page.evaluate(() => {
+    const button = document.querySelector("[data-open-add]");
+    const place = button.getBoundingClientRect();
+    const meets = (box) =>
+      box.right > place.left + 1 && box.left < place.right - 1 && box.bottom > place.top + 1 && box.top < place.bottom - 1;
+    const bars = ".topbar, header, .tab-strip, nav, .year-summary-sticky, .sheet-tabs, #toast, .year-sticky";
+    const words = document.createTreeWalker(document.querySelector("#app, main, body"), NodeFilter.SHOW_TEXT);
+    const met = [];
+    while (words.nextNode()) {
+      const node = words.currentNode;
+      if (!node.textContent.trim() || button.contains(node) || node.parentElement.closest(bars)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if (node.parentElement.checkVisibility() && [...range.getClientRects()].some(meets)) met.push(node.textContent.trim());
+    }
+    for (const control of document.querySelectorAll("button, input, select, a, summary")) {
+      if (control !== button && !control.closest(bars) && control.checkVisibility() && meets(control.getBoundingClientRect()))
+        met.push(control.outerHTML.slice(0, 80));
+    }
+    return met;
+  });
+
+for (const width of [390, 320]) {
+  test(`the Add button covers no words and no control at any place of the scroll, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openPackage(page, "se", await withCostTypedOver("se"));
+    await openView(page, "year");
+    await expect(page.getByRole("button", { name: "Add a line" })).toBeVisible();
+    await expect(typedOverNote(page)).toBeVisible({ timeout: 60_000 });
+    // The second height is what an open keyboard leaves of the screen.
+    for (const height of [800, 420]) {
+      await page.setViewportSize({ width, height });
+      const end = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let top = 0; top < end; top += Math.round(height / 3)) {
+        await page.evaluate((to) => window.scrollTo(0, to), top);
+        expect(await sharesItsPlace(page), `scrolled to ${top} of ${end}, ${height} high`).toEqual([]);
+      }
+    }
+    if (process.env.SHOTS_TO) {
+      await page.setViewportSize({ width, height: 800 });
+      await page
+        .locator("[data-open-add]")
+        .evaluate((button) => window.scrollTo(0, button.getBoundingClientRect().top + window.scrollY - 400));
+      await page.screenshot({ path: path.join(process.env.SHOTS_TO, `add-a-line-${width}.png`) });
+    }
+    await page.getByRole("button", { name: "Add a line" }).click();
+    await expect(page.getByRole("dialog", { name: "Add a line" })).toBeVisible();
   });
 }
 

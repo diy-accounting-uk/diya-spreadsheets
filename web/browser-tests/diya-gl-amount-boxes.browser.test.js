@@ -100,8 +100,8 @@ test("Class 2 NICs prints its sentence under the label with no money box", async
 for (const [product, view, sheet, cell] of [
   ["se", "income-tax", "Income Tax", "E12"],
   ["se", "sa103s", "SE Short", "D46"],
-  ["se", "vat", "Vat.xlsx!VATQtr1", "G9"],
-  ["ltd", "vat-returns", "Vatreturns.xlsx!VATQtr1", "G9"],
+  ["se", "vat", "Vat.xlsx!VATQtr2", "G9"],
+  ["ltd", "vat-returns", "Vatreturns.xlsx!VATQtr2", "G9"],
 ]) {
   test(`a ${view} cell of the ${product} example that holds words loses its box, and gets it back with a figure`, async ({ page }) => {
     await openExample(page, product);
@@ -159,6 +159,8 @@ test("on a phone every label starts beside its box number", async ({ page }) => 
       await openExample(page, product);
       for (const view of views) {
         await openView(page, view);
+        // The VAT view is drawn again with the boxes that are sent.
+        if (view.startsWith("vat")) await expect(page.locator("[data-workbook-difference]").first()).toBeVisible({ timeout: 30_000 });
         const below = await page.locator(".form-row:has(> .box-chip)").evaluateAll((rows) =>
           rows
             .filter((row) => {

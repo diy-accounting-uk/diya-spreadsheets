@@ -15,7 +15,7 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync, spawnSync } from "child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { readFile } from "fs/promises";
 import { basename, resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -278,8 +278,19 @@ describe("the packed diya-gl tarball", () => {
     expect(packedPaths.filter((path) => path.includes("templates/"))).toEqual([]);
   });
 
+  it("ships the list of supported versions, and not the lock of the layouts, which no file of it names", () => {
+    expect(packedPaths).toContain("dist/app/data/supported-versions.json");
+    expect(packedPaths.filter((path) => path.includes("layouts.lock"))).toEqual([]);
+    const readers = engineClosure(ROOT).filter((file) => readFileSync(resolve(ROOT, file), "utf8").includes("layouts.lock"));
+    expect(readers).toEqual([]);
+  });
+
   it("ships no diya-gl page file", () => {
     expect(packedPaths.filter((path) => path.startsWith("dist/web/diya-gl.co.uk/"))).toEqual([]);
+  });
+
+  it("ships no script of the spreadsheets site", () => {
+    expect(packedPaths.filter((path) => /^dist\/web\/(?!spreadsheets\.diyaccounting\.co\.uk\/public\/schema\/)/.test(path))).toEqual([]);
   });
 
   it("ships none of the repository's build scripts", () => {

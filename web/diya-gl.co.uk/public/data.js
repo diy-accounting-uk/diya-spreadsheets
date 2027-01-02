@@ -255,6 +255,11 @@
     });
   }
 
+  // A Self Employed workbook with box 10 blank states no basis. The smaller packages have only the one.
+  function statedBasis(entity) {
+    return entity["diya-gl:basisOfAccounting"] || (entity["diya-gl:product"] === "SelfEmployed" ? undefined : "cash");
+  }
+
   function buildBusinessDetails(book) {
     var entity = book.entityInformation || {};
     var info = book.documentInfo || {};
@@ -266,7 +271,7 @@
       organizationPostcode: entity.organizationPostcode || "",
       periodCoveredStart: isoDate(info.periodCoveredStart),
       periodCoveredEnd: isoDate(info.periodCoveredEnd),
-      basisOfAccounting: entity["diya-gl:basisOfAccounting"] || "cash",
+      basisOfAccounting: statedBasis(entity),
       vatRegistered: entity["diya-gl:vatRegistered"] === true,
     };
   }
@@ -275,6 +280,34 @@
     if (!value) return "";
     if (value instanceof Date) return value.toISOString().slice(0, 10);
     return String(value).slice(0, 10);
+  }
+
+  // ============================== the words of the engine's codes ==============================
+
+  // company-register.js has the sentence of each code that the engine gives for a book built from
+  // the register or from an accounts file. The Company page lists the script; an accounts file
+  // dropped on another page needs it before that page mounts the Company product.
+  var REGISTER_SCRIPT = "lib/company-register.js";
+  function loadRegisterWords() {
+    if (typeof global.wordsOrCode === "function") return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = REGISTER_SCRIPT;
+      script.addEventListener("load", function () {
+        resolve();
+      });
+      script.addEventListener("error", function () {
+        script.remove();
+        reject(new Error(REGISTER_SCRIPT + " did not load."));
+      });
+      document.head.appendChild(script);
+    });
+  }
+
+  function differencesInWords(differences) {
+    return differences.map(function (difference) {
+      return global.wordsOrCode(global.differenceWords, difference);
+    });
   }
 
   // ============================== upload limits & content sniffing ==============================
@@ -303,10 +336,11 @@
    * The legacy .xls and anything unrecognised reach readBookSource too,
    * purely to raise its own named refusal.
    * @param {File} file
-   * @param {string} [yearEnd] - the year end that the person gave, where the first open asked for it
+   * @param {{yearEnd?: string, use?: string[]}} [answers] - what the person gave, where an earlier open asked for it:
+   *   the year end, and the copy to read of each workbook that the zip has twice
    * @returns {Promise<{kind: string, name: string, productId: string, opened?: Object, book?: Object, lines?: Array}>}
    */
-  async function sniff(file, yearEnd) {
+  async function sniff(file, answers) {
     var engine = await loadEngine();
     var fileBytes = new Uint8Array(await file.arrayBuffer());
     assertWithinUploadLimit(fileBytes);
@@ -314,10 +348,8 @@
     var kind = await engine.detectBookSource(fileBytes, file.name);
     if (kind === "workbook" || kind === "package-zip" || kind === "package-set") {
       var set =
-        kind === "workbook"
-          ? await global.DiyaGlXlsxCells.openWorkbookSetFromWorkbook(file.name, fileBytes)
-          : await global.DiyaGlXlsxCells.openWorkbookSet(fileBytes);
-      var opened = await engine.openWorkbookPackage(set, { yearEnd: yearEnd });
+        kind === "workbook" ? await engine.workbookSetFromWorkbook(file.name, fileBytes) : await engine.workbookSetFromZipBytes(fileBytes);
+      var opened = await engine.openWorkbookPackage(set, answers);
       opened.set = global.DiyaGlXlsxCells.withCellReaders(opened.set);
       return { kind: kind, name: file.name, productId: opened.product, opened: opened };
     }
@@ -325,14 +357,19 @@
     // the published schemas as it reads them, so the schemas have to be in
     // place before this call.
     var loaded = await loadEngineAndResources();
-    var source = await loaded.engine.readBookSource(fileBytes, file.name, { resources: loaded.resources });
+    var isAccountsFile = kind === "ixbrl" || kind === "xbrl" || kind === "ixbrl-zip";
+    if (isAccountsFile) await loadRegisterWords();
+    var source = await loaded.engine.readBookSource(fileBytes, file.name, { resources: loaded.resources }).catch(function (error) {
+      if (!(error instanceof loaded.engine.IxbrlError)) throw error;
+      throw new Error(global.wordsOrCode(global.unreadableWords, error));
+    });
     return {
       kind: source.kind,
       name: file.name,
       productId: source.product,
       book: source.book,
       lines: source.lines,
-      differences: source.differences || [],
+      differences: isAccountsFile ? differencesInWords(source.differences) : [],
     };
   }
 
@@ -372,7 +409,7 @@
   /**
    * The book the register answer builds for a year end, in the shape sniff() gives a file, so
    * loadSniffed builds the snapshot the same way it does for an upload. The differences are the
-   * builder's sentences, with a sentence for a last filed set that could not be read.
+   * sentences of the builder's codes, with a sentence for a last filed set that could not be read.
    * @param {Object} answer - the public register route's answer
    * @param {string} yearEnd - YYYY-MM-DD
    * @returns {Promise<{kind: string, name: string, productId: string, book: Object, lines: Array, differences: string[]}>}
@@ -380,10 +417,10 @@
   async function sniffRegisterBook(answer, yearEnd) {
     var loaded = await loadEngineAndResources();
     var built = await global.buildBookFromRegisterAnswer(loaded.engine, answer, yearEnd, loaded.resources);
-    var differences = built.result.differences.map(function (difference) {
-      return difference.text;
-    });
-    if (built.unreadable) differences.push("The last filed accounts could not be read: " + built.unreadable);
+    var differences = differencesInWords(built.result.differences);
+    if (built.unreadable) {
+      differences.push("The last filed accounts could not be read: " + global.wordsOrCode(global.unreadableWords, built.unreadable));
+    }
     return {
       kind: "register",
       name: built.result.book.entityInformation.organizationIdentifier,
@@ -512,6 +549,8 @@
   // the drift annotations call themselves recalculated.
   async function buildSnapshot(book, lines, context) {
     var engine = await loadEngine();
+    var heldBack = engine.figuresHeldBack(book);
+    if (heldBack) throw Object.assign(heldBack, { book: book, lines: lines });
     var manifest = context.manifest;
     var productMod = engine.productModule(manifest.id);
     var scenario = engine.diyaGlToScenario(book, lines, manifest.id);
@@ -535,6 +574,7 @@
     var snapshot = assembleSnapshot(ctx);
     snapshot.context = fullContext;
     snapshot.edited = !!context.edited;
+    snapshot.openingDifference = engine.openingBalanceDifference(book, lines);
     snapshot.source = context.source || null;
     snapshot.report = buildReport(ctx, expected);
     return snapshot;
@@ -672,6 +712,20 @@
     return computeAndAssemble(label, current.book, current.lines, sourceKind || "continued", manifest);
   }
 
+  // What the payroll of a workbook holds and its book does not in the same way, with the English of each sentence.
+  function notCarriedOf(engine, notCarried) {
+    var shown = engine.notCarriedToShow(notCarried);
+    if (shown.length === 0) return null;
+    var rows = shown.map(function (entry) {
+      return Object.assign({}, entry, {
+        english: engine.NOT_CARRIED_SENTENCES[entry.code],
+        words: engine.notCarriedWords(entry),
+        sentence: engine.notCarriedSentence(entry),
+      });
+    });
+    return { summary: engine.notCarriedInWords(shown), rows: rows };
+  }
+
   /**
    * Load what sniff() found, with the manifest the shell mounted for it. A
    * diya-gl source already carries its book and lines; a workbook or
@@ -683,10 +737,14 @@
    * @param {Object} manifest
    */
   async function loadSniffed(sniffed, manifest) {
-    if (sniffed.book) return computeAndAssemble(sniffed.name, sniffed.book, sniffed.lines, sniffed.kind, manifest);
-
     var loaded = await loadEngineAndResources();
     var engine = loaded.engine;
+    if (sniffed.book) {
+      var opened = await computeAndAssemble(sniffed.name, sniffed.book, sniffed.lines, sniffed.kind, manifest);
+      opened.unknownFields = engine.placesInWords(engine.unknownFields(sniffed.book, sniffed.lines));
+      return opened;
+    }
+
     var productMod = engine.productModule(manifest.id);
     var set = sniffed.opened.set;
 
@@ -747,12 +805,26 @@
       sniffed.opened.layout,
       sniffed.opened.yearEnd || new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10),
     );
+    snapshot.notRead = engine.notReadInWords(sniffed.opened.notRead);
     snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
     snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
+    snapshot.notCarried = manifest.multiFile ? notCarriedOf(engine, await engine.payrollNotCarried(set, manifest.id, book)) : null;
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);
     snapshot.bookValidation = bookValidation;
     snapshot.linesValidation = linesValidation;
+    // It reads each formula of the package and of its templates, which takes
+    // seconds, so the page shows the book first and asks for this after.
+    snapshot.findTypedOver = function () {
+      return typedOverOf(engine, sniffed.opened, book, productMod.cellLabels(), loaded.resources);
+    };
     return snapshot;
+  }
+
+  // The formulas typed over in the workbook, in words and cell by cell, or null where there is none.
+  async function typedOverOf(engine, opened, book, reportLabels, resources) {
+    var overtyped = await engine.overtypedIn(opened, book, { reportLabels: reportLabels, resources: resources });
+    var cells = engine.typedOverList(overtyped, opened.set.names());
+    return cells.length > 0 ? { summary: engine.typedOverInWords(cells), cells: cells } : null;
   }
 
   // The workbook's own accounts against the figures of its entries, with the words the page shows for them.

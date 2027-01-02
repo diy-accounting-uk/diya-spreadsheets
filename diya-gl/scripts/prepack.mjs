@@ -53,8 +53,11 @@ for (const file of closure) {
 }
 
 // The tax year files, the HMRC form layouts and the filing data the closure
-// reads through app-resources.js at run time.
-cpSync(resolve(REPO_ROOT, "app", "data"), resolve(DIST, "app", "data"), { recursive: true });
+// reads through app-resources.js at run time. The lock of the workbook layouts
+// stays behind, because the repository's tests and its builder alone read it.
+const DATA_DIR = resolve(REPO_ROOT, "app", "data");
+const LAYOUTS_LOCK = resolve(DATA_DIR, "layouts.lock.json");
+cpSync(DATA_DIR, resolve(DIST, "app", "data"), { recursive: true, filter: (path) => path !== LAYOUTS_LOCK });
 
 // The published v2 and v3 schemas, at the path app-resources.js's
 // nodeResourceLoader resolves relative to dist/app: dist/app/../web/....

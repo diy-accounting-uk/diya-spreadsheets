@@ -5,11 +5,14 @@
 // The Generate option on the download page, with the public deadlines and register routes stubbed.
 
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
+import { contrastOf, coloursOf } from "./computed-colours.js";
+import { GENERATE_PACKAGE_WELSH } from "../unit-tests/generate-package-welsh.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../../app/lib/xlsx-parts.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
@@ -179,9 +182,38 @@ async function downloadedZip(page, donation = "0") {
 }
 
 test.describe("Download page generate option", () => {
+  test("the Generate button changes its words, fill and edge together in each state", async ({ page }) => {
+    const teal = [21, 132, 132];
+    const darkTeal = [16, 104, 104];
+    const pointedAt = { words: darkTeal, fill: [230, 245, 245], edge: darkTeal };
+    const atRest = { words: teal, fill: [255, 255, 255], edge: teal };
+    await page.addInitScript(() => localStorage.setItem("consent.analytics", "denied"));
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(pdfAnswer)));
+    const button = page.locator("#company-generate-btn");
+    const expectColours = async (state, colours) => {
+      const shown = await coloursOf(button);
+      expect(shown, state).toEqual(colours);
+      expect(contrastOf(shown), state).toBeGreaterThanOrEqual(4.5);
+    };
+
+    await expectColours("at rest", atRest);
+    await button.focus();
+    await expectColours("with the focus", atRest);
+    await expect(button).toHaveCSS("outline", "3px solid rgb(21, 132, 132)");
+    await button.hover();
+    await expectColours("under the pointer", pointedAt);
+    await page.mouse.down();
+    await expectColours("pressed", pointedAt);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await button.evaluate((element) => (element.disabled = true));
+    await expectColours("disabled", { words: [74, 85, 104], fill: [223, 227, 234], edge: [138, 148, 166] });
+  });
+
   test("a company with filed iXBRL accounts gets a package to download", async ({ page }) => {
     const requests = [];
-    page.on("request", (request) => requests.push(request.url()));
+    // Asking whether the site has a file, a HEAD request, loads nothing of the builder.
+    page.on("request", (request) => request.method() !== "HEAD" && requests.push(request.url()));
     const registerRequests = [];
     await chooseFirstPeriod(page, (route) => {
       registerRequests.push(route.request());
@@ -232,7 +264,8 @@ test.describe("Download page generate option", () => {
 
   test("the donation choice offers donate.html's amounts and Payment Links, and builds nothing before a choice", async ({ page }) => {
     const requests = [];
-    page.on("request", (request) => requests.push(request.url()));
+    // Asking whether the site has a file, a HEAD request, loads nothing of the builder.
+    page.on("request", (request) => request.method() !== "HEAD" && requests.push(request.url()));
     await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
     await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const choice = page.locator("#company-generate-donate");
@@ -288,6 +321,8 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#product-select")).toHaveValue("Company");
     await expect(page.locator("#company-generate-download")).toHaveText(GENERATED_DOWNLOAD_NAME);
     await expect(page.locator("#company-generate-donate")).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
+    expect(violations).toEqual([]);
     const { name } = await downloadedZip(page, "24");
     expect(name).toBe("DIY ACCOUNTING LIMITED GB Accounts Company 2026-03-31 (Mar26) Excel 2007.zip");
 
@@ -343,6 +378,53 @@ test.describe("Download page generate option", () => {
     expect(entries.some((entry) => entry.endsWith("Companysecretary.xlsx"))).toBe(true);
   });
 
+  test("the differences name each date and role in words, in English and in the language of the page's siteText", async ({ page }) => {
+    const answer = { ...pdfAnswer, officers: [...officers, { name: "EXAMPLE PARTNERS LLP", officerRole: "llp-member" }] };
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(answer)));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    const differences = page.locator("#company-generate-result ul").last().locator("li");
+    await expect(differences).toHaveText([
+      "The register holds accounts to 31 March 2025, but no figures could be read from them. Type the opening balances from the filed accounts.",
+      "The book leaves out 1 officer: EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
+    ]);
+
+    await page.evaluate((welsh) => {
+      window.siteText = (id, english, values) => (welsh[id] || english).replace(/\{([A-Za-z]+)\}/g, (place, name) => values[name]);
+    }, GENERATE_PACKAGE_WELSH);
+    await page.getByRole("button", { name: /^1 (April|Ebrill) 2025 to 31 (March|Mawrth) 2026/ }).click();
+    await page.locator("#company-generate-btn").click();
+    await page.locator("#company-generate-skip").click();
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    await expect(differences).toHaveText([
+      "Mae'r gofrestr yn dal cyfrifon hyd at 31 Mawrth 2025, ond ni ellid darllen unrhyw ffigurau ohonynt. Teipiwch y balansau agoriadol o'r cyfrifon a ffeiliwyd.",
+      "Mae'r llyfr yn gadael 1 swyddog allan: mae gan EXAMPLE PARTNERS LLP (aelod o bartneriaeth atebolrwydd cyfyngedig) rôl nad yw'r llyfr yn ei chynnwys.",
+    ]);
+  });
+
+  test("the focus goes to the line on the build when the link that starts it is gone", async ({ page }) => {
+    await chooseFirstPeriod(page, (route) => route.fulfill(json({ message: "busy" }, 429)));
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
+    await page.locator("#company-generate-skip").press("Enter");
+    await expect(page.locator("#company-generate-prompt")).toBeFocused();
+    await expect(page.locator("#company-generate-prompt")).toHaveCSS("outline-style", "solid");
+    await expect(page.locator("#company-generate-status")).toContainText("Companies House is busy.");
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#company-generate-btn")).toBeFocused();
+  });
+
+  test("a register answer that the builder refuses shows the reason with its dates in words", async ({ page }) => {
+    const refused = { ...profile, accountsNextPeriodStart: "2026-04-01" };
+    await chooseFirstPeriod(page, (route) => route.fulfill(json({ ...pdfAnswer, profile: refused })));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The period starts 1 April 2026, after its end 31 March 2026.", {
+      timeout: BUILD_TIMEOUT,
+    });
+    await expect(page.locator("#company-generate-prompt")).toHaveText(
+      /^Generate a package for DIY ACCOUNTING LIMITED, year ended 31 March 2026,/,
+    );
+  });
+
   test("a company with no accounts filed gets a package that starts empty", async ({ page }) => {
     await chooseFirstPeriod(
       page,
@@ -357,25 +439,68 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-download")).toBeVisible();
   });
 
-  test("a period that is not twelve whole months gets no package and the reason", async ({ page }) => {
+  test("a period that is not twelve whole months gets the reason in place of the donation choice", async ({ page }) => {
     const firstPeriod = { ...newCompanyProfile, dateOfCreation: "2025-06-02", accountsNextPeriodStart: "2025-06-02" };
     await chooseFirstPeriod(
       page,
       (route) => route.fulfill(json({ profile: firstPeriod, officers, filedAccounts: { status: "none" } })),
       firstPeriod,
     );
-    await generate(page);
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     await expect(page.locator("#company-generate-status")).toContainText(
       "No package is built for the period 2 June 2025 to 31 March 2026.",
       { timeout: BUILD_TIMEOUT },
     );
     await expect(page.locator("#company-generate-status")).toContainText("twelve whole months");
+    await expect(page.locator("#company-generate-prompt")).toHaveText(/^Generate a package for /);
     await expect(page.locator("#company-generate-download")).toHaveCount(0);
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
     await expect(page.locator("#company-generate-book-link")).toHaveAttribute(
       "href",
       "https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849&yearEnd=2026-03-31",
     );
     await expect(page.locator("#company-generate-book-link")).toHaveText("Open a DIYA-GL book for this period on DIY Accounting Submit");
+  });
+
+  for (const [label, filedAccounts, sentence] of [
+    [
+      "on the balances of the last filed accounts",
+      ixbrlAnswer.filedAccounts,
+      /those of the accounts to 31 March 2025, .* from 1 April 2025 to 31 March 2026 is not in them/,
+    ],
+    ["with no balances after accounts in a PDF", pdfAnswer.filedAccounts, /so type the opening balances at 31 March 2026/],
+  ]) {
+    test(`a year later than the register's next gets its own twelve months, ${label}`, async ({ page }) => {
+      await chooseFirstPeriod(page, (route) => route.fulfill(json({ ...ixbrlAnswer, filedAccounts })));
+      await page.getByRole("button", { name: /^1 April 2026 to 31 March 2027/ }).click();
+      await page.locator("#company-generate-btn").click();
+      await page.locator("#company-generate-skip").click();
+      await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+      await expect(page.locator("#company-generate-filename")).toContainText("2027-03-31 (Mar27)");
+      const differences = page.locator("#company-generate-result ul").last().locator("li");
+      await expect(differences).toHaveCount(1);
+      await expect(differences).toContainText(sentence);
+    });
+  }
+
+  test("a year that the site has no tax rates for is refused in place of the donation choice", async ({ page }) => {
+    await page.route("**/generate/assets/data/ltd-2025.toml", (route) => route.fulfill({ status: 403, body: "" }));
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await page.locator("#company-generate-btn").click();
+    await expect(page.locator("#company-generate-status")).toHaveText(
+      "The package builder has no tax rates for the year ended 31 March 2026.",
+    );
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
+  });
+
+  test("tax rates that do not load say so and ask the person to try again", async ({ page }) => {
+    await page.route("**/generate/assets/data/ltd-2025.toml", (route) => route.abort());
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText(
+      "The tax rates for the year ended 31 March 2026 did not load. Check your connection, then try again.",
+      { timeout: BUILD_TIMEOUT },
+    );
   });
 
   test("the link to Submit that the lookup adds carries the source of a visitor who accepted on the page they arrived at", async ({
@@ -393,7 +518,7 @@ test.describe("Download page generate option", () => {
       (route) => route.fulfill(json({ profile: firstPeriod, officers, filedAccounts: { status: "none" } })),
       firstPeriod,
     );
-    await generate(page);
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const link = page.locator("#company-generate-book-link");
     await expect(link).toBeVisible({ timeout: BUILD_TIMEOUT });
     const opened = page.waitForRequest("https://submit.diyaccounting.co.uk/accounting/**");

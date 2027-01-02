@@ -90,7 +90,7 @@ describe("deriveItsaQuarterlyUpdate", () => {
     expect(period.covers).toEqual(["2025-04-06 to 2025-07-05", "2025-07-06 to 2025-10-05"]);
     expect(period.periodIncome.turnover).toBe(28050 + 27900);
     expect(period.periodExpenses.paymentsToSubcontractors).toBe(9000 + 7500);
-    expect(period.periodDisallowableExpenses.depreciationDisallowable).toBe(600);
+    expect(period.periodDisallowableExpenses.depreciationDisallowable).toBe(400);
   });
 
   test("with no period named every period is answered and the last covers the whole year", async () => {
@@ -145,7 +145,7 @@ describe("deriveItsaQuarterlyUpdate", () => {
     const [period] = (await deriveItsaQuarterlyUpdate(sharing, lines, { periodEndDate: "2025-10-05" })).periods;
     expect(period.periodDisallowableExpenses).toEqual({
       paymentsToSubcontractorsDisallowable: (9000 + 7500) / 10,
-      depreciationDisallowable: 600,
+      depreciationDisallowable: 400,
     });
   });
 

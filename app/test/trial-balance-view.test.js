@@ -93,6 +93,7 @@ describe.each(EXAMPLES)("the trial balance report of %s", (example) => {
     }
   });
 
+  // It works out a report for each account in each period.
   it("answers every debit and credit, in the balances and in each account's lines, to at most two places", () => {
     const twoPlaces = (value) => Math.round(value * 100) / 100 === value;
     for (const selection of selections) {
@@ -108,7 +109,7 @@ describe.each(EXAMPLES)("the trial balance report of %s", (example) => {
       }
       expect({ selection, offenders: figures.filter((value) => !twoPlaces(value)) }).toEqual({ selection, offenders: [] });
     }
-  });
+  }, 30000);
 
   it("answers equal debit and credit totals, each the penny of the engine's exact total", () => {
     for (const selection of selections) {

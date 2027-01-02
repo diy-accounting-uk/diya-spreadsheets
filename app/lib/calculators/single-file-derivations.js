@@ -35,6 +35,7 @@ import {
   refuseOneTotalFromThreshold,
   round2,
   setPath,
+  quartersOfThePrintedYear,
   settledQuarters,
   standardQuarterBoundaries,
   startsLateWarning,
@@ -214,7 +215,7 @@ export function buildSingleFileQuarterlyUpdates(book, bookLines, taxData, produc
     }
     if (entry.field === "periodIncome.turnover") turnover = values.reduce((sum, value) => sum + value, 0);
     if (entry.printedIn) {
-      quarters[entry.field] = settledQuarters(values, year.isTaxYear ? values.reduce((sum, value) => sum + value, 0) : null);
+      quarters[entry.field] = settledQuarters(values, year.isTaxYear ? values.reduce((sum, value) => sum + value, 0) : null, entry.field);
       asPrinted[entry.field] = settledQuarters([0, 0, 0, 0], null);
       continue;
     }
@@ -222,11 +223,11 @@ export function buildSingleFileQuarterlyUpdates(book, bookLines, taxData, produc
     const beside = [0, 1, 2, 3].map((quarter) => inTheColumn.reduce((sum, account) => sum + (byAccount[account]?.[quarter] || 0), 0));
     const columnValues = values.map((value, quarter) => value + beside[quarter]);
     // A year that crosses two tax years prints no figure of this one.
-    asPrinted[entry.field] = year.isTaxYear ? settledQuarters(columnValues, sumCells(pl, entry.cells)) : null;
+    asPrinted[entry.field] = year.isTaxYear ? quartersOfThePrintedYear(columnValues, sumCells(pl, entry.cells)) : null;
     const closing = entry.field === "periodExpenses.costOfGoods" ? quarterOf(year.bookEnd) : null;
     if (closing !== null) values[closing] += stockUsed;
     const total = values.reduce((sum, value) => sum + value, 0);
-    quarters[entry.field] = settledQuarters(values, year.isTaxYear ? total : null);
+    quarters[entry.field] = settledQuarters(values, year.isTaxYear ? total : null, entry.field);
     asPrinted[entry.field] ??= settledQuarters(columnValues, null);
     if (round2(quarters[entry.field].pennies[3] + round2(beside[3]) - asPrinted[entry.field].pennies[3]) !== 0) {
       causes.push({ field: entry.field, quarter: 3, reason: "the workbook prints the year in whole pounds" });

@@ -74,6 +74,25 @@ describe("Taxi writer — day sums and joined names", () => {
     expect(writes.SalesApr.F18).toBe(50);
   });
 
+  it("who paid the rental or the other income goes beside it in column C, each name once", () => {
+    const rent = (date, description) => ({ date, amount: 100, customer: "Rental due", description, account: "fares" });
+    const scenario = {
+      sales: {
+        apr: [
+          rent("2025-04-08", "Renter One"),
+          rent("2025-04-09", "Renter Two"),
+          rent("2025-04-10", "Renter One"),
+          rent("2025-04-16"),
+          { date: "2025-04-09", amount: 50, customer: "Any other income", description: "Example Payer", account: "other-business-income" },
+        ],
+      },
+    };
+    const { SalesApr } = cellWrites(scenario, 2025);
+    expect([SalesApr.E17, SalesApr.C17]).toEqual([300, "Renter One; Renter Two"]);
+    expect([SalesApr.F18, SalesApr.C18]).toEqual([50, "Example Payer"]);
+    expect(Object.keys(SalesApr).filter((cell) => cell.startsWith("C"))).toEqual(["C17", "C18"]);
+  });
+
   it("other income named anything else lands on its day", () => {
     const scenario = {
       sales: { apr: [{ date: "2025-04-09", amount: 500, customer: "Council grant", account: "other-business-income" }] },

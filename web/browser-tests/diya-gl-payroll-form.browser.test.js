@@ -263,6 +263,51 @@ test.describe("DIYA-GL payslip change form", () => {
     expect(line["diya-gl:netPay"]).toBeCloseTo(2700 - 310.5 - 124.16 - 20 - 83.2, 2);
   });
 
+  test("a Company payslip takes a refund of income tax, shows it as one, and refuses any other figure below nil", async ({ page }) => {
+    await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
+    await openPayrollEntries(page, "2025-04");
+    const before = await lineNumbered(page, "TXN-0021");
+
+    const form = await openPayslipChange(page, "TXN-0021");
+    await fillPayslip(form, { incomeTax: "-120.00" });
+    await form.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Changed payslip “Tom Davies”.", { timeout: 30_000 });
+
+    const line = await lineNumbered(page, "TXN-0021");
+    expect(line["diya-gl:incomeTax"]).toBe(-120);
+    expect(line["diya-gl:netPay"]).toBeCloseTo(before["diya-gl:netPay"] + before["diya-gl:incomeTax"] + 120, 2);
+    const cell = page.locator('tr[data-entry="TXN-0021"] [data-col="incomeTax"]');
+    await expect(cell).toHaveText("£120.00 refund");
+    const held = await cell.evaluate((td) => td.scrollWidth <= td.clientWidth);
+    expect(held).toBe(true);
+
+    const again = await openPayslipChange(page, "TXN-0021");
+    await expect(again.locator('[data-payslip-field="incomeTax"]')).toHaveValue("-120.00");
+    await fillPayslip(again, { employeeNI: "-5" });
+    await again.locator("[data-payslip-save]").click();
+    await expect(page.locator("#toast")).toContainText("Employee NI is not an amount of nil or more. The line is unchanged.");
+    expect(await lineNumbered(page, "TXN-0021")).toEqual(line);
+  });
+
+  for (const [product, example, account, employee] of [
+    ["ltd", "ltd-brickwork-pro-payroll", "casual-wages", "Tom Davies"],
+    ["se", "se-scenario-advanced", "wages-and-salaries", "Alice Johnson"],
+  ]) {
+    test(`a ${product} payslip with a refund and no pay is added through the row`, async ({ page }) => {
+      await openExample(page, product, example);
+      await openPayrollEntries(page, "2025-04");
+      const before = await lineCount(page);
+      const row = payrollRow(page);
+      await fill(row, { date: "2025-04-25", account, employee, incomeTax: "-75.50", employeeNI: 0, employerNI: 0, amount: 0 });
+      await row.locator("[data-add-entry]").click();
+      await expect(page.locator("#toast")).toContainText("Added a payroll entry", { timeout: 30_000 });
+      expect(await lineCount(page)).toBe(before + 1);
+      const line = await lineNumbered(page, "NEW-0001");
+      expect(line).toMatchObject({ "amount": 0, "diya-gl:incomeTax": -75.5, "diya-gl:netPay": 75.5 });
+      await expect(page.locator('tr[data-entry="NEW-0001"] [data-col="incomeTax"]')).toHaveText("£75.50 refund");
+    });
+  }
+
   test("a bad pay-run value is refused and leaves the payslip as it was", async ({ page }) => {
     await openExample(page, "ltd", "ltd-brickwork-pro-payroll");
     await openPayrollEntries(page, "2025-04");

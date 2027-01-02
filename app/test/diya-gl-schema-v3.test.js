@@ -7,7 +7,7 @@
 // "diya-gl/3" as v3, and every other marker, or none, as v2. An example saved
 // in v2, by number, loads as v5 with the figures it had; a v3 book carrying every field v3 adds validates, survives
 // the canonical writer byte for byte, and loads through the diya-gl zip
-// reader; the v2 schema an older engine holds refuses it.
+// reader; the v2 schema does not know its fields.
 
 import { describe, it, expect } from "vitest";
 import JSZip from "jszip";
@@ -263,13 +263,13 @@ describe("a v3 book", () => {
     expect(loaded.book["diya-gl:filings"]).toHaveLength(1);
   });
 
-  it("is refused by the v2 schema an older engine holds", () => {
+  it("has fields that the v2 schema does not know", () => {
     const asV2 = { ...book, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": "diya-gl/2" } };
-    const bookErrors = validateBook(asV2).errors;
-    expect(bookErrors).toContain("book/ must NOT have additional properties");
-    expect(bookErrors.some((error) => error.startsWith("book/accounts/sales/"))).toBe(true);
-    const lineErrors = validateLines(lines, asV2).errors;
-    expect(lineErrors.some((error) => error.includes("must NOT have additional properties"))).toBe(true);
+    const { unknown } = validateBook(asV2);
+    expect(unknown).toContain("diya-gl:filings");
+    const sales = Object.keys(book.accounts.sales)[0];
+    expect(unknown).toContain(`accounts.sales.${sales}.diya-gl:labels`);
+    expect(validateLines([{ ...lines[0], "diya-gl:dueDate": "2026-01-01" }], asV2).unknown).toContain("lines[0].diya-gl:dueDate");
   });
 
   it("refuses v2's posting status words", () => {
@@ -295,7 +295,7 @@ describe("a v3 book", () => {
       (b) => setFirstSales(b, "diya-gl:summaryConcept", "turnover revenue"),
       "/accounts/sales/",
     ],
-    ["a label in a language v3 does not carry", (b) => setFirstSales(b, "diya-gl:labels", { fr: "Ventes" }), "/accounts/sales/"],
+    ["a label that is not words", (b) => setFirstSales(b, "diya-gl:labels", { cy: 1 }), "/accounts/sales/"],
     ["a filing of a kind v3 does not know", (b) => setFiling(b, { kind: "paye" }), "/diya-gl:filings/0/kind"],
     ["a filing with no filed date", (b) => setFiling(b, { filedDate: undefined }), "/diya-gl:filings/0"],
     ["a filed figure that is not a number", (b) => setFiling(b, { figures: { box1: "2400" } }), "/diya-gl:filings/0/figures/box1"],

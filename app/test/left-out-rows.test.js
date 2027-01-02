@@ -7,14 +7,14 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
-import { leftOutInWords, leftOutReport } from "../lib/left-out-rows.js";
+import { LEFT_OUT_REASONS, leftOutInWords, leftOutReason, leftOutReport } from "../lib/left-out-rows.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
 import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
@@ -164,11 +164,11 @@ describe.each(BLOCKS)("%s %s", (product, _name, block) => {
       const found = await linesOf(product, { file, sheet, cells });
       expect(read(found)).toEqual([[`Row ${first + 5}`, 70]]);
       expect(found.leftOut).toEqual([
-        { ...place, row: first, amount: 40, reason: "it has no date" },
-        { ...place, row: first + 1, amount: null, reason: "it has a date and no amount" },
-        { ...place, row: first + 2, amount: 50, reason: 'its date is "9th of May?", which is not a date' },
-        { ...place, row: first + 3, amount: null, reason: 'its amount is "about 60", which is not a number' },
-        { ...place, row: last + 1, amount: 80, reason: `it is below row ${last}, the last row that the sheet adds up` },
+        { ...place, row: first, amount: 40, code: "no-date", values: {} },
+        { ...place, row: first + 1, amount: null, code: "no-amount", values: {} },
+        { ...place, row: first + 2, amount: 50, code: "date-not-a-date", values: { typed: "9th of May?" } },
+        { ...place, row: first + 3, amount: null, code: "amount-not-a-number", values: { typed: "about 60" } },
+        { ...place, row: last + 1, amount: 80, code: "below-last-row", values: { lastRow: last } },
       ]);
     },
     TIMEOUT,
@@ -185,11 +185,6 @@ describe.each(LETTERED)("a letter on the %s %s that the chart does not have", (p
       const { lines, leftOut } = await linesOf(product, { file, sheet, cells });
       const account =
         name === "sales" ? "sales-product-a" : product === "bst" || product === "taxi" ? "other-expenses" : "other-direct-costs";
-      const words = {
-        "sales-product-a": "the first kind of sale",
-        "other-expenses": "other expenses",
-        "other-direct-costs": "other direct costs",
-      };
       expect(lines.map(({ amount }) => amount)).toEqual([40, 50]);
       expect(lines[0].accountMainID).toBe(account);
       expect(leftOut).toEqual([
@@ -198,7 +193,8 @@ describe.each(LETTERED)("a letter on the %s %s that the chart does not have", (p
           sheet,
           row: first,
           amount: 40,
-          reason: `its letter is "zz", which the sheet does not have, so it counts in ${words[account]}`,
+          code: "unknown-letter",
+          values: { letter: "zz", account: name === "sales" ? "first-kind-of-sale" : account },
           counted: true,
         },
       ]);
@@ -253,7 +249,8 @@ describe("a Taxi Driver's week of sales", () => {
           sheet: "SalesMay",
           row: 90,
           amount: 30,
-          reason: expect.stringMatching(/^it is below row \d+, the last row/),
+          code: "below-last-row",
+          values: { lastRow: expect.any(Number) },
         },
       ]);
     },
@@ -306,7 +303,7 @@ describe("what a caller is told", () => {
         for (const line of leftOutReport(source.leftOut)) expect(ran.stderr).toContain(line);
 
         const told = await TOOLS.extract_book.handler(createSession(), { path });
-        expect(told.leftOut).toEqual(source.leftOut);
+        expect(told.leftOut).toEqual(source.leftOut.map((entry) => ({ ...entry, reason: leftOutReason(entry) })));
         expect(told.leftOutSummary).toBe(REPORT[0]);
       } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -380,10 +377,45 @@ describe("a final date of trading typed as words", () => {
           sheet: "Business Details",
           row,
           amount: null,
-          reason: 'its final date of trading, "31 December 2025", is not in the book',
+          code: "final-trading-date-not-a-date",
+          values: { typed: "31 December 2025" },
         },
       ]);
     },
     TIMEOUT,
   );
+});
+
+describe("the sentence of a reason on the books page", () => {
+  const SHELL = readFileSync(resolve(ROOT, "web", "diya-gl.co.uk", "public", "shell.js"), "utf8");
+  const between = (from, to) => SHELL.slice(SHELL.indexOf(from), SHELL.indexOf(to, SHELL.indexOf(from)));
+  const source = between("  function textForReader(", "  // The reason has a row of its own");
+  const onPage = (siteText) => new Function("siteText", "fmtDate", `${source}\nreturn leftOutReason;`)(siteText, (date) => date);
+  const VALUES = {
+    lastRow: 300,
+    typed: "soon",
+    column: "D",
+    caption: "Rental due",
+    letter: "zz",
+    account: "other-direct-costs",
+    date: "2025-12-31",
+  };
+
+  it.each(Object.keys(LEFT_OUT_REASONS))("is the one of the commands for %s", (code) => {
+    const english = leftOutReason({ code, values: VALUES });
+    expect(english).not.toContain("undefined");
+    expect(onPage(undefined)({ code, values: VALUES })).toBe(english.charAt(0).toUpperCase() + english.slice(1));
+  });
+
+  it("is asked for by its code, with its values, where the page has another language", () => {
+    const asked = [];
+    const inWelsh = onPage((id, _english, values) => (asked.push([id, values]), `<${id}>`));
+    expect(inWelsh({ code: "unknown-letter", values: { letter: "zz", account: "other-expenses" } })).toBe(
+      "<diya-gl.left-out.unknown-letter>",
+    );
+    expect(asked).toEqual([
+      ["diya-gl.left-out.account-other-expenses", {}],
+      ["diya-gl.left-out.unknown-letter", { letter: "zz", account: "<diya-gl.left-out.account-other-expenses>" }],
+    ]);
+  });
 });

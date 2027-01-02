@@ -61,7 +61,7 @@ describe.each(FIXTURES)("the %s book, on the %s chart", (name, chart, cost, move
     const { book, lines } = load(name);
     expect(chartOfBook(book)).toBe(chart);
     expect(book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/4");
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(validateLines(lines, book).errors).toEqual([]);
     for (const field of ["budget", "diya-gl:matchRules", "diya-gl:importLog", "diya-gl:bankReconciliations", HISTORY_FIELD]) {
       expect(book[field]?.length, field).toBeGreaterThan(0);
@@ -73,7 +73,7 @@ describe.each(FIXTURES)("the %s book, on the %s chart", (name, chart, cost, move
     const v5 = migrateToV5(load(name).book, load(name).lines);
     expect(v5.book.documentInfo["diya-gl:formatVersion"]).toBe("diya-gl/5");
     expect(numbersIn(v5)).toEqual([]);
-    expect(validateBook(v5.book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(v5.book)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(validateLines(v5.lines, v5.book).errors).toEqual([]);
 
     expect(v5.book.budget[0].accountMainID).toBe(cost);

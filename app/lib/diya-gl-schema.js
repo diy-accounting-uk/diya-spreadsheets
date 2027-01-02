@@ -14,6 +14,9 @@
 // keep-until day falls after the day the law asks for, a final date of
 // trading falls in the book's year, and each import log
 // entry names a declared bank account and an importID of its own.
+//
+// A field that the schema does not name is no fault: a later version can have
+// added it. It is named beside the faults, and the book keeps it.
 
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
@@ -27,7 +30,9 @@ import { longCodeFaults } from "./diya-gl-v5.js";
 import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 import { finalTradingDateFaults } from "./final-trading-date.js";
 import { importLogFaults } from "./diya-gl-import-log.js";
+import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD } from "./property-accounts.js";
+import { DEEPEST, placeInWords, unkeptFaults, unknownPlaceOf, withoutPlace } from "./unknown-fields.js";
 
 // The published schemas compile once, on the first validation rather than
 // on import. A caller that cannot read files — the books page — hands them in
@@ -184,33 +189,85 @@ function compiled() {
   return validators;
 }
 
-const UNKNOWN_FIELD = "must NOT have additional properties";
-
 function formatAjvError(prefix, error) {
   return `${prefix}${error.instancePath || "/"} ${error.message}`;
 }
 
-/**
- * Whether a validation error is a field the published schema does not name,
- * which is how a book made with a newer version reads here.
- * @param {string} error - one of validateBook()'s or validateLines()'s errors
- */
-export function isUnknownField(error) {
-  return error.endsWith(UNKNOWN_FIELD);
+// What a schema says of a book or a line: its faults, and the places of the
+// fields that it does not name.
+function judged(validate, data, prefix) {
+  if (validate(data)) return { errors: [], places: [] };
+  const errors = [];
+  const places = [];
+  for (const error of validate.errors) {
+    const place = unknownPlaceOf(error, data);
+    if (place) places.push(place);
+    else errors.push(formatAjvError(prefix, error));
+  }
+  return { errors: [...errors, ...unkeptFaults(data, places).map((fault) => `${prefix} ${fault}`)], places };
 }
+
+/**
+ * The places of the fields of a book.toml that the schema of its version does not name.
+ * @param {Object} book - parsed book.toml
+ * @returns {Array<Array<string|number>>}
+ */
+export function unknownPlacesOf(book) {
+  return judged(compiled()[schemaVersionOf(book)].book, withIsoDates(book), "book").places;
+}
+
+/**
+ * The fields of one table of a book that the schema does not name, for an edit
+ * that writes the table anew: whoever makes the edit cannot know of them.
+ * @param {Object} book - parsed book.toml
+ * @param {Array<string|number>} table - its place, such as ["projects", 0]; one that the book does not have has none
+ * @returns {Object} the fields with their values
+ */
+export function unknownFieldsAt(book, table) {
+  const held = table.reduce((current, step) => current?.[step], book);
+  if (held === undefined) return {};
+  const names = unknownPlacesOf(book)
+    .filter((place) => place.length === table.length + 1 && table.every((step, index) => step === place[index]))
+    .map((place) => place.at(-1));
+  return Object.fromEntries(names.map((name) => [name, held[name]]));
+}
+
+/**
+ * A line without the fields that the schema does not name, for a new line made from it.
+ * @param {Object} line - of lines.jsonl
+ * @param {Object} book - parsed book.toml, which says the version of the schema
+ * @returns {Object}
+ */
+export function withoutUnknownFields(line, book) {
+  const { places } = judged(compiled()[schemaVersionOf(book)].lines, line, "");
+  return places.reduce(withoutPlace, line);
+}
+
+/**
+ * The fields of a book and its lines that the schemas of its version do not name.
+ * @param {Object} book - parsed book.toml
+ * @param {Array} lines - parsed lines.jsonl entries
+ * @returns {string[]} each by its place: entityInformation.colour, fixedAssets[0].colour, lines[3].colour
+ */
+export function unknownFields(book, lines) {
+  return [...validateBook(book).unknown, ...validateLines(lines, book).unknown];
+}
+
+// The tables of a book that an unknown field can stand in are fewer than this.
+const DEEPEST_OF_BOOK = DEEPEST + 20;
 
 // TOML dates parse to JS Date instances (smol-toml, and every other TOML
 // parser this book format has used), never to strings. The schema declares
 // them as ISO 8601 strings, matching lines.jsonl and the schema's own JSON
 // Schema "date" format, so a book fresh off the parser is walked once to
 // turn every Date into the string the schema expects before it is checked.
-function withIsoDates(value) {
+function withIsoDates(value, depth = 0) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
-  if (Array.isArray(value)) return value.map(withIsoDates);
+  // What is deeper than a book can hold is a fault, whatever is in it.
+  if (depth > DEEPEST_OF_BOOK) return value;
+  if (Array.isArray(value)) return value.map((entry) => withIsoDates(entry, depth + 1));
   if (value && typeof value === "object") {
-    const out = {};
-    for (const [key, v] of Object.entries(value)) out[key] = withIsoDates(v);
-    return out;
+    return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, withIsoDates(v, depth + 1)]));
   }
   return value;
 }
@@ -225,13 +282,11 @@ const KEPT_IN_POUNDS_VERSIONS = new Set(["v3", "v4", "v5"]);
  * version (schemaVersionOf): diya-gl-book-v5 for a "diya-gl/5" book, diya-gl-book-v4 for a "diya-gl/4" book,
  * diya-gl-book-v3 for a "diya-gl/3" book, diya-gl-book-v2 for every other.
  * @param {Object} book - parsed book.toml (TOML dates as JS Date instances, as every TOML parser returns them)
- * @returns {{valid: boolean, errors: string[]}}
+ * @returns {{valid: boolean, errors: string[], unknown: string[]}} unknown has the places of the fields that the schema does not name
  */
 export function validateBook(book) {
   const version = schemaVersionOf(book);
-  const validateBookSchema = compiled()[version].book;
-  const valid = validateBookSchema(withIsoDates(book));
-  const errors = valid ? [] : validateBookSchema.errors.map((e) => formatAjvError("book", e));
+  const { errors, places } = judged(compiled()[version].book, withIsoDates(book), "book");
   const currency = book?.documentInfo?.defaultCurrency;
   if (KEPT_IN_POUNDS_VERSIONS.has(version) && currency !== undefined && currency !== POUNDS_STERLING) {
     errors.push(
@@ -247,7 +302,7 @@ export function validateBook(book) {
   errors.push(...partnerFaults(book));
   errors.push(...budgetFaults(book));
   errors.push(...finalTradingDateFaults(book));
-  return { valid: errors.length === 0, errors };
+  return { valid: errors.length === 0, errors, unknown: places.map(placeInWords) };
 }
 
 /**
@@ -375,11 +430,13 @@ const ORIGINAL_AMOUNT_FIELDS = [
 const COMPANY_PRODUCT = "Company";
 
 // Each journal entry of a Company book (the journal lines sharing a document
-// reference) whose debits and credits part by a penny or more.
+// reference) whose debits and credits part by a penny or more. The opening
+// journal is no fault of the book: a person's own workbook can be out by what
+// they rounded, so the book opens and saves, and says so (openingBalanceDifference).
 function unbalancedJournalEntries(lines) {
   const entries = new Map();
   for (const line of lines) {
-    if (line.sourceJournalID !== "journal") continue;
+    if (line.sourceJournalID !== "journal" || isOpeningBalanceLine(line)) continue;
     const key = line.documentReference ?? `no reference, ${line.entryNumber}`;
     const entry = entries.get(key) ?? { reference: key, debit: 0, credit: 0, entryNumbers: [] };
     const pence = Math.round((Number(line.amount) || 0) * 100);
@@ -418,11 +475,12 @@ function declaredIDs(entries, idField) {
  * diya-gl:propertyRef a diya-gl:properties[] entry.
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {Object} book - parsed book.toml, for the referential checks
- * @returns {{valid: boolean, errors: string[]}}
+ * @returns {{valid: boolean, errors: string[], unknown: string[]}} as validateBook
  */
 export function validateLines(lines, book) {
   const validateLineSchema = compiled()[schemaVersionOf(book)].lines;
   const errors = [];
+  const unknown = [];
 
   const accountCodes = declaredAccountCodes(book);
   const hpAgreementIDs = book?.hpAgreements ? declaredIDs(book.hpAgreements, "agreementID") : null;
@@ -436,9 +494,9 @@ export function validateLines(lines, book) {
 
   lines.forEach((line, index) => {
     const label = `line ${index + 1} (${line.entryNumber || "no entryNumber"})`;
-    if (!validateLineSchema(line)) {
-      for (const e of validateLineSchema.errors) errors.push(formatAjvError(`${label}: `, e));
-    }
+    const judgedLine = judged(validateLineSchema, line, `${label}: `);
+    errors.push(...judgedLine.errors);
+    unknown.push(...judgedLine.places.map((place) => placeInWords(["lines", index, ...place])));
     if (line.accountMainID !== undefined && !accountCodes.has(line.accountMainID)) {
       errors.push(`${label}: accountMainID "${line.accountMainID}" is not declared in book.toml accounts`);
     }
@@ -505,5 +563,5 @@ export function validateLines(lines, book) {
     }
   }
 
-  return { valid: errors.length === 0, errors };
+  return { valid: errors.length === 0, errors, unknown };
 }

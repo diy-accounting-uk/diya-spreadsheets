@@ -346,10 +346,12 @@ describe("the capital allowance pools a Company's next year opens on", () => {
     expect(year.capitalAllowances.mainPool.disposalReceipts).toBe(700);
   });
 
-  it("refuses a sale that names no asset when a pool entry is all that the register holds", async () => {
+  it("puts a sale that names no asset on no row when a pool entry is all that the register holds", async () => {
     const { book, lines } = roll(company([{ ...PRESS, assetID: "A-1" }], [sell("A-1", 500)]));
     book.accounts.sales["fixed-asset-sales"] ??= { accountMainDescription: "Fixed asset disposals" };
     const { "diya-gl:assetID": named, ...unnamed } = { ...sell("A-1", 700), postingDate: "2026-12-01" };
-    await expect(pageOf({ book, lines: [...lines, unnamed] })).rejects.toThrow('1 "fs" disposals');
+    const { inputs } = await pageOf({ book, lines: [...lines, unnamed] });
+    expect(Object.keys(inputs.writes["Fixedassets.xlsx"].Schedule).filter((cell) => /^V\d/.test(cell))).toEqual([]);
+    expect(inputs.leftOut).toEqual([expect.objectContaining({ amount: 700, reason: expect.stringMatching(/no asset left for the sale/) })]);
   });
 });

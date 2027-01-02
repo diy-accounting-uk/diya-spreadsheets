@@ -148,7 +148,7 @@ describe.each(MODELS)("deriveForeignPropertyPeriod, %s", (_name, { year, key, en
 
   test("the book it reads is a book the schema takes", () => {
     const book = landlordBook(year);
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
     const problems = validateLines(linesOf(year), book).errors;
     expect(problems.filter((problem) => /propert/i.test(problem))).toEqual([]);
   });

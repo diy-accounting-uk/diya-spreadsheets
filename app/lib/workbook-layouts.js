@@ -13,6 +13,7 @@ import JSZip from "jszip";
 import supported from "../data/supported-versions.json" with { type: "json" };
 import { buildSheetMap, loadSharedStrings, readCellValue, decodeXmlEntities, escapeXml } from "./xlsx-parts.js";
 import { BANK_LAYOUTS, monthTabOrder } from "./ltd-layout.js";
+import { customPropertyOf } from "./workbook-custom-properties.js";
 
 /** The DIYA-GL book formats that this version reads and writes. */
 export const SUPPORTED_BOOK_FORMATS = supported.bookFormats;
@@ -20,9 +21,24 @@ export const SUPPORTED_BOOK_FORMATS = supported.bookFormats;
 /** The layouts of our packages, newest first within a product. */
 export const SUPPORTED_WORKBOOK_LAYOUTS = supported.workbookLayouts;
 
+/** The document property in which each workbook that we write states its layout. */
+export const LAYOUT_PROPERTY = "diya-gl:layout";
+
+/**
+ * The layout of the packages that we write for a product.
+ * @param {"bst"|"taxi"|"se"|"ltd"} product
+ * @returns {Object} its entry in the list
+ */
+export function layoutWritten(product) {
+  const layout = SUPPORTED_WORKBOOK_LAYOUTS.find((candidate) => candidate.product === product && candidate.writes);
+  if (!layout) throw new Error(`No layout in the list is the one written for the product "${product}"`);
+  return layout;
+}
+
 const HUB = "Financialaccounts.xlsx";
 
-const PRODUCT_WORDS = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Company" };
+/** The name of each product, as a person knows it. */
+export const PRODUCT_WORDS = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Company" };
 
 // The workbooks whose tabs are the months of the year, in the order asked. A
 // package that lost one of them is still known by the next.
@@ -34,7 +50,8 @@ const MONTH_TAB_FILES = {
 // Its tabs are "Month 01" to "Month 12" in every package, whatever the year end.
 const NEVER_RENAMED_FILE = "expensesform.xlsx";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The months as the tabs of our packages name them. */
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PLACEHOLDERS = { mon: `(?<mon>${MONTHS.join("|")})`, nn: "(?<nn>\\d\\d)", yy: "(?<yy>\\d\\d)", ddmmyy: "(?<ddmmyy>\\d{6})" };
 
 function patternOf(template) {
@@ -140,6 +157,25 @@ export class YearEndNotUsableError extends Error {
   }
 }
 
+function refuseIfNoDate(yearEnd) {
+  if (isRealDate(yearEnd)) return;
+  throw new YearEndNotUsableError(`"${yearEnd}" is not a date. Give the year end as year, month and day, such as 2026-03-31.`);
+}
+
+/**
+ * Refuse the year end that a person gave for a DIYA-GL book when it is not
+ * the one that the book holds.
+ * @param {string} yearEnd - as the person gave it, YYYY-MM-DD
+ * @param {string} held - the year end of the book, YYYY-MM-DD
+ */
+export function refuseYearEndNotHeld(yearEnd, held) {
+  refuseIfNoDate(yearEnd);
+  if (yearEnd === held) return;
+  throw new YearEndNotUsableError(
+    `This DIYA-GL book holds the year to ${dateInWords(held)}, and no year to ${dateInWords(yearEnd)}. Open it with that year end, or with none.`,
+  );
+}
+
 // ============================================================================
 // Which layout
 // ============================================================================
@@ -207,6 +243,52 @@ export function layoutOfFileNames(names) {
   return null;
 }
 
+// The names that only an older layout has, each with the file that took its
+// place: a Company's payroll was in a file for each tax year.
+const REPLACED_FILES = { ltd: [{ was: "Payrollyearto{ddmmyy}.xlsx", now: "Payslips.xlsx" }] };
+
+// The older layout that a file of its own names, in a package without the file that took its place.
+function layoutOfReplacedFile(names, product) {
+  for (const { was, now } of REPLACED_FILES[product] ?? []) {
+    if (names.some((name) => name.toLowerCase() === now.toLowerCase())) continue;
+    const replaced = names.filter((name) => patternOf(was).test(name));
+    if (replaced.length === 0) continue;
+    // A tax year ends up to a year after the company's own, so its date is past the start of the layout's years.
+    const taxYearEnd = yearEndOfNames(product, [replaced.sort().at(-1)], was);
+    const isOfIts = (layout) => layout.product === product && !layout.reads && withinYearEnds([layout.yearEnds[0]], taxYearEnd);
+    return { layout: SUPPORTED_WORKBOOK_LAYOUTS.find(isOfIts), yearEnd: null };
+  }
+  return null;
+}
+
+/**
+ * The layout of a package of several workbooks that this version knows and does not read, or null.
+ * It is asked before any question about a copy, so it reads only the workbooks with our own
+ * names that open, the first of two with one name.
+ * @param {Object} set - a workbook set, as the zip or the folder has it
+ * @param {"se"|"ltd"} product
+ * @returns {Promise<{layout: Object, yearEnd: string|null}|null>}
+ */
+export async function olderLayoutOf(set, product) {
+  const own = new Map();
+  for (const entry of set.entries()) {
+    const key = entry.name.toLowerCase();
+    if (own.has(key)) continue;
+    const opens = await set
+      .choosing([entry])
+      .zip(entry.name)
+      .then(buildSheetMap)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (opens) own.set(key, entry);
+  }
+  const known = await layoutByContent(set.choosing([...own.values()]), product);
+  if (known && !known.layout.reads) return known;
+  return layoutOfReplacedFile(set.names(), product);
+}
+
 // Where a package of each product states its year end.
 const YEAR_END_CELLS = {
   ltd: [HUB, "Admin", "F21"],
@@ -224,12 +306,39 @@ async function statedYearEnd(set, product, layout) {
 }
 
 /**
+ * The workbooks of a package that state another layout than the one their
+ * content has. The content decides, so a finding refuses nothing. A workbook
+ * that states none is an older one, or was saved by a program that keeps no
+ * such property.
+ * @param {Object} set - a workbook set
+ * @param {Object} layout - the one that the content has
+ * @returns {Promise<Array<{file: string, stated: string, message: string}>>}
+ */
+async function findingsOfStatedLayouts(set, layout) {
+  const stated = await Promise.all(
+    set.names().map(async (file) => ({ file, stated: await customPropertyOf(await set.zip(file), LAYOUT_PROPERTY) })),
+  );
+  return stated
+    .filter((entry) => entry.stated !== null && entry.stated !== layout.id)
+    .map((entry) => ({
+      ...entry,
+      message: `${entry.file} says that its layout is "${entry.stated}", and its content is that of "${layout.id}"`,
+    }));
+}
+
+/**
  * Which layout a package of a product has, by its content.
  * @param {Object} set - a workbook set
  * @param {"bst"|"taxi"|"se"|"ltd"} product
- * @returns {Promise<{layout: Object, yearEnd: string|null}|null>} null where no layout fits
+ * @returns {Promise<{layout: Object, yearEnd: string|null, findings: Array}|null>} null where no layout fits; findings
+ *   has one for each workbook that states another layout
  */
 export async function layoutOfPackage(set, product) {
+  const known = await layoutByContent(set, product);
+  return known && { ...known, findings: await findingsOfStatedLayouts(set, known.layout) };
+}
+
+async function layoutByContent(set, product) {
   for (const layout of SUPPORTED_WORKBOOK_LAYOUTS.filter((candidate) => candidate.product === product && candidate.knownBy.tabs)) {
     const { tabs, sheet, cell, is } = layout.knownBy;
     const fitting = await monthTabsFitting(set, product, tabs);
@@ -576,9 +685,7 @@ export function yearEndOfNamedTabs({ isCompany, stated, monthIndex, dates, answe
  */
 export async function setAsRead(set, known, yearEnd) {
   if (known && !known.layout.reads) throw new OlderPackageError(known.layout, known.yearEnd);
-  if (yearEnd !== undefined && !isRealDate(yearEnd)) {
-    throw new YearEndNotUsableError(`"${yearEnd}" is not a date. Give the year end as year, month and day, such as 2026-03-31.`);
-  }
+  if (yearEnd !== undefined) refuseIfNoDate(yearEnd);
   // Its own year end is compared with its entries when the book is read, so the answer goes with the set.
   if (!known?.layout.yearEnd) return yearEnd === undefined ? set : { ...set, answeredYearEnd: yearEnd };
   // Without the sheet of the year end there is nothing to ask about: the guard
@@ -594,16 +701,12 @@ export async function setAsRead(set, known, yearEnd) {
 // A package that a person changed
 // ============================================================================
 
-const DETAILS_SHOWN = 10;
-
 function detailsOf(findings, tabOf) {
-  const lines = findings.map((finding) => {
+  return findings.map((finding) => {
     if (!finding.sheet) return `${finding.missingFile} is missing`;
     const place = `${finding.file ? `${finding.file}, ` : ""}sheet "${tabOf(finding)}"`;
     return finding.cell ? `${place}, cell ${finding.cell}: ${wordsFound(finding)}` : `${place} is missing`;
   });
-  const more = lines.length - DETAILS_SHOWN;
-  return more > 0 ? [...lines.slice(0, DETAILS_SHOWN), `and ${more} more`] : lines;
 }
 
 const wordsFound = ({ message }) => message.slice(message.indexOf("expected header"));

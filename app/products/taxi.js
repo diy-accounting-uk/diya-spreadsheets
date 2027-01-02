@@ -142,8 +142,18 @@ export function cellWrites(scenario, targetStartYear = null) {
     // C cell joining their names, rather than the second line overwriting the
     // first.
     const days = new Map(); // serial -> { monthKey, row, takings, miles, other, names, hasTakings }
-    const rental = new Map(); // week index -> amount (SalesXxx!E<rentalRow>)
-    const other = new Map(); // week index -> amount (SalesXxx!F<otherIncomeRow>)
+    // week index -> { amount, names } of the rows printed "Rental due"
+    // (SalesXxx!E<rentalRow>) and "Any other income" (SalesXxx!F<otherIncomeRow>)
+    const rental = new Map();
+    const other = new Map();
+    // The printed words say what the row is, and column C, "Customer Name
+    // (rental/other income)", who paid it.
+    const addToWeek = (weeks, week, amount, name) => {
+      if (!weeks.has(week)) weeks.set(week, { amount: 0, names: [] });
+      const entry = weeks.get(week);
+      entry.amount += amount;
+      if (name && !entry.names.includes(name)) entry.names.push(name);
+    };
     const offGrid = new Set();
 
     for (const [, transactions] of Object.entries(scenario.sales)) {
@@ -162,9 +172,9 @@ export function cellWrites(scenario, targetStartYear = null) {
         const amount = tx.amount || 0;
 
         if (!isOther && caption === "Rental due") {
-          rental.set(cell.week, (rental.get(cell.week) || 0) + amount);
+          addToWeek(rental, cell.week, amount, tx.description);
         } else if (isOther && caption === "Any other income") {
-          other.set(cell.week, (other.get(cell.week) || 0) + amount);
+          addToWeek(other, cell.week, amount, tx.description);
         } else {
           if (!days.has(serial))
             days.set(serial, { monthKey: cell.monthKey, row: cell.row, takings: 0, miles: 0, other: 0, names: [], hasTakings: false });
@@ -198,18 +208,20 @@ export function cellWrites(scenario, targetStartYear = null) {
       if (day.names.length) sheet[`C${day.row}`] = day.names.join("; ");
     }
 
-    for (const [week, amount] of rental) {
+    for (const [week, { amount, names }] of rental) {
       const { monthKey, rentalRow } = grid.weeks[week];
       const sheetName = `Sales${MONTH_SHEETS[monthKey]}`;
       if (!writes[sheetName]) writes[sheetName] = {};
       writes[sheetName][`E${rentalRow}`] = round2(amount);
+      if (names.length) writes[sheetName][`C${rentalRow}`] = names.join("; ");
     }
 
-    for (const [week, amount] of other) {
+    for (const [week, { amount, names }] of other) {
       const { monthKey, otherIncomeRow } = grid.weeks[week];
       const sheetName = `Sales${MONTH_SHEETS[monthKey]}`;
       if (!writes[sheetName]) writes[sheetName] = {};
       writes[sheetName][`F${otherIncomeRow}`] = round2(amount);
+      if (names.length) writes[sheetName][`C${otherIncomeRow}`] = names.join("; ");
     }
   }
 

@@ -20,6 +20,8 @@ import { watchUrl } from "./watch-address.js";
 
 export const HELP_PAGE = "index.html";
 export const TASKS_PAGE = "tasks.html";
+export const OPENS_PAGE = "what-diya-gl-opens.html";
+export const OPENS_QUESTION = "Does DIYA-GL open my package or my book?";
 export const VIDEOS_FILE = "help-videos.json";
 export const DIYA_GL_URL = "https://diya-gl.co.uk";
 
@@ -433,7 +435,17 @@ export function helpPageEntries(manuals) {
     url: `guides/${TASKS_PAGE}`,
     text: jobsText(HELP_JOBS),
   };
-  return [...landings, tasks];
+  const opens = {
+    id: "help-what-diya-gl-opens",
+    title: OPENS_QUESTION,
+    description:
+      "Which accounts packages and which DIYA-GL books open in DIYA-GL, how to see which package you have, and what to do with an older one.",
+    product: "",
+    within: "",
+    url: `guides/${OPENS_PAGE}`,
+    text: "Open an old package, an older spreadsheet, a zip, last year's workbook or a DIYA-GL book. Supported versions and year ends.",
+  };
+  return [...landings, tasks, opens];
 }
 
 /**
@@ -498,6 +510,7 @@ function productCards(manuals) {
           <ul class="help-cards">
 ${cards.join("\n")}
           </ul>
+          <p><a href="${OPENS_PAGE}">${OPENS_QUESTION}</a></p>
         </section>`;
 }
 

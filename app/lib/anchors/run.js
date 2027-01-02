@@ -32,6 +32,14 @@ export function textAt(xml, cellRef, sharedStrings) {
   return text === "" ? undefined : text;
 }
 
+const LINES_SHOWN = 10;
+
+// The findings inside a message: the first lines and a count of the rest, in 10 lines at the most.
+function shortList(lines) {
+  if (lines.length <= LINES_SHOWN) return lines;
+  return [...lines.slice(0, LINES_SHOWN - 1), `and ${lines.length - LINES_SHOWN + 1} more`];
+}
+
 /**
  * Every sheet and header anchor a product's table found missing or
  * mismatched, across every file the table names. Carries the full list so a
@@ -40,7 +48,11 @@ export function textAt(xml, cellRef, sharedStrings) {
 export class AnchorError extends Error {
   constructor(productName, findings) {
     const lines = findings.map((finding) => (finding.file ? `${finding.file}: ${finding.message}` : finding.message));
-    super(`This file does not match the current ${productName} template:\n${lines.map((line) => `  - ${line}`).join("\n")}`);
+    super(
+      `This file does not match the current ${productName} template:\n${shortList(lines)
+        .map((line) => `  - ${line}`)
+        .join("\n")}`,
+    );
     this.name = "AnchorError";
     this.productName = productName;
     this.findings = findings;

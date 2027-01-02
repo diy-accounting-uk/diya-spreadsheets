@@ -97,15 +97,22 @@ describe("workbookSetFromZipBytes", () => {
       "package/Bank.xlsx": BANK_BYTES,
       "backup/Bank.xlsx": BANK_BYTES,
     });
-    let caught;
-    try {
-      await workbookSetFromZipBytes(bytes);
-    } catch (err) {
-      caught = err;
-    }
+    const set = await workbookSetFromZipBytes(bytes);
+    const caught = await set.zip("Bank.xlsx").catch((err) => err);
     expect(caught).toBeInstanceOf(WorkbookSetError);
     expect(caught.message).toContain("package/Bank.xlsx");
     expect(caught.message).toContain("backup/Bank.xlsx");
+  });
+
+  it("answers a shared basename once one of the two is chosen", async () => {
+    const other = await zipOf({ "other.txt": "another workbook" });
+    const set = await workbookSetFromZipBytes(await zipOf({ "package/Bank.xlsx": BANK_BYTES, "backup/Bank.xlsx": other }));
+    expect(set.entries()).toEqual([
+      { name: "Bank.xlsx", path: "package/Bank.xlsx" },
+      { name: "Bank.xlsx", path: "backup/Bank.xlsx" },
+    ]);
+    const chosen = set.choosing([{ name: "Bank.xlsx", path: "backup/Bank.xlsx" }]);
+    expect(Buffer.from(await chosen.bytes("Bank.xlsx")).equals(Buffer.from(other))).toBe(true);
   });
 
   it("opens each workbook once and hands back the same instance", async () => {

@@ -48,36 +48,38 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
 
   it("traces box 1 to entries whose VAT sums to the box, and to the accounts they post to", () => {
     const box1 = compliance.vat.returns[0].boxes.box1;
-    expect(box1.figure).toBe(16920);
-    expect(sumPence(box1.entries, "contributes")).toBe(penny(16920.01));
-    expect(box1.total).toBe(16920.01);
+    expect(box1.figure).toBe(17920);
+    expect(sumPence(box1.entries, "contributes")).toBe(penny(17920.01));
+    expect(box1.total).toBe(17920.01);
     expect(box1.rounding).toBe(-0.01);
     expect(sumPence(box1.accounts, "contributes")).toBe(sumPence(box1.entries, "contributes"));
     expect(box1.accounts.reduce((total, account) => total + account.entries, 0)).toBe(box1.entries.length);
     const byEntry = new Map(lines.map((line) => [line.entryNumber, line]));
     for (const entry of box1.entries) {
       expect(byEntry.get(entry.entryNumber).accountMainID).toBe(entry.account);
-      expect(byEntry.get(entry.entryNumber).sourceJournalID).toBe("sales");
+      // The customer's VAT on a reverse charge purchase is in box 1 beside the sales.
+      const { sourceJournalID, taxCode } = byEntry.get(entry.entryNumber);
+      expect(sourceJournalID).toBe(taxCode === "RC" ? "purchases" : "sales");
     }
     expect(box1.agrees).toBe(true);
   });
 
   it("traces box 4 to purchase entries, and gives boxes 3 and 5 from the boxes they are made of", () => {
     const { boxes } = compliance.vat.returns[0];
-    expect(boxes.box4.figure).toBe(5711.83);
-    expect(sumPence(boxes.box4.entries, "contributes")).toBe(penny(5711.83));
+    expect(boxes.box4.figure).toBe(5878.5);
+    expect(sumPence(boxes.box4.entries, "contributes")).toBe(penny(5878.5));
     expect(boxes.box4.rounding).toBe(0);
     expect(boxes.box4.agrees).toBe(true);
-    expect(boxes.box3).toEqual({ figure: 16920, from: "box1 + box2" });
-    expect(boxes.box5).toEqual({ figure: 11208.17, from: "box3 - box4" });
-    expect(compliance.vat.returns[0].workbookBoxes.box4).toBe(5711.83);
+    expect(boxes.box3).toEqual({ figure: 17920, from: "box1 + box2" });
+    expect(boxes.box5).toEqual({ figure: 12041.5, from: "box3 - box4" });
+    expect(compliance.vat.returns[0].workbookBoxes.box4).toBe(4878.5);
     for (const box of ["box6", "box7"]) expect(boxes[box].agrees).toBe(true);
   });
 
   it("allows a whole-pound box half a pound beyond its entries' own penny rounding", () => {
     const box7 = compliance.vat.returns.find((one) => one.periodEnd === "2025-12-31").boxes.box7;
-    expect(box7.figure).toBe(44673);
-    expect(box7.total).toBe(44672.5);
+    expect(box7.figure).toBe(45173);
+    expect(box7.total).toBe(45172.5);
     expect(box7.rounding).toBe(0.5);
     expect(box7.entries.length * 0.005).toBeLessThan(0.5);
     expect(box7.agrees).toBe(true);
@@ -111,7 +113,7 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
           periodEnd: "2025-06-30",
           filedDate: "2025-08-01",
           reference: "VAT-Q1",
-          figures: { box1: 16900, box2: 0, box3: 16900, box4: 5711.83, box5: 11188.17, box6: 84600, box7: 30119, box8: 0, box9: 0 },
+          figures: { box1: 17900, box2: 0, box3: 17900, box4: 5878.5, box5: 12021.5, box6: 84600, box7: 30119, box8: 0, box9: 0 },
         },
       ],
     };
@@ -126,15 +128,15 @@ describe("the compliance check pack: each VAT return box to its accounts, entrie
 describe("the compliance check pack: each CT600 figure to the working sheet, accounts and entries", () => {
   it("gives each CT600 box the return carries, with its figure and the entries behind it", () => {
     const box440 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 440"));
-    expect(box440.figure).toBe(31774.9);
+    expect(box440.figure).toBe(31425.93);
     expect(box440.entries).toBeGreaterThan(0);
     const box335 = compliance.ct600.boxes.find((box) => box.label.startsWith("Box 335"));
-    expect(penny(box335.figure)).toBe(penny(132196.683333333));
+    expect(penny(box335.figure)).toBe(penny(130863.35));
   });
 
   it("builds the profit chargeable from the working sheet's rows, which close to box 335", () => {
     const row = (label) => compliance.ct600.bridge.find((one) => one.label === label).figure;
-    expect(row("Profit Chargeable to CT")).toBeCloseTo(132196.6833, 3);
+    expect(row("Profit Chargeable to CT")).toBeCloseTo(130863.35, 3);
     expect(row("Profit after capital allowances") + row("Add: gross bank interest") - row("Less: losses brought forward")).toBeCloseTo(
       row("Profit Chargeable to CT"),
       2,
@@ -320,6 +322,6 @@ describe("the packs through the MCP server", () => {
     const session = createSession();
     loadIntoSession(session, book, lines);
     const pack = await TOOLS.pack.handler(session, { name: "compliance" });
-    expect(pack.vat.returns[0].boxes.box1.figure).toBe(16920);
+    expect(pack.vat.returns[0].boxes.box1.figure).toBe(17920);
   }, 120000);
 });

@@ -30,6 +30,7 @@ import { accountClasses } from "./account-classes.js";
 import { accountOrderOf } from "./account-codes.js";
 import { dueDateOf, isInvoice } from "./diya-gl-owed.js";
 import { settledPence, MATCH_FIELD } from "./diya-gl-match.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const DAY_BOOK_JOURNALS = ["sales", "purchases", "bank", "journal"];
 const SIDES = {
@@ -81,7 +82,9 @@ function apartEntry(line, reason) {
 }
 
 // The VAT a gross figure carries at the line's own rate, in hundredths of a penny.
+// A reverse charge invoice carries none: its rate is for the customer's own return.
 function vatExact(line) {
+  if (line.taxCode === "RC") return 0;
   const rate = Number(line.taxRate) || 0;
   const gross = signedPence(line) * 100;
   return Math.round((gross * rate) / (1 + rate));
@@ -106,6 +109,7 @@ const byDateThenOrder = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 
  * @throws {UnknownAccountError} for an account that neither the book nor its postings have
  */
 export function nominalLedger(book, lines, account, { from, to, yearEndPostings: yearEnd = [] } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!isCompany(book)) {
     throw new Error(`The nominal ledger needs a Company book; this book is "${book?.entityInformation?.["diya-gl:product"]}"`);
   }
@@ -328,6 +332,7 @@ function cashBook(book, lines, { from, to, bankAccountID }) {
  * @returns {Object}
  */
 export function dayBook(book, lines, journal, { from, to, bankAccountID } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!DAY_BOOK_JOURNALS.includes(journal)) {
     throw new Error(`The day books cover sales, purchases, bank or journal, got "${journal}"`);
   }
@@ -469,6 +474,7 @@ function statementOf(counterparty, items, { from, to }) {
  * @returns {Object}
  */
 export function statement(book, lines, side, counterparty, { from, to } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const { items, apart } = statementItems(lines, side);
   const key = nameKey(counterparty);
   const own = items.filter((item) => item.key === key);
@@ -493,6 +499,7 @@ export function statement(book, lines, side, counterparty, { from, to } = {}) {
  * @returns {Object}
  */
 export function statements(book, lines, side, { from, to } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const { journal } = assertSide(side);
   const { items, apart } = statementItems(lines, side);
   const invoiced = new Set(items.filter((item) => item.rank === 0).map((item) => item.key));
@@ -581,6 +588,7 @@ function rankGroups(picked, keyOf, top, byKey = byText) {
  * @returns {Object}
  */
 export function topCounterparties(book, lines, side, { top, from, to } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const { journal } = assertSide(side);
   assertTop(top);
   const picked = tradeLines(lines, journal, { from, to });
@@ -613,6 +621,7 @@ export function topCounterparties(book, lines, side, { top, from, to } = {}) {
  * @returns {Object}
  */
 export function spendByCategory(book, lines, { top, from, to } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   assertTop(top);
   const picked = tradeLines(lines, "purchases", { from, to });
   const total = tradeTotals(picked);
@@ -676,6 +685,7 @@ function matchedByBankLine(bankLines) {
  * @returns {Object}
  */
 export function agedBalances(book, lines, side, { asOf } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const { journal, bankCode, receiptSide } = assertSide(side);
   const asOfDay = asOf ? assertDay(asOf, "asOf") : day(book?.documentInfo?.periodCoveredEnd);
   if (!asOfDay) throw new Error("agedBalances needs a day: asOf, or the book's periodCoveredEnd");
@@ -943,6 +953,7 @@ const projectDay = (value) => (value ? day(value) : null);
  * @returns {Object}
  */
 export function projectCosts(book, lines, { projectID, from, to } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const register = book?.projects ?? [];
   if (projectID !== undefined && !register.some((project) => project.projectID === projectID))
     throw new Error(`no project has projectID "${projectID}"`);
@@ -1099,6 +1110,7 @@ function assertCompany(book, name) {
  * @returns {Object}
  */
 export function cashFlow(book, lines, { from, to, bankAccountID, months = DEFAULT_RUNWAY_MONTHS } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!Number.isInteger(months) || months < 1) throw new Error(`months must be a whole number above zero, got "${months}"`);
   const range = periodOf(book, { from, to });
   const cash = cashBook(book, lines, { ...range, bankAccountID });
@@ -1172,6 +1184,7 @@ function profitAndLossPlacement(classes, account) {
  * @returns {Object}
  */
 export function keyFigures(book, lines, { from, to } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   assertCompany(book, "key figures");
   const range = periodOf(book, { from, to });
   const classes = accountClasses("ltd");
@@ -1235,6 +1248,7 @@ const BUDGET_KINDS = ["budget", "forecast"];
  * @returns {Object}
  */
 export function budgetAgainstActual(book, lines, { from, to, kind = "budget" } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   assertCompany(book, "budget");
   if (!BUDGET_KINDS.includes(kind)) throw new Error(`kind must be budget or forecast, got "${kind}"`);
   const range = periodOf(book, { from, to });

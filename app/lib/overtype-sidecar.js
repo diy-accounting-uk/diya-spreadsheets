@@ -35,28 +35,26 @@
 
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
-import { readFileSync } from "fs";
-import { resolve as resolvePath, dirname as directoryOf, relative as relativePath } from "path";
-import { fileURLToPath } from "url";
 import { nodeResourceLoader } from "./app-resources.js";
 import { isLtdInputCell } from "./anchors/ltd.js";
+import { isSeInputCell, SE_TEMPLATES } from "./anchors/se.js";
+import { isTaxiInputCell } from "./anchors/taxi.js";
 import { applyYearEndSequence, generateSpreadsheet } from "./generator.js";
 import { monthTabOrder } from "./ltd-layout.js";
-import { loadTaxDataForBook } from "./product-workbook.js";
+import { loadTaxDataForBook, taxYearFileName } from "./product-workbook.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "./spreadsheet-runner.js";
 import { formulaCells, parseCells, rangeCells, workbookFormulaMap, sortCellRefs } from "./template-formula-map.js";
+import { shownTab, typedCellsOf } from "./workbook-layouts.js";
 import { isBstInputCell } from "./xlsx-exporter.js";
 import FORMULAS_ADDED_LATER from "../data/formulas-added-later.json" with { type: "json" };
 import { cellLabels as bstCellLabels } from "../products/bst.js";
-
-const TEMPLATES_DIR = resolvePath(directoryOf(fileURLToPath(import.meta.url)), "..", "templates");
 
 // The workbook every Basic Sole Trader package a customer can download is
 // generated from. Its formulas are the baseline an upload is read against:
 // a sweep of every packages/GB Accounts Basic Sole Trader */ workbook, 2021
 // through 2027, finds all 64,252 of the template's formula cells still
 // carrying their formulas, so one template covers every shipped year.
-export const BST_TEMPLATE_PATH = resolvePath(TEMPLATES_DIR, "bst", "bst-excel.xlsx");
+export const BST_TEMPLATE_PATH = "templates/bst/bst-excel.xlsx";
 
 // The default a caller gets when it passes no templates map at all: the one
 // workbook a single-file product's set carries, keyed "*" the way an anchor
@@ -105,34 +103,90 @@ function attribute(file, sheet, cellRef, extractionMap, reportLabels) {
 
 // Reading tens of thousands of formulas out of a template costs about as
 // much as reading the upload itself, so each baseline is read once per
-// process. A BST or SE template is a file in this repo that never changes
-// while a process runs, so the path itself is the cache key; Taxi's own
-// baseline is a workbook the generator builds fresh for the book's own tax
-// year (see readWorkbookSource in diya-gl-interchange.js), which has no path
-// on disk to key on, so its entry in options.templates carries its own cache
-// key (a string like "taxi:se-2025-2026") alongside a loader that is only
-// called on a cache miss.
+// process. A BST or SE template is a file that never changes while a process
+// runs, so its path is the cache key; the Taxi and Company baselines are
+// workbooks the generator makes for the book's own year, which have no path to
+// key on, so their entries in options.templates carry a cache key of their own
+// (a string like "taxi:se-2025-2026") alongside a loader that is only called on
+// a cache miss.
 const templateFormulasByKey = new Map();
-
-// A path under app/templates goes through the resource loader, which serves
-// the repository's copy when it is present and fetches the packaged engine's
-// from the site when it is not; any other path is read as it is.
-async function templateBytesAt(path) {
-  const withinTemplates = relativePath(TEMPLATES_DIR, path);
-  if (withinTemplates.startsWith("..") || resolvePath(TEMPLATES_DIR, withinTemplates) !== path) return readFileSync(path);
-  return nodeResourceLoader().readBinary(`templates/${withinTemplates.split(/[\\/]/).join("/")}`);
-}
+const templateZipsByKey = new Map();
+const templateRefsByKey = new Map();
 
 const templateKey = (template) => (typeof template === "string" ? template : template.key);
 
-async function templateFormulasAt(template) {
+async function oncePerKey(cache, template, make) {
   const key = templateKey(template);
-  if (!templateFormulasByKey.has(key)) {
-    const bytes = typeof template === "string" ? await templateBytesAt(template) : await template.load();
-    const zip = await JSZip.loadAsync(bytes);
-    templateFormulasByKey.set(key, await workbookFormulaMap(zip));
+  if (!cache.has(key)) cache.set(key, await make());
+  return cache.get(key);
+}
+
+const templateZipAt = (template, resources) =>
+  oncePerKey(templateZipsByKey, template, async () => {
+    const made = typeof template === "string" ? await resources.readBinary(template) : await template.load();
+    return made instanceof JSZip ? made : JSZip.loadAsync(made);
+  });
+
+const templateFormulasAt = (template, resources) =>
+  oncePerKey(templateFormulasByKey, template, async () => workbookFormulaMap(await templateZipAt(template, resources)));
+
+const templateRefsAt = (template, resources) =>
+  oncePerKey(templateRefsByKey, template, async () => formulaRefsBySheet(await templateZipAt(template, resources)));
+
+const CELL_WITH_FORMULA = /<c\b[^>]*?\br="([A-Z]+\d+)"[^>]*>\s*<f[\s>/]/g;
+
+const formulaRefsIn = (xml) => new Set(Array.from(xml.matchAll(CELL_WITH_FORMULA), (match) => match[1]));
+
+async function formulaRefsBySheet(zip) {
+  const bySheet = new Map();
+  for (const [sheet, path] of await buildSheetMap(zip)) bySheet.set(sheet, formulaRefsIn(await zip.file(path).async("string")));
+  return bySheet;
+}
+
+// Whether any formula of the templates is gone from the upload. A Company
+// package has over 400,000 of them, and where each is in its place there is
+// nothing to read: what the formulas say does not matter.
+async function losesAFormula(set, templates, isInputCell, resources) {
+  const files = set.names();
+  for (const file of files) {
+    const template = templates[file] ?? templates["*"];
+    if (!template) continue;
+    const zip = await set.zip(file);
+    const paths = await buildSheetMap(zip);
+    for (const [sheet, refs] of await templateRefsAt(template, resources)) {
+      if (refs.size === 0 || !paths.has(sheet)) continue;
+      const held = formulaRefsIn(await zip.file(paths.get(sheet)).async("string"));
+      for (const ref of refs) if (!held.has(ref) && !isInputCell(files.length > 1 ? file : null, sheet, ref)) return true;
+    }
   }
-  return templateFormulasByKey.get(key);
+  return false;
+}
+
+// A template as the generator makes it for a year, open. Only its formulas are
+// read, so none of its values is worked out and nothing is zipped again.
+async function generatedTemplate(resources, path, taxData, sheetsConfig) {
+  const zip = await JSZip.loadAsync(await resources.readBinary(path));
+  return sheetsConfig ? generateSpreadsheet(zip, taxData, sheetsConfig) : zip;
+}
+
+/**
+ * The baseline a Taxi Driver upload is read against: the template's Sales
+ * formulas stand on the rows of one year's weeks, and the generator makes all
+ * twelve Sales sheets for the year of a package. Every other formula is the
+ * template's own.
+ * @param {Object} book
+ * @param {{readText: Function, readBinary: Function}} resources
+ * @returns {Promise<{templates: Object, isInputCell: Function}>}
+ */
+async function taxiOvertypeBaseline(book, resources) {
+  const taxYearName = taxYearFileName(new Date(book.documentInfo.periodCoveredEnd), "se");
+  const taxData = await loadTaxDataForBook(book, { resources, taxYearName });
+  const { template, sheets } = parseTOML(await resources.readText("templates/taxi/meta.toml"));
+  const load = () => generatedTemplate(resources, `templates/taxi/${template.spreadsheet}`, taxData, sheets);
+  return {
+    templates: { "*": { key: `taxi:${taxYearName}`, load } },
+    isInputCell: (file, sheet, cellRef) => isTaxiInputCell(sheet, cellRef),
+  };
 }
 
 // The month tabs of the Company templates, which the generator renames for any
@@ -147,11 +201,11 @@ const LTD_TEMPLATE_MONTH_TABS = monthTabOrder(3);
  *
  * @param {Object} book - the book read from the upload, for its product and
  *   the day its period ends
+ * @param {{readText: Function, readBinary: Function}} [resources] - the loader of app/; this repository's files by default
  * @returns {Promise<{templates: Object, isInputCell: Function}>} two of
  *   overtypedCells()'s options
  */
-export async function ltdOvertypeBaseline(book) {
-  const resources = nodeResourceLoader();
+export async function ltdOvertypeBaseline(book, resources = nodeResourceLoader()) {
   const endDate = new Date(book.documentInfo.periodCoveredEnd);
   const yearEndMonth = endDate.getUTCMonth() + 1;
   const monthTabs = monthTabOrder(yearEndMonth);
@@ -167,8 +221,7 @@ export async function ltdOvertypeBaseline(book) {
       key: `ltd:${endDate.toISOString().slice(0, 10)}:${file}`,
       monthTabs,
       load: async () => {
-        const template = await resources.readBinary(`templates/ltd/${file}`);
-        const generated = sheetsConfig ? await generateSpreadsheet(template, taxData, sheetsConfig) : template;
+        const generated = await generatedTemplate(resources, `templates/ltd/${file}`, taxData, sheetsConfig);
         return applyYearEndSequence(generated, file, sheetsConfig, yearEndMonth, endDate, financialYear);
       },
     };
@@ -179,8 +232,7 @@ export async function ltdOvertypeBaseline(book) {
 // The product whose templates a baseline comes from: the folder a template's
 // path is in, or the word that a generated one's cache key starts with.
 function productOfTemplate(template) {
-  if (typeof template !== "string") return template.key.split(":")[0];
-  return relativePath(TEMPLATES_DIR, template).split(/[\\/]/)[0];
+  return typeof template === "string" ? template.split("/")[1] : template.key.split(":")[0];
 }
 
 /**
@@ -244,21 +296,30 @@ function addedAfter(workbooks) {
  * @param {Object} [options.templates] - { [file]: template }, the baseline
  *   workbook for each file the set carries; "*" names the one workbook of a
  *   single-file product (BST: { "*": BST_TEMPLATE_PATH }). Each template is
- *   either a file path (read from disk, cached by that path) or
- *   { key, load }, a cache key and an async () => Uint8Array for a baseline
- *   built fresh per caller, such as Taxi's own per-tax-year generated
- *   workbook -- load() only runs on a cache miss. The key starts with the
- *   product's id and a colon. A Company template also carries monthTabs, the
+ *   either its path under app/ (read through options.resources, cached by that
+ *   path) or { key, load }, a cache key and an async function that gives the
+ *   bytes or the open JSZip of a baseline made for one year, such as Taxi's --
+ *   load() only runs on a cache miss. The key starts with the product's id and
+ *   a colon. A Company template also carries monthTabs, the
  *   twelve month tabs of its year end in order.
  * @param {Object} [options.reportLabels] - a product module's cellLabels()
  * @param {Function} [options.isInputCell] - (file, sheet, cellRef) => boolean,
  *   which cells are the customer's to fill
+ * @param {Object} [options.resources] - the loader of app/; this repository's files by default
  * @returns {Promise<Object>} keyed "sheet!cell" for a set of one workbook,
  *   "file!sheet!cell" for a set of more than one, in sheet then row then
  *   column order within each file
  */
 export async function overtypedCells(set, options = {}) {
-  const { extractionMap, templates = BST_TEMPLATES, reportLabels = bstCellLabels(), isInputCell = defaultIsInputCell } = options;
+  const {
+    extractionMap,
+    templates = BST_TEMPLATES,
+    reportLabels = bstCellLabels(),
+    isInputCell = defaultIsInputCell,
+    resources = nodeResourceLoader(),
+  } = options;
+
+  if (!(await losesAFormula(set, templates, isInputCell, resources))) return {};
 
   const files = set.names();
   const multiFile = files.length > 1;
@@ -271,7 +332,7 @@ export async function overtypedCells(set, options = {}) {
     const zip = await set.zip(file);
     const uploadSheets = await buildSheetMap(zip);
     const sheets = new Map();
-    for (const [sheet, formulas] of await templateFormulasAt(template)) {
+    for (const [sheet, formulas] of await templateFormulasAt(template, resources)) {
       const sheetPath = uploadSheets.get(sheet);
       if (!sheetPath) continue; // the anchor guard names a missing sheet
       const xml = await zip.file(sheetPath).async("string");
@@ -309,4 +370,72 @@ export async function overtypedCells(set, options = {}) {
     }
   }
   return overtyped;
+}
+
+const BASELINES = {
+  bst: async () => ({ templates: BST_TEMPLATES, isInputCell: defaultIsInputCell }),
+  se: async () => ({ templates: SE_TEMPLATES, isInputCell: isSeInputCell }),
+  taxi: taxiOvertypeBaseline,
+  ltd: ltdOvertypeBaseline,
+};
+
+/**
+ * The formulas typed over or cleared in an opened package, each on the tab
+ * that the person sees, and without the cells that its layout has typed. The
+ * commands, the assistant and the books page all ask this.
+ * @param {{product: "bst"|"taxi"|"se"|"ltd", layout: string|null, set: Object}} opened - from openWorkbookPackage
+ * @param {Object} book - the book read from it
+ * @param {Object} options
+ * @param {Object} options.reportLabels - the product module's cellLabels()
+ * @param {Object} [options.extractionMap] - what the extractors recorded
+ * @param {Object} [options.resources] - the loader of app/
+ * @returns {Promise<Object>} as overtypedCells()
+ */
+export async function overtypedIn({ product, layout, set }, book, { reportLabels, extractionMap, resources = nodeResourceLoader() }) {
+  const baseline = await BASELINES[product](book, resources);
+  const overtyped = await overtypedCells(set, { ...baseline, reportLabels, extractionMap, resources });
+  const typedByLayout = await typedCellsOf(set, layout);
+  return Object.fromEntries(
+    Object.entries(overtyped)
+      .filter(([address]) => !typedByLayout.includes(address))
+      .map(([address, cell]) => {
+        const [file, sheet, cellRef] = address.split("!");
+        return [cellRef ? `${file}!${shownTab(set, file, sheet)}!${cellRef}` : address, cell];
+      }),
+  );
+}
+
+/**
+ * The same cells as a list for a person: where each one is, what the
+ * spreadsheet calls it, and what stands in the place of its formula.
+ * @param {Object} overtyped - from overtypedIn()
+ * @param {string[]} files - the workbooks of the package
+ * @returns {Array<{file: string, sheet: string, cell: string, label: string|null, value: number|string|boolean|null}>}
+ *   value is null for a formula that was cleared
+ */
+export function typedOverList(overtyped, files) {
+  return Object.entries(overtyped).map(([address, { value, attribution }]) => {
+    const parts = address.split("!");
+    const cell = parts.pop();
+    const sheet = parts.pop();
+    return { file: parts.pop() ?? files[0], sheet, cell, label: attribution?.label ?? null, value };
+  });
+}
+
+/**
+ * How many formulas were typed over and how many cleared, in one or two sentences.
+ * @param {Array} list - from typedOverList()
+ * @returns {string} "" where there is none
+ */
+export function typedOverInWords(list) {
+  const cleared = list.filter(({ value }) => value === null).length;
+  const typed = list.length - cleared;
+  const count = (number, one, many) => (number === 1 ? `1 formula ${one}` : `${number} formulas ${many}`);
+  return [
+    typed > 0 && `${count(typed, "in your workbook has", "in your workbook have")} something typed over ${typed === 1 ? "it" : "them"}.`,
+    cleared > 0 &&
+      `${count(cleared, "in your workbook is", "in your workbook are")} gone, and the ${cleared === 1 ? "cell is" : "cells are"} empty.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

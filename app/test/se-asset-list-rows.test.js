@@ -42,22 +42,31 @@ describe("the Self Employed page's asset lists", () => {
     "hold each asset of %s at the year end",
     (dir) => {
       const { broughtForward, additions, schedule } = pageOf(example(dir));
+      const all = [...broughtForward, ...additions];
       expect(sum(broughtForward, "cost")).toBeCloseTo(schedule.E57, 2);
-      if (additions.length > 0) return;
-      expect(sum(broughtForward, "accumulatedDepreciation")).toBeCloseTo(schedule.J1, 2);
-      expect(sum(broughtForward, "writtenDownValue")).toBeCloseTo(schedule.K1, 2);
+      expect(sum(additions, "cost")).toBeCloseTo(schedule.E110, 2);
+      expect(sum(all, "accumulatedDepreciation")).toBeCloseTo(schedule.J1, 2);
+      expect(sum(all, "writtenDownValue")).toBeCloseTo(schedule.K1, 2);
     },
   );
 
-  it("marks the asset that a sale takes, when the sale line names none", () => {
+  it("marks the next asset that a sale can take when the sale line names none", () => {
     const { book, lines } = example("precision-code-ltd/advanced");
-    const sales = lines.filter((line) => line.sourceJournalID === "sales" && line.accountMainID === "fixed-asset-sales");
-    expect(sales).toHaveLength(1);
-    expect(sales[0]).not.toHaveProperty(["diya-gl:assetID"]);
-    const { broughtForward } = pageOf({ book, lines });
+    const isSale = (line) => line.sourceJournalID === "sales" && line.accountMainID === "fixed-asset-sales";
+    const unnamed = lines.map(({ "diya-gl:assetID": assetID, ...line }) =>
+      isSale(line) || !assetID ? line : { ...line, "diya-gl:assetID": assetID },
+    );
+    expect(unnamed.filter(isSale)).toHaveLength(1);
+    expect(soldNames(pageOf({ book, lines: unnamed }).broughtForward)).toEqual(["Van (2.5 years old) (sold)"]);
+
+    const ofTheVan = {
+      book: { ...book, fixedAssets: book.fixedAssets.filter(({ assetID }) => assetID === "LTD-FA-1") },
+      lines: unnamed.filter((line) => line.accountMainID !== "fixed-asset-purchases"),
+    };
+    const { broughtForward } = pageOf(ofTheVan);
     expect(soldNames(broughtForward)).toEqual(["Van (2.5 years old) (sold)"]);
     expect(broughtForward[0]).toMatchObject({ cost: 30000, accumulatedDepreciation: 17328, writtenDownValue: 0 });
-    expect(soldNames(pageOf({ book, lines: lines.filter((line) => line !== sales[0]) }).broughtForward)).toEqual([]);
+    expect(soldNames(pageOf({ ...ofTheVan, lines: ofTheVan.lines.filter((line) => !isSale(line)) }).broughtForward)).toEqual([]);
   });
 
   it("marks the asset that a sale line names, brought into the year or bought in it", () => {
@@ -79,6 +88,6 @@ describe("the Self Employed page's asset lists", () => {
       lines: naming("BOUGHT-1").map((line) => (line === purchase ? { ...line, "diya-gl:assetID": "BOUGHT-1" } : line)),
     });
     expect(soldNames(broughtForward)).toEqual([]);
-    expect(soldNames(additions)).toEqual([`${purchase.detailComment} (sold)`]);
+    expect(soldNames(additions)).toEqual([`${purchase.lineItemComment} (sold)`]);
   });
 });

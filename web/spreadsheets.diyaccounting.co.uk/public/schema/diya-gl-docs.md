@@ -572,7 +572,7 @@ metadata needed for the spreadsheet mapping:
 | `diya-gl:bankAccountID`      | The bank account's long code                 | .jsonl    |
 | `diya-gl:employeeID`         | Employee identifier (matches employees[])    | .jsonl    |
 | `diya-gl:grossPay`           | Gross pay for payroll period                 | .jsonl    |
-| `diya-gl:incomeTax`          | PAYE income tax deducted                     | .jsonl    |
+| `diya-gl:incomeTax`          | PAYE income tax deducted; below nil, a refund | .jsonl    |
 | `diya-gl:employeeNI`         | Employee NI deducted                         | .jsonl    |
 | `diya-gl:employerNI`         | Employer NI contribution                     | .jsonl    |
 | `diya-gl:netPay`             | Net pay (gross less every deduction)         | .jsonl    |
@@ -656,7 +656,7 @@ optional:
 | `hoursBand` | `A` to `E`, HMRC's band for hours normally worked |
 | `irregularPayment` | the FPS irregular payment pattern indicator |
 | `starterDeclaration` | `A`, `B` or `C`, the starter checklist statement |
-| `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate` |
+| `taxYearToDate` | a table: `taxYear` (such as `2025-26`) and the year-to-date figures of the tax year before the book opens, with the keys of `diya-gl:yearToDate`. Income tax alone can be below nil, when the year has given back more than it took |
 | `benefitsInKind` | an array of tables, one a benefit not taxed through payroll: `taxYear` (such as `2026-27`), `section` (the P11D section, `A` to `N`), `description`, `cost`, `amountMadeGood`, `cashEquivalent` (the figure the section's rules give; without it, cost less amount made good) and `class1A` (without it, as the section is: `B`, `C`, `E` and `N` are not liable). 2026-27 is the last tax year a P11D is filed for; from 6 April 2027 benefits go through payroll |
 
 ```toml
@@ -693,7 +693,7 @@ month order (Company Accounts). Its amounts are year to date, as HMRC's are:
 | --- | --- |
 | `taxYear`, `taxMonth` | the tax month the summary is for, such as `2025-26` and `3` |
 | `statutoryPayRecovered` | a table keyed `smp`, `spp`, `shpp`, `sap`, `spbp` and `sncp`, each with `reclaimed` and `compensation` |
-| `smallEmployersRelief` | `true` when recovery is at 109% rather than 92% |
+| `smallEmployersRelief` | `true` when recovery is at the small employer's rate (103% for a tax year to 2024-25, 108.5% for 2025-26, 109% from 2026-27), otherwise 92% |
 | `employmentAllowance` | `true` on the summary that claims the allowance for the tax year |
 | `employmentAllowanceUsedBroughtForward` | the allowance used in the tax year before the book opens |
 | `cisDeductionsSuffered` | the CIS deductions suffered so far in the tax year |
@@ -719,6 +719,11 @@ A summary is judged once the book's lines reach the end of its tax month.
 
 The PAYE a tax month owes is what its payroll lines credit to PAYE (income tax, both NI
 figures, Class 1A and both loans) less what the summaries set off against PAYE in that month.
+When the refunds of income tax and the set-offs are more than the rest, the month owes nothing and
+the excess comes off the next months of the same tax year
+([You paid HMRC the wrong amount](https://www.gov.uk/payroll-errors/correcting-payments-to-hmrc)). A credit
+that is left on 5 April does not reduce a month of the next tax year: the employer claims it from HMRC
+([Claim for a refund](https://www.gov.uk/guidance/claim-for-a-refund-if-youve-paid-hmrc-too-much-on-your-paye-bill)).
 
 Each summary posts its increase over the one before it in the same tax year: statutory
 pay recovered debits PAYE (`paye-and-ni-liability`) and credits `statutory-pay-recovered`, and CIS deductions
@@ -931,6 +936,10 @@ payroll line only. Amounts are pounds, nil or above:
 | `diya-gl:class1ANI` | the employer's Class 1A NI on payrolled benefits this period |
 | `diya-gl:otherDeductions` | deductions from net pay paid to a third party, such as an attachment of earnings |
 | `diya-gl:yearToDate` | the year-to-date figures as filed on the payment's FPS: `taxablePay`, `incomeTax`, `employeeNI`, `employerNI`, `studentLoan`, `postgraduateLoan`, `pensionNetPay`, `pensionNotNetPay`, `payrolledBenefits` and each statutory pay |
+
+`diya-gl:incomeTax` below nil is a refund of tax that the payslip pays to the employee. Every total takes it
+with its sign. The published engines up to version 1.2.131 refuse a book that holds one. It needs no name in
+`diya-gl:needs`, because an engine that cannot take the figure refuses it and never leaves it out of a total.
 
 `diya-gl:netPay` is `grossPay` less `incomeTax`, `employeeNI`, `studentLoan`,
 `postgraduateLoan`, `pensionEmployee` and `otherDeductions`. A Company payroll line posts:
@@ -1216,9 +1225,28 @@ against v3. A book marked with a later format is refused with a message that nam
 and the latest one the engine reads. Every other book is read against v2: the older engines wrote `diya-gl/1`, `diya-gl/2` and `diya-gl-books/1`, and
 some DIYA-GL books carry no marker.
 
-Every version is closed: every object sets `additionalProperties: false`. A reader that
-holds only the older schemas refuses a newer book, because no older schema takes the newer
-marker or declares the fields that the newer one adds.
+Every version is closed: every object sets `additionalProperties: false`. The engine reads
+that as the list of the fields that it knows. A field that no schema names stays in the book:
+the reader names it by its place, such as `fixedAssets[0].colour`, and refuses nothing for it,
+and every writer puts it back. A field that the schema names is refused when its value is wrong.
+A workbook has no place for an unknown field, so writing one names the fields that it leaves out.
+
+An empty list says that there are none, which a book with no list does not say. Each writer keeps it:
+in `book.toml` it is `employees = []`, before the first table.
+
+The engine keeps the value of such a field and not every form of it: `5.0` is written as `5`, and a
+day or a time is text after the single JSON file, which has no dates. It refuses a field that holds
+`inf`, `nan`, an empty value, a whole number that is not exact in 53 bits, or lists and tables more than
+900 deep. An edit that reverses a line leaves the field off the new line.
+
+A field that changes a figure is also named in `diya-gl:needs` of `documentInfo` (section 9.4).
+An engine that does not know a name there opens the book, shows its lines and saves it, and
+gives no figure, report, check or workbook from it. A writer states a need from the release after
+the one that first works the field out, or at once for a field that no released engine works out.
+No writer states one today, because the engines that lack `diya-gl:finalTradingDate` refuse it themselves.
+
+The published engines up to version 1.2.131 refuse a book that holds any field they do not know,
+`diya-gl:needs` among them.
 
 The engine reads v2 to v5, and writes v5. Every book becomes v5 when it is read: each account
 number takes its long code (section 9.4). A v2 book first takes v3's changes: each account takes
@@ -1304,6 +1332,7 @@ Apart from the marker and these fields, v4 is v3.
 | Where | Field | Values |
 | --- | --- | --- |
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/5` |
+| `documentInfo` | `diya-gl:needs` | the fields of this book that change its figures and that an older engine can lack, each name with words for a person. Written only in a book that has such a field (section 9.1) |
 | wherever the book or a line names an account | the account | a long code, such as `trade-debtors`, in place of a four-digit number |
 
 A book names an account in these places:
@@ -1321,8 +1350,8 @@ what the account is, and `accountMainDescription` holds your own name for it: `s
 be "Cheese". An account whose number is in no table below keeps that number, and may stand in a
 `diya-gl/5` book beside the long codes.
 
-An engine that reads only `diya-gl/4` refuses a `diya-gl/5` book. Apart from the marker and the names
-of the accounts, v5 is v4.
+An engine that reads only `diya-gl/4` refuses a `diya-gl/5` book. Apart from the marker, the names
+of the accounts and `diya-gl:needs`, v5 is v4.
 
 ### 9.5 The long codes, and the numbers they replace
 
@@ -1590,15 +1619,25 @@ the first director's name. Each holding goes to `members[]`, at most seventeen, 
 onward, with one nominal value for the book. The book takes no date of birth, nationality,
 occupation, country of residence or address of a person.
 
-`differences` is an array of `{ code, text }`, each text one plain sentence:
+`differences` is an array of `{ code, values }`, where `values` holds what a sentence on the code
+names. The MCP server's tool adds `text`, that sentence in English:
 
 | Code | When |
 |------|------|
-| `filed-accounts` | The book and the filed set part: one for each place |
+| `corporation-tax-owed` | The book and the filed set owe a different Corporation Tax |
+| `corporation-tax-worked` | The book works out another Corporation Tax than the filed set states |
+| `depreciation` | The filed set has a depreciation charge and no asset held at the start of its year |
+| `disposal` | The filed set has a disposal with no proceeds, which the book does not post |
+| `fixed-assets-fall` | The filed fixed assets fall by more than the charge and the disposals of their note |
+| `fixed-assets-opening` | The filed fixed asset note opens at another value than the prior balance sheet |
+| `net-assets` | The book and the filed set have different net assets |
+| `profit-and-loss` | The book and the filed set have a different profit and loss account balance |
+| `profit-before-tax` | The book and the filed set have a different profit before tax |
+| `stocks` | The filed change in stocks is not the movement between the filed balance sheets |
 | `period` | The period is not twelve whole months, so the book file is available and the spreadsheet package is not |
 | `no-figures` | The register holds a last set and no figures from it were given |
 | `first-period` | The company has filed no accounts |
-| `periods-between` | `periodEnd` is after `accountsNextPeriodEnd`, so the periods between are not on the register |
+| `periods-between` | `periodEnd` is after `accountsNextPeriodEnd`, so the book is the twelve months to `periodEnd`. Its opening balances are those of the accounts to `accountsEnd`, or none where that is null, and what the company did in `from` to `to` is not in them |
 | `capital` | The filed called up share capital and the statement of capital differ by more than 50p |
 | `capital-currency` | The statement of capital is not in GBP |
 | `no-members` | No shareholdings were given, or no statement of capital to price them |

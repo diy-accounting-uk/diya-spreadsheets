@@ -110,6 +110,8 @@
     autosaving: false,
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
+    unknownFields: "", // the fields of the opened book that no schema names, in words, until their note is closed
+    notRead: "", // the workbooks of the opened zip that are no file of the package, in words
     openedAs: null, // the package a workbook was opened as, in words, until its note is closed
     finalDateLeftOut: false,
     // The accounts of the workbook just opened against the figures worked out here, until the reader closes the note.
@@ -171,6 +173,7 @@
         needs: "To file, you sign in to Submit and need ",
       };
 
+  var openedSnapshot = null; // the book whose workbook is being looked through for formulas typed over
   var loadedSourceName = null; // the file the book was last opened from, named to Submit in a handoff
   var els = {};
 
@@ -1509,7 +1512,9 @@
     );
   }
 
-  var returnNoticeShown = false;
+  // The return that the person was asked to check, with their answer about the days that the book
+  // does not cover. The next press sends it, while the book is as it was.
+  var returnToCheck = null;
 
   function bindReturnBand() {
     var button = document.getElementById("return-band-button");
@@ -1519,7 +1524,27 @@
       var config = window.DIYA_GL_CLOUD_CONFIG || {};
       var current = currentBookAndLines();
       var message = document.getElementById("return-band-message");
+      var asked = { book: state.book, lines: state.lines };
+      function send(built) {
+        return withBookFields(built).then(function (travelling) {
+          message.textContent = FILING_WORDS.opening;
+          window.location.assign(
+            handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
+              medium: "return-band",
+              campaign: active.id,
+            }),
+          );
+        });
+      }
+      function sayWhy(error) {
+        message.textContent = error && error.message ? error.message : String(error);
+        button.disabled = false;
+      }
       button.disabled = true;
+      if (returnToCheck && returnToCheck.book === asked.book && returnToCheck.lines === asked.lines) {
+        send(returnToCheck.built).catch(sayWhy);
+        return;
+      }
       message.textContent = "Working out the figures for Submit…";
       summaryEngine()
         .then(function (loaded) {
@@ -1544,26 +1569,15 @@
             button.disabled = false;
             return;
           }
-          if (built.notice && !returnNoticeShown) {
-            returnNoticeShown = true;
+          if (built.notice) {
+            returnToCheck = Object.assign({ built: built }, asked);
             message.textContent = built.notice + " Check the figures, then press the button again.";
             button.disabled = false;
             return;
           }
-          return withBookFields(built).then(function (travelling) {
-            message.textContent = FILING_WORDS.opening;
-            window.location.assign(
-              handoff.submitUrl(config.submitOrigin, "vat", handoff.encodeFragment(travelling), {
-                medium: "return-band",
-                campaign: active.id,
-              }),
-            );
-          });
+          return send(built);
         })
-        .catch(function (error) {
-          message.textContent = error && error.message ? error.message : String(error);
-          button.disabled = false;
-        });
+        .catch(sayWhy);
     });
   }
 
@@ -1591,6 +1605,10 @@
      the rounding boundary. */
   function fmtMoney(n) {
     return moneyFmt.format(Number(SNAPSHOT.context.engine.canonicalForUnit(String(n), "money")));
+  }
+  // Income tax below nil on a payslip is tax given back to the employee.
+  function fmtPayslipFigure(id, n) {
+    return id === "incomeTax" && n < 0 ? fmtMoney(-n) + " refund" : fmtMoney(n);
   }
   function fmtWhole(n) {
     return moneyWholeFmt.format(Math.round(n));
@@ -1890,9 +1908,14 @@
     els.viewRoot.innerHTML =
       renderReturnBand() +
       renderSummaryBookBand() +
+      renderOpeningDifferenceNote() +
       renderAgreementNote() +
+      '<div id="typed-over-place">' +
+      renderTypedOverNote() +
+      "</div>" +
       renderLeftOutNote() +
       renderWorkbookNote() +
+      renderUnknownFieldsNote() +
       renderFinalDateNote() +
       renderView(view) +
       renderViewSheets(view) +
@@ -2010,6 +2033,7 @@
   var FOCUS_FIELD_ATTR = {
     "amount": "data-amount-entry",
     "name": "data-name-entry",
+    "asset-name": "data-asset-name-entry",
     "reference": "data-reference-entry",
     "date": "data-date-entry",
     "account": "data-account-entry",
@@ -2260,9 +2284,73 @@
     return (
       '<p class="workbook-note" id="workbook-note"><span>' +
       esc(state.openedAs) +
-      ".</span> <span>Changes stay in this book; download a copy to get a workbook.</span> " +
+      ".</span> " +
+      (state.notRead ? "<span>" + esc(state.notRead) + "</span> " : "") +
+      "<span>Changes stay in this book; download a copy to get a workbook.</span> " +
       '<button type="button" class="btn" id="workbook-note-close">Close this note</button></p>'
     );
+  }
+
+  function renderUnknownFieldsNote() {
+    if (!state.unknownFields) return "";
+    return (
+      '<p class="workbook-note" id="unknown-fields-note"><span>This page does not know these fields, and no figure uses them. The book keeps them: ' +
+      esc(state.unknownFields) +
+      ".</span> " +
+      '<button type="button" class="btn" id="unknown-fields-note-close">Close this note</button></p>'
+    );
+  }
+
+  // In pounds. A larger difference is a balance to find, and no rounding.
+  var SMALL_OPENING_DIFFERENCE = 5;
+
+  // The note stands for as long as the two sides of the opening balance sheet differ, so it has no
+  // button to close it. Nothing changes until the person presses one that it has.
+  function renderOpeningDifferenceNote() {
+    var out = SNAPSHOT.openingDifference;
+    if (!out) return "";
+    var engine = SNAPSHOT.context.engine;
+    var isSmall = Math.abs(out.difference) < SMALL_OPENING_DIFFERENCE;
+    // A change to the book leaves the workbook behind it as it was.
+    var source = engine.isReadFromWorkbook(state.book) && !SNAPSHOT.edited ? "Your workbook shows the same." : "";
+    return (
+      '<p class="workbook-note" id="opening-difference-note"><span>' +
+      esc(engine.openingDifferenceReport(out, source)) +
+      '</span> <button type="button" class="btn" id="opening-difference-see">Correct the opening balances</button>' +
+      (isSmall
+        ? ' <button type="button" class="btn" id="opening-difference-settle">' + esc(engine.differenceInReservesInWords(out)) + "</button>"
+        : "") +
+      "</p>"
+    );
+  }
+
+  function bindOpeningDifferenceNote() {
+    var settle = document.getElementById("opening-difference-settle");
+    var see = document.getElementById("opening-difference-see");
+    if (settle) settle.addEventListener("click", settleOpeningDifference);
+    if (see) {
+      see.addEventListener("click", function () {
+        openEntryWindow("opening");
+      });
+    }
+  }
+
+  function settleOpeningDifference() {
+    var engine = SNAPSHOT.context.engine;
+    var out = SNAPSHOT.openingDifference;
+    var change = engine.differenceInReservesInWords(out);
+    var reason = "The opening balances were " + engine.differenceAmount(out) + " out";
+    commitBookAndLines(
+      function () {
+        var balances = engine.differenceInReserves(state.lines, engine.openingBalanceDifference(state.book, state.lines));
+        return window.DiyaGlEdits.setOpeningBalances(state.book, state.lines, balances, reason);
+      },
+      change.charAt(0).toLowerCase() + change.slice(1),
+      change + ". Your opening balances balance.",
+      reason,
+    ).then(function () {
+      els.appBody.focus();
+    });
   }
 
   // The figures are those of the opened workbook, so an edit takes the note away and undo brings it back.
@@ -2272,8 +2360,8 @@
       '<div class="workbook-note" id="agreement-note"><div><span>' +
       esc(state.agreement.summary) +
       "</span>" +
-      // The saved figures of a workbook that was not worked out say nothing of its accounts.
-      (state.agreement.state === "not-worked-out" ? "" : agreementFigures(state.agreement)) +
+      // Figures side by side would compare the accounts that the sentence says were not compared.
+      (["not-worked-out", "not-compared"].includes(state.agreement.state) ? "" : agreementFigures(state.agreement)) +
       '</div><button type="button" class="btn" id="agreement-note-close">Close the comparison</button></div>'
     );
   }
@@ -2313,19 +2401,84 @@
     return value === null ? "No figure" : fmtMoney(value);
   }
 
+  // Fills the note's place on its own, so that nothing the person has begun on the page is drawn again.
+  function lookForTypedOver(opened) {
+    openedSnapshot = opened;
+    opened
+      .findTypedOver()
+      .catch(function (error) {
+        console.error(error);
+        return { summary: "This page could not check the formulas of your workbook. " + error.message, cells: [] };
+      })
+      .then(function (found) {
+        if (!found || openedSnapshot !== opened || !state.loaded) return;
+        state.typedOver = found;
+        var place = document.getElementById("typed-over-place");
+        if (!place) return;
+        place.innerHTML = renderTypedOverNote();
+        bindNote("typed-over-note", "typedOver");
+      });
+  }
+
+  // A package can lose a whole sheet of formulas, and the page would be one long list of them.
+  var TYPED_OVER_SHOWN = 100;
+
+  // The book takes none of its figures from these cells, so an edit of the book changes nothing here.
+  function renderTypedOverNote() {
+    if (!state.typedOver) return "";
+    var cells = state.typedOver.cells;
+    var close = '<button type="button" class="btn" id="typed-over-note-close">Close this note</button>';
+    if (cells.length === 0)
+      return '<p class="workbook-note" id="typed-over-note"><span>' + esc(state.typedOver.summary) + "</span> " + close + "</p>";
+    var more = cells.length - TYPED_OVER_SHOWN;
+    return (
+      '<div class="workbook-note" id="typed-over-note"><div><span>' +
+      esc(state.typedOver.summary) +
+      " This book works out its own figures, so it changes none of them. To put the workbook right, copy the formula back from a new download." +
+      '</span><details><summary>See which</summary><table class="drift-table"><caption>Formulas that are no longer in this workbook</caption>' +
+      '<thead><tr><th scope="col">Where</th><th scope="col">In its place</th></tr></thead>' +
+      cells.slice(0, TYPED_OVER_SHOWN).map(typedOverRows).join("") +
+      (more > 0 ? '<tbody><tr><td colspan="2">and ' + more + " more</td></tr></tbody>" : "") +
+      "</table></details></div>" +
+      close +
+      "</div>"
+    );
+  }
+
+  function typedOverRows(entry) {
+    var where = (active.multiFile ? entry.file + ", " : "") + entry.sheet + ", cell " + entry.cell;
+    return (
+      "<tbody>" +
+      (entry.label ? '<tr><th scope="rowgroup" colspan="2">' + esc(entry.label.replace(/\*\*/g, "")) + "</th></tr>" : "") +
+      "<tr><td>" +
+      esc(where) +
+      '</td><td class="num">' +
+      esc(inPlaceOfFormula(entry.value)) +
+      "</td></tr></tbody>"
+    );
+  }
+
+  function inPlaceOfFormula(value) {
+    if (value === null || value === "") return "Nothing";
+    return typeof value === "number" ? value.toLocaleString("en-GB", { maximumFractionDigits: 2 }) : String(value);
+  }
+
   // The rows of the opened workbook that no entry of the book takes. It stays until it is closed,
   // because the person can type each row in while they read it.
   function renderLeftOutNote() {
-    if (!state.leftOut) return "";
+    if (!state.leftOut && !state.notCarried) return "";
+    var leftOut = state.leftOut || { summary: "", rows: [] };
+    var notCarried = state.notCarried || { summary: "", rows: [] };
     return (
       '<div class="workbook-note" id="left-out-note"><div><span>' +
-      esc(state.leftOut.summary) +
-      (state.leftOut.rows.every(isCounted)
-        ? ""
-        : " Type what is left out into this book, or put it right in the workbook and open that again.") +
+      esc(leftOut.summary) +
+      (leftOut.rows.every(isCounted) ? "" : " Type what is left out into this book, or put it right in the workbook and open that again.") +
+      (leftOut.summary && notCarried.summary ? " " : "") +
+      esc(notCarried.summary) +
       '</span><details><summary>See which</summary><table class="drift-table"><caption>Rows of this workbook to look at</caption>' +
       '<thead><tr><th scope="col">Where</th><th scope="col">Amount</th></tr></thead>' +
-      state.leftOut.rows.map(leftOutRows).join("") +
+      leftOut.rows.map(leftOutRows).join("") +
+      notCarried.rows.map(notCarriedRows).join("") +
       '</table></details></div><button type="button" class="btn" id="left-out-note-close">Close this note</button></div>'
     );
   }
@@ -2335,15 +2488,66 @@
     return entry.counted === true;
   }
 
+  // The text in the reader's language where the page has siteText, and the English where it has not.
+  function textForReader(id, english, values) {
+    if (typeof siteText === "function") return siteText(id, english, values);
+    return english.replace(/\{([A-Za-z]+)\}/g, function (place, name) {
+      return values[name];
+    });
+  }
+
+  var LEFT_OUT_ACCOUNTS = {
+    "other-expenses": "other expenses",
+    "first-kind-of-sale": "the first kind of sale",
+    "other-direct-costs": "other direct costs",
+  };
+  // The sentence of each code that the engine gives for a row it left out.
+  var LEFT_OUT_REASONS = {
+    "column-total": "Its amount adds up other rows of the column",
+    "below-last-row": "It is below row {lastRow}, the last row that the sheet adds up",
+    "no-date": "It has no date",
+    "date-not-a-date": 'Its date is "{typed}", which is not a date',
+    "no-amount": "It has a date and no amount",
+    "amount-not-a-number": 'Its amount is "{typed}", which is not a number',
+    "column-not-a-number": 'Column {column} holds "{typed}", which is not a number',
+    "no-place-on-row": 'The row "{caption}" has no place for a figure in this column',
+    "no-day": "The sheet has no day in column B of this row",
+    "no-letter": "It has no letter, so it counts in {account}",
+    "unknown-letter": 'Its letter is "{letter}", which the sheet does not have, so it counts in {account}',
+    "final-trading-date": "Its final date of trading, {date}, is not in the book",
+    "final-trading-date-not-a-date": 'Its final date of trading, "{typed}", is not in the book',
+  };
+
+  function leftOutReason(entry) {
+    var values = Object.assign({}, entry.values);
+    if (values.account) values.account = textForReader("diya-gl.left-out.account-" + values.account, LEFT_OUT_ACCOUNTS[values.account], {});
+    if (values.date) values.date = fmtDate(values.date);
+    return textForReader("diya-gl.left-out." + entry.code, LEFT_OUT_REASONS[entry.code], values);
+  }
+
   // The reason has a row of its own, so that the table keeps its width on a narrow screen.
   function leftOutRows(entry) {
     return (
       '<tbody><tr><th scope="rowgroup" colspan="2">' +
-      esc(entry.reason.charAt(0).toUpperCase() + entry.reason.slice(1)) +
+      esc(leftOutReason(entry)) +
       "</th></tr><tr><td>" +
       esc((active.multiFile ? entry.file + ", " : "") + entry.sheet + ", row " + entry.row) +
       '</td><td class="num">' +
       (entry.amount === null ? "No amount" : fmtMoney(entry.amount)) +
+      "</td></tr></tbody>"
+    );
+  }
+
+  // The amount is how far the book is from the workbook.
+  function notCarriedRows(entry) {
+    var says = typeof siteText === "function" ? siteText("diya-gl.not-carried." + entry.code, entry.english, entry.words) : entry.sentence;
+    return (
+      '<tbody><tr><th scope="rowgroup" colspan="2">' +
+      esc(says) +
+      "</th></tr><tr><td>" +
+      esc(entry.file + ", " + entry.sheet + ", row " + entry.row) +
+      '</td><td class="num">' +
+      (entry.difference === 0 ? "No difference" : fmtMoney(Math.abs(entry.difference))) +
       "</td></tr></tbody>"
     );
   }
@@ -2361,17 +2565,23 @@
   }
 
   function bindWorkbookNotes() {
+    bindOpeningDifferenceNote();
     bindNote("agreement-note", "agreement");
-    bindNote("left-out-note", "leftOut");
+    bindNote("typed-over-note", "typedOver");
+    bindNote("left-out-note", "leftOut", "notCarried");
     bindNote("workbook-note", "openedAs");
+    bindNote("unknown-fields-note", "unknownFields");
     bindNote("final-date-note", "finalDateLeftOut");
   }
 
-  function bindNote(id, flag) {
+  function bindNote(id) {
+    var flags = Array.prototype.slice.call(arguments, 1);
     var close = document.getElementById(id + "-close");
     if (!close) return;
     close.addEventListener("click", function () {
-      state[flag] = false;
+      flags.forEach(function (flag) {
+        state[flag] = false;
+      });
       document.getElementById(id).remove();
       els.appBody.focus();
     });
@@ -2489,9 +2699,11 @@
     );
   }
 
-  // The dialogs that add lines from a statement or as a journal, under the views of Records.
+  // The dialogs that add lines from a statement or as a journal, and the one that sets the opening
+  // balances, under the views of Records.
   function entryWindowItems() {
     return window.DiyaGlStatementAndJournal.offered(active)
+      .concat(window.DiyaGlOpeningBalances.offered(active))
       .map(function (one) {
         return '<button type="button" class="menu-item" data-entry-window="' + one.id + '">' + esc(one.label) + "</button>";
       })
@@ -2499,7 +2711,13 @@
   }
 
   function openEntryWindow(id) {
-    window.DiyaGlStatementAndJournal.open(id, {
+    var host = entryWindowHost();
+    if (id === "opening") window.DiyaGlOpeningBalances.open(active, host);
+    else window.DiyaGlStatementAndJournal.open(id, host);
+  }
+
+  function entryWindowHost() {
+    return {
       book: function () {
         return state.book;
       },
@@ -2544,7 +2762,7 @@
         if (document.activeElement && document.activeElement !== document.body) return;
         els.sheetTabs.querySelector('[aria-controls="tab-group-records"]').focus();
       },
-    });
+    };
   }
 
   function tabLink(view) {
@@ -2626,6 +2844,10 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-way-open]"), function (button) {
       button.addEventListener("click", function () {
+        if (button.getAttribute("data-way-open") === "opening") {
+          openEntryWindow("opening");
+          return;
+        }
         var company = button.getAttribute("data-way-open") === "company";
         state.view = "book";
         if (company) {
@@ -3449,23 +3671,37 @@
     });
   }
 
+  var WHAT_OPENS_LINK = "https://spreadsheets.diyaccounting.co.uk/guides/what-diya-gl-opens.html";
+
+  // Ends the refusal of an older package with its link.
+  function showWhatOpensLink() {
+    var msg = document.getElementById("empty-state-message");
+    if (!msg) return;
+    msg.insertAdjacentHTML(
+      "beforeend",
+      '<a class="upload-error-link" href="' + WHAT_OPENS_LINK + '">Does DIYA-GL open my package or my book?</a>',
+    );
+  }
+
   // details: the lines behind a refusal that has more than one cause.
   function showEmptyStateMessage(text, isError, details) {
     var msg = document.getElementById("empty-state-message");
     if (!msg) return;
-    msg.textContent = text;
+    // A refusal says what the file is first, and then what to do.
+    var said = isError ? /^(.+?[.?!])\s+(.+)$/s.exec(text) : null;
+    msg.innerHTML = said ? "<strong>" + esc(said[1]) + "</strong> " + esc(said[2]) : esc(text);
     msg.classList.toggle("upload-error", !!isError);
     var list = document.getElementById("empty-state-details");
     if (!list) return;
     list.innerHTML =
       details && details.length > 0
-        ? "<details><summary>Details</summary><ul>" +
+        ? '<details><summary>Details</summary><div class="message-details" role="region" tabindex="0" aria-label="Details of the message"><ul>' +
           details
             .map(function (line) {
               return "<li>" + esc(line) + "</li>";
             })
             .join("") +
-          "</ul></details>"
+          "</ul></div></details>"
         : "";
   }
 
@@ -3510,38 +3746,99 @@
         if (opts && opts.onLinkFailure && opts.onLinkFailure(error)) return null;
         state.openingFromLink = false;
         setPickerBusy(false);
+        if (error && error.name === "UnknownNeedError") {
+          showEmptyStateMessage(error.inPlainWords, true);
+          return import("./held-back.js").then(function (heldBack) {
+            heldBack.showHeldBackBook(document.getElementById("empty-state-details"), error, fmtDate);
+            return null;
+          });
+        }
         showEmptyStateMessage(error && error.message ? error.message : String(error), true, error && error.details);
+        if (error && error.name === "OlderPackageError") showWhatOpensLink();
         return null;
       });
   }
 
-  // Runs attempt(yearEnd) on a file, first with no year end. A package whose own
-  // is not the one of its entries is asked about, and a year end that the
-  // reader refuses brings the question back with the reason.
-  function askingYearEnd(file, attempt, yearEnd, question) {
-    return attempt(yearEnd).catch(function (error) {
+  // Runs attempt(answers) on a file, first with none. A package that the reader has a question
+  // about is asked about here, and a year end that the reader refuses brings the question back
+  // with the reason. answers holds the year end, and the copy to read of each workbook that the
+  // zip has twice.
+  function askingAboutFile(file, attempt, answers, question) {
+    return attempt(answers).catch(function (error) {
+      if (error.name === "SecondCopyError") {
+        return askWhichCopy(error).then(function (name) {
+          if (!name) throw new Error(file.name + " is not open, because you chose none of them. Open it again to choose one.");
+          return askingAboutFile(file, attempt, Object.assign({}, answers, { use: answers.use.concat(name) }), question);
+        });
+      }
       var isQuestion = error.name === "YearEndQuestionError";
       if (!isQuestion && !(question && error.name === "YearEndNotUsableError")) throw error;
       var asked = isQuestion ? error : question;
-      return askYearEnd(asked, isQuestion ? null : { yearEnd: yearEnd, why: error.message }).then(function (answer) {
-        if (!answer) throw new Error(file.name + " is not open, because it needs a year end. Open it again to give one.");
-        return askingYearEnd(file, attempt, answer, asked);
+      return askYearEnd(asked, isQuestion ? null : { yearEnd: answers.yearEnd, why: error.message }).then(function (yearEnd) {
+        if (!yearEnd) throw new Error(file.name + " is not open, because it needs a year end. Open it again to give one.");
+        return askingAboutFile(file, attempt, Object.assign({}, answers, { yearEnd: yearEnd }), asked);
       });
     });
   }
 
   function sniffFile(file) {
-    return askingYearEnd(file, function (yearEnd) {
-      return window.DiyaGlLoader.sniff(file, yearEnd);
-    });
+    return askingAboutFile(
+      file,
+      function (answers) {
+        return window.DiyaGlLoader.sniff(file, answers).then(function (sniffed) {
+          return Object.assign({ use: answers.use }, sniffed);
+        });
+      },
+      { use: [] },
+    );
   }
 
   // The entries of a workbook are read here, so this is where most packages are asked about.
   function loadSniffedFile(file, sniffed, manifest) {
-    return askingYearEnd(file, function (yearEnd) {
-      if (!yearEnd) return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
-      return window.DiyaGlLoader.sniff(file, yearEnd).then(function (answered) {
-        return window.DiyaGlLoader.loadSniffed(answered, manifest);
+    return askingAboutFile(
+      file,
+      function (answers) {
+        if (!answers.yearEnd) return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+        return window.DiyaGlLoader.sniff(file, answers).then(function (answered) {
+          return window.DiyaGlLoader.loadSniffed(answered, manifest);
+        });
+      },
+      { use: sniffed.use },
+    );
+  }
+
+  // Resolves to the name of the copy that the person picks, or null when they leave the question.
+  // No copy is marked when it opens, because the choice is theirs.
+  function askWhichCopy(question) {
+    return new Promise(function (resolve) {
+      var ui = window.DiyaGlFilingDialog;
+      var answer = null;
+      var dialog = ui.open("second-copy-dialog", "Which copy to read", function () {
+        resolve(answer);
+      });
+      var group = ui.add(dialog.box, "fieldset", "", { "class": "copy-choice", "aria-describedby": "second-copy-message" });
+      ui.add(group, "legend", question.message);
+      var choices = question.copies.map(function (copy, index) {
+        var row = ui.add(group, "label", "", { for: "second-copy-" + index });
+        var radio = ui.add(row, "input", "", { type: "radio", name: "second-copy", id: "second-copy-" + index });
+        ui.add(row, "span", question.details[index]);
+        return { radio: radio, name: copy.name };
+      });
+      var message = ui.add(dialog.box, "p", "", { id: "second-copy-message", class: "filing-dialog-message", role: "alert" });
+      var pressed = ui.buttons(dialog.box, { id: "second-copy-cancel", text: "Cancel" }, { id: "second-copy-go", text: "Read this one" });
+      choices[0].radio.focus();
+      pressed.dismiss.addEventListener("click", dialog.close);
+      pressed.act.addEventListener("click", function () {
+        var picked = choices.find(function (choice) {
+          return choice.radio.checked;
+        });
+        if (!picked) {
+          message.textContent = "Choose one of the copies.";
+          choices[0].radio.focus();
+          return;
+        }
+        answer = picked.name;
+        dialog.close();
       });
     });
   }
@@ -3754,8 +4051,13 @@
     state.autosavedAt = null;
     state.autosaveFailed = false;
     state.openedAs = null;
+    state.notRead = "";
+    state.unknownFields = "";
     state.finalDateLeftOut = null;
+    openedSnapshot = null;
+    state.typedOver = null;
     state.leftOut = null;
+    state.notCarried = null;
     state.agreement = null;
     state.book = null;
     state.lines = null;
@@ -3818,8 +4120,12 @@
     state.autosaving = false;
     state.autosaveFailed = false;
     state.openedAs = snapshot.openedAs || null;
+    state.notRead = snapshot.notRead || "";
+    state.unknownFields = snapshot.unknownFields || "";
     state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
+    state.typedOver = null;
     state.leftOut = snapshot.leftOut || null;
+    state.notCarried = snapshot.notCarried || null;
     state.agreement = snapshot.agreement || null;
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();
@@ -3831,6 +4137,7 @@
     setPickerBusy(false);
     render();
     scrollViewToTop();
+    if (snapshot.findTypedOver) lookForTypedOver(snapshot);
     // After the caller's own "Loaded" toast, so a refusal of the link is the message left showing.
     window.setTimeout(offerFilingFromLink, 0);
   }
@@ -4065,11 +4372,11 @@
   // A change to the book and its lines together, such as a payslip that adds
   // its employee: edit resolves to { book, lines }. One undo step. It waits
   // its turn as commit does, so edit reads state.book and state.lines.
-  function commitBookAndLines(edit, undoLabel, toastMessage) {
+  function commitBookAndLines(edit, undoLabel, toastMessage, reason) {
     if (state.committing) {
       return new Promise(function (resolve) {
         state.waitingEdits.push(function () {
-          resolve(commitBookAndLines(edit, undoLabel, toastMessage));
+          resolve(commitBookAndLines(edit, undoLabel, toastMessage, reason));
         });
       });
     }
@@ -4079,7 +4386,7 @@
     return keyPressDone()
       .then(edit)
       .then(function (next) {
-        return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel);
+        return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel, reason);
       })
       .then(function (recorded) {
         return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);
@@ -4757,6 +5064,8 @@
             window.DiyaGlPasteLines.linesWord(lineCount) +
             (gridJournals().length === 1 ? " in " + esc(gridJournals()[0].label) : "")) +
         "</button>";
+      // In the flow of the page: over it, the button would stand on a line or a note at some place of the scroll.
+      if (open && showsCards()) toggleHtml += '<button type="button" class="btn btn-primary line-add" data-open-add>Add a line</button>';
       entriesHtml = open ? renderEntriesTables(entries, monthKey) : "";
     } else {
       entriesHtml = '<p class="entries-note">' + esc(monthMeta.label) + " carries no entries in this book.</p>";
@@ -4958,11 +5267,11 @@
     return all;
   }
 
-  // Every word typed is in the line's name, reference or account, starts one of its amounts, or is
-  // its account's number in an earlier format.
+  // Every word typed is in the line's name, reference or account or in its asset's name, starts one
+  // of its amounts, or is its account's number in an earlier format.
   function matchesSearch(line, words, accountsAsked) {
     var r = line.r;
-    var text = [r.label, r.detail, r.account, accountName(r.account)].join(" ").toLowerCase();
+    var text = [r.label, r.detail, r.account, accountName(r.account), assetNameOf(r, line.journal.id)].join(" ").toLowerCase();
     var amounts = [Math.abs(r.amount).toFixed(2)];
     if (vatLineColumns(line.journal.id)) amounts.push(Math.abs(window.DiyaGlLineVat.figuresOf(r).net).toFixed(2));
     return words.every(function (word, index) {
@@ -5009,7 +5318,11 @@
             '</span><span class="line-press-name">' +
             esc(r.label || account) +
             '<span class="line-found-more">' +
-            esc([line.journal.label, account === line.journal.label ? "" : account, r.detail].filter(Boolean).join(", ")) +
+            esc(
+              [assetNameOf(r, line.journal.id), line.journal.label, account === line.journal.label ? "" : account, r.detail]
+                .filter(Boolean)
+                .join(", "),
+            ) +
             '</span></span><span class="line-press-amount">' +
             fmtMoney(r.reverses ? -r.amount : r.amount) +
             "</span></button></li>"
@@ -5158,7 +5471,7 @@
     var readers = pasteReaders(paste.journal);
     function print(column, value, values) {
       if (column.id === "date") return fmtDate(value);
-      if (column.figure) return fmtMoney(value || 0);
+      if (column.figure) return fmtPayslipFigure(column.id, value || 0);
       var options = readers.options(column, values);
       if (!options) return value;
       return options.filter(function (option) {
@@ -5253,8 +5566,8 @@
     );
   }
 
-  // The open line or the empty line on a phone, over the page, with the Add button that opens the
-  // empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
+  // The open line or the empty line on a phone, over the page. The Add button at the head of the
+  // month opens the empty one. The sheet holds the boxes that the grid holds on a wide screen, one to a row.
   function renderLineSheet(view) {
     var year = yearState();
     var entries = view.id === "year" && showsCards() && year.entriesOpen && state.openMonth && SNAPSHOT.entries[state.openMonth];
@@ -5262,11 +5575,10 @@
       year.sheet = null;
       return "";
     }
-    var addButton = '<button type="button" class="btn btn-primary line-add" data-open-add>Add a line</button>';
     var sheet = year.sheet;
     if (!sheet || sheet.monthKey !== state.openMonth) {
       year.sheet = null;
-      return addButton;
+      return "";
     }
     var body;
     if (sheet.key === null) {
@@ -5288,12 +5600,11 @@
       if (!r) {
         year.sheet = null;
         state.focusAfterSheet = "[data-open-add]";
-        return addButton;
+        return "";
       }
       body = sheetTable(sheet.journal, stackedEntry(r, sheet.journal));
     }
     return (
-      addButton +
       '<div class="line-sheet" role="dialog" aria-modal="true" aria-labelledby="line-sheet-title" tabindex="-1"><div class="line-sheet-head">' +
       '<h3 id="line-sheet-title">' +
       esc(sheet.key === null ? "Add a line" : journalById(sheet.journal).label + " line") +
@@ -5660,7 +5971,10 @@
     if (column.id === "date") return entryDateCell(r);
     if (column.id === "account") return entryAccountCell(r, journal);
     if (column.id === "documentReference") return entryWordsCell(r, "reference", "entry-reference", r.detail, "Reference");
-    if (column.id === "detail") return entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
+    if (column.id === "detail") {
+      var words = entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
+      return namesAsset(journal, r.account) ? words.replace(/<\/td>$/, entryAssetName(r, journal) + "</td>") : words;
+    }
     if (column.id === "vatCode") return entryVatCodeCell(r);
     if (column.id === "amount") return entryAmountCell(r);
     if (column.field) return entryOwnCell(r, journal, column);
@@ -5671,8 +5985,12 @@
   function entryWordsCell(r, box, className, text, label) {
     var mark = box === "name" ? entryStandingMark(r) + entryMatchMark(r) : "";
     if (!isOpenToEdits(r)) return entryTextCell(className, text, mark);
+    return "<td>" + entryWordsBox(r, box, className, text, label) + mark + "</td>";
+  }
+
+  function entryWordsBox(r, box, className, text, label) {
     return (
-      '<td><input type="text" class="entry-words-input ' +
+      '<input type="text" class="entry-words-input ' +
       className +
       '" autocomplete="off" data-' +
       box +
@@ -5686,10 +6004,25 @@
       esc(label + " for entry " + r.entryNumber) +
       '" value="' +
       esc(text) +
-      '" />' +
-      mark +
-      "</td>"
+      '" />'
     );
+  }
+
+  var ASSET_NAME = "Asset name";
+
+  function assetNameOf(r, journal) {
+    return (namesAsset(journal, r.account) && lineByNumber(r.entryNumber).lineItemComment) || "";
+  }
+
+  // What a bought asset is, under its supplier.
+  function entryAssetName(r, journal) {
+    var name = assetNameOf(r, journal);
+    if (isOpenToEdits(r)) return assetNameLabel(entryWordsBox(r, "asset-name", "entry-detail", name, ASSET_NAME));
+    return name ? '<span class="asset-said">' + esc(name) + "</span>" : "";
+  }
+
+  function assetNameLabel(box) {
+    return '<label><span class="asset-said">' + ASSET_NAME + "</span>" + box + "</label>";
   }
 
   function entryTextCell(className, text, mark) {
@@ -5699,7 +6032,7 @@
   // A column the journal's manifest names: the line's own value, in the words its add row uses.
   function entryOwnCell(r, journal, column) {
     var value = r.own[column.id];
-    if (column.figure) return '<td class="entry-amount">' + fmtMoney(Number(value) || 0) + "</td>";
+    if (column.figure) return '<td class="entry-amount">' + fmtPayslipFigure(column.id, Number(value) || 0) + "</td>";
     if (column.id === "employee") return entryTextCell("entry-detail", r.label, entryStandingMark(r));
     var fixed = (column.id === "code" || column.id === "direction") && isOpeningBankBalance(r);
     if (fixed && column.id === "code") return entryTextCell("entry-own", "Opening balance (" + value + ")");
@@ -6080,6 +6413,7 @@
       '<div class="entry-add-payrun-groups"><fieldset class="entry-add-payrun-group"><legend>Pay</legend>' +
       employeeSelect +
       figures +
+      '<p class="entry-payslip-net">A refund of income tax is a figure below nil, such as -120.00.</p>' +
       '<p class="entry-payslip-net">Net pay ' +
       fmtMoney(Number(line["diya-gl:netPay"]) || 0) +
       "</p></fieldset></div>" +
@@ -6095,6 +6429,15 @@
     var asks = (journalById(journal) || {}).asset;
     var isAsset = !!asks && account === SNAPSHOT.context.engine.accountOfLongCode(active.id, "fixed-asset-purchases");
     return isAsset ? asks : null;
+  }
+
+  // Only the Purchases sheets of a package have a column for the description of a line.
+  function namesAsset(journal, account) {
+    return active.multiFile && !!assetAsksOf(journal, account);
+  }
+
+  function detailHint(journal, account) {
+    return namesAsset(journal, account) ? "Supplier" : "";
   }
 
   function withBoughtAsset(book, lines, entryNumber, asks, answer) {
@@ -6173,11 +6516,22 @@
         return window.DiyaGlEntryForms.employeeBox(attributes(column), draft[column.id], optionsFor(column.field));
       }
       if (column.field) return select(column, optionsFor(column.field), draft[column.id]);
-      return textBox(
-        column,
-        "entry-add-" + (column.id === "detail" ? "detail" : "reference"),
-        draft[column.id] || "",
-        ' autocomplete="off"',
+      if (column.id === "detail") {
+        var hint = ' autocomplete="off" placeholder="' + detailHint(journal, draft.account || (accounts[0] && accounts[0].code)) + '"';
+        return textBox(column, "entry-add-detail", draft.detail || "", hint) + assetNameBox();
+      }
+      return textBox(column, "entry-add-reference", draft[column.id] || "", ' autocomplete="off"');
+    }
+
+    function assetNameBox() {
+      if (!active.multiFile || !(journalById(journal) || {}).asset) return "";
+      var column = { id: "assetName", head: ASSET_NAME };
+      return (
+        "<div data-asset-name" +
+        (namesAsset(journal, draft.account || (accounts[0] && accounts[0].code)) ? "" : " hidden") +
+        ">" +
+        assetNameLabel(textBox(column, "entry-add-detail", draft.assetName || "", ' autocomplete="off"')) +
+        "</div>"
       );
     }
 
@@ -6564,8 +6918,9 @@
     })[0];
   }
 
-  // The words of a saved line: its name and its reference.
-  function bindWordsBox(input, box, called, change) {
+  // The words of a saved line: its name, its reference and the name of a bought asset. save is the
+  // commit that takes what change resolves to.
+  function bindWordsBox(input, box, called, change, save) {
     var entryNumber = input.getAttribute("data-" + box + "-entry");
     var committed = input.getAttribute("data-stored");
     function putBack() {
@@ -6592,7 +6947,7 @@
       state.focusEntry = entryNumber;
       state.focusField = box;
       var said = words === "" ? "Cleared " + entryNumber + "'s " + called : "Changed " + entryNumber + "'s " + called + " to " + words;
-      commit(
+      save(
         function () {
           return change(state.book, state.lines, entryNumber, words);
         },
@@ -6691,10 +7046,13 @@
 
   function bindEntriesGrid() {
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-name-entry]"), function (input) {
-      bindWordsBox(input, "name", "detail", window.DiyaGlEdits.changeDetail);
+      bindWordsBox(input, "name", "detail", window.DiyaGlEdits.changeDetail, commit);
+    });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-asset-name-entry]"), function (input) {
+      bindWordsBox(input, "asset-name", "asset name", window.DiyaGlEdits.changeAssetName, commitBookAndLines);
     });
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-reference-entry]"), function (input) {
-      bindWordsBox(input, "reference", "reference", window.DiyaGlEdits.changeReference);
+      bindWordsBox(input, "reference", "reference", window.DiyaGlEdits.changeReference, commit);
     });
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-direction-entry]"), bindBankCode);
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-payment-entry]"), function (select) {
@@ -6988,8 +7346,10 @@
           var figure = PAYSLIP_FIGURES[i];
           var raw = rawOf(figure.id).trim();
           var amount = raw === "" && figure.id !== "grossPay" ? 0 : parseAmount(raw);
-          if (amount === null || amount < 0) {
-            showToast(figure.label + " is not an amount of nil or more. The line is unchanged.");
+          if (amount === null || (amount < 0 && figure.id !== "incomeTax")) {
+            showToast(
+              figure.label + " is not an amount" + (figure.id === "incomeTax" ? "" : " of nil or more") + ". The line is unchanged.",
+            );
             return;
           }
           if (amount !== line["diya-gl:" + figure.id]) figures[figure.id] = amount;
@@ -7091,6 +7451,7 @@
         showStoredFormWhileEditing(addDate, fmtDate, dateAsTyped);
       }
 
+      var assetName = row.querySelector("[data-asset-name]");
       var assetRow = row.querySelector("[data-asset-row]");
       if (assetRow) window.DiyaGlEntryForms.bindAssetQuestions(assetRow, journalById(journal).asset, SNAPSHOT);
 
@@ -7160,6 +7521,10 @@
           var name = field.getAttribute("data-add-field");
           if (name === "account" || name === "direction") refreshDynamicOptions();
           if (name === "account" && assetRow) assetRow.hidden = !assetAsksOf(journal, field.value);
+          if (name === "account" && assetName) {
+            assetName.hidden = !namesAsset(journal, field.value);
+            boxOf("detail").placeholder = detailHint(journal, field.value);
+          }
           if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
@@ -7192,7 +7557,8 @@
 
       function figureProblem(column, typed) {
         if (typed === "") return column.id === "amount" ? "This line needs an amount." : null;
-        var isNil = column.id === "amount" && parseAmount(typed) === 0;
+        var isRefundAlone = isPayrollJournal(journal) && parseAmount(typedIn("incomeTax")) < 0;
+        var isNil = column.id === "amount" && parseAmount(typed) === 0 && !isRefundAlone;
         return amountProblem(typed) || (isNil ? "This line needs an amount other than nil." : null);
       }
 
@@ -7264,6 +7630,7 @@
           date: date,
           account: account,
           amount: amount,
+          assetName: namesAsset(journal, account) ? typedIn("assetName") : "",
         });
         if (takesVat && figures.stated) entry.taxAmount = figures.vat;
         isAdding = true;
@@ -7347,8 +7714,26 @@
     fileVatReturn: function (periodEnd, place) {
       return periodEnd ? filingSlot("vat", place, periodEnd) : "";
     },
+    // A box of a VAT quarter as the return that is sent has it. Where the workbook's figure is
+    // another, workbookNote says it, and the figure's own key goes with it.
+    asSent: function (periodEnd, box, drawn) {
+      var vat = periodEnd && vatOfQuarter(periodEnd);
+      if (!vat || drawn.words || !partsFromWorkbook(vat, box)) return drawn;
+      return Object.assign({}, drawn, {
+        amount: SNAPSHOT.context.engine.formatVatBox(box, vat.boxes["box" + box]).replace("£", ""),
+        rKeyAttr: "",
+        workbookNote:
+          '<p class="form-row-note" data-workbook-box="Box ' +
+          box +
+          ' in the spreadsheet">The spreadsheet has <span' +
+          drawn.rKeyAttr +
+          ">£" +
+          drawn.amount +
+          "</span> here.</p>",
+      });
+    },
     section: function (heading, rowsHtml) {
-      return '<div class="form-section"><h3>' + esc(heading) + "</h3>" + rowsHtml + "</div>";
+      return '<div class="form-section">' + (heading ? "<h3>" + esc(heading) + "</h3>" : "") + rowsHtml + "</div>";
     },
     // amount arrives formatted (fmtBoxMoney or fmtBoxWhole); wholePounds
     // adds the form's own note beside the box. words, for a line that holds
@@ -7602,16 +7987,23 @@
     });
   }
 
-  var BASIS_OF_ACCOUNTING_TEXT = { cash: "Cash basis", accrual: "Accruals basis" };
+  var BASIS_OF_ACCOUNTING_TEXT = { cash: "Cash basis", accrual: "Traditional accounting" };
 
   function basisOfAccountingText(basis) {
     return BASIS_OF_ACCOUNTING_TEXT[basis] || basis;
   }
 
-  // No figure reads the basis: an invoice counts from its own date, paid or not.
+  var EVERY_INVOICE_COUNTS = "The figures count every invoice from its date, including one marked “Not paid yet”.";
+  var SELF_EMPLOYED_BASIS_HINT = {
+    accrual: "A van or equipment takes the annual investment allowance.",
+    cash: "The cash basis has no annual investment allowance, so enter a van or equipment on your return as an expense, for the same amount.",
+    notGiven: "On the return, a blank box 10 means the cash basis. Put an X in it if you use traditional accounting.",
+  };
+
+  // No figure reads the basis: an invoice counts from its own date, paid or not, and a van or
+  // equipment takes the investment allowance.
   function basisOfAccountingHint(basis) {
-    if (basis !== "cash") return "";
-    return "The figures count every invoice from its date, including one marked “Not paid yet”.";
+    return active.id === "se" ? EVERY_INVOICE_COUNTS + " " + SELF_EMPLOYED_BASIS_HINT[basis || "notGiven"] : EVERY_INVOICE_COUNTS;
   }
 
   // A detail the page shows and does not change: words under their label, with no box to type in.
@@ -7705,22 +8097,23 @@
 
   // The cells whose value the engine works out differently from the one the
   // workbook was saved with: the core test of reading a spreadsheet.
+  // The roles keep it a table to a screen reader where a phone sets its rows as blocks.
   function renderDriftTable() {
     var cells = differingCells();
     if (!cells.length) return "";
     return (
-      '<table class="drift-table"><caption>' +
+      '<table class="drift-table figures-that-differ" role="table" aria-labelledby="figures-that-differ-caption"><caption id="figures-that-differ-caption">' +
       (SNAPSHOT.edited ? "Figures that changed since the workbook was read" : "Figures that differ from the workbook") +
-      '</caption><thead><tr><th scope="col">Sheet and cell</th><th scope="col">Workbook</th><th scope="col">This page</th></tr></thead><tbody>' +
+      '</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Sheet and cell</th><th scope="col" role="columnheader">Workbook</th><th scope="col" role="columnheader">This page</th></tr></thead><tbody role="rowgroup">' +
       cells
         .map(function (d) {
           return (
-            "<tr><td>" +
+            '<tr role="row"><td role="cell">' +
             esc((d.file ? d.file + " " : "") + d.sheet + "!" + d.cell) +
             (d.label ? '<br/><span class="drift-cell-label">' + esc(d.label) + "</span>" : "") +
-            '</td><td class="num">' +
+            '</td><td class="num" role="cell">' +
             fmtCell(d.sheet, d.cell, d.asRead) +
-            '</td><td class="num">' +
+            '</td><td class="num" role="cell">' +
             fmtCell(d.sheet, d.cell, d.computed) +
             "</td></tr>"
           );
@@ -8492,6 +8885,7 @@
       differences: differences,
       asks: !answer && handoff.hasUnanswered(handoff.daysNotCovered(ownVat, state.lines)),
       said: answer ? answer.said : "",
+      notice: vat.workbookDifference || "",
       leftOut: window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }),
       refusal: flatRateRefusal(state.book),
       canCopyLink: filing.ready.link !== null,
@@ -8626,6 +9020,14 @@
     return known && known.lines === state.lines && known.book === state.book ? known.byEnd[periodEnd] : undefined;
   }
 
+  function partsFromWorkbook(vat, box) {
+    return Math.abs(vat.boxes["box" + box] - vat.workbookBoxes["box" + box]) >= 0.005;
+  }
+
+  function hasBoxApart(vat) {
+    return !!vat && [1, 2, 3, 4, 5, 6, 7, 8, 9].some(partsFromWorkbook.bind(null, vat));
+  }
+
   function lacksDays(vat) {
     var handoff = window.DiyaGlSubmitHandoff;
     return !!vat && handoff.hasUnanswered(handoff.daysNotCovered(vat, state.lines));
@@ -8661,7 +9063,11 @@
           byEnd[end] = returns[at];
         });
         state.quarterReturns = { book: current.book, lines: current.lines, byEnd: byEnd };
-        redrawFilingSlots();
+        if (!returns.some(hasBoxApart)) return redrawFilingSlots();
+        redrawKeepingFocus(els.viewRoot, function () {
+          render();
+          return els.viewRoot;
+        });
       });
   }
 
@@ -8708,7 +9114,12 @@
     var vat = kind === "vat" ? vatOfQuarter(periodEnd) : null;
     var controls = filingControlsHtml(kind, place, periodEnd);
     if (!vat) return controls;
-    if (place !== "top") return window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }) + controls;
+    if (place !== "top") {
+      var apart = vat.workbookDifference
+        ? '<div class="form-row-note" data-workbook-difference>' + esc(vat.workbookDifference) + "</div>"
+        : "";
+      return apart + window.DiyaGlVatGaps.leftOutHtml(vat, { date: fmtDate, money: fmtMoney }) + controls;
+    }
     if (!lacksDays(vat)) return controls;
     return '<div class="vat-gap-note" id="' + gapNoteId(periodEnd) + '">' + esc(window.DiyaGlVatGaps.statement(vat)) + "</div>" + controls;
   }
@@ -9096,6 +9507,7 @@
         ui.add(summary, "dd", engine.formatVatBox("box5", ready.box5));
       }
       if (kind === "vat") leftOutPlace.innerHTML = window.DiyaGlVatGaps.leftOutHtml(ready.vat, { date: fmtDate, money: fmtMoney });
+      if (ready.said) leftOutPlace.innerHTML = handoff.saidHtml(ready.said, { date: fmtDate, money: fmtMoney });
       message.textContent = ready.notice ? ready.notice + FILING_WORDS.check : "";
       go.textContent = ready.notice ? FILING_WORDS.openChecked : FILING_WORDS.open;
     }
@@ -9639,8 +10051,8 @@
     showDownloadProgress();
   }
 
-  // The lines that the spreadsheet package last made of this book does not hold, under its button
-  // on the Book tab or in a quick entry.
+  // The lines that the spreadsheet package last made of this book does not hold, or holds without
+  // their tax code, under its button on the Book tab or in a quick entry.
   function showLeftOut() {
     var shown = document.getElementById("workbook-left-out");
     if (shown) shown.remove();
@@ -9656,14 +10068,16 @@
   }
 
   function noteLeftOut(built, current, bookId) {
-    var lines = built.artifact.leftOut;
-    var html = lines ? built.saveModule.leftOutHtml(lines, current.book, { date: fmtDate, money: fmtMoney }) : "";
+    var html = built.saveModule.differingHtml(built.artifact, current.book, { date: fmtDate, money: fmtMoney });
     state.workbookLeftOut = { bookId: bookId, html: html };
     showLeftOut();
-    if (!lines) return null;
+    if (!html) return null;
+    var count = ["leftOut", "codeLost", "movedPayslips"].reduce(function (total, list) {
+      return total + (built.artifact[list] || []).length;
+    }, 0);
     return {
-      message: "Saved " + built.artifact.filename + ". " + built.saveModule.leftOutInWords(lines),
-      label: lines.length === 1 ? "See it" : "See them",
+      message: "Saved " + built.artifact.filename + ". " + built.saveModule.differingInWords(built.artifact),
+      label: count === 1 ? "See it" : "See them",
       onClick: function () {
         goToDownloads();
         var place = showLeftOut();
@@ -9793,6 +10207,7 @@
     cellKey: cellKey,
     sectionKey: sectionKey,
     fmtMoney: fmtMoney,
+    fmtPayslipFigure: fmtPayslipFigure,
     fmtCell: fmtCell,
     wholePoundsNote: wholePoundsNote,
     fmtDate: fmtDate,

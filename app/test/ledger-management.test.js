@@ -175,7 +175,7 @@ describe("cash flow of a sole trader's book", () => {
       .filter((line) => line.sourceJournalID === "bank")
       .reduce((sum, line) => sum + (line.debitCreditCode === "C" ? -line.amount : line.amount), 0);
     expect(near(flow.closingBalance, moved)).toBe(true);
-    expect(flow.closingBalance).toBe(23600.7);
+    expect(flow.closingBalance).toBe(25412.7);
   });
 });
 
@@ -236,13 +236,13 @@ describe("key figures read off the trial balance's accounts", () => {
 
   it("takes turnover from the turnover accounts and cost of sales from the cost of sales accounts", () => {
     expect(figures.turnover).toBe(341700);
-    expect(figures.costOfSales).toBe(14786.67);
-    expect(figures.grossProfit).toBe(326913.33);
+    expect(figures.costOfSales).toBe(16120);
+    expect(figures.grossProfit).toBe(325580);
   });
 
   it("works the gross margin as gross profit over turnover", () => {
-    expect(figures.grossMargin).toBeCloseTo((341700 - 14786.6667) / 341700, 4);
-    expect(figures.grossMargin).toBe(0.9567);
+    expect(figures.grossMargin).toBeCloseTo((341700 - 16120) / 341700, 4);
+    expect(figures.grossMargin).toBe(0.9528);
   });
 
   it("totals the overheads from the administrative expense accounts, net of the income they carry", () => {
@@ -297,7 +297,7 @@ describe("key figures read off the trial balance's accounts", () => {
 
 describe.each([
   ["precision-code-ltd/full", precision, 424180, 135342.25],
-  ["brickwork-pro/ltd-vat", brick, 135000, 88146],
+  ["brickwork-pro/ltd-vat", brick, 134700, 82146],
 ])("debtor and creditor days of %s", (example, data, salesGross, purchasesGross) => {
   const figures = keyFigures(data.book, data.lines);
 

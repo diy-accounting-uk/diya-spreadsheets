@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ACCOUNT_CODES } from "../lib/account-codes.js";
-import { deriveItsaQuarterlyUpdate } from "../lib/derivations/index.js";
+import { deriveItsaQuarterlyUpdate, deriveVatReturn } from "../lib/derivations/index.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { NEW_BOOK_CHARTS, buildNewBook } from "../lib/diya-gl-new-book.js";
@@ -55,10 +55,11 @@ function everyAccountBook(chart, product) {
     if (!chartTable) continue;
     (accounts[chartTable] ??= {})[longCode] = { accountMainDescription: name, ...(chartTable === "bank" && { accountType: "bank" }) };
     const journal = JOURNAL_OF_TABLE[chartTable];
-    if (journal) lines.push(lineOn(longCode, journal, lines.length + 1));
+    const sold = longCode === "fixed-asset-sales" && { "diya-gl:assetID": "FA-1" };
+    if (journal) lines.push(lineOn(longCode, journal, lines.length + 1, sold));
   }
   const fixedAssets = [{ assetID: "FA-1", class: "plantMachinery", description: "Sold saw", cost: 500, acquiredDate: "2020-05-01" }];
-  return { book: { ...book, accounts, ...(product === "ltd" && { fixedAssets }) }, lines };
+  return { book: { ...book, accounts, ...(["se", "ltd"].includes(product) && { fixedAssets }) }, lines };
 }
 
 const pence = (amount) => Math.round(Math.abs(amount) * 100);
@@ -150,6 +151,60 @@ describe("the other lines that a workbook has no place for", () => {
   });
 });
 
+describe("the reverse charge lines of a VAT-registered book", () => {
+  const PURCHASE = lineOn("subcontractors", "purchases", 1, { "taxCode": "RC", "amount": 9000, "diya-gl:cisDeduction": 1800 });
+  const SALE = lineOn("sales-product-a", "sales", 2, { taxCode: "RC", amount: 1500 });
+  const bookOf = (product, registered = true) => {
+    const book = newBook(product);
+    book.entityInformation["diya-gl:vatRegistered"] = registered;
+    return book;
+  };
+
+  it.each(["se", "ltd"])(
+    "are named when the workbook of a %s book is saved, because it holds them without their code",
+    async (product) => {
+      const { leftOut, codeLost } = await savePackageZip(bookOf(product), [PURCHASE, SALE]);
+      expect(leftOut).toBeUndefined();
+      expect(codeLost.map(({ entryNumber, amount, reason }) => [entryNumber, amount, reason])).toEqual([
+        [
+          "T-001",
+          9000,
+          "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt, and its VAT leaves box 1 and box 4.",
+        ],
+        ["T-002", 1500, "the workbook has no cell for the reverse charge, so a book read from it takes the line as exempt."],
+      ]);
+    },
+    120000,
+  );
+
+  it("are not named for a business that makes no VAT return", async () => {
+    expect((await resolveInputs(bookOf("ltd", false), [PURCHASE, SALE])).codeLost).toEqual([]);
+    expect((await resolveInputs(bookOf("bst"), [lineOn("direct-costs", "purchases", 1, { taxCode: "RC" })])).codeLost).toEqual([]);
+  });
+
+  it.each(["se", "ltd"])(
+    "leave a book read from a %s workbook that says what box 1 and box 4 can lack",
+    async (product) => {
+      const { zip, filename } = await savePackageZip(bookOf(product), [PURCHASE, SALE]);
+      const read = await readBookSource(zip, filename, { products: PRODUCTS });
+      const periodEnd = "2025-06-30";
+      const { boxes, workbookDifference } = await deriveVatReturn(read.book, read.lines, { periodEnd });
+      expect([boxes.box1, boxes.box4]).toEqual([0, 0]);
+      const [purchase] = read.lines.filter((line) => line.sourceJournalID === "purchases");
+      expect(workbookDifference).toBe(
+        `1 construction purchase has no VAT (${purchase.entryNumber}), and a workbook has no cell for the reverse charge. ` +
+          "If its invoice says that the reverse charge applies, box 1 and box 4 are each £1,800.00 too low: " +
+          "add the VAT of that bill to both. Box 5 is the same.",
+      );
+      const said = read.lines.map((line) => (line === purchase ? { ...line, taxCode: "RC", taxRate: 0.2 } : line));
+      const after = await deriveVatReturn(read.book, said, { periodEnd });
+      expect([after.boxes.box1, after.boxes.box4, after.boxes.box7]).toEqual([1800, 1800, 9000]);
+      expect(after.workbookDifference).not.toContain("construction purchase has no VAT");
+    },
+    120000,
+  );
+});
+
 describe("business entertainment in a Basic Sole Trader or Taxi Driver book", () => {
   const withEntertainment = (product) => {
     const book = newBook(product);
@@ -202,4 +257,39 @@ describe("business entertainment in a Basic Sole Trader or Taxi Driver book", ()
       rmSync(dir, { recursive: true, force: true });
     }
   }, 60000);
+});
+
+describe.each([
+  ["ltd", "casual-wages"],
+  ["se", "wages-and-salaries"],
+])("a payslip of a %s book that takes more than its pay", (product, account) => {
+  const ann = { employeeID: "E1", name: "Ann Example", grossPay: 100, payFrequency: "monthly", taxCode: "1257L" };
+  const payslip = (entryNumber, gross, taken) => ({
+    entryNumber,
+    "sourceJournalID": "payroll",
+    "postingDate": "2025-04-30",
+    "accountMainID": account,
+    "amount": gross,
+    "detailComment": ann.name,
+    "diya-gl:employeeID": ann.employeeID,
+    "diya-gl:grossPay": gross,
+    "diya-gl:incomeTax": 0,
+    "diya-gl:employeeNI": 0,
+    "diya-gl:employerNI": 0,
+    "diya-gl:netPay": Math.max(0, gross - taken),
+    "diya-gl:otherDeductions": taken,
+  });
+  const book = { ...newBook(product), employees: [ann] };
+
+  it("is refused at the save, by the name, the month and the two figures", async () => {
+    await expect(savePackageZip(book, [payslip("P-1", 100, 135)])).rejects.toThrow(
+      "The payslip of Ann Example in April 2025 takes £135.00 from £100.00 of pay. Take no more than the pay, then save again.",
+    );
+  });
+
+  it("is saved where it takes the whole pay, or where there is no pay", async () => {
+    for (const line of [payslip("P-1", 100, 100), payslip("P-1", 0, 40)]) {
+      expect((await resolveInputs(book, [line])).writes["Payslips.xlsx"]).toBeDefined();
+    }
+  });
 });

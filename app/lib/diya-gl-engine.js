@@ -45,7 +45,11 @@ export { parseDiyaGlData, diyaGlToScenario, applyOffset } from "./diya-gl-loader
 export { BST_SALES_ACCOUNTS, BST_PURCHASE_CODE_MAP, bstPurchaseCodeMapOf, TAXI_PURCHASE_CODE_MAP } from "./scenario-extractor.js";
 
 // Validating it.
-export { validateBook, validateLines, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";
+export { placesInWords } from "./unknown-fields.js";
+export { validateBook, validateLines, unknownFields, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";
+
+// The fields that a book needs for its figures, and the refusal of a figure where this version does not know one.
+export { figuresHeldBack, UnknownNeedError } from "./book-needs.js";
 
 // Writing D in its canonical, comparison form -- book.toml and lines.jsonl
 // text, or one JSON file, or a diya-gl zip. This module keeps its own
@@ -73,13 +77,8 @@ export { buildReportDocument, serializeReportDocument, slug, canonicalValue } fr
 // the raw double to Intl.NumberFormat.
 export { canonicalForUnit } from "./canonical-report-value.js";
 
-// overtypedCells (overtype-sidecar.js) is deliberately NOT re-exported here:
-// that module resolves its template path from import.meta.url at the top
-// level, outside any function, so merely importing it throws under the
-// bundle's browser stubs for path/url. Its own callers (export.js,
-// diya-gl-interchange.js, the MCP tools) reach it directly and stay off this
-// entry point, which is Node-only pipeline code with nothing bundle-side
-// depending on it yet.
+// The formulas that a person typed over in a workbook, against the template it was made from.
+export { overtypedIn, typedOverList, typedOverInWords } from "./overtype-sidecar.js";
 
 // Sniffing and reading any of the six kinds a byte array can be, and
 // writing D back out as a diya-gl zip or a single JSON file.
@@ -98,6 +97,17 @@ export {
   InvalidDiyaGlJsonError,
 } from "./diya-gl-interchange.js";
 
+// The workbooks of a zip as a set, and a zip that has one of them twice.
+export { workbookSetFromZipBytes, workbookSetFromWorkbook } from "./workbook-set.js";
+export {
+  SecondCopyError,
+  CopyNotUsableError,
+  RenamedFilesError,
+  UnreadableWorkbookError,
+  copyInWords,
+  notReadInWords,
+} from "./second-copies.js";
+
 // The packages and book formats that this version reads, and the refusals of a package that it knows.
 export {
   SUPPORTED_BOOK_FORMATS,
@@ -112,6 +122,8 @@ export {
 // The accounts a workbook was saved with, against the figures worked out from its entries.
 export { workbookAgreement, differingFigures, agreementInWords } from "./workbook-agreement.js";
 export { leftOutInWords } from "./left-out-rows.js";
+export { NOT_CARRIED_SENTENCES, notCarriedInWords, notCarriedSentence, notCarriedToShow, notCarriedWords } from "./not-carried.js";
+export { payrollNotCarried } from "./xlsx-exporter.js";
 
 // Computing the reports, without a spreadsheet application.
 export {
@@ -199,6 +211,17 @@ export {
   setEntryWorkings,
 } from "./diya-gl-edits.js";
 export { changePayrollLine } from "./diya-gl-edits-ltd.js";
+export {
+  setOpeningBalances,
+  openingBalancesOf,
+  openingBalancesLock,
+  openingBalanceDifference,
+  openingDifferenceInWords,
+  openingDifferenceReport,
+  differenceAmount,
+  differenceInReserves,
+  differenceInReservesInWords,
+} from "./diya-gl-edits-opening.js";
 
 // The filings register and the lock a filing puts on the lines it was made from.
 export {
@@ -419,7 +442,7 @@ export {
 export { quarterlyUpdateTaxYears } from "./derivations/itsa.js";
 
 // The VAT periods a return can be worked out for, and the Flat Rate Scheme a book declares, for the page's quick entry.
-export { vatPeriodFault, vatQuarterEnding } from "./derivations/vat-return.js";
+export { vatPeriodFault, vatQuarterEnding, vatWordsOfBooks } from "./derivations/vat-return.js";
 export { flatRateSchemeOf, leavesSchemeUnsaid } from "./flat-rate-scheme.js";
 
 export { PROVENANCE_DATA } from "./provenance-data.js";

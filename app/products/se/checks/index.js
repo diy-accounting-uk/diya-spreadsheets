@@ -462,7 +462,7 @@ export function checkCompliance(results, expected, taxData, calculateExpectedTax
     }
   }
 
-  const ctx = { blank, check, checkText, expected, monthlyMileageClaims, num, pl, rate, results, shiftDate, taxData, vt };
+  const ctx = { blank, check, checkText, expected, monthlyMileageClaims, monthOffset, num, pl, rate, results, shiftDate, taxData, vt };
   checkSa103f(ctx);
   checkFixedAssets(ctx);
   checkLedgers(ctx);

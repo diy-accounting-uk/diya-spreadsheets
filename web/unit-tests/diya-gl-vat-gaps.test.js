@@ -94,6 +94,115 @@ describe("the lines of another book", () => {
   });
 });
 
+// Each purchase of a sub-contractor is without VAT, so 20% of it is what box 1 and box 4 each lack.
+describe("two books that are read from workbooks, with construction purchases that have no VAT", () => {
+  const PERIOD_END = "2026-04-30";
+  const bill = (entryNumber, postingDate, amount, more) =>
+    line(entryNumber, "purchases", postingDate, amount, { accountMainID: "subcontractors", taxCode: "E", taxRate: 0, ...more });
+  const credit = (...given) => bill(...given, { documentType: "credit-note" });
+  const ownOf = (...lines) => ({ book: engine.asReadFromWorkbook(bookOf("2026-03-31"), "ltd"), lines });
+  const nextOf = (...lines) => ({ book: engine.asReadFromWorkbook(bookOf("2027-03-31"), "ltd"), lines });
+  const SALE = line("SAL-0001", "sales", "2026-03-10", 1200);
+  const NEXT_SALE = line("SAL-0001", "sales", "2026-04-10", 1200);
+  const joined = async (own, other) => (await gaps.withOtherBook({ engine }, own, await vatOf(own, PERIOD_END), other)).vat;
+  const plain = (value) => JSON.parse(JSON.stringify(value));
+
+  it("adds up the VAT of a bill in each, and says which book each bill is in", async () => {
+    const vat = await joined(ownOf(SALE, bill("PUR-0001", "2026-03-12", 3000)), nextOf(NEXT_SALE, bill("PUR-0001", "2026-04-12", 1000)));
+    expect(plain(vat.reverseChargeUnsaid)).toEqual({ entryNumbers: ["PUR-0001", "PUR-0001"], vat: 800 });
+    expect(vat.workbookDifference).toBe(
+      "2 construction purchases have no VAT (PUR-0001 in the DIYA-GL book to 31 March 2026; PUR-0001 in the DIYA-GL book to 31 March 2027), " +
+        "and a workbook has no cell for the reverse charge. If their invoices say that the reverse charge applies, " +
+        "box 1 and box 4 are each £800.00 too low: add the VAT of those bills to both. Box 5 is the same.",
+    );
+    expect(vat.boxes).toMatchObject({ box1: 400, box4: 0, box6: 2000, box7: 4000 });
+  });
+
+  it.each([
+    ["the other book", [SALE], [NEXT_SALE, bill("PUR-0002", "2026-04-12", 1000)], 200, "PUR-0002 in the DIYA-GL book to 31 March 2027"],
+    ["the first book", [SALE, bill("PUR-0003", "2026-03-12", 3000)], [NEXT_SALE], 600, "PUR-0003 in the DIYA-GL book to 31 March 2026"],
+  ])("says the bill that %s alone has", async (_name, own, next, unsaid, named) => {
+    const vat = await joined(ownOf(...own), nextOf(...next));
+    expect(vat.reverseChargeUnsaid.vat).toBe(unsaid);
+    expect(vat.workbookDifference).toContain(`1 construction purchase has no VAT (${named})`);
+    expect(vat.workbookDifference).toContain(`each £${unsaid}.00 too low`);
+  });
+
+  it("says that the boxes are too high when a credit note in one is more than the bill in the other", async () => {
+    const vat = await joined(ownOf(SALE, bill("PUR-0001", "2026-03-12", 1000)), nextOf(NEXT_SALE, credit("PUR-0001", "2026-04-12", 2500)));
+    expect(plain(vat.reverseChargeUnsaid)).toEqual({ entryNumbers: ["PUR-0001", "PUR-0001"], vat: -300 });
+    expect(vat.workbookDifference).toContain("each £300.00 too high");
+    expect(vat.workbookDifference).not.toContain("too low");
+  });
+
+  it("says nothing when the credit note in one takes off the whole bill in the other", async () => {
+    const vat = await joined(ownOf(SALE, bill("PUR-0001", "2026-03-12", 1000)), nextOf(NEXT_SALE, credit("PUR-0001", "2026-04-12", 1000)));
+    expect(vat).not.toHaveProperty("reverseChargeUnsaid");
+    expect(vat.workbookDifference).toBeNull();
+    expect(vat.notes.join(" ")).not.toContain("no VAT (");
+  });
+
+  it("names the purchases of a book whose own come to nil, beside a bill of the other", async () => {
+    const own = ownOf(SALE, bill("PUR-0001", "2026-03-12", 500), credit("PUR-0002", "2026-03-13", 500));
+    expect(await vatOf(own, PERIOD_END)).not.toHaveProperty("reverseChargeUnsaid");
+    const vat = await joined(own, nextOf(NEXT_SALE, bill("PUR-0001", "2026-04-12", 1000)));
+    expect(plain(vat.reverseChargeUnsaid)).toEqual({ entryNumbers: ["PUR-0001", "PUR-0002", "PUR-0001"], vat: 200 });
+    expect(vat.workbookDifference).toContain("PUR-0001, PUR-0002 in the DIYA-GL book to 31 March 2026; PUR-0001 in");
+  });
+
+  it("says how the boxes of each part from its workbook, with the book, before the purchases", async () => {
+    const wages = (entryNumber, postingDate, amount) => line(entryNumber, "purchases", postingDate, amount, { taxCode: "NA", taxRate: 0 });
+    const own = ownOf(SALE, wages("PUR-0001", "2026-03-12", 100));
+    const next = nextOf(NEXT_SALE, wages("PUR-0001", "2026-04-12", 70), bill("PUR-0002", "2026-04-13", 1000));
+    const vat = await joined(own, next);
+    expect(vat.workbookDifference).toMatch(
+      /^The DIYA-GL book to 31 March 2026: .*box 7 £0 \(workbook £100\)\. The DIYA-GL book to 31 March 2027: .*box 7 £1,000 \(workbook £1,070\)\. 1 construction purchase /,
+    );
+    expect(vat.boxes.box7).toBe(1000);
+    expect(vat.workbookBoxes.box7).toBe(1170);
+    expect(vat.workbookBoxes.box1).toBe(vat.boxes.box1);
+    expect(vat.followsTaxCodes).toBe(true);
+  });
+});
+
+describe("what the return of two books says of each", () => {
+  const SALE = line("A-1", "sales", "2026-03-10", 1200);
+  const joinedWith = async (...lines) => {
+    const own = { book: bookOf("2026-03-31"), lines: [SALE] };
+    return (await gaps.withOtherBook({ engine }, own, await vatOf(own, "2026-04-30"), { book: bookOf("2027-03-31"), lines })).vat;
+  };
+
+  it("keeps a note that both have once, and names the book of any other", async () => {
+    const vat = await joinedWith(line("B-1", "sales", "2026-04-10", 500, { taxCode: "Z", taxRate: 0 }));
+    const startingWith = (words) => vat.notes.filter((note) => note.startsWith(words));
+    expect(startingWith("The boxes count from 1 February 2026.")).toHaveLength(1);
+    expect(startingWith("Boxes 1 to 5 are to the penny")).toHaveLength(1);
+    expect(startingWith("The DIYA-GL book to 31 March 2026: Every sales and purchases line")).toHaveLength(1);
+    expect(startingWith("The DIYA-GL book to 31 March 2027: Each line's VAT follows its tax code")).toHaveLength(1);
+    expect(vat.followsTaxCodes).toBe(true);
+  });
+
+  it("does not say that the days which the other book answered are in no box", async () => {
+    const vat = await joinedWith(line("B-1", "sales", "2026-04-10", 1200));
+    expect(vat.notes.join(" ")).not.toContain("outside the book's year");
+    expect(vat.workbookDifference).toBeNull();
+    expect(vat).not.toHaveProperty("warnings");
+    expect(vat).not.toHaveProperty("workbookParts");
+  });
+
+  it("marks no box as another than the workbook's for the rounding of the sum", async () => {
+    const own = { book: bookOf("2026-03-31"), lines: [line("A-1", "sales", "2026-03-10", 120.48)] };
+    const other = { book: bookOf("2027-03-31"), lines: [line("B-1", "sales", "2026-04-10", 60.48)] };
+    const { vat } = await gaps.withOtherBook({ engine }, own, await vatOf(own, "2026-04-30"), other);
+    expect({ ...vat.workbookBoxes }).toEqual({ ...vat.boxes });
+  });
+
+  it("names a line of the other book that is in no box", async () => {
+    const vat = await joinedWith(line("B-9", "bank", "2026-04-15", 60, { accountMainID: "bank-current", taxAmount: 10 }));
+    expect(vat.leftOut.map((one) => one.entryNumber)).toEqual(["B-9"]);
+  });
+});
+
 describe("the lines in no box", () => {
   const format = { date: (day) => day, money: (amount) => `£${amount}` };
   it("names each with its amount and the reason, as text", () => {

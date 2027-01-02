@@ -305,7 +305,7 @@ test.describe("the VAT quick entry", () => {
     await saveBook(page);
     await page.getByRole("button", { name: "Open the book" }).click();
     await openView(page, "business-details");
-    await expect(page.locator('.read-only-field:has(dt:text-is("Basis of accounting")) dd').first()).toHaveText("Cash basis");
+    await expect(page.locator('.read-only-field:has(dt:text-is("Basis of accounting")) dd').first()).toHaveText("Traditional accounting");
     await page.getByLabel("The business uses the Flat Rate Scheme").check();
     await expect(page.locator("#toast")).toContainText("The business uses the Flat Rate Scheme.");
     await openView(page, "checks");

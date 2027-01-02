@@ -191,9 +191,9 @@ describe("the package writer", () => {
   it("takes the accrual, the prepayment and the holiday pay accrual as six journal rows", () => {
     expect(scenario.journals).toEqual(inYearJournalRows(lines));
     expect(scenario.journals.map((row) => [row.account, row.debit, row.credit])).toEqual([
-      ["prepayments-and-accrued-income", 900, 0],
+      ["prepayments-and-accrued-income", 1080, 0],
       ["accruals-and-deferred-income", 0, 1500],
-      ["insurance", 0, 900],
+      ["insurance", 0, 1080],
       ["legal-and-professional", 1500, 0],
       ["casual-wages", 600, 0],
       ["accruals-and-deferred-income", 0, 600],
@@ -352,7 +352,7 @@ describe("the figures a written package stores for its Journals sheet", () => {
     expect(await storedCheck({})).toBe(0);
   }, 60000);
 
-  // The prepayment: 900 on row 19 against 900 on row 21.
+  // The prepayment: 1,080 on row 19 against 1,080 on row 21.
   it.each([
     ["under codes outside the list", { C19: text("C19", "ZZ"), C21: text("C21", "YY") }],
     ["under account numbers", { C19: '<c r="C19"><v>1350</v></c>', C21: '<c r="C21"><v>5700</v></c>' }],
@@ -360,7 +360,7 @@ describe("the figures a written package stores for its Journals sheet", () => {
   ])(
     "show both sides of a balanced journal %s",
     async (_name, codes) => {
-      expect(await storedCheck(codes)).toBe(1800);
+      expect(await storedCheck(codes)).toBe(2160);
     },
     60000,
   );

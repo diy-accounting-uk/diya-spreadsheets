@@ -8,7 +8,7 @@
 // report show their total apart, and a statement line that arrives replaces
 // the provisional line it matches. Precision Code Ltd's book as it stood at
 // its January 2026 statement: every bank line after 31 January 2026 left
-// out. Its VAT return for the quarter to 31 December 2025 is £10,917.50,
+// out. Its VAT return for the quarter to 31 December 2025 is £11,417.50,
 // which the book paid on 7 February 2026.
 
 import { describe, it, expect, beforeAll } from "vitest";
@@ -144,10 +144,10 @@ describe("tax payments due", () => {
     const made = provisionalLines(book, lines, { bankAccountID: ACCOUNT, through: "2026-03-31", taxData, results });
     const tax = made.lines.filter((line) => line["diya-gl:provisional"].kind === "tax");
     expect(tax.map(summary)).toEqual([
-      ["2026-02-07", "HMRC", "C", 10917.5, "RV"],
+      ["2026-02-07", "HMRC", "C", 11417.5, "RV"],
       ["2026-03-22", "HMRC", "C", 1673.2, "RP"],
     ]);
-    expect(tax[0]["diya-gl:provisional"].basis).toBe("The VAT return for the quarter to 2025-12-31 is due on 2026-02-07: £10,917.50.");
+    expect(tax[0]["diya-gl:provisional"].basis).toBe("The VAT return for the quarter to 2025-12-31 is due on 2026-02-07: £11,417.50.");
     expect(tax[1]["diya-gl:provisional"].basis).toBe("The PAYE for the tax month to 2026-03-05 is due on 2026-03-22: £1,673.20.");
   });
 
@@ -200,14 +200,14 @@ describe("a sole trader's Self Assessment payments on account", () => {
 
   it("are half of what Self Assessment collects for the book's year, on 31 January and 31 July after it ends", () => {
     const sheet = soleResults["Income Tax"];
-    expect([sheet.E11, sheet.E12, sheet.E15, sheet.E18]).toEqual([1595, -300, 478.5, 1773.5]);
+    expect([sheet.E11, sheet.E12, sheet.E15, sheet.E18]).toEqual([1523, -300, 456.9, 1679.9]);
     const made = expect31st(soleResults);
     expect(made.map(summary)).toEqual([
-      ["2027-01-31", "HMRC", "C", 886.75, "DL"],
-      ["2027-07-31", "HMRC", "C", 886.75, "DL"],
+      ["2027-01-31", "HMRC", "C", 839.95, "DL"],
+      ["2027-07-31", "HMRC", "C", 839.95, "DL"],
     ]);
     expect(made[0].lineItemComment).toBe("Self Assessment: first payment on account for 2026-27");
-    expect(made[1]["diya-gl:provisional"].basis).toMatch(/half the £1,773\.50 Self Assessment collects for 2025-26/);
+    expect(made[1]["diya-gl:provisional"].basis).toMatch(/half the £1,679\.90 Self Assessment collects for 2025-26/);
     expect(expect31st(soleResults, "2027-02-28")).toHaveLength(1);
   });
 
@@ -270,7 +270,7 @@ describe("a statement that arrives", () => {
     "Date,Description,Amount,Balance",
     "01/02/2026,WorkSpace Ltd,-1200.00,8800.00",
     "05/02/2026,Various suppliers,-2900.00,5900.00",
-    "09/02/2026,HMRC VAT,-10917.50,-5017.50",
+    "09/02/2026,HMRC VAT,-11417.50,-5517.50",
   ].join("\n");
   let bookLines;
   let result;
@@ -290,7 +290,7 @@ describe("a statement that arrives", () => {
       "The provisional TXN-0922 expected Various suppliers on 2026-02-05; the statement line names them on 2026-02-05.",
     );
     expect(result.replacedProvisional[2].reason).toBe(
-      "The provisional TXN-0925 expected £10,917.50 out on 2026-02-07; the statement line is £10,917.50 out on 2026-02-09.",
+      "The provisional TXN-0925 expected £11,417.50 out on 2026-02-07; the statement line is £11,417.50 out on 2026-02-09.",
     );
   });
 
@@ -300,7 +300,7 @@ describe("a statement that arrives", () => {
 
   it("keeps the provisional line's entry number and analysis on the statement line that replaces it", () => {
     const vat = result.bookLines.find((line) => line.entryNumber === "TXN-0925");
-    expect(vat).toMatchObject({ "postingStatus": "proposed", "postingDate": "2026-02-09", "amount": 10917.5, "diya-gl:bankCode": "RV" });
+    expect(vat).toMatchObject({ "postingStatus": "proposed", "postingDate": "2026-02-09", "amount": 11417.5, "diya-gl:bankCode": "RV" });
     expect(vat["diya-gl:provisional"]).toBeUndefined();
     expect(result.bookLines.filter((line) => line.postingStatus === "provisional").map((line) => line.entryNumber)).toEqual([
       "TXN-0921",

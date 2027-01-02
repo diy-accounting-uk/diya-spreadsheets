@@ -187,7 +187,7 @@ describe("reportStatus", () => {
 
 describe("toNumber", () => {
   it("reads a thousands-separated amount", () => {
-    expect(toNumber("47,516.89")).toBe(47516.89);
+    expect(toNumber("47,225.29")).toBe(47225.29);
   });
 
   it("reads a negative zero as zero", () => {
@@ -210,7 +210,7 @@ describe("parseReport", () => {
   });
 
   it("indexes each section by its row label, indentation and bold stripped", () => {
-    expect(value(parsed, "Published Balance Sheet", "Net Assets")).toBe(47516.89);
+    expect(value(parsed, "Published Balance Sheet", "Net Assets")).toBe(47225.29);
     expect(value(parsed, "Published Balance Sheet", "Stock")).toBe(2500);
   });
 
@@ -256,7 +256,7 @@ describe("buildIndicators for the Limited Company", () => {
   });
 
   it("states both sides of the balance sheet and the difference between them", () => {
-    expect(text).toContain("net assets 47,516.89 against shareholders' funds 47,516.89, difference 0.00");
+    expect(text).toContain("net assets 47,225.29 against shareholders' funds 47,225.29, difference 0.00");
   });
 
   it("echoes the trial balance audit cell", () => {
@@ -264,11 +264,11 @@ describe("buildIndicators for the Limited Company", () => {
   });
 
   it("states turnover and profit", () => {
-    expect(text).toContain("Turnover 112,500.00, gross profit 59,500.00, profit before tax 18,769.00");
+    expect(text).toContain("Turnover 112,500.00, gross profit 59,500.00, profit before tax 18,409.00");
   });
 
   it("puts the corporation tax charge next to the profit it is charged on", () => {
-    expect(text).toContain("less capital allowances 12,000.00 leaves 7,969.00");
+    expect(text).toContain("less capital allowances 12,000.00 leaves 7,609.00");
   });
 
   it("states the profit bridge residue", () => {
@@ -323,7 +323,7 @@ describe("the corporation tax bridge in the Limited Company digest", () => {
     const line = buildIndicators("ltd", readFileSync(join(REPORTS, full), "utf8"), { vatRegistered: true }).find((entry) =>
       entry.startsWith("Corporation tax:"),
     );
-    expect(line).toContain("The return files 33,197.81 before marginal relief of 1,267.27, leaving 31,930.54 net.");
+    expect(line).toContain("The return files 32,864.48 before marginal relief of 1,282.94, leaving 31,581.53 net.");
   });
 
   it("states the bridge figures of the full scenario", () => {
@@ -331,13 +331,13 @@ describe("the corporation tax bridge in the Limited Company digest", () => {
     const line = buildIndicators("ltd", readFileSync(join(REPORTS, full), "utf8"), { vatRegistered: true }).find((entry) =>
       entry.startsWith("Corporation tax:"),
     );
-    expect(line).toContain("operating profit 169,288.02");
+    expect(line).toContain("operating profit 167,954.68");
     expect(line).toContain(
       "result of disposals 172.00, goodwill 3,000.00, depreciation 13,740.00, business entertainment 291.67 (17,203.67 in total)",
     );
-    expect(line).toContain("less capital allowances 53,975.45 leaves 132,516.23");
+    expect(line).toContain("less capital allowances 53,975.45 leaves 131,182.90");
     expect(line).toContain("plus gross bank interest 275.00, less losses brought forward 0.00");
-    expect(line).toContain("profit chargeable to corporation tax of 132,791.23");
+    expect(line).toContain("profit chargeable to corporation tax of 131,457.90");
   });
 });
 
@@ -345,7 +345,7 @@ describe("the VAT indicator", () => {
   it("states the registration beside the quarterly boxes when the trader is registered", () => {
     const text = indicatorText("se", "seVat", { vatRegistered: true });
     expect(text).toContain("VAT: the scenario is registered for VAT.");
-    expect(text).toContain("Box 1 output VAT by quarter 5,610.00 / 5,580.00 / 5,550.00 / 5,760.00");
+    expect(text).toContain("Box 1 output VAT by quarter 5,310.00 / 5,580.00 / 5,550.00 / 5,760.00");
     expect(text).toContain("4 of the four quarters carry a non-zero box");
   });
 
@@ -754,7 +754,7 @@ describe("assemblePrompt", () => {
     const run = prompt.runs.find((candidate) => candidate.scenario === "ltd-brickwork-pro-vat");
     expect(run.status).toBe("RECONCILES");
     expect(run.headline).toContain("BrickWork Pro Ltd");
-    expect(run.indicators.join("\n")).toContain("net assets 47,516.89");
+    expect(run.indicators.join("\n")).toContain("net assets 47,225.29");
     expect(prompt.system).toContain("rubric text");
   });
 

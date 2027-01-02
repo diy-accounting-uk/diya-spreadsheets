@@ -14,6 +14,7 @@ import { HELP_JOBS } from "../lib/help-jobs.js";
 import {
   HELP_PAGE,
   HELP_PRODUCTS,
+  OPENS_PAGE,
   TASKS_PAGE,
   helpPageEntries,
   landingPage,
@@ -124,9 +125,11 @@ describe("the jobs", () => {
 });
 
 describe("the search entries of these pages", () => {
-  it("are one for each landing page and one for the task index, each opening a page of the site", () => {
+  it("are one for each landing page, one for the task index and one for what DIYA-GL opens, each opening a page of the site", () => {
     const entries = helpPageEntries(inputs.manuals);
-    expect(entries.map((entry) => entry.url)).toEqual([...PRODUCTS.map(landingPage), TASKS_PAGE].map((page) => `guides/${page}`));
+    expect(entries.map((entry) => entry.url)).toEqual(
+      [...PRODUCTS.map(landingPage), TASKS_PAGE, OPENS_PAGE].map((page) => `guides/${page}`),
+    );
     for (const entry of entries) expect(existsSync(join(GUIDES, "..", entry.url)), entry.url).toBe(true);
     expect(entries.find((entry) => entry.id === "help-ltd").text).toContain("Keep the director's loan account");
     expect(entries.find((entry) => entry.id === "help-bst").text).not.toContain("Do the VAT return");

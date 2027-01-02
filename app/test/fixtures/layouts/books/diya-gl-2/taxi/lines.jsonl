@@ -1,0 +1,2 @@
+{"entryNumber":"SAL-0001","sourceJournalID":"sales","postingDate":"2025-04-10","accountMainID":"4000","amount":24000.00,"detailComment":"Example Customer"}
+{"entryNumber":"PUR-0001","sourceJournalID":"purchases","postingDate":"2025-05-12","accountMainID":"5700","amount":300.00,"documentReference":"R-0002","detailComment":"Example Supplier"}

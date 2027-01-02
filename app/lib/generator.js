@@ -23,6 +23,8 @@ import { rollPayslipsCachedDateChain } from "./payslips-date-chain.js";
 import { payrollYear } from "./payroll-year.js";
 import { financialYearRatesFor, financialYearNumber } from "./tax/corporation-tax.js";
 import { mainWritingDownPercentForYearEnd } from "./tax/capital-allowances.js";
+import { withCustomProperty } from "./workbook-custom-properties.js";
+import { LAYOUT_PROPERTY, layoutWritten } from "./workbook-layouts.js";
 import { editWorkbook } from "./open-workbook.js";
 import { removeCalcChain } from "./calc-chain.js";
 
@@ -90,6 +92,12 @@ async function declareCorePropertiesPart(zip) {
   });
 }
 
+async function writeDocumentProperties(zip, product) {
+  await writeCoreProperties(zip);
+  const isWorkbook = Boolean(zip.file("xl/workbook.xml"));
+  if (product && isWorkbook) await withCustomProperty(zip, LAYOUT_PROPERTY, layoutWritten(product).id);
+}
+
 async function writeCoreProperties(zip) {
   const existing = zip.file(CORE_PROPERTIES_PART);
   const xml = existing ? await existing.async("string") : CORE_PROPERTIES_SKELETON;
@@ -106,10 +114,11 @@ async function writeCoreProperties(zip) {
  * A workbook also has every formula's cached value recalculated.
  *
  * @param {JSZip|Uint8Array|Buffer} workbook - an xlsx or docx, as editWorkbook takes it
+ * @param {{product?: "bst"|"taxi"|"se"|"ltd"}} [options] - product is the package it goes out in, whose layout the workbook then states
  * @returns {Promise<JSZip|Uint8Array>}
  */
-export async function applyCoreProperties(workbook) {
-  return editWorkbook(workbook, writeCoreProperties, { recalculates: true });
+export async function applyCoreProperties(workbook, { product } = {}) {
+  return editWorkbook(workbook, (zip) => writeDocumentProperties(zip, product), { recalculates: true });
 }
 
 // ── VAT return cycle ────────────────────────────────────────────────────────
@@ -1170,12 +1179,13 @@ function addMileageNote(sheetXml, note) {
 
 // An application that shows cached values instead of recalculating reads
 // every formula as the template left it, including those the template itself
-// caches stale, so every result is recalculated in the bytes given back.
-export async function generateSpreadsheet(template, taxData, sheetsConfig) {
-  return editWorkbook(template, (zip) => writeTaxYear(zip, taxData, sheetsConfig), { recalculates: true });
+// caches stale, so every result is recalculated in the bytes given back. The
+// product is the package it goes out in, whose layout the workbook then states.
+export async function generateSpreadsheet(template, taxData, sheetsConfig, { product } = {}) {
+  return editWorkbook(template, (zip) => writeTaxYear(zip, taxData, sheetsConfig, product), { recalculates: true });
 }
 
-async function writeTaxYear(zip, taxData, sheetsConfig) {
+async function writeTaxYear(zip, taxData, sheetsConfig, product) {
   // SE/BST use tax_year, Ltd uses financial_year
   const yearInfo = taxData.tax_year || taxData.financial_year;
   const startDate = new Date(yearInfo.start);
@@ -1552,7 +1562,7 @@ async function writeTaxYear(zip, taxData, sheetsConfig) {
   const wbDate = zip.file("xl/workbook.xml").date;
   zip.file("xl/workbook.xml", withFullCalcOnLoad(wbXml), { date: wbDate });
 
-  await writeCoreProperties(zip);
+  await writeDocumentProperties(zip, product);
 }
 
 // ── Month tab renaming (Ltd Company all year-end months) ────────────────────

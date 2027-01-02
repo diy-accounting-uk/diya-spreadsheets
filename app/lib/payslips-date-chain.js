@@ -21,6 +21,7 @@
 // stale cache and calling it rolled.
 
 import { PAYROLL_WEEKS_PER_MONTH, PAYSLIP_PRINT_SHEET, PAYSLIP_PRINT_CELLS } from "./payslips-layout.js";
+import { valueOfDateCell } from "./xlsx-parts.js";
 
 const PAYSLIPS_EMPLOYEE_SHEET = "Employee";
 const PAYSLIPS_ADMIN_SHEET = "Admin";
@@ -364,7 +365,7 @@ export function rollPayslipsCachedDateChain(sheetXmls, startYear, sharedStrings,
       return text;
     }
     if (cell.type === "str" || cell.type === "inlineStr") return cell.raw;
-    const number = Number(cell.raw);
+    const number = cell.type === "d" ? valueOfDateCell(cell.raw) : Number(cell.raw);
     if (!Number.isFinite(number)) throw new Error(`Payslips ${key} holds ${cell.raw}, which is not a number`);
     return number;
   }

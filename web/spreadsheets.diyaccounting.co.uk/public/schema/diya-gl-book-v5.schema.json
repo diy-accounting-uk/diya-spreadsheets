@@ -78,6 +78,19 @@
           "const": "diya-gl/5",
           "description": "diya-gl: extension \u2014 The diya-gl format name and version this file is written as. A book this schema validates says \"diya-gl/5\"."
         },
+        "diya-gl:needs": {
+          "type": "object",
+          "description": "diya-gl: extension \u2014 The fields of this book that change its figures and that an older program can lack, each by its name with the words for a person. A program that does not know a name here opens and keeps the book, and gives no figure from it. A book that has no such field has no diya-gl:needs.",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9]*$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
         "diya-gl:engineVersion": {
           "type": "string",
           "description": "diya-gl: extension \u2014 The npm package version and commit of the engine that wrote this file, e.g. \"1.0.0+3f2a1b9c4d7e\"."
@@ -418,7 +431,10 @@
             "properties": {
               "taxYear": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$", "description": "The tax year, such as 2027-28" },
               "taxablePay": { "type": "number", "minimum": 0, "description": "Year to date: taxable pay" },
-              "incomeTax": { "type": "number", "minimum": 0, "description": "Year to date: income tax" },
+              "incomeTax": {
+                "type": "number",
+                "description": "Year to date: income tax, and below nil when the year has given back more than it took"
+              },
               "employeeNI": { "type": "number", "minimum": 0, "description": "Year to date: employee NI" },
               "employerNI": { "type": "number", "minimum": 0, "description": "Year to date: employer NI" },
               "studentLoan": { "type": "number", "minimum": 0, "description": "Year to date: student loan repayments" },
@@ -516,7 +532,7 @@
           },
           "smallEmployersRelief": {
             "type": "boolean",
-            "description": "Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 109%; otherwise 92%"
+            "description": "Class 1 NI for the last complete tax year was 45,000 pounds or less, so statutory pay is recovered at 103% for a tax year to 2024-25, 108.5% for 2025-26 and 109% from 2026-27; otherwise 92%"
           },
           "employmentAllowance": {
             "type": "boolean",

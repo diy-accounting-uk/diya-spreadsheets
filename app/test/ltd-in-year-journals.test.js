@@ -245,16 +245,17 @@ describe("a journal on an account a register owns", () => {
 describe("the day an entry reverses on", () => {
   const entry = entryLines(ACCRUAL);
 
-  it("accepts diya-gl:reverseOn, and the v3 schema refuses it", () => {
+  it("accepts diya-gl:reverseOn, and the v3 schema does not know it", () => {
     expect(validateLines(entry, book).errors).toEqual([]);
     const { book: numbered, lines: numberedEntry } = inNumbers(book, entry);
     const asV3 = { ...numbered, documentInfo: { ...book.documentInfo, "diya-gl:formatVersion": "diya-gl/3" } };
     expect(validateBook(asV3).errors).toEqual([]);
-    expect(validateLines(numberedEntry, asV3).errors).toEqual(
-      entry.map((line, index) => `line ${index + 1} (${line.entryNumber}): / must NOT have additional properties`),
-    );
+    expect(validateLines(numberedEntry, asV3)).toMatchObject({
+      errors: [],
+      unknown: entry.map((_line, index) => `lines[${index}].diya-gl:reverseOn`),
+    });
     const withoutReverseOn = numberedEntry.map(({ "diya-gl:reverseOn": _dropped, ...line }) => line);
-    expect(validateLines(withoutReverseOn, asV3).errors).toEqual([]);
+    expect(validateLines(withoutReverseOn, asV3)).toMatchObject({ errors: [], unknown: [] });
   });
 
   it("refuses a reverseOn that is not a date", () => {

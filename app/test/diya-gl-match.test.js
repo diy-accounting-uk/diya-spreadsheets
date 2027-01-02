@@ -249,6 +249,8 @@ describe("a refund", () => {
     const invoice = {
       ...byEntry(lines, "TXN-0164"),
       "entryNumber": "TXN-9932",
+      "taxCode": "S",
+      "taxRate": 0.2,
       "amount": 10800,
       "diya-gl:cisMaterials": 2500,
     };

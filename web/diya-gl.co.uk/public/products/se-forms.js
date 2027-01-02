@@ -297,12 +297,18 @@
     if (quarter === Math.max.apply(null, v.quarters)) heading += " (" + v.fifthQuarterNote + ")";
     var dates =
       dateRow(snap, helpers, v, quarter, v.period, "Period ending") + dateRow(snap, helpers, v, quarter, v.paymentDue, "Payment due by");
+    var periodEnd = rawValue(snap, vatRef(v, quarter, v.period));
+    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     var rows = v.boxes
       .map(function (box) {
         var words = snap.context.engine.vatReturnBox(box.box);
-        var resolved = box.cell
-          ? vatAmount(snap, helpers, box.box, vatRef(v, quarter, box.cell))
-          : { amount: vatFigure(snap, box.box, 0), rKeyAttr: "" };
+        var resolved = form.asSent(
+          ends,
+          box.box,
+          box.cell
+            ? vatAmount(snap, helpers, box.box, vatRef(v, quarter, box.cell))
+            : { amount: vatFigure(snap, box.box, 0), rKeyAttr: "" },
+        );
         return (
           form.row({
             box: box.box,
@@ -312,12 +318,12 @@
             rKeyAttr: resolved.rKeyAttr,
             total: !!box.total,
             wholePounds: words.wholePounds,
-          }) + (box.note ? '<p class="form-row-note">' + helpers.esc(box.note) + "</p>" : "")
+          }) +
+          (resolved.workbookNote || "") +
+          (box.note ? '<p class="form-row-note">' + helpers.esc(box.note) + "</p>" : "")
         );
       })
       .join("");
-    var periodEnd = rawValue(snap, vatRef(v, quarter, v.period));
-    var ends = typeof periodEnd === "number" ? excelDate(periodEnd) : null;
     return form.render(
       heading,
       v.notice,
