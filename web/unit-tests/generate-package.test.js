@@ -9,7 +9,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
+import { REGISTER_DIFFERENCE_CODES, REGISTER_ERROR_CODES } from "../../app/lib/diya-gl-register-book.js";
 import { descendants, fakeDocument, siteTextFrom } from "./fake-document.js";
+import { GENERATE_PACKAGE_WELSH } from "./generate-package-welsh.js";
 
 const context = createContext({});
 for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
@@ -218,92 +220,304 @@ describe("the Generate button of a chosen company", () => {
   });
 });
 
-describe("the differences that the builder reports", () => {
-  const engineSource = (file) => readFileSync(resolve(process.cwd(), "app/lib", file), "utf8");
+// What the page says with the given siteText, or in English without one.
+function inLanguage(siteText, say) {
+  context.siteText = siteText;
+  try {
+    return say();
+  } finally {
+    delete context.siteText;
+  }
+}
+const welsh = siteTextFrom(GENERATE_PACKAGE_WELSH);
+
+describe("the differences from the filed accounts", () => {
+  const source = readFileSync(resolve(process.cwd(), "app/lib/ixbrl-summary-book.js"), "utf8");
   // A template of the builder's source as a sentence, with a value of its own in each place.
-  const sentenceOf = (template, values = {}) => {
+  const sentenceOf = (template, label) => {
     let count = 0;
-    return template.replace(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g, (place, code) => values[code] ?? `${(count += 1)}23.45`);
+    return template.replace(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g, (place, code) => (code === "label" ? label : `${(count += 1)}23.45`));
   };
-  const filedAccounts = [...engineSource("ixbrl-summary-book.js").matchAll(/differences\.push\(\s*`([^`]+)`/g)].flatMap(([, template]) =>
-    ["Current year", "Prior year"].map((label) => sentenceOf(template, { label })),
+  const texts = [...source.matchAll(/differences\.push\(\s*`([^`]+)`/g)].flatMap(([, template]) =>
+    ["Current year", "Prior year"].map((label) => sentenceOf(template, label)),
   );
-  const registerSource = engineSource("diya-gl-register-book.js");
-  const leftOut = [...registerSource.matchAll(/leftOut\.push\(`(\$\{named\}[^`]+)`/g)].map(([, template], index) =>
-    sentenceOf(template, {
-      "named": ["Ann (Nan) EXAMPLE", "Bob EXAMPLE"][index],
-      'role || "no role"': "no role",
-      "role": "director",
-      "MAX_OFFICERS": "7",
-    }),
-  );
-  const register = [...registerSource.matchAll(/code: "([^"]+)",\s*text: `([^`]+)`/g)].map(([, code, template]) => ({
-    code,
-    text: sentenceOf(template, { "leftOut.length": String(leftOut.length), 'leftOut.join("; ")': leftOut.join("; "), "issuedText": "" }),
-  }));
-  // The page asks for no shareholders and no statement of capital, a period that is not twelve
-  // months gives no package, and the contents list says that there are no members.
-  const NOT_LISTED = [
-    "capital",
-    "capital-currency",
-    "holding-left-out",
-    "no-members",
-    "period",
-    "share-classes",
-    "shareholders-date",
-    "shareholdings-total",
-  ];
-  const listed = [
-    ...filedAccounts.map((text) => ({ code: "filed-accounts", text })),
-    ...register.filter(({ code }) => !NOT_LISTED.includes(code)),
-  ];
-  const wordsOf = (differences) => run(`packageDifferences({ differences: ${JSON.stringify(differences)} })`);
+  const wordsOf = (text) => run(`packageDifferences({ differences: [${JSON.stringify({ code: "filed-accounts", values: {}, text })}] })`);
 
-  it("finds each kind of difference in the builder's source", () => {
-    expect(filedAccounts).toHaveLength(20);
-    expect(leftOut).toHaveLength(2);
-    expect([...new Set(register.map(({ code }) => code))].sort()).toEqual(
-      ["first-period", "no-figures", "officers-left-out", "periods-between", ...NOT_LISTED].sort(),
-    );
+  it("finds each of them in the builder's source", () => {
+    expect(texts).toHaveLength(20);
   });
 
-  it.each(listed)("says in English what the builder says: $text", ({ code, text }) => {
-    expect(wordsOf([{ code, text }])).toEqual([text]);
+  it.each(texts)("says in English what the builder says: %s", (text) => {
+    expect(wordsOf(text)).toEqual([text]);
   });
 
-  it.each(listed)("has an id, and each value in its place: $text", ({ code, text }) => {
+  it.each(texts)("has an id, and each value in its place: %s", (text) => {
     const values = [];
-    context.siteText = (id, english, given = {}) => {
+    const recorded = (id, english, given = {}) => {
       values.push(...Object.values(given));
       return `<${id}>`;
     };
-    try {
-      expect(wordsOf([{ code, text }])).toEqual([expect.stringMatching(/^<spreadsheets\.generate\.difference-[a-z-]+>$/)]);
-    } finally {
-      delete context.siteText;
-    }
-    for (const figure of text.match(/\d+\.\d+/g) ?? []) expect(values).toContain(figure);
+    expect(inLanguage(recorded, () => wordsOf(text))).toEqual([expect.stringMatching(/^<spreadsheets\.generate\.difference-[a-z-]+>$/)]);
+    for (const figure of text.match(/\d+\.\d+/g)) expect(values).toContain(figure);
   });
 
-  it("puts the year, the officers and the reasons in the reader's language", () => {
-    context.siteText = siteTextFrom({
+  it("puts the year in the reader's language", () => {
+    const translated = siteTextFrom({
       "spreadsheets.generate.difference-prior-year": "Y flwyddyn flaenorol",
       "spreadsheets.generate.difference-net-assets": "{year}: {bookAmount}, {fileAmount}",
-      "spreadsheets.generate.difference-officers-left-out": "{count}: {officers}",
-      "spreadsheets.generate.difference-officer-role": "{name}, {role}",
-      "spreadsheets.generate.difference-officer-places": "{name}, {role}, {count}",
-      "spreadsheets.generate.difference-no-role": "dim rôl",
     });
-    try {
-      expect(
-        wordsOf([
-          { code: "filed-accounts", text: "Prior year: the book's net assets are -10.5 and the file's 12." },
-          register.find(({ code }) => code === "officers-left-out"),
-        ]),
-      ).toEqual(["Y flwyddyn flaenorol: -10.5, 12", "2: Ann (Nan) EXAMPLE, dim rôl; Bob EXAMPLE, director, 7"]);
-    } finally {
-      delete context.siteText;
-    }
+    expect(inLanguage(translated, () => wordsOf("Prior year: the book's net assets are -10.5 and the file's 12."))).toEqual([
+      "Y flwyddyn flaenorol: -10.5, 12",
+    ]);
+  });
+});
+
+// Each code with values, and both sentences. A code whose sentence turns on a value has an entry for each.
+const DIFFERENCE_CASES = [
+  [
+    "capital",
+    { filed: 100, stated: 1500.5 },
+    "The filed accounts show £100.00 called up share capital and the statement of capital £1,500.50. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.",
+    /£100\.00 .* £1,500\.50\./,
+  ],
+  [
+    "capital-currency",
+    { currency: "EUR" },
+    "The statement of capital is in EUR, not GBP, so the book carries no members.",
+    /mewn EUR, nid GBP/,
+  ],
+  ["first-period", { issued: null }, "The company has filed no accounts, so the book starts empty.", /yn dechrau'n wag\.$/],
+  [
+    "first-period",
+    { issued: 1000 },
+    "The company has filed no accounts, so the book starts empty. The statement of capital gives £1,000.00 share capital issued; post it on the incorporation date.",
+    /£1,000\.00 o gyfalaf/,
+  ],
+  [
+    "holding-left-out",
+    { shareClass: "PREFERENCE", holder: "Sam Other", shares: "10", reason: "class", places: 17 },
+    "The book leaves out a holding: PREFERENCE, Sam Other, 10 shares, in a class the book does not carry.",
+    /PREFERENCE, Sam Other, 10 o gyfranddaliadau, mewn dosbarth/,
+  ],
+  [
+    "holding-left-out",
+    { shareClass: "ORDINARY", holder: "Jo Member", shares: "99.5", reason: "not-whole", places: 17 },
+    "The book leaves out a holding: ORDINARY, Jo Member, 99.5 shares, not a whole number of shares.",
+    /99\.5 o gyfranddaliadau, nad yw'n nifer cyfan/,
+  ],
+  [
+    "holding-left-out",
+    { shareClass: null, holder: null, shares: null, reason: "no-holder", places: 17 },
+    "The book leaves out a holding: unnamed class, no holder named, no number of shares, with no holder.",
+    /dosbarth heb enw, dim deiliad wedi'i enwi, dim nifer o gyfranddaliadau, heb ddeiliad/,
+  ],
+  [
+    "holding-left-out",
+    { shareClass: "ORDINARY", holder: "Jo Member", shares: "1", reason: "places", places: 17 },
+    "The book leaves out a holding: ORDINARY, Jo Member, 1 shares, past the 17 places of the register of members.",
+    /y tu hwnt i 17 lle/,
+  ],
+  [
+    "no-figures",
+    { date: "2025-03-31" },
+    "The register holds accounts to 31 March 2025, but no figures could be read from them. Type the opening balances from the filed accounts.",
+    /hyd at 31 Mawrth 2025,/,
+  ],
+  [
+    "no-members",
+    { reason: "no-capital", hasPackage: true },
+    "There is no statement of capital to give the value of each share, so the book lists no members. Add them to the register of members in the spreadsheet package.",
+    /^Nid oes datganiad cyfalaf .* Ychwanegwch/,
+  ],
+  [
+    "no-members",
+    { reason: "no-capital", hasPackage: false },
+    "There is no statement of capital to give the value of each share, so the book lists no members.",
+    /^Nid oes datganiad cyfalaf .* aelodau\.$/,
+  ],
+  [
+    "no-members",
+    { reason: "not-looked-up", hasPackage: true },
+    "The shareholders were not looked up, so the book lists no members. Add them to the register of members in the spreadsheet package.",
+    /^Ni chwiliwyd .* Ychwanegwch/,
+  ],
+  [
+    "no-members",
+    { reason: "not-looked-up", hasPackage: false },
+    "The shareholders were not looked up, so the book lists no members.",
+    /^Ni chwiliwyd .* aelodau\.$/,
+  ],
+  [
+    "officers-left-out",
+    {
+      officers: [
+        { name: "Ann (Nan) EXAMPLE", role: "", reason: "role" },
+        { name: "EXAMPLE PARTNERS LLP", role: "llp-member", reason: "role" },
+        { name: "Bob EXAMPLE", role: "director", reason: "places" },
+      ],
+      places: 7,
+    },
+    "The book leaves out 3 officer(s): Ann (Nan) EXAMPLE (no role) holds a role the book does not carry; EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry; Bob EXAMPLE (director) is past the 7 places of the officers sheet.",
+    /gadael 3 o swyddogion allan: mae gan Ann \(Nan\) EXAMPLE \(dim rôl\) .* \(aelod o bartneriaeth atebolrwydd cyfyngedig\) .* Bob EXAMPLE \(cyfarwyddwr\) y tu hwnt i 7 lle/,
+  ],
+  [
+    "period",
+    { start: "2026-03-10", end: "2027-03-31" },
+    "The period runs 10 March 2026 to 31 March 2027, which is not twelve whole months. The book file is available; the spreadsheet package is not.",
+    /o 10 Mawrth 2026 i 31 Mawrth 2027,/,
+  ],
+  [
+    "periods-between",
+    { end: "2027-03-31", nextEnd: "2026-03-31" },
+    "The book ends 31 March 2027, after the register's next period end 31 March 2026. The periods between are not on the register, so type the opening balances.",
+    /ar 31 Mawrth 2027, .* 31 Mawrth 2026\./,
+  ],
+  [
+    "share-classes",
+    { count: 2, carried: "every-class" },
+    "The company has 2 share classes and the book states one nominal value, so it holds the members of every class.",
+    /yw 2 .* pob dosbarth\.$/,
+  ],
+  [
+    "share-classes",
+    { count: 3, carried: "largest-class" },
+    "The company has 3 share classes and the book states one nominal value, so it holds the members of the class with the largest nominal value.",
+    /yw 3 .* gwerth enwol mwyaf\.$/,
+  ],
+  [
+    "shareholders-date",
+    { date: "2026-01-20" },
+    "The members are stated as at 20 January 2026; shares issued, bought back or transferred since are not in the book.",
+    /ar 20 Ionawr 2026;/,
+  ],
+  [
+    "shareholders-date",
+    { date: null },
+    "The members are stated as at a date the register does not give; shares issued, bought back or transferred since are not in the book.",
+    /ar ddyddiad nad yw'r gofrestr yn ei roi;/,
+  ],
+  [
+    "shareholdings-total",
+    { shareClass: "ORDINARY", held: 90, stated: 100 },
+    "The holdings of the ORDINARY shares add up to 90 and the statement of capital gives 100.",
+    /ORDINARY yw 90 .* 100\.$/,
+  ],
+];
+
+const REFUSAL_CASES = [
+  [
+    "accounts-of-other-company",
+    { filedNumber: "01234567", companyNumber: "07654321" },
+    "The filed accounts are for company 01234567, not 07654321.",
+    /cwmni 01234567, nid 07654321\./,
+  ],
+  [
+    "accounts-period-end",
+    { filedEnd: "2025-03-31", start: "2025-05-01", expectedEnd: "2025-04-30" },
+    "The filed accounts end 31 March 2025; the next period starts 1 May 2025, so they must end 30 April 2025.",
+    /31 Mawrth 2025; .* 1 Mai 2025, .* 30 Ebrill 2025\./,
+  ],
+  ["company-name-missing", {}, "Companies House gives no name for this company.", /enw/],
+  [
+    "company-number-format",
+    { companyNumber: "12345" },
+    "The company number 12345 is not eight digits or two letters and six digits.",
+    /rhif y cwmni 12345 /,
+  ],
+  ["company-number-missing", {}, "Companies House gives no number for this company.", /rhif/],
+  [
+    "period-end-before-register",
+    { periodEnd: "2025-12-31", nextEnd: "2026-03-31" },
+    "The period end 31 December 2025 is before the register's next period end 31 March 2026.",
+    /31 Rhagfyr 2025, .* 31 Mawrth 2026\./,
+  ],
+  ["period-end-format", { periodEnd: "31/03/26" }, "The period end 31/03/26 is not a date.", /31\/03\/26, yn ddyddiad/],
+  ["period-end-missing", {}, "The register gives no end for the next accounting period.", /diwedd/],
+  [
+    "period-reversed",
+    { start: "2026-04-01", end: "2026-03-31" },
+    "The period starts 1 April 2026, after its end 31 March 2026.",
+    /1 Ebrill 2026, .* 31 Mawrth 2026\./,
+  ],
+  ["period-start-missing", {}, "The register gives no start for the next accounting period.", /dechrau/],
+  ["profile-missing", {}, "Companies House gives no details of this company.", /manylion|fanylion/],
+  ["tax-year-missing", { end: "2091-03-31" }, "The package builder has no tax rates for the year ended 31 March 2091.", /31 Mawrth 2091\./],
+];
+
+describe.each([
+  [
+    "a difference from the register",
+    "differenceWords",
+    "DIFFERENCES",
+    DIFFERENCE_CASES,
+    REGISTER_DIFFERENCE_CODES.filter((code) => code !== "filed-accounts"),
+  ],
+  ["a refusal of the builder", "refusalWords", "REGISTER_REFUSALS", REFUSAL_CASES, REGISTER_ERROR_CODES],
+])("the sentence of %s", (_name, say, table, cases, codes) => {
+  const wordsOf = (code, values) => run(`${say}(${JSON.stringify({ code, values })})`);
+
+  it("is there for each code that the builder has, and a case here covers each", () => {
+    expect(run(`Object.keys(${table})`).sort()).toEqual([...codes].sort());
+    expect([...new Set(cases.map(([code]) => code))].sort()).toEqual([...codes].sort());
+  });
+
+  it.each(cases)("is made in English from %s and its values %j", (code, values, english) => {
+    expect(wordsOf(code, values)).toBe(english);
+  });
+
+  it.each(cases)("is made in Welsh from %s and its values %j", (code, values, english, pattern) => {
+    const asked = [];
+    const sentence = inLanguage(
+      (id, ...rest) => {
+        asked.push(id);
+        return welsh(id, ...rest);
+      },
+      () => wordsOf(code, values),
+    );
+    expect(sentence).toMatch(pattern);
+    expect(sentence).not.toMatch(/[{}]|undefined/);
+    for (const id of asked) expect(Object.keys(GENERATE_PACKAGE_WELSH)).toContain(id);
+  });
+
+  it("is refused for a code that has none", () => {
+    expect(() => wordsOf("not-a-code", {})).toThrow("There are no words for the code not-a-code");
+  });
+});
+
+describe("a code with no words", () => {
+  it("shows as the code in the list of differences", () => {
+    const officers = [{ name: "Ann EXAMPLE", role: "not-a-role", reason: "role" }];
+    const differences = [
+      { code: "not-a-code", values: {} },
+      { code: "filed-accounts", values: {}, text: "A sentence that no pattern knows." },
+      { code: "officers-left-out", values: { officers, places: 7 } },
+    ];
+    expect(run(`packageDifferences({ differences: ${JSON.stringify(differences)} })`)).toEqual([
+      "not-a-code",
+      "filed-accounts",
+      "The book leaves out 1 officer(s): Ann EXAMPLE (not-a-role) holds a role the book does not carry.",
+    ]);
+  });
+
+  it("shows as the code for a refusal", () => {
+    expect(run('wordsOrCode(refusalWords, { code: "not-a-code", values: {} })')).toBe("not-a-code");
+  });
+});
+
+describe("the Welsh of the sentences made from a code", () => {
+  const source = readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib/generate-package.js"), "utf8");
+  const english = Object.fromEntries([...source.matchAll(/textForReader\(\s*"([^"]+)",\s*"([^"]+)"/g)].map(([, id, text]) => [id, text]));
+  const placesOf = (text) => [...text.matchAll(/\{[A-Za-z]+\}/g)].map(([place]) => place).sort();
+  const ids = Object.keys(GENERATE_PACKAGE_WELSH).filter((id) => id.startsWith("spreadsheets.generate."));
+
+  it.each(ids)("%s holds the same values as the English", (id) => {
+    expect(placesOf(GENERATE_PACKAGE_WELSH[id])).toEqual(placesOf(english[id]));
+  });
+
+  it("is there for each role and each refusal", () => {
+    const needed = Object.keys(english).filter((id) => /^spreadsheets\.generate\.(role|refusal)-/.test(id));
+    expect(needed.length).toBeGreaterThan(0);
+    expect(needed.filter((id) => !ids.includes(id))).toEqual([]);
   });
 });
 

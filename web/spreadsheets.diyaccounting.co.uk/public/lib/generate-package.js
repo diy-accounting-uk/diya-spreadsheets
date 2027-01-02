@@ -159,7 +159,7 @@ function generatePackageFromRegister(companyNumber, yearEnd, say) {
     })
     .catch(function (error) {
       if (error instanceof GenerateError) throw error;
-      if (error && error.name === "RegisterBookError") throw new GenerateError(error.message);
+      if (error && error.name === "RegisterBookError") throw new GenerateError(wordsOrCode(refusalWords, error));
       throw new GenerateError(
         textForReader(
           "spreadsheets.generate.failure-build",
@@ -256,61 +256,411 @@ function filedYearWords(label) {
     : textForReader("spreadsheets.generate.difference-prior-year", "Prior year");
 }
 
-// One officer that the book leaves out, with the reason.
-function officerLeftOutWords(text) {
-  var parts = /^(.*) \((.*?)\) (holds a role|is past the (\d+) places)/.exec(text);
-  if (!parts) return text;
-  var role = parts[2] === "no role" ? textForReader("spreadsheets.generate.difference-no-role", "no role") : parts[2];
-  return parts[4] === undefined
-    ? textForReader("spreadsheets.generate.difference-officer-role", "{name} ({role}) holds a role the book does not carry", {
-        name: parts[1],
-        role: role,
-      })
-    : textForReader("spreadsheets.generate.difference-officer-places", "{name} ({role}) is past the {count} places of the officers sheet", {
-        name: parts[1],
-        role: role,
-        count: parts[4],
-      });
+// A code that no table here has words for.
+function UnknownCodeError(code) {
+  this.name = "UnknownCodeError";
+  this.code = code;
+  this.message = "There are no words for the code " + code;
 }
 
-// The builder gives each difference as an English sentence. Each entry here knows one of them by
-// its pattern, and says it for the reader with the values that the pattern takes from it.
-var DIFFERENCE_SENTENCES = [
-  {
-    pattern: /^The book leaves out (\d+) officer\(s\): (.*)\.$/,
-    say: function (count, officers) {
-      return textForReader("spreadsheets.generate.difference-officers-left-out", "The book leaves out {count} officer(s): {officers}.", {
-        count: count,
-        officers: officers.split("; ").map(officerLeftOutWords).join("; "),
-      });
-    },
+// The words of a code from its table. Throws an UnknownCodeError for a code that the table has not.
+function wordsOfCode(table, code, values) {
+  if (!Object.prototype.hasOwnProperty.call(table, code)) throw new UnknownCodeError(code);
+  return table[code](values);
+}
+
+// The words as the page shows them: a code with no words shows as itself.
+function wordsOrCode(say, subject) {
+  try {
+    return say(subject);
+  } catch (error) {
+    if (error instanceof UnknownCodeError) return error.code;
+    throw error;
+  }
+}
+
+// 1234.5 as "1,234.50".
+function formatPounds(amount) {
+  return amount.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// The roles that Companies House gives an officer.
+var OFFICER_ROLES = {
+  "cic-manager": function () {
+    return textForReader("spreadsheets.generate.role-cic-manager", "community interest company manager");
   },
-  {
-    pattern: /^The book ends (\S+), after the register's next period end (\S+)\. The periods between/,
-    say: function (end, nextEnd) {
-      return textForReader(
-        "spreadsheets.generate.difference-periods-between",
-        "The book ends {end}, after the register's next period end {nextEnd}. The periods between are not on the register, so type the opening balances.",
-        { end: end, nextEnd: nextEnd },
-      );
-    },
+  "corporate-director": function () {
+    return textForReader("spreadsheets.generate.role-corporate-director", "corporate director");
   },
-  {
-    pattern: /^The register holds accounts to (\S+), but no figures/,
-    say: function (date) {
-      return textForReader(
-        "spreadsheets.generate.difference-no-figures",
-        "The register holds accounts to {date}, but no figures could be read from them. Type the opening balances from the filed accounts.",
-        { date: date },
-      );
-    },
+  "corporate-llp-designated-member": function () {
+    return textForReader(
+      "spreadsheets.generate.role-corporate-llp-designated-member",
+      "corporate designated member of a limited liability partnership",
+    );
   },
-  {
-    pattern: /^The company has filed no accounts, so the book starts empty\.$/,
-    say: function () {
-      return textForReader("spreadsheets.generate.difference-first-period", "The company has filed no accounts, so the book starts empty.");
-    },
+  "corporate-llp-member": function () {
+    return textForReader("spreadsheets.generate.role-corporate-llp-member", "corporate member of a limited liability partnership");
   },
+  "corporate-manager-of-an-eeig": function () {
+    return textForReader(
+      "spreadsheets.generate.role-corporate-manager-of-an-eeig",
+      "corporate manager of a European Economic Interest Grouping",
+    );
+  },
+  "corporate-managing-officer": function () {
+    return textForReader("spreadsheets.generate.role-corporate-managing-officer", "corporate managing officer");
+  },
+  "corporate-member-of-a-management-organ": function () {
+    return textForReader("spreadsheets.generate.role-corporate-member-of-a-management-organ", "corporate member of a management organ");
+  },
+  "corporate-member-of-a-supervisory-organ": function () {
+    return textForReader("spreadsheets.generate.role-corporate-member-of-a-supervisory-organ", "corporate member of a supervisory organ");
+  },
+  "corporate-member-of-an-administrative-organ": function () {
+    return textForReader(
+      "spreadsheets.generate.role-corporate-member-of-an-administrative-organ",
+      "corporate member of an administrative organ",
+    );
+  },
+  "corporate-nominee-director": function () {
+    return textForReader("spreadsheets.generate.role-corporate-nominee-director", "corporate nominee director");
+  },
+  "corporate-nominee-secretary": function () {
+    return textForReader("spreadsheets.generate.role-corporate-nominee-secretary", "corporate nominee secretary");
+  },
+  "corporate-secretary": function () {
+    return textForReader("spreadsheets.generate.role-corporate-secretary", "corporate secretary");
+  },
+  "director": function () {
+    return textForReader("spreadsheets.generate.role-director", "director");
+  },
+  "general-partner-in-a-limited-partnership": function () {
+    return textForReader("spreadsheets.generate.role-general-partner-in-a-limited-partnership", "general partner in a limited partnership");
+  },
+  "judicial-factor": function () {
+    return textForReader("spreadsheets.generate.role-judicial-factor", "judicial factor");
+  },
+  "limited-partner-in-a-limited-partnership": function () {
+    return textForReader("spreadsheets.generate.role-limited-partner-in-a-limited-partnership", "limited partner in a limited partnership");
+  },
+  "llp-designated-member": function () {
+    return textForReader("spreadsheets.generate.role-llp-designated-member", "designated member of a limited liability partnership");
+  },
+  "llp-member": function () {
+    return textForReader("spreadsheets.generate.role-llp-member", "member of a limited liability partnership");
+  },
+  "manager-of-an-eeig": function () {
+    return textForReader("spreadsheets.generate.role-manager-of-an-eeig", "manager of a European Economic Interest Grouping");
+  },
+  "managing-officer": function () {
+    return textForReader("spreadsheets.generate.role-managing-officer", "managing officer");
+  },
+  "member-of-a-management-organ": function () {
+    return textForReader("spreadsheets.generate.role-member-of-a-management-organ", "member of a management organ");
+  },
+  "member-of-a-supervisory-organ": function () {
+    return textForReader("spreadsheets.generate.role-member-of-a-supervisory-organ", "member of a supervisory organ");
+  },
+  "member-of-an-administrative-organ": function () {
+    return textForReader("spreadsheets.generate.role-member-of-an-administrative-organ", "member of an administrative organ");
+  },
+  "nominee-director": function () {
+    return textForReader("spreadsheets.generate.role-nominee-director", "nominee director");
+  },
+  "nominee-secretary": function () {
+    return textForReader("spreadsheets.generate.role-nominee-secretary", "nominee secretary");
+  },
+  "person-authorised-to-accept": function () {
+    return textForReader("spreadsheets.generate.role-person-authorised-to-accept", "person authorised to accept service");
+  },
+  "person-authorised-to-represent": function () {
+    return textForReader("spreadsheets.generate.role-person-authorised-to-represent", "person authorised to represent the company");
+  },
+  "person-authorised-to-represent-and-accept": function () {
+    return textForReader(
+      "spreadsheets.generate.role-person-authorised-to-represent-and-accept",
+      "person authorised to represent the company and accept service",
+    );
+  },
+  "receiver-and-manager": function () {
+    return textForReader("spreadsheets.generate.role-receiver-and-manager", "receiver and manager");
+  },
+  "secretary": function () {
+    return textForReader("spreadsheets.generate.role-secretary", "secretary");
+  },
+};
+
+function officerRoleWords(role) {
+  return role ? wordsOfCode(OFFICER_ROLES, role) : textForReader("spreadsheets.generate.difference-no-role", "no role");
+}
+
+// Why the book leaves one officer out. The officer carries the places of the officers sheet.
+var OFFICER_REASONS = {
+  role: function (officer) {
+    return textForReader("spreadsheets.generate.difference-officer-role", "{name} ({role}) holds a role the book does not carry", {
+      name: officer.name,
+      role: wordsOrCode(officerRoleWords, officer.role),
+    });
+  },
+  places: function (officer) {
+    return textForReader(
+      "spreadsheets.generate.difference-officer-places",
+      "{name} ({role}) is past the {count} places of the officers sheet",
+      { name: officer.name, role: wordsOrCode(officerRoleWords, officer.role), count: officer.places },
+    );
+  },
+};
+
+// One holding, as its class, its holder and its number of shares.
+function holdingWords(holding) {
+  return textForReader("spreadsheets.generate.difference-holding", "{shareClass}, {holder}, {shares}", {
+    shareClass:
+      holding.shareClass === null
+        ? textForReader("spreadsheets.generate.difference-holding-no-class", "unnamed class")
+        : holding.shareClass,
+    holder: holding.holder === null ? textForReader("spreadsheets.generate.difference-holding-no-name", "no holder named") : holding.holder,
+    shares:
+      holding.shares === null
+        ? textForReader("spreadsheets.generate.difference-holding-no-shares", "no number of shares")
+        : textForReader("spreadsheets.generate.difference-holding-shares", "{count} shares", { count: holding.shares }),
+  });
+}
+
+// Why the book leaves one holding out.
+var HOLDING_REASONS = {
+  "class": function (holding) {
+    return textForReader(
+      "spreadsheets.generate.difference-holding-class",
+      "The book leaves out a holding: {holding}, in a class the book does not carry.",
+      { holding: holdingWords(holding) },
+    );
+  },
+  "not-whole": function (holding) {
+    return textForReader(
+      "spreadsheets.generate.difference-holding-not-whole",
+      "The book leaves out a holding: {holding}, not a whole number of shares.",
+      { holding: holdingWords(holding) },
+    );
+  },
+  "no-holder": function (holding) {
+    return textForReader(
+      "spreadsheets.generate.difference-holding-no-holder",
+      "The book leaves out a holding: {holding}, with no holder.",
+      { holding: holdingWords(holding) },
+    );
+  },
+  "places": function (holding) {
+    return textForReader(
+      "spreadsheets.generate.difference-holding-places",
+      "The book leaves out a holding: {holding}, past the {count} places of the register of members.",
+      { holding: holdingWords(holding), count: holding.places },
+    );
+  },
+};
+
+// The classes whose members the book holds, when a company has more than one share class.
+var SHARE_CLASSES_CARRIED = {
+  "every-class": function (count) {
+    return textForReader(
+      "spreadsheets.generate.difference-share-classes-every",
+      "The company has {count} share classes and the book states one nominal value, so it holds the members of every class.",
+      { count: count },
+    );
+  },
+  "largest-class": function (count) {
+    return textForReader(
+      "spreadsheets.generate.difference-share-classes-largest",
+      "The company has {count} share classes and the book states one nominal value, so it holds the members of the class with the largest nominal value.",
+      { count: count },
+    );
+  },
+};
+
+// Why the book lists no members.
+var NO_MEMBERS_REASONS = {
+  "no-capital": function (hasPackage) {
+    return hasPackage
+      ? textForReader(
+          "spreadsheets.generate.difference-no-capital-package",
+          "There is no statement of capital to give the value of each share, so the book lists no members. Add them to the register of members in the spreadsheet package.",
+        )
+      : textForReader(
+          "spreadsheets.generate.difference-no-capital",
+          "There is no statement of capital to give the value of each share, so the book lists no members.",
+        );
+  },
+  "not-looked-up": function (hasPackage) {
+    return hasPackage
+      ? textForReader(
+          "spreadsheets.generate.difference-no-members-package",
+          "The shareholders were not looked up, so the book lists no members. Add them to the register of members in the spreadsheet package.",
+        )
+      : textForReader("spreadsheets.generate.difference-no-members", "The shareholders were not looked up, so the book lists no members.");
+  },
+};
+
+// The sentence of each difference between the register and the book, by its code.
+var DIFFERENCES = {
+  "capital": function (values) {
+    return textForReader(
+      "spreadsheets.generate.difference-capital",
+      "The filed accounts show £{filed} called up share capital and the statement of capital £{stated}. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.",
+      { filed: formatPounds(values.filed), stated: formatPounds(values.stated) },
+    );
+  },
+  "capital-currency": function (values) {
+    return textForReader(
+      "spreadsheets.generate.difference-capital-currency",
+      "The statement of capital is in {currency}, not GBP, so the book carries no members.",
+      { currency: values.currency },
+    );
+  },
+  "first-period": function (values) {
+    return values.issued === null
+      ? textForReader("spreadsheets.generate.difference-first-period", "The company has filed no accounts, so the book starts empty.")
+      : textForReader(
+          "spreadsheets.generate.difference-first-period-issued",
+          "The company has filed no accounts, so the book starts empty. The statement of capital gives £{issued} share capital issued; post it on the incorporation date.",
+          { issued: formatPounds(values.issued) },
+        );
+  },
+  "holding-left-out": function (values) {
+    return wordsOfCode(HOLDING_REASONS, values.reason, values);
+  },
+  "no-figures": function (values) {
+    return textForReader(
+      "spreadsheets.generate.difference-no-figures",
+      "The register holds accounts to {date}, but no figures could be read from them. Type the opening balances from the filed accounts.",
+      { date: formatIsoDate(values.date) },
+    );
+  },
+  "no-members": function (values) {
+    return wordsOfCode(NO_MEMBERS_REASONS, values.reason, values.hasPackage);
+  },
+  "officers-left-out": function (values) {
+    return textForReader("spreadsheets.generate.difference-officers-left-out", "The book leaves out {count} officer(s): {officers}.", {
+      count: values.officers.length,
+      officers: values.officers
+        .map(function (officer) {
+          return wordsOfCode(OFFICER_REASONS, officer.reason, { name: officer.name, role: officer.role, places: values.places });
+        })
+        .join("; "),
+    });
+  },
+  "period": function (values) {
+    return textForReader(
+      "spreadsheets.generate.difference-period",
+      "The period runs {start} to {end}, which is not twelve whole months. The book file is available; the spreadsheet package is not.",
+      { start: formatIsoDate(values.start), end: formatIsoDate(values.end) },
+    );
+  },
+  "periods-between": function (values) {
+    return textForReader(
+      "spreadsheets.generate.difference-periods-between",
+      "The book ends {end}, after the register's next period end {nextEnd}. The periods between are not on the register, so type the opening balances.",
+      { end: formatIsoDate(values.end), nextEnd: formatIsoDate(values.nextEnd) },
+    );
+  },
+  "share-classes": function (values) {
+    return wordsOfCode(SHARE_CLASSES_CARRIED, values.carried, values.count);
+  },
+  "shareholders-date": function (values) {
+    return values.date === null
+      ? textForReader(
+          "spreadsheets.generate.difference-shareholders-no-date",
+          "The members are stated as at a date the register does not give; shares issued, bought back or transferred since are not in the book.",
+        )
+      : textForReader(
+          "spreadsheets.generate.difference-shareholders-date",
+          "The members are stated as at {date}; shares issued, bought back or transferred since are not in the book.",
+          { date: formatIsoDate(values.date) },
+        );
+  },
+  "shareholdings-total": function (values) {
+    return textForReader(
+      "spreadsheets.generate.difference-shareholdings-total",
+      "The holdings of the {shareClass} shares add up to {held} and the statement of capital gives {stated}.",
+      { shareClass: values.shareClass, held: values.held, stated: values.stated },
+    );
+  },
+};
+
+// The sentence of each refusal to build the book, by its code.
+var REGISTER_REFUSALS = {
+  "accounts-of-other-company": function (values) {
+    return textForReader(
+      "spreadsheets.generate.refusal-accounts-of-other-company",
+      "The filed accounts are for company {filedNumber}, not {companyNumber}.",
+      { filedNumber: values.filedNumber, companyNumber: values.companyNumber },
+    );
+  },
+  "accounts-period-end": function (values) {
+    return textForReader(
+      "spreadsheets.generate.refusal-accounts-period-end",
+      "The filed accounts end {filedEnd}; the next period starts {start}, so they must end {expectedEnd}.",
+      { filedEnd: formatIsoDate(values.filedEnd), start: formatIsoDate(values.start), expectedEnd: formatIsoDate(values.expectedEnd) },
+    );
+  },
+  "company-name-missing": function () {
+    return textForReader("spreadsheets.generate.refusal-company-name-missing", "Companies House gives no name for this company.");
+  },
+  "company-number-format": function (values) {
+    return textForReader(
+      "spreadsheets.generate.refusal-company-number-format",
+      "The company number {companyNumber} is not eight digits or two letters and six digits.",
+      { companyNumber: values.companyNumber },
+    );
+  },
+  "company-number-missing": function () {
+    return textForReader("spreadsheets.generate.refusal-company-number-missing", "Companies House gives no number for this company.");
+  },
+  "period-end-before-register": function (values) {
+    return textForReader(
+      "spreadsheets.generate.refusal-period-end-before-register",
+      "The period end {periodEnd} is before the register's next period end {nextEnd}.",
+      { periodEnd: formatIsoDate(values.periodEnd), nextEnd: formatIsoDate(values.nextEnd) },
+    );
+  },
+  "period-end-format": function (values) {
+    return textForReader("spreadsheets.generate.refusal-period-end-format", "The period end {periodEnd} is not a date.", {
+      periodEnd: values.periodEnd,
+    });
+  },
+  "period-end-missing": function () {
+    return textForReader("spreadsheets.generate.refusal-period-end-missing", "The register gives no end for the next accounting period.");
+  },
+  "period-reversed": function (values) {
+    return textForReader("spreadsheets.generate.refusal-period-reversed", "The period starts {start}, after its end {end}.", {
+      start: formatIsoDate(values.start),
+      end: formatIsoDate(values.end),
+    });
+  },
+  "period-start-missing": function () {
+    return textForReader(
+      "spreadsheets.generate.refusal-period-start-missing",
+      "The register gives no start for the next accounting period.",
+    );
+  },
+  "profile-missing": function () {
+    return textForReader("spreadsheets.generate.refusal-profile-missing", "Companies House gives no details of this company.");
+  },
+  "tax-year-missing": function (values) {
+    return textForReader(
+      "spreadsheets.generate.refusal-tax-year-missing",
+      "The package builder has no tax rates for the year ended {end}.",
+      { end: formatIsoDate(values.end) },
+    );
+  },
+};
+
+function refusalWords(error) {
+  return wordsOfCode(REGISTER_REFUSALS, error.code, error.values);
+}
+
+// The builder gives how the book parts from the filed accounts as English sentences. Each entry
+// here knows one of them by its pattern, and says it for the reader with the values that the
+// pattern takes from it.
+var FILED_ACCOUNTS_SENTENCES = [
   {
     pattern:
       /^(Current year|Prior year): the fixed asset note opens at a net book value of (\S+) and the prior-year balance sheet states fixed assets of (\S+); the opening journal posts the gap of (\S+) to/,
@@ -414,12 +764,17 @@ var DIFFERENCE_SENTENCES = [
   },
 ];
 
-function differenceWords(text) {
-  for (var i = 0; i < DIFFERENCE_SENTENCES.length; i++) {
-    var parts = DIFFERENCE_SENTENCES[i].pattern.exec(text);
-    if (parts) return DIFFERENCE_SENTENCES[i].say.apply(null, parts.slice(1));
+function filedAccountsWords(text) {
+  for (var i = 0; i < FILED_ACCOUNTS_SENTENCES.length; i++) {
+    var parts = FILED_ACCOUNTS_SENTENCES[i].pattern.exec(text);
+    if (parts) return FILED_ACCOUNTS_SENTENCES[i].say.apply(null, parts.slice(1));
   }
-  return text;
+  throw new UnknownCodeError("filed-accounts");
+}
+
+function differenceWords(difference) {
+  if (difference.code === "filed-accounts") return filedAccountsWords(difference.text);
+  return wordsOfCode(DIFFERENCES, difference.code, difference.values);
 }
 
 // The builder's differences in plain words. The members' difference is said once, in the contents.
@@ -429,7 +784,7 @@ function packageDifferences(result) {
       return difference.code !== "no-members";
     })
     .map(function (difference) {
-      return differenceWords(difference.text);
+      return wordsOrCode(differenceWords, difference);
     });
 }
 

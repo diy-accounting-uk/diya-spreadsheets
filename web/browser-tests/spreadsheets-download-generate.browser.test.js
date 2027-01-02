@@ -10,6 +10,7 @@ import path from "node:path";
 import JSZip from "jszip";
 import { parse as parseTOML } from "smol-toml";
 import { startStaticServer } from "./serve.js";
+import { GENERATE_PACKAGE_WELSH } from "../unit-tests/generate-package-welsh.js";
 import { buildSheetMap, loadSharedStrings, readCellValue } from "../../app/lib/xlsx-parts.js";
 
 const publicDir = path.join(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public");
@@ -341,6 +342,39 @@ test.describe("Download page generate option", () => {
     await expect(contents).toContainText("Directors and secretary: 2");
     const { entries } = await downloadedZip(page);
     expect(entries.some((entry) => entry.endsWith("Companysecretary.xlsx"))).toBe(true);
+  });
+
+  test("the differences name each date and role in words, in English and in the language of the page's siteText", async ({ page }) => {
+    const answer = { ...pdfAnswer, officers: [...officers, { name: "EXAMPLE PARTNERS LLP", officerRole: "llp-member" }] };
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(answer)));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    const differences = page.locator("#company-generate-result ul").last().locator("li");
+    await expect(differences).toHaveText([
+      "The register holds accounts to 31 March 2025, but no figures could be read from them. Type the opening balances from the filed accounts.",
+      "The book leaves out 1 officer(s): EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
+    ]);
+
+    await page.evaluate((welsh) => {
+      window.siteText = (id, english, values) => (welsh[id] || english).replace(/\{([A-Za-z]+)\}/g, (place, name) => values[name]);
+    }, GENERATE_PACKAGE_WELSH);
+    await page.getByRole("button", { name: /^1 (April|Ebrill) 2025 to 31 (March|Mawrth) 2026/ }).click();
+    await page.locator("#company-generate-btn").click();
+    await page.locator("#company-generate-skip").click();
+    await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+    await expect(differences).toHaveText([
+      "Mae'r gofrestr yn dal cyfrifon hyd at 31 Mawrth 2025, ond ni ellid darllen unrhyw ffigurau ohonynt. Teipiwch y balansau agoriadol o'r cyfrifon a ffeiliwyd.",
+      "Mae'r llyfr yn gadael 1 o swyddogion allan: mae gan EXAMPLE PARTNERS LLP (aelod o bartneriaeth atebolrwydd cyfyngedig) rôl nad yw'r llyfr yn ei chynnwys.",
+    ]);
+  });
+
+  test("a register answer that the builder refuses shows the reason with its dates in words", async ({ page }) => {
+    const refused = { ...profile, accountsNextPeriodStart: "2026-04-01" };
+    await chooseFirstPeriod(page, (route) => route.fulfill(json({ ...pdfAnswer, profile: refused })));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText("The period starts 1 April 2026, after its end 31 March 2026.", {
+      timeout: BUILD_TIMEOUT,
+    });
   });
 
   test("a company with no accounts filed gets a package that starts empty", async ({ page }) => {

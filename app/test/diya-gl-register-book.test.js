@@ -11,7 +11,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
-import { buildBookFromRegister, RegisterBookError } from "../lib/diya-gl-register-book.js";
+import { buildBookFromRegister, RegisterBookError, REGISTER_ERROR_CODES, REGISTER_DIFFERENCE_CODES } from "../lib/diya-gl-register-book.js";
 import * as engine from "../lib/diya-gl-engine.js";
 import { mapIxbrlAccounts } from "../lib/ixbrl-accounts.js";
 import { isTwelveWholeMonths } from "../lib/product-workbook.js";
@@ -62,6 +62,7 @@ const holding = (shareClass, numberHeld, forename, surname) => ({
 });
 
 const textOf = (result, code) => result.differences.find((difference) => difference.code === code)?.text;
+const valuesOf = (result, code) => result.differences.find((difference) => difference.code === code)?.values;
 const codes = (result) => result.differences.map((difference) => difference.code);
 const lineFor = (lines, account) => lines.find((line) => line.accountMainID === account);
 
@@ -174,6 +175,13 @@ describe("the people", () => {
     const left = differences.find((difference) => difference.code === "officers-left-out");
     expect(left.text).toContain("Forename SURNAME7");
     expect(left.text).toContain("Limited MEMBER");
+    expect(left.values).toEqual({
+      officers: [
+        { name: "Forename SURNAME7", role: "director", reason: "places" },
+        { name: "Limited MEMBER", role: "llp-member", reason: "role" },
+      ],
+      places: 7,
+    });
   });
 
   it("sums the shares of a director who is also a member", async () => {
@@ -220,7 +228,7 @@ describe("the members", () => {
       { memberID: "M2", name: "Ann One and Bo Two", shares: 30, nominalValue: 1 },
     ]);
     expect(codes(result)).toContain("shareholders-date");
-    expect(result.differences.find((difference) => difference.code === "shareholders-date").text).toContain("2026-01-20");
+    expect(valuesOf(result, "shareholders-date")).toEqual({ date: "2026-01-20" });
     expect(codes(result)).not.toContain("capital");
     expect(codes(result)).not.toContain("no-members");
     expect(validateBook(result.book).valid).toBe(true);
@@ -260,9 +268,7 @@ describe("the members", () => {
       capitalDate: "2026-01-20",
       lastAccounts: stadiumAccounts(),
     });
-    const text = result.differences.find((difference) => difference.code === "capital").text;
-    expect(text).toContain("100.00");
-    expect(text).toContain("150.00");
+    expect(valuesOf(result, "capital")).toEqual({ filed: 100, stated: 150 });
     expect(lineFor(result.lines, "share-capital").amount).toBe(100);
   });
 
@@ -281,7 +287,7 @@ describe("the members", () => {
       lastAccounts: stadiumAccounts(),
     });
     expect(result.book.members).toBeUndefined();
-    expect(codes(result)).toContain("capital-currency");
+    expect(valuesOf(result, "capital-currency")).toEqual({ currency: "EUR" });
   });
 
   it("carries no members for shareholdings that come without a statement of capital", async () => {
@@ -304,7 +310,7 @@ describe("the members", () => {
       capitalDate: "2026-01-20",
       lastAccounts: stadiumAccounts(),
     });
-    expect(result.differences.find((difference) => difference.code === "shareholdings-total").text).toContain("90");
+    expect(valuesOf(result, "shareholdings-total")).toEqual({ shareClass: "ORDINARY", held: 90, stated: 100 });
   });
 
   it("leaves out a fractional holding with its class, holder and number", async () => {
@@ -317,10 +323,13 @@ describe("the members", () => {
       lastAccounts: stadiumAccounts(),
     });
     expect(result.book.members.map((member) => member.name)).toEqual(["Sam Other"]);
-    const left = result.differences.find((difference) => difference.code === "holding-left-out").text;
-    expect(left).toContain("ORDINARY");
-    expect(left).toContain("Jo Member");
-    expect(left).toContain("99.5");
+    expect(valuesOf(result, "holding-left-out")).toEqual({
+      shareClass: "ORDINARY",
+      holder: "Jo Member",
+      shares: "99.5",
+      reason: "not-whole",
+      places: 17,
+    });
   });
 
   it("holds seventeen members and leaves out the rest", async () => {
@@ -336,6 +345,7 @@ describe("the members", () => {
     expect(result.book.members).toHaveLength(17);
     expect(result.book.members[16].memberID).toBe("M17");
     expect(result.differences.filter((difference) => difference.code === "holding-left-out")).toHaveLength(1);
+    expect(valuesOf(result, "holding-left-out")).toMatchObject({ holder: "Holder17 Test", reason: "places", places: 17 });
   });
 
   describe("two share classes", () => {
@@ -356,7 +366,7 @@ describe("the members", () => {
         ["Jo Member", 1],
         ["Sam Other", 1],
       ]);
-      expect(codes(result)).toContain("share-classes");
+      expect(valuesOf(result, "share-classes")).toEqual({ count: 2, carried: "every-class" });
       expect(codes(result)).not.toContain("holding-left-out");
     });
 
@@ -374,10 +384,8 @@ describe("the members", () => {
         lastAccounts: stadiumAccounts(),
       });
       expect(result.book.members).toEqual([{ memberID: "M1", name: "Jo Member", shares: 90, nominalValue: 1 }]);
-      expect(codes(result)).toContain("share-classes");
-      const left = result.differences.find((difference) => difference.code === "holding-left-out").text;
-      expect(left).toContain("PREFERENCE");
-      expect(left).toContain("Sam Other");
+      expect(valuesOf(result, "share-classes")).toEqual({ count: 2, carried: "largest-class" });
+      expect(valuesOf(result, "holding-left-out")).toMatchObject({ shareClass: "PREFERENCE", holder: "Sam Other", reason: "class" });
     });
   });
 });
@@ -393,6 +401,8 @@ describe("a book with no filed figures", () => {
     expect(textOf(result, "no-figures")).toBe(
       "The register holds accounts to 2025-03-31, but no figures could be read from them. Type the opening balances from the filed accounts.",
     );
+    expect(valuesOf(result, "no-figures")).toEqual({ date: "2025-03-31" });
+    expect(valuesOf(result, "no-members")).toEqual({ reason: "not-looked-up", hasPackage: true });
     expect(codes(result)).not.toContain("first-period");
     expect(validateBook(result.book).valid).toBe(true);
   });
@@ -411,7 +421,9 @@ describe("a book with no filed figures", () => {
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2026-03-10", periodCoveredEnd: "2027-03-31" });
     expect(codes(result)).toEqual(expect.arrayContaining(["first-period", "period"]));
     expect(textOf(result, "no-members")).toBe("The shareholders were not looked up, so the book lists no members.");
-    expect(result.differences.find((difference) => difference.code === "first-period").text).toContain("1,000.00");
+    expect(valuesOf(result, "first-period")).toEqual({ issued: 1000 });
+    expect(valuesOf(result, "period")).toEqual({ start: "2026-03-10", end: "2027-03-31" });
+    expect(valuesOf(result, "no-members")).toEqual({ reason: "not-looked-up", hasPackage: false });
   });
 
   it("starts at the date of incorporation when the register gives no next period start", async () => {
@@ -442,6 +454,7 @@ describe("a period that is not twelve whole months", () => {
     expect(result.lines).toEqual([]);
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2025-04-01", periodCoveredEnd: "2027-03-31" });
     expect(codes(result)).toEqual(expect.arrayContaining(["periods-between", "period"]));
+    expect(valuesOf(result, "periods-between")).toEqual({ end: "2027-03-31", nextEnd: "2026-03-31" });
   });
 
   it("rolls forward when the chosen year end is the register's own", async () => {
@@ -466,29 +479,63 @@ describe("isTwelveWholeMonths", () => {
 
 describe("the refusals", () => {
   it.each([
-    ["no profile", {}, "profile"],
-    ["no company number", { profile: { companyName: "X" } }, "profile"],
-    ["a malformed company number", { profile: diyaProfile({ companyNumber: "12345" }) }, "profile"],
-    ["no company name", { profile: diyaProfile({ companyName: "" }) }, "profile"],
-    ["no period end", { profile: diyaProfile({ accountsNextPeriodEnd: undefined }) }, "period"],
-    ["no period start", { profile: { companyNumber: "06846849", companyName: "X", accountsNextPeriodEnd: "2026-03-31" } }, "period"],
-    ["a start after the end", { profile: diyaProfile({ accountsNextPeriodStart: "2026-04-01" }) }, "period"],
-    ["a period end before the register's", { profile: diyaProfile(), periodEnd: "2025-12-31" }, "periodEnd"],
-  ])("refuses %s, naming %s", async (_name, input, field) => {
+    ["no profile", {}, "profile", "profile-missing", {}],
+    ["no company number", { profile: { companyName: "X" } }, "profile", "company-number-missing", {}],
+    [
+      "a malformed company number",
+      { profile: diyaProfile({ companyNumber: "12345" }) },
+      "profile",
+      "company-number-format",
+      { companyNumber: "12345" },
+    ],
+    ["no company name", { profile: diyaProfile({ companyName: "" }) }, "profile", "company-name-missing", {}],
+    ["no period end", { profile: diyaProfile({ accountsNextPeriodEnd: undefined }) }, "period", "period-end-missing", {}],
+    [
+      "no period start",
+      { profile: { companyNumber: "06846849", companyName: "X", accountsNextPeriodEnd: "2026-03-31" } },
+      "period",
+      "period-start-missing",
+      {},
+    ],
+    [
+      "a start after the end",
+      { profile: diyaProfile({ accountsNextPeriodStart: "2026-04-01" }) },
+      "period",
+      "period-reversed",
+      { start: "2026-04-01", end: "2026-03-31" },
+    ],
+    [
+      "a period end before the register's",
+      { profile: diyaProfile(), periodEnd: "2025-12-31" },
+      "periodEnd",
+      "period-end-before-register",
+      { periodEnd: "2025-12-31", nextEnd: "2026-03-31" },
+    ],
+    [
+      "a period end that is no date",
+      { profile: diyaProfile(), periodEnd: "31/03/26" },
+      "periodEnd",
+      "period-end-format",
+      { periodEnd: "31/03/26" },
+    ],
+  ])("refuses %s, naming the field, the code and its values", async (_name, input, field, code, values) => {
     const error = await rejection(input);
     expect(error).toBeInstanceOf(RegisterBookError);
-    expect(error.field).toBe(field);
+    expect(error).toMatchObject({ field, code });
+    expect(error.values).toEqual(values);
     expect(error.message.length).toBeGreaterThan(0);
   });
 
   it("refuses accounts filed for another company", async () => {
     const error = await rejection({ profile: stadiumProfile(), lastAccounts: diyaAccounts() });
-    expect(error).toMatchObject({ name: "RegisterBookError", field: "lastAccounts" });
+    expect(error).toMatchObject({ name: "RegisterBookError", field: "lastAccounts", code: "accounts-of-other-company" });
+    expect(error.values).toEqual({ filedNumber: "06846849", companyNumber: "03176906" });
   });
 
   it("refuses accounts that do not end the day before the period starts", async () => {
     const error = await rejection({ profile: diyaProfile({ accountsNextPeriodStart: "2025-05-01" }), lastAccounts: diyaAccounts() });
-    expect(error).toMatchObject({ name: "RegisterBookError", field: "lastAccounts" });
+    expect(error).toMatchObject({ name: "RegisterBookError", field: "lastAccounts", code: "accounts-period-end" });
+    expect(error.values).toEqual({ filedEnd: "2025-03-31", start: "2025-05-01", expectedEnd: "2025-04-30" });
   });
 
   it("refuses a period whose year has no rate data, naming the year end", async () => {
@@ -498,8 +545,8 @@ describe("the refusals", () => {
       accountsLastPeriodEnd: undefined,
     });
     const error = await rejection({ profile });
-    expect(error).toMatchObject({ name: "RegisterBookError", field: "taxYear" });
-    expect(error.message).toContain("2091-03-31");
+    expect(error).toMatchObject({ name: "RegisterBookError", field: "taxYear", code: "tax-year-missing" });
+    expect(error.values).toEqual({ end: "2091-03-31" });
   });
 });
 
@@ -568,6 +615,16 @@ describe("what never reaches the output", () => {
     for (const secret of secrets) expect(everything, secret).not.toContain(secret);
     expect(result.book.directors[0]).toEqual({ name: "Alex TESTER", role: "Director", appointed: "2010-01-04", shares: 100 });
     expect(Object.keys(result.book.members[0]).sort()).toEqual(["memberID", "name", "nominalValue", "shares"]);
+  });
+});
+
+describe("the lists of codes", () => {
+  const source = readFileSync(resolve(ROOT, "app/lib/diya-gl-register-book.js"), "utf8");
+  const found = (pattern) => [...new Set([...source.matchAll(pattern)].map(([, code]) => code))].sort();
+
+  it("name each code that the builder gives and no other", () => {
+    expect(found(/\bcode: "([a-z-]+)"/g)).toEqual(REGISTER_DIFFERENCE_CODES);
+    expect(found(/new RegisterBookError\(\s*"[A-Za-z]+",\s*"([a-z-]+)"/g)).toEqual(REGISTER_ERROR_CODES);
   });
 });
 
