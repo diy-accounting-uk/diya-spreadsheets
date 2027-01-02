@@ -70,6 +70,15 @@
       ui.add(box, "p", words);
     });
     var held = engine.openingBalancesOf(host.book(), host.lines());
+    var wasOut = engine.openingBalanceDifference(host.book(), host.lines());
+    if (wasOut) {
+      ui.add(
+        box,
+        "p",
+        engine.openingDifferenceInWords(wasOut) + " You can correct one balance and save it, and correct the next one after that.",
+        { id: "opening-was-out" },
+      );
+    }
     var rows = [];
 
     layout.groups.forEach(function (group) {
@@ -145,7 +154,7 @@
         else (changed[path[0]] = changed[path[0]] || {})[path[1]] = figure;
       });
       if (count === 0) refuse(rows[0].input, "No balance has changed.");
-      if (isSheet && sides().assets !== sides().capital) {
+      if (isSheet && !wasOut && sides().assets !== sides().capital) {
         refuse(rows[0].input, sidesInWords(sides()) + " Change the balance that is wrong, and save them together.");
       }
       if (!reason.value.trim()) refuse(reason, "Say why the opening balances change, such as: left out of last year's sheet.");
@@ -168,9 +177,11 @@
       pressed.act.disabled = true;
       // Tried before the dialog closes, so that a refusal leaves what was typed in its boxes.
       set()
-        .then(function () {
+        .then(function (next) {
+          var out = engine.openingBalanceDifference(next.book, next.lines);
+          var stillOut = out ? " They are still " + engine.differenceAmount(out) + " out." : "";
           dialog.close();
-          return host.commit(set, "change the opening balances", "Changed the opening balances.", why).then(host.returnFocus);
+          return host.commit(set, "change the opening balances", "Changed the opening balances." + stillOut, why).then(host.returnFocus);
         })
         .catch(function (error) {
           pressed.act.disabled = false;

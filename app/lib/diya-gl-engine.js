@@ -220,8 +220,10 @@ export {
   openingBalancesLock,
   openingBalanceDifference,
   openingDifferenceInWords,
+  openingDifferenceReport,
   differenceAmount,
   differenceInReserves,
+  differenceInReservesInWords,
 } from "./diya-gl-edits-opening.js";
 
 // The filings register and the lock a filing puts on the lines it was made from.

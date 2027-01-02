@@ -1272,7 +1272,7 @@ for (const width of [1440, 390, 320]) {
     await openPackage(page, "ltd", await companyOutBy(0.3));
     await openView(page, "year");
     await expect(openingNote(page)).toContainText(
-      /Your opening balances are 30p out: assets less debts come to £[\d,]+\.\d\d, share capital and reserves to £[\d,]+\.\d\d\. Your workbook shows the same\./,
+      /Your opening balances are 30p out: assets less debts come to £[\d,]+\.\d\d, share capital and reserves to £[\d,]+\.\d\d\. Assets less debts are the larger side\. Your workbook shows the same\./,
     );
     expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("opening-difference-note");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -1292,6 +1292,65 @@ for (const width of [1440, 390, 320]) {
     await expect(openingNote(page)).toBeVisible();
   });
 }
+
+test("where the reserves are the larger side, the button, its message and the undo say that the difference comes off them", async ({
+  page,
+}) => {
+  await openPackage(page, "ltd", await companyOutBy(-0.09));
+  await openView(page, "year");
+  const reserves = () =>
+    page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.accountMainID === "retained-earnings").amount);
+  const before = await reserves();
+  await page.getByRole("button", { name: "Take 9p off retained earnings" }).click();
+  await expect(page.locator("#toast")).toContainText("Take 9p off retained earnings. Your opening balances balance.");
+  expect(await reserves()).toBeCloseTo(before - 0.09, 2);
+  await page.locator("#undo-btn").click();
+  await expect(page.locator("#toast")).toContainText("Undid: take 9p off retained earnings");
+  await expect(openingNote(page)).toBeVisible();
+});
+
+test("a difference that divides by 9p says to look for two digits turned round before its button, and one that does not says nothing of it", async ({
+  page,
+}) => {
+  await openPackage(page, "ltd", await companyOutBy(-0.09));
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText(
+    /9p out: .* Your workbook shows the same\. A difference that divides by 9p often comes from two digits turned round, such as 54 typed for 45\. Look for that first\.\s*Correct the opening balances/,
+  );
+  await page.getByRole("button", { name: "Correct the opening balances" }).click();
+  await expect(page.locator("#opening-totals")).toContainText("They are £0.09 apart.");
+  await page.locator("#opening-cancel").click();
+
+  await openPackage(page, "ltd", await companyOutBy(0.3));
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText("30p out");
+  await expect(openingNote(page)).not.toContainText("two digits");
+});
+
+test("with two balances wrong, the form takes one correction and says what is still out, then the other", async ({ page }) => {
+  const files = exampleFiles("ltd");
+  const name = "Financialaccounts.xlsx";
+  const { OpenAccounts: typed } = await readXlsxCellValues(files[name], { OpenAccounts: ["E16", "E20"] });
+  const wrong = { E16: typed.E16 + 450, E20: typed.E20 + 20 };
+  await openPackage(page, "ltd", { ...files, [name]: await applyCellWrites(files[name], { OpenAccounts: wrong }) });
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText("Your opening balances are £430.00 out");
+
+  const correct = async (box, amount) => {
+    await page.getByRole("button", { name: "Correct the opening balances" }).click();
+    await expect(page.locator("#opening-was-out")).toContainText("You can correct one balance and save it");
+    await page.locator(box).fill(String(amount));
+    await page.locator("#opening-reason").fill("Typed wrong");
+    await page.locator("#opening-save").click();
+  };
+  await correct("#opening-tradeDebtors", typed.E16);
+  await expect(page.locator("#toast")).toContainText("Changed the opening balances. They are still £20.00 out.", { timeout: 30_000 });
+  await expect(openingNote(page)).toContainText("Your opening balances are £20.00 out");
+  await expect(openingNote(page)).not.toContainText("Your workbook shows the same");
+  await correct("#opening-tradeCreditors", typed.E20);
+  await expect(page.locator("#toast")).toHaveText(/Changed the opening balances\.(?! They)/, { timeout: 30_000 });
+  await expect(openingNote(page)).toHaveCount(0);
+});
 
 test("a larger difference leads to the opening balances form, and stays said in the saved book", async ({ page }) => {
   await openPackage(page, "ltd", await companyOutBy(1250));

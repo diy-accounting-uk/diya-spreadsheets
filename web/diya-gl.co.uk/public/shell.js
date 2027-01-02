@@ -2290,22 +2290,22 @@
   var SMALL_OPENING_DIFFERENCE = 5;
 
   // The note stands for as long as the two sides of the opening balance sheet differ, so it has no
-  // button to close it. Nothing changes until the person presses the one it has.
+  // button to close it. Nothing changes until the person presses one that it has.
   function renderOpeningDifferenceNote() {
     var out = SNAPSHOT.openingDifference;
     if (!out) return "";
     var engine = SNAPSHOT.context.engine;
     var isSmall = Math.abs(out.difference) < SMALL_OPENING_DIFFERENCE;
+    // A change to the book leaves the workbook behind it as it was.
+    var source = engine.isReadFromWorkbook(state.book) && !SNAPSHOT.edited ? "Your workbook shows the same." : "";
     return (
       '<p class="workbook-note" id="opening-difference-note"><span>' +
-      esc(engine.openingDifferenceInWords(out)) +
-      (engine.isReadFromWorkbook(state.book) ? " Your workbook shows the same." : "") +
-      "</span> " +
-      '<button type="button" class="btn" id="opening-difference-' +
-      (isSmall ? "settle" : "see") +
-      '">' +
-      (isSmall ? "Put " + esc(engine.differenceAmount(out)) + " in retained earnings" : "Correct the opening balances") +
-      "</button></p>"
+      esc(engine.openingDifferenceReport(out, source)) +
+      '</span> <button type="button" class="btn" id="opening-difference-see">Correct the opening balances</button>' +
+      (isSmall
+        ? ' <button type="button" class="btn" id="opening-difference-settle">' + esc(engine.differenceInReservesInWords(out)) + "</button>"
+        : "") +
+      "</p>"
     );
   }
 
@@ -2322,15 +2322,16 @@
 
   function settleOpeningDifference() {
     var engine = SNAPSHOT.context.engine;
-    var amount = engine.differenceAmount(SNAPSHOT.openingDifference);
-    var reason = "The opening balances were " + amount + " out";
+    var out = SNAPSHOT.openingDifference;
+    var change = engine.differenceInReservesInWords(out);
+    var reason = "The opening balances were " + engine.differenceAmount(out) + " out";
     commitBookAndLines(
       function () {
         var balances = engine.differenceInReserves(state.lines, engine.openingBalanceDifference(state.book, state.lines));
         return window.DiyaGlEdits.setOpeningBalances(state.book, state.lines, balances, reason);
       },
-      "put " + amount + " of opening difference in retained earnings",
-      "Put " + amount + " in retained earnings. Your opening balances balance.",
+      change.charAt(0).toLowerCase() + change.slice(1),
+      change + ". Your opening balances balance.",
       reason,
     ).then(function () {
       els.appBody.focus();

@@ -7,7 +7,8 @@
 // whole with an undo.
 
 import { describe, it, expect, beforeAll } from "vitest";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,8 @@ import { editBookDirectory } from "../bin/edit.js";
 import { calculateLtdTrialBalance } from "../lib/calculators/ltd.js";
 import {
   differenceInReserves,
+  differenceInReservesInWords,
+  digitsTurnedRoundInWords,
   openingBalanceDifference,
   openingDifferenceInWords,
   setOpeningBalances,
@@ -221,11 +224,59 @@ describe("opening balances that do not balance", () => {
     const out = openingBalanceDifference(book, lines);
     expect(out).toEqual({ difference: 0.3, assetsLessDebts: 18978.36, capitalAndReserves: 18978.06 });
     expect(openingDifferenceInWords(out)).toBe(
-      "Your opening balances are 30p out: assets less debts come to £18,978.36, share capital and reserves to £18,978.06.",
+      "Your opening balances are 30p out: assets less debts come to £18,978.36, share capital and reserves to £18,978.06. Assets less debts are the larger side.",
+    );
+    const reservesOver = outBy(-0.3);
+    expect(openingDifferenceInWords(openingBalanceDifference(reservesOver.book, reservesOver.lines))).toMatch(
+      /Share capital and reserves are the larger side\.$/,
     );
     expect(openingBalanceDifference(company.book, company.lines)).toBeNull();
     const shop = example("cheese-shop", "l3");
     expect(openingBalanceDifference(shop.book, shop.lines)).toBeNull();
+  });
+
+  it.each([
+    [-0.09, true],
+    [450, true],
+    [0.3, false],
+    [1250, false],
+  ])("are first looked for in two digits turned round where they divide by 9p, %s out", (pounds, divides) => {
+    const { book, lines } = outBy(pounds);
+    const words = digitsTurnedRoundInWords(openingBalanceDifference(book, lines));
+    expect(words).toBe(
+      divides
+        ? "A difference that divides by 9p often comes from two digits turned round, such as 54 typed for 45. Look for that first."
+        : "",
+    );
+  });
+
+  it("are put in the retained earnings, or taken off them where the reserves are the larger side", () => {
+    const wordsOf = (pounds) => {
+      const { book, lines } = outBy(pounds);
+      return differenceInReservesInWords(openingBalanceDifference(book, lines));
+    };
+    expect(wordsOf(0.3)).toBe("Put 30p in retained earnings");
+    expect(wordsOf(-0.09)).toBe("Take 9p off retained earnings");
+  });
+
+  it("take one correction at a time, and say what is still out, while a book that balances refuses to be put out", () => {
+    const { tradeDebtors, tradeCreditors } = journalOf(company);
+    const twoWrong = {
+      ...company,
+      lines: company.lines.map((line) => {
+        if (line.sourceJournalID !== "journal") return line;
+        if (line.accountMainID === "trade-debtors") return { ...line, amount: line.amount + 450 };
+        if (line.accountMainID === "trade-creditors") return { ...line, amount: line.amount + 20 };
+        return line;
+      }),
+    };
+    expect(openingBalanceDifference(twoWrong.book, twoWrong.lines).difference).toBe(430);
+    const one = edited(twoWrong, { tradeDebtors });
+    expect(openingBalanceDifference(one.book, one.lines).difference).toBe(-20);
+    const both = edited(one, { tradeCreditors });
+    expect(openingBalanceDifference(both.book, both.lines)).toBeNull();
+    expect(journalOf(both)).toEqual(journalOf(company));
+    expect(() => edited(both, { tradeCreditors: tradeCreditors + 20 })).toThrow("balances that are £20.00 out");
   });
 
   it.each([0.3, -4.99, 1250])("go to the retained earnings when the person says so, %s out", (pounds) => {
@@ -250,6 +301,40 @@ describe("opening balances that do not balance", () => {
     },
     TIMEOUT,
   );
+
+  it("are said in words by the commands and the assistant, for a saved book as for a workbook", async () => {
+    const state = outBy(-0.09);
+    const words =
+      /Your opening balances are 9p out: assets less debts come to £18,978\.36, share capital and reserves to £18,978\.45\. Share capital and reserves are the larger side\. A difference that divides by 9p .* Look for that first\.$/m;
+    const folder = mkdtempSync(join(tmpdir(), "opening-out-"));
+    const path = join(folder, "book.json");
+    writeFileSync(path, writeBookJson(state.book, state.lines));
+    const run = (...args) => spawnSync("node", args, { cwd: ROOT, encoding: "utf8" });
+    const read = run("app/bin/export.js", "--file", path, "--output-dir", join(folder, "out"));
+    expect(read.status).toBe(0);
+    expect(read.stderr).toMatch(words);
+    expect(read.stderr).not.toContain("Your workbook");
+
+    const session = createSession();
+    const opened = await TOOLS.extract_book.handler(session, { path });
+    expect(opened.openingBalances).toMatchObject({ difference: -0.09 });
+    expect(opened.openingBalances.summary).toMatch(words);
+    const { retainedEarnings } = journalOf(state);
+    const change = (amount) => ({ edit: "setOpeningBalances", params: { balances: { retainedEarnings: amount } }, reason });
+    const half = await TOOLS.edit_lines.handler(session, { edits: [change(retainedEarnings - 0.05)] });
+    expect(half.openingBalances.summary).toContain("Your opening balances are 4p out");
+    const whole = await TOOLS.edit_lines.handler(session, { edits: [change(retainedEarnings - 0.09)] });
+    expect(whole).not.toHaveProperty("openingBalances");
+
+    const corrected = (amount) =>
+      run(
+        ...["app/bin/edit.js", join(folder, "out"), "--edit", "setOpeningBalances", "--by", WHO.by, "--reason", reason],
+        ...["--params", JSON.stringify({ balances: { retainedEarnings: amount } })],
+      );
+    expect(corrected(retainedEarnings - 0.05).stderr).toContain("Your opening balances are 4p out");
+    expect(corrected(retainedEarnings - 0.09)).toMatchObject({ status: 0, stderr: "" });
+    rmSync(folder, { recursive: true });
+  }, 120000);
 
   it("leave every other journal entry to balance", () => {
     const [debit] = example("brickwork-pro-accruals", "ltd").lines.filter(

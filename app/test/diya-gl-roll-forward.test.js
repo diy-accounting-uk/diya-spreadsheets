@@ -16,6 +16,7 @@ import { parse as parseTOML } from "smol-toml";
 
 import { createMethods } from "../lib/mcp/server.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
+import { writeBookJson } from "../lib/diya-gl-interchange.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../lib/diya-gl-roll-forward.js";
 import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
@@ -459,6 +460,30 @@ describe("rolledYearEnd", () => {
   it("moves the year end on a year, to 28 February from a 29th", () => {
     expect(rolledYearEnd({ documentInfo: { periodCoveredEnd: "2026-03-31" } })).toBe("2027-03-31");
     expect(rolledYearEnd({ documentInfo: { periodCoveredEnd: "2028-02-29" } })).toBe("2029-02-28");
+  });
+});
+
+describe("a Company book whose opening balances are out", () => {
+  const { book, lines } = example("precision-code-ltd/full");
+  const isDebtors = (line) => line.sourceJournalID === "journal" && line.accountMainID === "trade-debtors";
+  const outBy450 = lines.map((line) => (isDebtors(line) ? { ...line, amount: line.amount + 450 } : line));
+  const words =
+    /^Your opening balances are £450\.00 out: .* The next year is not started, .* Records, Opening balances, or with the edit setOpeningBalances\.$/;
+
+  it("is not rolled forward, and the refusal says the amount and where to correct it", () => {
+    expect(lines.filter(isDebtors)).toHaveLength(1);
+    expect(() => rollForward(book, outBy450, {})).toThrow(words);
+  });
+
+  it("stops the command, which writes no book", () => {
+    const dir = mkdtempSync(join(tmpdir(), "roll-out-"));
+    writeFileSync(join(dir, "book.json"), writeBookJson(book, outBy450));
+    const command = ["app/bin/roll-forward.js", "--data", join(dir, "book.json"), "--output-dir", join(dir, "next")];
+    const { status, stderr } = spawnSync("node", command, { cwd: ROOT, encoding: "utf8" });
+    expect(status).toBe(1);
+    expect(stderr.trim()).toMatch(words);
+    expect(existsSync(join(dir, "next"))).toBe(false);
+    rmSync(dir, { recursive: true });
   });
 });
 

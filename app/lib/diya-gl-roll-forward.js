@@ -12,6 +12,7 @@
 // it nets the bank accounts and their transfers into one cash figure, where
 // each bank sheet needs its own opening balance.
 
+import { openingBalanceDifference, openingDifferenceInWords } from "./diya-gl-edits-opening.js";
 import { extractTaxDataFromBook, diyaGlToScenario, bookAssetOf } from "./diya-gl-loader.js";
 import { isLand } from "./scenario-loader.js";
 import { calculateFromDiyaGl } from "./diya-gl-calculator.js";
@@ -851,8 +852,21 @@ function setOrDelete(target, key, value) {
   else target[key] = value;
 }
 
+/** A Company book whose opening balances are out, so that its closing ones give the next year no true reserves. */
+export class OpeningBalancesOutError extends Error {
+  constructor(out) {
+    super(
+      `${openingDifferenceInWords(out)} The next year is not started, because its retained earnings would take the difference, and no accounts give that. ` +
+        "Correct the opening balances of this year first: on the books page, under Records, Opening balances, or with the edit setOpeningBalances.",
+    );
+    this.name = "OpeningBalancesOutError";
+    this.openingBalances = out;
+  }
+}
+
 /**
- * The next year of a book.
+ * The next year of a book. A Company book whose opening balances are out is
+ * refused (OpeningBalancesOutError).
  * @param {Object} book - the year's book
  * @param {Array} lines - the year's lines
  * @param {Object} rateData - the parsed app/data/<year>.toml the next year end falls in
@@ -866,6 +880,8 @@ function setOrDelete(target, key, value) {
 export function rollForward(book, lines, rateData, deps = {}) {
   const product = productOfBook(book);
   if (!book.entityInformation.organizationIdentifier?.trim()) throw new BusinessNameMissingError();
+  const out = openingBalanceDifference(book, lines);
+  if (out) throw new OpeningBalancesOutError(out);
   const position = closingPosition(book, lines, product, deps.yearFiles);
   const { taxData, scenario, results } = position;
   const companyTax = product === "ltd" ? companyTaxOf(book, lines, position, deps) : undefined;

@@ -19,6 +19,7 @@ import { fileURLToPath } from "url";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { validateBook, validateLines } from "../lib/diya-gl-schema.js";
+import { openingBalanceDifference, openingDifferenceReport } from "../lib/diya-gl-edits-opening.js";
 import { HISTORY_FIELD } from "../lib/diya-gl-history.js";
 import { EDIT_NAMES, runEdit } from "../lib/mcp/diya-gl-tools.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
@@ -109,7 +110,7 @@ export function editBookDirectory(options) {
 function main() {
   exitWithUsageOnHelp(process.argv, USAGE);
   const options = parseArgs(process.argv);
-  const { event } = editBookDirectory(options);
+  const { event, book, lines } = editBookDirectory(options);
   if (!event) {
     console.log(`${options.edit} changed nothing in ${resolve(options.data)}`);
     return;
@@ -119,6 +120,8 @@ function main() {
   console.log(
     `${event.op} recorded as event ${event.seq} by ${event.by}${event.reason ? ` (${event.reason})` : ""}: ${[...touched, ...paths].join(", ")}`,
   );
+  const out = options.edit === "setOpeningBalances" ? openingBalanceDifference(book, lines) : null;
+  if (out) console.error(openingDifferenceReport(out));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

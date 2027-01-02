@@ -62,7 +62,7 @@ import {
   setBudget,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
-import { OPENING_BALANCE_EDITS, openingDifferenceInWords } from "../diya-gl-edits-opening.js";
+import { OPENING_BALANCE_EDITS, openingBalanceDifference, openingDifferenceReport } from "../diya-gl-edits-opening.js";
 import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
 import { RECEIPT_LINE_EDITS } from "../diya-gl-edits-receipt.js";
 import { PAYROLL_JOURNAL_EDITS } from "../payroll-journal-import.js";
@@ -268,17 +268,22 @@ function withItsDetails(error) {
  * and a disagreement is refused by name rather than read as the wrong
  * product.
  */
+// The opening balances of a Company book that are out, for an answer that has the book in it.
+function openingBalancesOut(book, lines) {
+  const out = openingBalanceDifference(book, lines);
+  return out && { openingBalances: { ...out, summary: openingDifferenceReport(out) } };
+}
+
 async function extractBook(session, { path, product, yearEnd, use }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
-  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout, notRead, openingBalances } =
-    await extractBookFromFile(resolved, {
-      product,
-      yearEnd,
-      use,
-    }).catch((error) => {
-      throw withItsDetails(error);
-    });
+  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout, notRead } = await extractBookFromFile(resolved, {
+    product,
+    yearEnd,
+    use,
+  }).catch((error) => {
+    throw withItsDetails(error);
+  });
   const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
   loadIntoSession(session, book, lines, resolved, documents);
   return {
@@ -297,7 +302,7 @@ async function extractBook(session, { path, product, yearEnd, use }) {
     ...(agreement && { agreement: { ...agreement, summary: agreementInWords(agreement) } }),
     ...(leftOut && { leftOut, leftOutSummary: leftOutInWords(leftOut) }),
     ...(notRead?.length > 0 && { notRead, notReadSummary: notReadInWords(notRead) }),
-    ...(openingBalances && { openingBalances: { ...openingBalances, summary: openingDifferenceInWords(openingBalances) } }),
+    ...openingBalancesOut(book, lines),
     bookChecks: heldBack ? null : await bookChecksFor(book, lines),
   };
 }
@@ -504,6 +509,7 @@ function editLines(
     linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: after,
     movedFigures: heldBack ? [] : diffFigures(before, after),
+    ...openingBalancesOut(book, lines),
     ...(heldBack && { figuresHeldBack: heldBack.message }),
   };
 }
@@ -916,7 +922,7 @@ const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
-      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. When the call is refused because the zip has a workbook twice, tell the person what the refusal says of each copy, ask which one is right, and call again with its name in use: never pick one for them. notRead names the workbooks of the zip that are no file of the package, and notReadSummary says it in words: tell the person. openingBalances is there when a Company's opening balances do not balance: difference, assetsLessDebts and capitalAndReserves in pounds, and summary in words. The book keeps them as they are. Tell the person, and change them with the edit setOpeningBalances when the person says which balance is wrong. Replaces the session's loaded book.",
+      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. When the call is refused because the zip has a workbook twice, tell the person what the refusal says of each copy, ask which one is right, and call again with its name in use: never pick one for them. notRead names the workbooks of the zip that are no file of the package, and notReadSummary says it in words: tell the person. openingBalances is there when a Company's opening balances do not balance, in a workbook or in a DIYA-GL book: difference, assetsLessDebts and capitalAndReserves in pounds, and summary in words, with the larger side. The book keeps them as they are. Tell the person, and change them with the edit setOpeningBalances when the person says which balance is wrong. Replaces the session's loaded book.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1002,7 +1008,7 @@ const TOOL_DEFINITIONS = {
   roll_forward: {
     name: "roll_forward",
     description:
-      "Start the next year of the loaded book: the year end moves on a year with that year's tax rates, the closing balances become the opening ones (bank accounts, debtors and creditors with their named ledgers, VAT, PAYE and CIS owed, stock, each fixed asset's cost, depreciation and tax written-down value, loans and the retained profit), dividends declared clear, and the lines hold only the opening entries. Returns the new book and lines, its report, its book checks, and rollChecks: each opening figure the new year prints against the closing figure the old year printed for it. Replaces the session's loaded book with the new year's. Answers: How do I start next year's book? What do I bring forward from last year? Does my opening balance sheet agree with last year's closing one?",
+      "Start the next year of the loaded book: the year end moves on a year with that year's tax rates, the closing balances become the opening ones (bank accounts, debtors and creditors with their named ledgers, VAT, PAYE and CIS owed, stock, each fixed asset's cost, depreciation and tax written-down value, loans and the retained profit), dividends declared clear, and the lines hold only the opening entries. Returns the new book and lines, its report, its book checks, and rollChecks: each opening figure the new year prints against the closing figure the old year printed for it. Replaces the session's loaded book with the new year's. A Company book whose opening balances are out is refused with the amount and the larger side: tell the person, and correct them with setOpeningBalances first. Answers: How do I start next year's book? What do I bring forward from last year? Does my opening balance sheet agree with last year's closing one?",
     inputSchema: { type: "object", properties: { ...BYPASS_PROPERTIES } },
     handler: rollForwardBook,
   },
@@ -1034,7 +1040,7 @@ const TOOL_DEFINITIONS = {
     description:
       "Apply a batch of named edits from app/lib/diya-gl-edits.js (" +
       EDIT_NAMES.join(", ") +
-      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. setOpeningBalances sets the balances the year starts with: params.balances by name, in pounds, each positive on its normal side, the ones not named kept as they are and a nil one taken off, such as {\"longTermDebtors\": 500, \"bankAccounts\": {\"savings-account\": 250}, \"retainedEarnings\": 750}. A Company also takes stock, tradeDebtors, tradeCreditors, directorsLoan, shareCapital, fixedAssetCost, fixedAssetDepreciation and the other names of the book's openingBalances table, and the edit refuses a set whose debits and credits differ and names the difference: ask the person which other balance changes, and never choose it for them. A Self Employed book takes bankAccounts and stock, a Basic Sole Trader book tradeDebtors and tradeCreditors, and a Taxi Driver book none. It needs a reason. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages or directors' wages and credits accruals and deferred income.",
+      ") in order to the session's currently loaded book and lines, and return the edited book and lines, one recomputed R for the end state, and the figures that moved between before the first edit and after the last. A refusal names the edit's index and name and leaves the session as it was before the batch. Each edit adds one event to the book's history (who, when, the route, the edit, its reason, and the lines and book fields before and after). removeLine needs a reason and reverses a posted line, which stays in the book; a proposed line, or one with no opposite form, is taken out. closePeriod locks a period's lines until reopenPeriod; recordPayment records a tax payment made (kind vat, corporationTax, selfAssessment, paymentOnAccount1 or paymentOnAccount2, periodEnd, paidDate, amount); approveEntry marks a line or journal entry approved; setEntryWorkings keeps the calculation behind a journal entry. setOpeningBalances sets the balances the year starts with: params.balances by name, in pounds, each positive on its normal side, the ones not named kept as they are and a nil one taken off, such as {\"longTermDebtors\": 500, \"bankAccounts\": {\"savings-account\": 250}, \"retainedEarnings\": 750}. A Company also takes stock, tradeDebtors, tradeCreditors, directorsLoan, shareCapital, fixedAssetCost, fixedAssetDepreciation and the other names of the book's openingBalances table, and the edit refuses a set whose debits and credits differ and names the difference: ask the person which other balance changes, and never choose it for them. A book whose opening balances were out already takes one correction at a time, and the answer's openingBalances says what is still out: tell the person. A Self Employed book takes bankAccounts and stock, a Basic Sole Trader book tradeDebtors and tradeCreditors, and a Taxi Driver book none. It needs a reason. addReceiptLine adds a purchase read from a receipt photo, with the cost kind (Stock and materials, Tools and equipment, Travel and fuel, Phone and internet, Premises, Professional fees, Something else) and a confidence from 0 to 1 for each field read; the line stays proposed, out of every total, until confirmReceiptLine posts it with the person's corrections. confirmPayrollLines posts the proposed payroll lines a payroll journal import added, by the journal's reference or by entryNumbers. undoLastChange (no params) puts back the last change from the history and records the undo. A year-end accrual is an addJournalEntry with reverseOn, the first day of the next year: holiday pay earned and not yet taken debits wages or directors' wages and credits accruals and deferred income.",
     inputSchema: {
       type: "object",
       properties: {

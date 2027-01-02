@@ -74,7 +74,7 @@ import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
 import { COPY_ERRORS, SecondCopyError, notReadInWords } from "../lib/second-copies.js";
-import { openingBalanceDifference, openingDifferenceInWords } from "../lib/diya-gl-edits-opening.js";
+import { openingBalanceDifference, openingDifferenceReport } from "../lib/diya-gl-edits-opening.js";
 import { leftOutReport } from "../lib/left-out-rows.js";
 import { placesInWords } from "../lib/unknown-fields.js";
 import { figuresHeldBack, UnknownNeedError } from "../lib/book-needs.js";
@@ -374,13 +374,13 @@ export function sayUnknownFields(unknown = []) {
 }
 
 /**
- * Everything that the read of a workbook has to say beside the book, on
- * standard error, and nothing for a source that is no workbook.
+ * Everything that the read of a source has to say beside the book, on
+ * standard error. A DIYA-GL book says its opening balances that are out.
  * @param {{leftOut?: Array, agreement?: Object, notRead?: string[], openingBalances?: Object}} source - from readBookSource
  */
 export function sayWhatWasRead({ leftOut, agreement, notRead = [], openingBalances }) {
   if (notRead.length > 0) console.error(notReadInWords(notRead));
-  if (openingBalances) console.error(`${openingDifferenceInWords(openingBalances)} Your workbook shows the same.`);
+  if (openingBalances) console.error(openingDifferenceReport(openingBalances, agreement ? "Your workbook shows the same." : ""));
   sayLeftOut(leftOut);
   sayAgreement(agreement);
 }
@@ -443,7 +443,7 @@ async function runFileMode(filePath, outputDirArg, packageName, { yearEnd, use }
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
   sayUnknownFields(unknown);
   if (heldBack) console.error(heldBack.message);
-  sayWhatWasRead(source);
+  sayWhatWasRead({ ...source, openingBalances: openingBalanceDifference(book, lines) });
   endOnAgreement(agreement);
 }
 

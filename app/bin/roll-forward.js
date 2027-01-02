@@ -68,7 +68,9 @@ async function readBook(source, { yearEnd, use }) {
     yearEnd,
     use,
   });
-  sayWhatWasRead(read);
+  // The refusal of a book whose opening balances are out says so itself.
+  const { openingBalances: _out, ...said } = read;
+  sayWhatWasRead(said);
   return { book: read.book, lines: read.lines };
 }
 

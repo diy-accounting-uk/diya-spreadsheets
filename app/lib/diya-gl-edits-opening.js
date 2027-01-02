@@ -180,7 +180,9 @@ function bankLineOf(book, lines, balance) {
   };
 }
 
-function refuseUnbalanced(lines) {
+// A book that was out already takes one correction at a time, and stays out by what is left.
+function refuseUnbalanced(book, before, lines) {
+  if (openingBalanceDifference(book, before)) return;
   const journal = lines.filter(isOpeningBalanceLine);
   const totalOf = (side) =>
     sumOn(
@@ -223,12 +225,43 @@ export function differenceAmount({ difference }) {
   return pence < 100 ? `${pence}p` : inPounds(pence);
 }
 
-/** What the opening balances that do not balance come to, in one sentence. */
+/** What the opening balances that do not balance come to, and which side is the larger, in one sentence. */
 export function openingDifferenceInWords(out) {
+  const larger = out.difference > 0 ? "Assets less debts are" : "Share capital and reserves are";
   return (
     `Your opening balances are ${differenceAmount(out)} out: assets less debts come to ${asShown(out.assetsLessDebts)}, ` +
-    `share capital and reserves to ${asShown(out.capitalAndReserves)}.`
+    `share capital and reserves to ${asShown(out.capitalAndReserves)}. ${larger} the larger side.`
   );
+}
+
+/**
+ * Where to look first for a difference that divides by 9p: two digits turned
+ * round put a figure out by nine times a penny, a pound or a hundred pounds.
+ * @param {{difference: number}} out - from openingBalanceDifference
+ * @returns {string} "" where the difference does not divide
+ */
+export function digitsTurnedRoundInWords({ difference }) {
+  if (penceOf(difference) % 9 !== 0) return "";
+  return "A difference that divides by 9p often comes from two digits turned round, such as 54 typed for 45. Look for that first.";
+}
+
+/**
+ * All that a command says of a difference: the amount, the two sides, and where to look first.
+ * @param {Object} out - from openingBalanceDifference
+ * @param {string} [source] - a sentence on where the difference comes from
+ * @returns {string}
+ */
+export function openingDifferenceReport(out, source = "") {
+  return [openingDifferenceInWords(out), source, digitsTurnedRoundInWords(out)].filter(Boolean).join(" ");
+}
+
+/**
+ * What settling a difference in the retained earnings does to them, in the words of a button.
+ * @param {{difference: number}} out - from openingBalanceDifference
+ * @returns {string}
+ */
+export function differenceInReservesInWords(out) {
+  return out.difference > 0 ? `Put ${differenceAmount(out)} in retained earnings` : `Take ${differenceAmount(out)} off retained earnings`;
 }
 
 /**
@@ -340,7 +373,8 @@ export function openingBalancesOf(book, lines) {
  * Set the opening balances that the person names, and leave the others as
  * they are. A balance of nil takes it off. A Company's balances are refused
  * when the debits and the credits of the whole set then differ, and the
- * refusal names the difference. A Self Employed book takes its bank accounts
+ * refusal names the difference; a book whose set differed before takes the
+ * change, and openingBalanceDifference() says what is still out. A Self Employed book takes its bank accounts
  * and its stock, a Basic Sole Trader book what customers owed and what was
  * owed to suppliers; neither has a balance sheet to hold them to. A Taxi
  * Driver book has no opening balances.
@@ -372,7 +406,7 @@ export function setOpeningBalances(book, lines, params) {
     if (hasJournal) next = withBalance(next, isOnJournal(balance), balance.side, pence, () => journalLineOf(changed, next, balance));
     if (isBank(balance)) next = withBalance(next, isOnBank(changed, balance), "D", pence, () => bankLineOf(changed, next, balance));
   }
-  if (hasJournal) refuseUnbalanced(next);
+  if (hasJournal) refuseUnbalanced(book, lines, next);
 
   const bookCheck = validateBook(changed);
   if (!bookCheck.valid) throw new Error(`${EDIT} would leave the book invalid: ${bookCheck.errors.join("; ")}`);
