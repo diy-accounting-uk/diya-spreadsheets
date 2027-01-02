@@ -366,13 +366,13 @@ describe("a book with no previous year", () => {
     for (const cell of ["B9", "B16", "B44", "B49", "B54"]) expect(before["PubP&L"][cell], cell).toBe(0);
   });
 
-  it("validates as every existing book does, and the schema refuses a line the block does not hold", () => {
+  it("validates as every existing book does, and a line the block does not hold is an unknown field", () => {
     for (const path of ["precision-code-ltd/full", "brickwork-pro/ltd-vat", "brickwork-pro/ltd-nonvat"]) {
       expect(validateBook(loadDiyaGlData(resolve(ROOT, "examples", path)).book).valid, path).toBe(true);
     }
     const unknown = structuredClone(rolled.book);
     unknown["diya-gl:priorYear"].profitAndLoss.closingStock = 1;
-    expect(validateBook(unknown).valid).toBe(false);
+    expect(validateBook(unknown).unknown).toEqual(["diya-gl:priorYear.profitAndLoss.closingStock"]);
   });
 });
 

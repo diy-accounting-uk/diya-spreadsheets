@@ -1372,6 +1372,30 @@ tfoot.year-totals th {
   min-width: 0;
   max-width: 100%;
 }
+.held-back-scroll {
+  margin-top: 1rem;
+  max-height: 60vh;
+  overflow: auto;
+}
+.held-back-lines {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.held-back-lines caption {
+  text-align: left;
+  padding-bottom: 0.5rem;
+}
+.held-back-lines th,
+.held-back-lines td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  vertical-align: top;
+}
+.held-back-lines th:last-child,
+.held-back-lines td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
 /* Fixed layout, so a long account name or detail can never widen the grid
    past the month panel it is pinned inside. */
 table.entries-table {

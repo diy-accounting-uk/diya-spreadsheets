@@ -31,6 +31,7 @@ import { dateFromExcelSerial } from "../calculators/shared.js";
 import { accountsFrameworkIsFrs102, ltdDonations, ltdScheduleRows } from "../calculators/ltd.js";
 import { mainWritingDownPercent } from "../tax/capital-allowances.js";
 import { apportionCorporationTax, financialYearNumber, financialYearRatesFor, financialYearsInPeriod } from "../tax/corporation-tax.js";
+import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HALF_PENNY = 0.005;
@@ -571,6 +572,7 @@ function allowancesNotClaimed(bought, newPlantCanTakeMore) {
  *   accounts, soldAboveCost, workbookDifferences, sideUnclear }; diya-gl/README.md describes each
  */
 export async function deriveCompanyTax(book, lines, params = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!book || !lines) throw new Error("deriveCompanyTax requires a book and its lines");
   refuseOtherProducts(book);
   const taxData = await loadTaxDataForBook(book, { resources: params.resources });
@@ -623,6 +625,7 @@ const isAmount = (value) => typeof value === "number" && Number.isFinite(value) 
  * @returns {Promise<Object>} what deriveCompanyTax resolves to
  */
 export async function companyTaxFromResults(book, lines, taxData, results, params = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   refuseOtherProducts(book);
   const { resources, ...answers } = params;
   const names = accountingPeriodEnds(book).map((end) => taxYearFileName(parseDate(end), "ltd"));
@@ -653,6 +656,7 @@ export function accountingPeriodEnds(book) {
  * @returns {Object} what deriveCompanyTax resolves to
  */
 export function companyTaxOfPeriods(book, bookLines, periodTaxData, results, params = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   refuseOtherProducts(book);
   const lines = inEntryOrder(bookLines);
   const taxData = periodTaxData.at(-1);

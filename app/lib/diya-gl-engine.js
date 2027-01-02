@@ -45,7 +45,10 @@ export { parseDiyaGlData, diyaGlToScenario, applyOffset } from "./diya-gl-loader
 export { BST_SALES_ACCOUNTS, BST_PURCHASE_CODE_MAP, bstPurchaseCodeMapOf, TAXI_PURCHASE_CODE_MAP } from "./scenario-extractor.js";
 
 // Validating it.
-export { validateBook, validateLines, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";
+export { validateBook, validateLines, unknownFields, useSchemas, loadSchemasFrom } from "./diya-gl-schema.js";
+
+// The fields that a book needs for its figures, and the refusal of a figure where this version does not know one.
+export { figuresHeldBack, UnknownNeedError } from "./book-needs.js";
 
 // Writing D in its canonical, comparison form -- book.toml and lines.jsonl
 // text, or one JSON file, or a diya-gl zip. This module keeps its own

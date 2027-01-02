@@ -1216,9 +1216,21 @@ against v3. A book marked with a later format is refused with a message that nam
 and the latest one the engine reads. Every other book is read against v2: the older engines wrote `diya-gl/1`, `diya-gl/2` and `diya-gl-books/1`, and
 some DIYA-GL books carry no marker.
 
-Every version is closed: every object sets `additionalProperties: false`. A reader that
-holds only the older schemas refuses a newer book, because no older schema takes the newer
-marker or declares the fields that the newer one adds.
+Every version is closed: every object sets `additionalProperties: false`. The engine reads
+that as the list of the fields that it knows. A field that no schema names stays in the book:
+the reader names it by its place, such as `fixedAssets[0].colour`, and refuses nothing for it,
+and every writer puts it back. A field that the schema names is refused when its value is wrong.
+A workbook has no place for an unknown field, so writing one names the fields that it leaves out.
+
+An empty list says that there are none, which a book with no list does not say. Each writer keeps it:
+in `book.toml` it is `employees = []`, before the first table.
+
+A field that changes a figure is also named in `diya-gl:needs` of `documentInfo` (section 9.4).
+An engine that does not know a name there opens the book, shows its lines and saves it, and
+gives no figure, report, check or workbook from it.
+
+The published engines up to version 1.2.131 refuse a book that holds any field they do not know,
+`diya-gl:needs` among them.
 
 The engine reads v2 to v5, and writes v5. Every book becomes v5 when it is read: each account
 number takes its long code (section 9.4). A v2 book first takes v3's changes: each account takes
@@ -1304,6 +1316,7 @@ Apart from the marker and these fields, v4 is v3.
 | Where | Field | Values |
 | --- | --- | --- |
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/5` |
+| `documentInfo` | `diya-gl:needs` | the fields of this book that change its figures and that an older engine can lack, each name with words for a person: `finalTradingDate = "the final date of trading"`. Written only in a book that has such a field |
 | wherever the book or a line names an account | the account | a long code, such as `trade-debtors`, in place of a four-digit number |
 
 A book names an account in these places:
@@ -1321,8 +1334,8 @@ what the account is, and `accountMainDescription` holds your own name for it: `s
 be "Cheese". An account whose number is in no table below keeps that number, and may stand in a
 `diya-gl/5` book beside the long codes.
 
-An engine that reads only `diya-gl/4` refuses a `diya-gl/5` book. Apart from the marker and the names
-of the accounts, v5 is v4.
+An engine that reads only `diya-gl/4` refuses a `diya-gl/5` book. Apart from the marker, the names
+of the accounts and `diya-gl:needs`, v5 is v4.
 
 ### 9.5 The long codes, and the numbers they replace
 

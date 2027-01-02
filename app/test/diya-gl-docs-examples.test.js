@@ -61,8 +61,8 @@ const LINES_BESIDE = {
 function open(book, lines) {
   const text = lines.map((line) => JSON.stringify(line)).join("\n");
   const saved = readDiyaGlFiles(book, text);
-  expect(validateBook(saved.book)).toEqual({ valid: true, errors: [] });
-  expect(validateLines(saved.lines, saved.book)).toEqual({ valid: true, errors: [] });
+  expect(validateBook(saved.book)).toEqual({ valid: true, errors: [], unknown: [] });
+  expect(validateLines(saved.lines, saved.book)).toEqual({ valid: true, errors: [], unknown: [] });
   return { saved, opened: parseDiyaGlData(book, text) };
 }
 

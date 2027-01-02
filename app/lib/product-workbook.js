@@ -48,6 +48,7 @@ import * as taxi from "../products/taxi.js";
 import { TaxiDateOffGridError } from "../products/taxi.js";
 import * as se from "../products/se.js";
 import * as ltd from "../products/ltd.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const SHARED_META = "templates/meta.toml";
 const DOS_EPOCH = new Date(Date.UTC(1980, 0, 1));
@@ -192,6 +193,7 @@ export async function loadTaxDataForBook(book, options = {}) {
  * @param {number} [options.today] - the Excel date serial TODAY() is stored as; defaults to the day of the write
  */
 export async function resolveInputs(book, lines, options = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const resources = options.resources || nodeResourceLoader();
   const today = options.today ?? todaySerial();
 

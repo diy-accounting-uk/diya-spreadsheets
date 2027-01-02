@@ -49,6 +49,7 @@ import {
   isPropertySupply,
   propertyAccount,
 } from "./property-accounts.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const REVERSE_ON_FIELD = "diya-gl:reverseOn";
 
@@ -1474,6 +1475,7 @@ function runWarnings(ctx, taxData, results) {
  * @returns {{results: Array, summary: {pass: number, warn: number, fail: number}}}
  */
 export function runBookChecks({ book, lines, taxData, results }) {
+  refuseFiguresOfUnknownNeeds(book);
   const ctx = contextOf(book, lines);
   const checkResults = runChecks(ctx).concat(
     [historySequenceCheck(ctx)],

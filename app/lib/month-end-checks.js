@@ -12,6 +12,7 @@
 import { reconcilableAccounts, bankReconciliation, RECONCILIATIONS_FIELD } from "./diya-gl-reconcile.js";
 import { provisionalLines, PROVISIONAL } from "./provisional-lines.js";
 import { accountNameOf } from "./book-checks/account-names.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 export const MONTH_END_KINDS = ["statement-missing", "reconciliation-difference", "provisional-stale", "provisional-refresh"];
 
@@ -136,6 +137,7 @@ function provisionalState(book, lines, account, reach, options) {
  * @returns {{month: string, monthEnd: string, ready: boolean, accounts: Array, items: Array<{kind: string, account: string, message: string}>}}
  */
 export function monthEndStatus(book, lines, options = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const today = options.today || new Date().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error(`monthEndStatus expects today as YYYY-MM-DD, got "${today}"`);
   const month = options.month || previousMonth(today);

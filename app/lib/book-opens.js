@@ -4,30 +4,39 @@
 // book-opens.js — whether a book opens again once it is saved, by the faults
 // that the reader refuses it for (bookFaults), and the refusal of a change
 // after which it would not. A person cannot undo a change in a book that
-// does not open.
+// does not open. A change also puts no field in the book that the schema does
+// not name: one that came with the book stays, and a new one is a wrong name.
 
 import { parse as parseTOML } from "smol-toml";
 import { canonicalBookToml, canonicalLinesJsonl } from "./diya-gl-canonical.js";
 import { MATCH_FIELD, findMatchFaults, takeItsMatchOffFirst } from "./diya-gl-match.js";
-import { bookFaults, validateBook } from "./diya-gl-schema.js";
+import { bookFaults, unknownFields, validateBook } from "./diya-gl-schema.js";
 
 const FAULTS_NAMED = 5;
 
-// The faults of a book as its files hold it. book.toml and lines.jsonl hold
-// an amount to the penny and leave out a field that the schema does not know,
-// which the single JSON file keeps, so a book is checked in both forms and a
-// line with the fields of both. A line of asRead is taken as it stands: it
-// came from the book before the change, which is as its file has it.
+// The faults of a book as its files hold it. book.toml and lines.jsonl hold an
+// amount to the penny and the single JSON file as it is, so a book is checked
+// in both forms. A line of asRead is taken as it stands: it came from the book
+// before the change, which is as its file has it.
 function faultsOnceSaved({ book, lines }, asRead = new Set()) {
   const inMemory = validateBook(book).errors;
   let saved;
   try {
-    const written = (line) => ({ ...line, ...JSON.parse(canonicalLinesJsonl([line], book)) });
+    const written = (line) => JSON.parse(canonicalLinesJsonl([line], book));
     saved = { book: parseTOML(canonicalBookToml(book)), lines: lines.map((line) => (asRead.has(line) ? line : written(line))) };
   } catch (error) {
     return inMemory.length > 0 ? inMemory : [error.message];
   }
   return [...new Set([...inMemory, ...bookFaults(saved.book, saved.lines)])];
+}
+
+// The unknown fields that the change put in, by name whatever their place, because a line moves when another goes.
+function unknownFieldsAdded(before, after) {
+  const nameOf = (place) => place.replace(/\[\d+\]/g, "[]");
+  const known = new Set(unknownFields(before.book, before.lines).map(nameOf));
+  return unknownFields(after.book, after.lines)
+    .filter((place) => !known.has(nameOf(place)))
+    .map((place) => `${place} is not a field of a DIYA-GL book`);
 }
 
 // The payments whose matches the change breaks, each as it was before it, and the match to take off first.
@@ -74,7 +83,7 @@ export class BookWouldNotOpenError extends Error {
  * @throws {BookWouldNotOpenError}
  */
 export function refuseIfItWouldNotOpen(before, after, op) {
-  const faults = faultsOnceSaved(after, new Set(before.lines));
+  const faults = [...faultsOnceSaved(after, new Set(before.lines)), ...unknownFieldsAdded(before, after)];
   if (faults.length === 0 || faultsOnceSaved(before).length > 0) return;
   throw new BookWouldNotOpenError(op, faults, whatToDo(faults, before, after));
 }

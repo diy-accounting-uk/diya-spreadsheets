@@ -72,7 +72,7 @@ describe("an accepted import", () => {
   it("gives back the book with the entry at the end of its log, and leaves the book it was given alone", () => {
     expect(result.book[IMPORT_LOG_FIELD]).toEqual([result.importLogEntry]);
     expect(book[IMPORT_LOG_FIELD]).toBeUndefined();
-    expect(validateBook(result.book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(result.book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("stamps the time it was read when none is given", () => {

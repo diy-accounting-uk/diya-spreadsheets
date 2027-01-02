@@ -60,7 +60,7 @@ function refuseUnlessCompanyYear(engine, book) {
  * @param {Object} book - parsed book.toml
  * @param {Array} lines - parsed lines.jsonl entries
  * @param {"diya-gl-zip"|"json"|"package"} format
- * @param {Object} [extras] - {report, bookchecks?, overtyped?}
+ * @param {Object} [extras] - {report, bookchecks?, overtyped?}; no report for a book whose figures are held back
  * @returns {Promise<{bytes: Uint8Array, filename: string, mimeType: string, leftOut?: Array}>} leftOut: the lines of
  *   the book that the spreadsheet package does not hold, when there are any
  */
@@ -73,7 +73,7 @@ export async function buildSaveArtifact(book, lines, format, extras) {
     const { zip, filename, leftOut } = await engine.savePackageZip(book, lines, { resources: browserResourceLoader() });
     return { bytes: zip, filename, mimeType: ZIP_MIME, leftOut };
   }
-  if (!withExtras.report) {
+  if (!withExtras.report && !engine.figuresHeldBack(book)) {
     throw new Error(`buildSaveArtifact: format "${format}" needs extras.report, the current R document.`);
   }
   const slug = businessSlug(book);

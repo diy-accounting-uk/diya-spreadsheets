@@ -79,10 +79,9 @@ describe("diya-gl schema, proved breakable", () => {
   const book = readBook(fullDir);
   const lines = readLines(fullDir);
 
-  it("rejects an extension field the schema does not declare", () => {
+  it("names an extension field the schema does not declare, and rejects nothing for it", () => {
     const line = { ...lines[0], "diya-gl:notAField": "x" };
-    const result = validateLines([line], book);
-    expect(result.valid).toBe(false);
+    expect(validateLines([line], book)).toEqual({ valid: true, errors: [], unknown: ["lines[0].diya-gl:notAField"] });
   });
 
   it("rejects a bank code outside the analysis columns", () => {
@@ -162,10 +161,10 @@ describe("diya-gl schema, proved breakable", () => {
     expect(validateLines([matching], bookWithMembers).valid).toBe(true);
   });
 
-  it("rejects a book carrying a table the schema does not declare", () => {
+  it("names a table the schema does not declare, and rejects nothing for it", () => {
     const withStrayTable = { ...book, notATable: { anything: 1 } };
-    expect(validateBook(withStrayTable).valid).toBe(false);
-    expect(validateBook(book).valid).toBe(true);
+    expect(validateBook(withStrayTable)).toEqual({ valid: true, errors: [], unknown: ["notATable"] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 });
 
@@ -244,7 +243,7 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
   }
 
   // Every verdict both paths give: each book and its lines, and the same
-  // book and a line each crafted to fail.
+  // book and a line each crafted to fail, with a field that no schema names.
   function verdicts() {
     return [
       [v2Book, v2Lines],
@@ -254,8 +253,12 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
     ].map(([book, lines]) => ({
       validBook: validateBook(book),
       validLines: validateLines(lines, book),
-      invalidBook: validateBook({ ...book, notATable: { anything: 1 } }),
-      invalidLines: validateLines([{ ...lines[0], "diya-gl:notAField": "x" }], book),
+      invalidBook: validateBook({
+        ...book,
+        notATable: { anything: 1 },
+        documentInfo: { ...book.documentInfo, entriesComment: 5 },
+      }),
+      invalidLines: validateLines([{ ...lines[0], "diya-gl:notAField": "x", "amount": "x" }], book),
     }));
   }
 
@@ -281,6 +284,8 @@ describe("diya-gl schema, the standalone-generated validators agree with the run
       expect(runtime[index].validLines.errors, `the ${version} fixture lines validate`).toEqual([]);
       expect(runtime[index].invalidBook.valid, `the crafted ${version} book fails`).toBe(false);
       expect(runtime[index].invalidLines.valid, `the crafted ${version} line fails`).toBe(false);
+      expect(runtime[index].invalidBook.unknown).toEqual(["notATable"]);
+      expect(runtime[index].invalidLines.unknown).toEqual(["lines[0].diya-gl:notAField"]);
     }
     expect(generated).toEqual(runtime);
   }, 30000);

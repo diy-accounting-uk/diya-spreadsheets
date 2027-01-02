@@ -545,6 +545,8 @@
   // the drift annotations call themselves recalculated.
   async function buildSnapshot(book, lines, context) {
     var engine = await loadEngine();
+    var heldBack = engine.figuresHeldBack(book);
+    if (heldBack) throw Object.assign(heldBack, { book: book, lines: lines });
     var manifest = context.manifest;
     var productMod = engine.productModule(manifest.id);
     var scenario = engine.diyaGlToScenario(book, lines, manifest.id);

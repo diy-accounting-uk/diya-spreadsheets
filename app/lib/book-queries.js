@@ -16,6 +16,7 @@ import { accountClasses } from "./account-classes.js";
 import { accountEntriesOf, accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
 import { refuseUnknownAccounts } from "./unknown-account.js";
 import { provisionalTotal } from "./posting-status.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 function isoDate(value) {
   if (!value) return "";
@@ -290,6 +291,7 @@ export function chartOfAccounts(book, lines, attributedReport, product) {
  * @returns {{from: string|null, to: string|null, accounts: Array<Object>, totals: {debit: number, credit: number}, apart: Array<Object>}}
  */
 export function trialBalance(book, lines, { from, to, yearEndPostings = [] } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const inRange = (date) => (!from || date >= from) && (!to || date <= to);
   const balances = new Map();
   const add = (postings) => {
@@ -490,6 +492,7 @@ export function trialBalanceReport(book, lines, taxData, selection = {}) {
  * @returns {{account: string, name: string|null, rows: Array<Object>, totals: {debit: number, credit: number}}}
  */
 export function trialBalanceAccountLines(book, lines, account, { from, to, yearEndPostings: yearEnd = [] } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const inRange = (date) => (!from || date >= from) && (!to || date <= to);
   const rows = [];
   const exact = { debit: 0, credit: 0 };

@@ -30,7 +30,9 @@ import { buildOpeningBalance, toV2OpeningBalances, isOpeningBalanceLine, OPENING
 import { taxTablesForProduct, productIdOf } from "./xlsx-exporter.js";
 import { accountClasses } from "./account-classes.js";
 import { accountOfLongCode, accountOrderOf, withAccountsInKeyOrder } from "./account-codes.js";
+import { unknownPlacesOf } from "./diya-gl-schema.js";
 import { migrateToV5 } from "./diya-gl-v5.js";
+import { withUnknownFieldsOf } from "./unknown-fields.js";
 import { trialBalance } from "./book-queries.js";
 import { COMPANY_ACCOUNT_NAMES, isOnAccountWithNoColumn } from "./posting-rules.js";
 import { reverseEntry } from "./diya-gl-edits.js";
@@ -953,7 +955,8 @@ export function rollForward(book, lines, rateData, deps = {}) {
     delete rolled.openingBalances;
   }
 
-  return migrateToV5(withAccountsInKeyOrder(withDayDates(rolled)), rolledLines);
+  const nextYear = withUnknownFieldsOf(withDayDates(rolled), book, unknownPlacesOf(book));
+  return migrateToV5(withAccountsInKeyOrder(nextYear), rolledLines);
 }
 
 // Each partner still in the business at the year end opens the next year on

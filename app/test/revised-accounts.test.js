@@ -86,7 +86,7 @@ describe("revised accounts", () => {
 
   it("take a correction that names the filing, each line carrying it", () => {
     expect(added.map((line) => line["diya-gl:revisesFiling"])).toEqual([ORIGINAL, ORIGINAL]);
-    expect(validateLines(added, filed)).toEqual({ valid: true, errors: [] });
+    expect(validateLines(added, filed)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("carry the correction into the figures the revised accounts file", () => {
@@ -181,7 +181,7 @@ describe("a prior period adjustment", () => {
   it("marks every line and validates", () => {
     const added = adjusted.slice(lines.length);
     expect(added.map((line) => line["diya-gl:priorPeriodAdjustment"])).toEqual([true, true]);
-    expect(validateLines(added, priorFiled)).toEqual({ valid: true, errors: [] });
+    expect(validateLines(added, priorFiled)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("restates the opening balances, the comparatives, and the closing balances they carry to", () => {

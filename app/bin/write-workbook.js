@@ -23,6 +23,7 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { saveWorkbook, saveWorkbookFiles, savePackageZip, productOf } from "../lib/product-workbook.js";
 import { productModule, PRODUCTS } from "../lib/products.js";
+import { unknownFields } from "../lib/diya-gl-schema.js";
 import { endOnError, sayAgreement, sayLeftOut, YEAR_END_USAGE } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
@@ -98,6 +99,8 @@ async function main() {
 
   const { book, lines } = await loadBookAndLines(dataDir, file, offset, yearEnd);
   const product = productModule(productOf(book));
+  const unknown = unknownFields(book, lines);
+  if (unknown.length > 0) console.warn(`  Left out, because a workbook has no place for them: ${unknown.join(", ")}`);
 
   mkdirSync(resolvedOutput, { recursive: true });
 

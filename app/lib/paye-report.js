@@ -22,6 +22,7 @@ import { trialBalance } from "./book-queries.js";
 import { employerPaymentSummaryPostings } from "./posting-rules.js";
 import { isPosted } from "./posting-status.js";
 import { taxMonthDays } from "./tax-calendar.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const PAYE_ACCOUNT = accountOfLongCode("ltd", "paye-and-ni-liability");
 const PAYE_BANK_CODE = "RP";
@@ -129,6 +130,7 @@ function allowanceUsedByTaxMonth(book, months) {
  * @returns {{months: Array, payments: Array, unallocated: number}}
  */
 export function payeByTaxMonth(book, lines) {
+  refuseFiguresOfUnknownNeeds(book);
   const posted = lines.filter(isPosted);
   const months = new Map();
   const monthOf = (taxMonth) => {
@@ -248,6 +250,7 @@ export function payeByTaxMonth(book, lines) {
  * @returns {Object} payeByTaxMonth's result, and payeAccount and fullPaymentSubmissionGaps
  */
 export function payeReport(book, lines) {
+  refuseFiguresOfUnknownNeeds(book);
   const isCompany = book.entityInformation?.["diya-gl:product"] === COMPANY_PRODUCT;
   const payeRow = isCompany ? trialBalance(book, lines).accounts.find((row) => row.account === PAYE_ACCOUNT) : undefined;
   return {

@@ -17,6 +17,8 @@
 // From 6 April 2027 benefits in kind are reported and taxed through payroll,
 // so 2026-27 is the last tax year a P11D is filed for.
 
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
+
 const LAST_P11D_TAX_YEAR = "2026-27";
 const P11D_DUE = { month: 7, day: 6 };
 const CLASS_1A_DUE = { month: 7, day: 22 };
@@ -76,6 +78,7 @@ function cashEquivalentOf(benefit) {
  * @returns {Object}
  */
 export function p11dReport(book, { taxYear } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   const periodEnd = book.documentInfo?.periodCoveredEnd;
   const year = taxYear ?? (periodEnd === undefined ? LAST_P11D_TAX_YEAR : taxYearOf(periodEnd));
   if (!/^[0-9]{4}-[0-9]{2}$/.test(year)) throw new Error(`The tax year "${year}" is not of the form 2026-27`);

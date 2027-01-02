@@ -54,6 +54,7 @@ import { payrollSetOffsByMonth } from "./posting-rules.js";
 import { leaseOnBalanceSheet } from "./leases.js";
 import { withLoanYearEndLines } from "./loans.js";
 import { MATCH_FIELD, pence, settledPence } from "./diya-gl-match.js";
+import { refuseFiguresOfUnknownNeeds } from "./book-needs.js";
 
 const TURNOVER_CODES = ["sales-product-a", "sales-product-b", "sales-product-c", "other-income"];
 const SELF_EMPLOYED_TURNOVER_ACCOUNTS = new Set(TURNOVER_CODES.map((code) => accountOfLongCode("se", code)));
@@ -481,6 +482,7 @@ function flatRateByMonth(book, scheme) {
 }
 
 export function diyaGlToScenario(book, everyLine, product) {
+  refuseFiguresOfUnknownNeeds(book);
   const bookLines = linesTheYearCounts(book, everyLine);
   // A Company book's loans add the year end's amortised cost journals.
   const allLines = product === "ltd" ? withLoanYearEndLines(book, bookLines) : bookLines;

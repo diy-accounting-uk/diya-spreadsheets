@@ -31,11 +31,11 @@ describe("the answers to a book's checks", () => {
   it("are a book field the v5 schema accepts, with or without a note", () => {
     const { note, ...noNote } = ANSWER;
     expect(note).toBe("Registration applied for on 3 April.");
-    expect(validateBook(withAnswers(ANSWER))).toEqual({ valid: true, errors: [] });
-    expect(validateBook(withAnswers(noNote))).toEqual({ valid: true, errors: [] });
+    expect(validateBook(withAnswers(ANSWER))).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(validateBook(withAnswers(noNote))).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
-  it("refuse an answer with no check, no day, a digest that is not SHA-256 hex, or a field the schema does not name", () => {
+  it("refuse an answer with no check, no day, or a digest that is not SHA-256 hex, and keep a field the schema does not name", () => {
     const { checkId, ...noCheck } = ANSWER;
     const { answeredOn, ...noDay } = ANSWER;
     expect(checkId).toBe("book-vat-threshold");
@@ -44,7 +44,11 @@ describe("the answers to a book's checks", () => {
     expect(validateBook(withAnswers(noDay)).valid).toBe(false);
     expect(validateBook(withAnswers({ ...ANSWER, linesBehind: "abc" })).valid).toBe(false);
     expect(validateBook(withAnswers({ ...ANSWER, linesBehind: ANSWER.linesBehind.toUpperCase() })).valid).toBe(false);
-    expect(validateBook(withAnswers({ ...ANSWER, answeredBy: "the owner" })).valid).toBe(false);
+    expect(validateBook(withAnswers({ ...ANSWER, answeredBy: "the owner" }))).toEqual({
+      valid: true,
+      errors: [],
+      unknown: ["diya-gl:checkAnswers[0].answeredBy"],
+    });
   });
 
   it("are written to book.toml as one table per answer, and read back unchanged", () => {

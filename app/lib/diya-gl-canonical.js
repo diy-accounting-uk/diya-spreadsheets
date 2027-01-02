@@ -23,12 +23,17 @@
 // in with useSchemas() or loadSchemasFrom() before the first write; the Node
 // fallback reads them off disk on first use, exactly as diya-gl-schema.js
 // does for validation.
+//
+// A field that the schema does not name is written too, after the fields that
+// it does, so a book of a later version loses nothing here.
 
 import { readFileSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { SCHEMA_RESOURCES, SCHEMA_VERSIONS, nodeResourceLoader, resourcePathWithinRoot, schemaVersionOf } from "./app-resources.js";
 import { KEYED_BY_ACCOUNT, accountOrderOf, isKeyedByAccount, withAccountsInKeyOrder } from "./account-codes.js";
+import { withNeedsStated } from "./book-needs.js";
+import { unknownNamesIn } from "./unknown-fields.js";
 
 let schemas = null;
 
@@ -183,14 +188,18 @@ export function lineOrderOf(book) {
   };
 }
 
+// A field that the schema does not name keeps its value as it stands.
+const jsonField = (value, propSchema) => (propSchema ? jsonScalar(value, propSchema) : JSON.stringify(value));
+
 // A line field that is an object (diya-gl:yearToDate) renders its own fields
 // in schema order, each formatted as a top-level field is.
 function jsonScalar(value, propSchema) {
   if (typeof value === "number") return formatNumber(value, propSchema);
   if (typeof value === "boolean") return String(value);
   if (value !== null && typeof value === "object" && propSchema?.type === "object") {
-    const fields = Object.keys(propSchema.properties || {}).filter((field) => value[field] !== undefined);
-    return `{${fields.map((field) => `${JSON.stringify(field)}:${jsonScalar(value[field], propSchema.properties[field])}`).join(",")}}`;
+    const properties = propSchema.properties || {};
+    const fields = [...Object.keys(properties).filter((field) => value[field] !== undefined), ...unknownNamesIn(value, properties)];
+    return `{${fields.map((field) => `${JSON.stringify(field)}:${jsonField(value[field], properties[field])}`).join(",")}}`;
   }
   return JSON.stringify(value);
 }
@@ -201,9 +210,9 @@ function jsonScalar(value, propSchema) {
 // itself, which JSON.stringify's own number formatting would not preserve).
 function canonicalLineText(line, lineFieldOrder, linesSchema) {
   const parts = [];
-  for (const field of lineFieldOrder) {
+  for (const field of [...lineFieldOrder, ...unknownNamesIn(line, linesSchema.properties)]) {
     if (!(field in line) || line[field] === undefined) continue;
-    parts.push(`${JSON.stringify(field)}:${jsonScalar(line[field], linesSchema.properties[field])}`);
+    parts.push(`${JSON.stringify(field)}:${jsonField(line[field], linesSchema.properties[field])}`);
   }
   return `{${parts.join(",")}}`;
 }
@@ -334,6 +343,27 @@ function tomlKey(key) {
   return BARE_TOML_KEY.test(key) ? key : tomlString(key);
 }
 
+// A day is a TOML date. A time keeps its own form.
+function unknownDate(value) {
+  const text = value.toISOString();
+  return text.endsWith("T00:00:00.000Z") ? text.slice(0, 10) : text;
+}
+
+// The value of a field that the schema does not name, all on one line, so that
+// it can stand in any table.
+function tomlUnknown(value) {
+  if (Array.isArray(value)) return `[${value.map(tomlUnknown).join(", ")}]`;
+  if (value instanceof Date) return unknownDate(value);
+  if (isPlainObject(value)) {
+    const members = unknownNamesIn(value, {}).map((name) => `${tomlKey(name)} = ${tomlUnknown(value[name])}`);
+    return members.length === 0 ? "{}" : `{ ${members.join(", ")} }`;
+  }
+  return typeof value === "string" ? tomlString(value) : String(value);
+}
+
+const unknownRows = (table, properties) =>
+  unknownNamesIn(table, properties).map((name) => `${tomlKey(name)} = ${tomlUnknown(table[name])}`);
+
 // The chart of accounts nests one level deeper than every other book table:
 // section, then account code, then the accountDefinition fields. Nothing
 // else in book.toml has this shape, so it is rendered on its own rather than
@@ -342,6 +372,8 @@ function tomlKey(key) {
 // prints as a table of its own straight after the account's scalars.
 function renderAccounts(bookSchema, accounts, lines, byAccount) {
   const sectionSchema = bookSchema.properties.accounts.properties;
+  const unknownSections = unknownRows(accounts, sectionSchema);
+  if (unknownSections.length > 0) lines.push("[accounts]", ...unknownSections, "");
   for (const section of Object.keys(sectionSchema)) {
     if (!accounts[section]) continue;
     const accountDefSchema = resolveRef(bookSchema, Object.values(sectionSchema[section].patternProperties)[0]);
@@ -359,6 +391,7 @@ function renderAccounts(bookSchema, accounts, lines, byAccount) {
         }
         lines.push(`${tomlKey(key)} = ${tomlScalar(account[key], fieldSchema, byAccount)}`);
       }
+      lines.push(...unknownRows(account, accountDefSchema.properties));
       lines.push("");
       for (const key of nestedKeys) {
         renderObjectTable(
@@ -381,11 +414,13 @@ const ACCOUNT_TABLE_HEADERS = new Set(KEYED_BY_ACCOUNT.map((path) => path.map(to
 // diya-gl:statementBalances and a filing's figures). Its keys sort, accounts
 // in the order of the chart, and each prints quoted. A scalar value prints
 // as `"key" = value`; an array value (a statement balance list) prints as a
-// [[header."key"]] block per item.
+// [[header."key"]] block per item, and as `"key" = []` with no item.
 function renderKeyedTable(bookSchema, header, value, objectSchema, lines, byAccount) {
   const valueSchema = resolveRef(bookSchema, Object.values(objectSchema.patternProperties)[0]);
   const keys = Object.keys(value).sort(ACCOUNT_TABLE_HEADERS.has(header) ? byAccount : undefined);
   if (valueSchema.type === "array") {
+    const emptyKeys = keys.filter((key) => value[key].length === 0);
+    if (emptyKeys.length > 0) lines.push(`[${header}]`, ...emptyKeys.map((key) => `${tomlString(key)} = []`), "");
     for (const key of keys) {
       renderArrayOfTables(
         bookSchema,
@@ -409,6 +444,11 @@ function isTableItem(itemSchema) {
   return Boolean(itemSchema) && (itemSchema.type === "object" || Boolean(itemSchema.properties));
 }
 
+// No block can say that a list is there with nothing in it, so an empty list
+// prints inline, as `key = []`, among the plain values of its table.
+const printsAsBlocks = (bookSchema, value, propSchema) =>
+  propSchema.type === "array" && value.length > 0 && isTableItem(resolveRef(bookSchema, propSchema.items));
+
 // A plain object table (documentInfo, entityInformation, stock, tax's own
 // sub-sections, openingBalances' assetClassAmounts): every property in
 // schema order, scalars as `key = value`, a nested object recursed as
@@ -427,13 +467,15 @@ function renderObjectTable(bookSchema, header, value, objectSchema, lines, byAcc
   for (const key of Object.keys(props)) {
     if (value[key] === undefined) continue;
     const propSchema = resolveRef(bookSchema, props[key]);
-    if (propSchema.type === "array" && isTableItem(resolveRef(bookSchema, propSchema.items))) arrayKeys.push(key);
+    if (printsAsBlocks(bookSchema, value[key], propSchema)) arrayKeys.push(key);
     else if (propSchema.type === "object") nestedKeys.push(key);
     else scalarKeys.push(key);
   }
-  if (scalarKeys.length > 0) {
+  const unknown = unknownRows(value, props);
+  if (scalarKeys.length > 0 || unknown.length > 0) {
     lines.push(`[${header}]`);
     for (const key of scalarKeys) lines.push(`${tomlKey(key)} = ${tomlScalar(value[key], resolveRef(bookSchema, props[key]), byAccount)}`);
+    lines.push(...unknown);
     lines.push("");
   }
   for (const key of nestedKeys) {
@@ -463,6 +505,7 @@ function renderArrayOfTables(bookSchema, key, items, itemSchema, lines, byAccoun
       }
       lines.push(`${tomlKey(field)} = ${tomlScalar(item[field], fieldSchema, byAccount)}`);
     }
+    lines.push(...unknownRows(item, itemSchema.properties));
     lines.push("");
     for (const field of nestedFields) {
       renderObjectTable(
@@ -482,14 +525,18 @@ function renderArrayOfTables(bookSchema, key, items, itemSchema, lines, byAccoun
  * schema order, every array-of-tables sorted by its id field, money and
  * rates at a fixed decimal precision, dates as YYYY-MM-DD. Two books that
  * agree on every fact produce byte-identical text.
- * @param {Object} book - parsed book.toml (dates as TOML Date instances or
+ * @param {Object} bookAsGiven - parsed book.toml (dates as TOML Date instances or
  *   ISO strings -- either reads the same, since date fields are told apart
  *   by the schema's own "format": "date", not by the JS type in hand)
  * @returns {string} the canonical book.toml text
  */
-export function canonicalBookToml(book) {
+export function canonicalBookToml(bookAsGiven) {
+  const book = withNeedsStated(bookAsGiven);
   const { book: bookSchema } = compiled()[schemaVersionOf(book)];
-  const lines = [];
+  // A key of the book itself stands before the first table, or it would be that table's.
+  const emptyLists = Object.keys(bookSchema.properties).filter((key) => Array.isArray(book[key]) && book[key].length === 0);
+  const lines = [...emptyLists.map((key) => `${tomlKey(key)} = []`), ...unknownRows(book, bookSchema.properties)];
+  if (lines.length > 0) lines.push("");
   const byAccount = accountOrderOf(book);
   for (const key of Object.keys(bookSchema.properties)) {
     if (book[key] === undefined) continue;
@@ -518,7 +565,7 @@ export function canonicalBookToml(book) {
  */
 export function orderedBookTopLevel(book) {
   const { book: bookSchema } = compiled()[schemaVersionOf(book)];
-  const tables = withAccountsInKeyOrder(book);
+  const tables = withAccountsInKeyOrder(withNeedsStated(book));
   const ordered = {};
   for (const key of Object.keys(bookSchema.properties)) {
     if (tables[key] !== undefined) ordered[key] = tables[key];

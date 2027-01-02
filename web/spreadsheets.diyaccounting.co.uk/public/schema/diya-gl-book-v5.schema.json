@@ -78,6 +78,19 @@
           "const": "diya-gl/5",
           "description": "diya-gl: extension \u2014 The diya-gl format name and version this file is written as. A book this schema validates says \"diya-gl/5\"."
         },
+        "diya-gl:needs": {
+          "type": "object",
+          "description": "diya-gl: extension \u2014 The fields of this book that change its figures and that an older program can lack, each by its name with the words for a person, e.g. finalTradingDate = \"the final date of trading\". A program that does not know a name here opens and keeps the book, and gives no figure from it. A book that has no such field has no diya-gl:needs.",
+          "minProperties": 1,
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9]*$": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "additionalProperties": false
+        },
         "diya-gl:engineVersion": {
           "type": "string",
           "description": "diya-gl: extension \u2014 The npm package version and commit of the engine that wrote this file, e.g. \"1.0.0+3f2a1b9c4d7e\"."

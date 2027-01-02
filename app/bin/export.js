@@ -73,6 +73,7 @@ import { PRODUCTS } from "../lib/products.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js";
 import { leftOutReport } from "../lib/left-out-rows.js";
+import { figuresHeldBack } from "../lib/book-needs.js";
 import { OlderPackageError, YearEndQuestionError, YearEndNotUsableError, packageInWords } from "../lib/workbook-layouts.js";
 import { workbookAgreement, differingFigures, agreementReport } from "../lib/workbook-agreement.js";
 
@@ -260,13 +261,15 @@ export async function extractBookFromFile(filePath, { product, yearEnd } = {}) {
     agreement,
     leftOut,
     layout,
+    unknown,
   } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts, yearEnd });
   if (product && product !== sniffedProduct) {
     throw new PackageMismatchError(product, PRODUCTS[sniffedProduct].PRODUCT.name);
   }
   const productMod = PRODUCTS[sniffedProduct];
-  const document = buildFileReportDocument(book, lines, sniffedProduct, productMod);
-  return { product: sniffedProduct, book, lines, document, overtyped, agreement, leftOut, layout };
+  const heldBack = figuresHeldBack(book);
+  const document = heldBack ? undefined : buildFileReportDocument(book, lines, sniffedProduct, productMod);
+  return { product: sniffedProduct, book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout };
 }
 
 // The v2 schema validation, then book.toml + lines.jsonl written through
@@ -330,6 +333,14 @@ export function sayLeftOut(leftOut = []) {
   for (const line of leftOutReport(leftOut)) console.error(line);
 }
 
+/**
+ * The fields of a book that this version does not know, on standard error, and nothing for a book with none.
+ * @param {string[]} [unknown] - from readBookSource or unknownFields
+ */
+export function sayUnknownFields(unknown = []) {
+  if (unknown.length > 0) console.error(`This version of DIYA-GL does not know these fields. The book keeps them: ${unknown.join(", ")}.`);
+}
+
 function endOnAgreement(agreement) {
   sayAgreement(agreement);
   if (agreement && differingFigures(agreement).length > 0) process.exitCode = FIGURES_DIFFER_EXIT_CODE;
@@ -369,21 +380,23 @@ async function runFileMode(filePath, outputDirArg, packageName, yearEnd) {
   console.log(`File:       ${resolvedFile}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  const { product, book, lines, document, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolvedFile, {
-    product: packageName,
-    yearEnd,
-  });
+  const { product, book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout } = await extractBookFromFile(
+    resolvedFile,
+    { product: packageName, yearEnd },
+  );
   console.log(`Package:    ${product}`);
   if (layout)
     console.log(
       `Opened:     ${packageInWords(product, new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10))}, as ${layout}`,
     );
   writeDiyaGlData(resolvedOutput, book, lines);
-  writeReportJson(resolvedOutput, document);
+  if (document) writeReportJson(resolvedOutput, document);
   if (overtyped) writeOvertypedJson(resolvedOutput, overtyped);
-  await writeBookChecksJson(resolvedOutput, book, lines);
+  if (document) await writeBookChecksJson(resolvedOutput, book, lines);
 
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
+  sayUnknownFields(unknown);
+  if (heldBack) console.error(heldBack.message);
   sayLeftOut(leftOut);
   endOnAgreement(agreement);
 }

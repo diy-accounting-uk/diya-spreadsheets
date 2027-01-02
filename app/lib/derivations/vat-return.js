@@ -40,6 +40,7 @@ import { takesOff } from "../line-direction.js";
 import { linesOutsideYear, linesTheYearCounts } from "../year-lines.js";
 import { isPropertySupply, propertyAccount } from "../property-accounts.js";
 import { accountNameOf } from "../book-checks/account-names.js";
+import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
 
 // The products whose package carries a VAT interface, with its sheet and the
 // map that picks the purchase lines the journals take.
@@ -852,6 +853,7 @@ function reconcile(label, attributed, engine) {
  *   workbookDifference then names each box that differs from the package's (null when none does)
  */
 export async function deriveVatReturn(book, lines, { periodEnd, periodStart, periodKey, resources } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!book || !lines) throw new Error("deriveVatReturn requires a book and its lines");
   if (!periodEnd) throw new Error("deriveVatReturn requires periodEnd (the obligation's period end, YYYY-MM-DD)");
   const product = productOf(book);
@@ -955,6 +957,7 @@ function noPeriodMessage(wantedEnd, rows) {
  * @returns {Object} what deriveVatReturn resolves to
  */
 export function vatReturnFromResults(book, bookLines, taxData, results, { periodEnd, periodStart, periodKey } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   if (!periodEnd) throw new Error("vatReturnFromResults requires periodEnd (the obligation's period end, YYYY-MM-DD)");
   const lines = inEntryOrder(bookLines);
   const product = productOf(book);

@@ -68,7 +68,7 @@ describe("an accrual marked to reverse inside the year", () => {
     ]);
     expect(added.slice(2).map((line) => line["diya-gl:reversesEntry"])).toEqual(["TXN-8001", "TXN-8002"]);
     expect(added.slice(2).every((line) => line["diya-gl:reverseOn"] === undefined)).toBe(true);
-    expect(validateLines(added, book)).toEqual({ valid: true, errors: [] });
+    expect(validateLines(added, book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("leaves accruals-and-deferred-income where it stood, and the reversal checks pass", () => {

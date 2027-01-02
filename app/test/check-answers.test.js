@@ -46,7 +46,7 @@ describe("answering a check that does not pass", () => {
     ]);
     expect(answered[CHECK_ANSWERS_FIELD][0].linesBehind).toMatch(/^[0-9a-f]{64}$/);
     expect(book[CHECK_ANSWERS_FIELD]).toBeUndefined();
-    expect(validateBook(answered)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(answered)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("stops the check asking, and keeps its result and the summary as they were", () => {

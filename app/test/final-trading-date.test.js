@@ -40,7 +40,7 @@ describe("the final date of trading in a book", () => {
   it.each(["se", "bst", "taxi"])("is a day of a %s book's year", (product) => {
     const { periodCoveredStart, periodCoveredEnd } = bookEnding(product, "2026-12-31").documentInfo;
     for (const day of ["2026-12-31", periodCoveredStart, periodCoveredEnd])
-      expect(validateBook(bookEnding(product, day))).toEqual({ valid: true, errors: [] });
+      expect(validateBook(bookEnding(product, day))).toEqual({ valid: true, errors: [], unknown: [] });
     for (const day of ["2026-03-31", "2027-04-06"]) {
       expect(validateBook(bookEnding(product, day)).errors).toEqual([
         `entityInformation: ${FIELD} is ${day}, outside the book's year ${periodCoveredStart} to ${periodCoveredEnd}`,

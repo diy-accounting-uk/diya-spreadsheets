@@ -551,8 +551,8 @@ test.describe("DIYA-GL page — a true package upload (A7)", () => {
 
     expect(loaded.product).toBe("se");
     expect(loaded.declared).toBe("SelfEmployed");
-    expect(loaded.bookValidation).toEqual({ valid: true, errors: [] });
-    expect(loaded.linesValidation).toEqual({ valid: true, errors: [] });
+    expect(loaded.bookValidation).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(loaded.linesValidation).toEqual({ valid: true, errors: [], unknown: [] });
 
     // The CLI reads the same package through the same extractLines, so the
     // page's own count is the CLI's.

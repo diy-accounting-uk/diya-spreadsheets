@@ -3510,6 +3510,13 @@
         if (opts && opts.onLinkFailure && opts.onLinkFailure(error)) return null;
         state.openingFromLink = false;
         setPickerBusy(false);
+        if (error && error.name === "UnknownNeedError") {
+          showEmptyStateMessage(error.inPlainWords, true);
+          return import("./held-back.js").then(function (heldBack) {
+            heldBack.showHeldBackBook(document.getElementById("empty-state-details"), error);
+            return null;
+          });
+        }
         showEmptyStateMessage(error && error.message ? error.message : String(error), true, error && error.details);
         return null;
       });

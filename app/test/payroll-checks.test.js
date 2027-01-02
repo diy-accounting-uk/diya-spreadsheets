@@ -136,8 +136,8 @@ describe("the tax calendar", () => {
 describe("the pay run baseline", () => {
   it("validates against both schemas", () => {
     const { book, lines } = baseline();
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
-    expect(validateLines(lines, book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(validateLines(lines, book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("passes all six payroll warnings", () => {

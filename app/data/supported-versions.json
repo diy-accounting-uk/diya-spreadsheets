@@ -4,7 +4,20 @@
     { "format": "diya-gl/2", "schema": "v2", "writtenFrom": "2026-08-30", "reads": true },
     { "format": "diya-gl/3", "schema": "v3", "writtenFrom": "2026-11-23", "reads": true },
     { "format": "diya-gl/4", "schema": "v4", "writtenFrom": "2026-12-06", "reads": true },
-    { "format": "diya-gl/5", "schema": "v5", "writtenFrom": "2026-12-24", "reads": true, "writes": true }
+    {
+      "format": "diya-gl/5",
+      "schema": "v5",
+      "writtenFrom": "2026-12-24",
+      "reads": true,
+      "writes": true,
+      "needs": {
+        "finalTradingDate": {
+          "field": "entityInformation.diya-gl:finalTradingDate",
+          "words": "the final date of trading",
+          "since": "1.2.130"
+        }
+      }
+    }
   ],
   "workbookLayouts": [
     {

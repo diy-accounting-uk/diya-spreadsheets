@@ -29,6 +29,7 @@
 // page cannot claim a field, a box or a check the code does not carry. The
 // prose sits in this file; the numbers in it are counted from the tables.
 
+import { KNOWN_NEEDS } from "../lib/book-needs.js";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
@@ -642,6 +643,12 @@ function buildPage() {
 
   const sections = [];
 
+  const needsText = Object.entries(KNOWN_NEEDS)
+    .map(
+      ([name, { field, words }]) =>
+        `<code>${escapeHtml(name)}</code>, ${escapeHtml(words)}, for the field <code>${escapeHtml(field)}</code>`,
+    )
+    .join("; ");
   sections.push(`      <h2 id="what-it-is">What DIYA-GL&trade; is</h2>
       <p>
         DIYA-GL&trade; is the file format behind DIY Accounting's DIYA-GL pages, its command line tools and the spreadsheets it generates. A whole
@@ -681,10 +688,20 @@ function buildPage() {
         on the mapping is in <a href="schema/diya-gl-docs.md">diya-gl-docs.md</a>.
       </p>
       <p>
-        The schemas allow no field they do not name, so a reader refuses a book that holds a field added after it was published. The field
-        <code>diya-gl:vatFlatRatePeriods</code> came after version 1.2.121 of the <code>diya-gl</code> package: that version and earlier ones
-        refuse a book that holds it. Only a business whose VAT flat rate percentage changes during the period has it. The
-        field <code>diya-gl:finalTradingDate</code> came after version 1.2.129 in the same way, and only a sole trader whose trade ended has it.
+        A book can hold a field that the schemas do not name, because a later version or another program put it there. A reader keeps it,
+        says which field it is, and refuses nothing for it. Each writer puts it back where it stood, in <code>book.toml</code>, in
+        <code>lines.jsonl</code> and in the single JSON file. A spreadsheet has no place for it. A field that the schemas do name is refused
+        when its value is wrong.
+      </p>
+      <p>
+        A field that changes a figure is also named in <code>diya-gl:needs</code>, with words for a person. A program that does not know a
+        name there opens the book, shows its lines and saves it, and gives no figure, report or check from it. It says what the records use.
+        The writer states a need only in a book that has the field. Today there is one: ${needsText}.
+      </p>
+      <p>
+        Versions of the <code>diya-gl</code> package up to 1.2.131 refuse a book that holds any field they do not know. They do not know
+        <code>diya-gl:needs</code>, so they refuse a book that states a need. The field <code>diya-gl:vatFlatRatePeriods</code> came after
+        version 1.2.121 and <code>diya-gl:finalTradingDate</code> after version 1.2.129.
       </p>`);
 
   for (const group of groups) {

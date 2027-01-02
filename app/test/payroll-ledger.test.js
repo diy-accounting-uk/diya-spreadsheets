@@ -112,7 +112,7 @@ describe("the pay-run fields of a payroll line", () => {
       "diya-gl:statutoryNeonatalCarePay": 0,
       "diya-gl:yearToDate": { taxablePay: 3610, incomeTax: 530, employeeNI: 200, studentLoan: 45, pensionNetPay: 140 },
     };
-    expect(validateLines([filed], book)).toEqual({ valid: true, errors: [] });
+    expect(validateLines([filed], book)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(canonicalLinesJsonl([filed], book)).toContain(
       '"diya-gl:yearToDate":{"taxablePay":3610.00,"incomeTax":530.00,"employeeNI":200.00,"studentLoan":45.00,"pensionNetPay":140.00}',
     );
@@ -129,7 +129,12 @@ describe("the pay-run fields of a payroll line", () => {
     expect(refused({ "diya-gl:taxWeek": 57 })).toBe(false);
     expect(refused({ "diya-gl:niCategory": "a" })).toBe(false);
     expect(refused({ "diya-gl:pensionEmployer": -5 })).toBe(false);
-    expect(refused({ "diya-gl:yearToDate": { taxablePay: 1, overtime: 2 } })).toBe(false);
+    expect(refused({ "diya-gl:yearToDate": { taxablePay: "one" } })).toBe(false);
+    expect(validateLines([{ ...line, "diya-gl:yearToDate": { taxablePay: 1, overtime: 2 } }], book)).toEqual({
+      valid: true,
+      errors: [],
+      unknown: ["lines[0].diya-gl:yearToDate.overtime"],
+    });
   });
 });
 
@@ -166,7 +171,7 @@ describe("the employees and Employer Payment Summary register fields", () => {
   };
 
   it("validates a register with every field", () => {
-    expect(validateBook(registered)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(registered)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("refuses a malformed register value", () => {

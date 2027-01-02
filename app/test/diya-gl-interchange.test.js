@@ -585,11 +585,13 @@ describe("breakability: a corrupted diya-gl book fails validation by name", () =
     await expect(readBookSource(cleanBytes, "clean.zip")).resolves.toBeDefined();
   });
 
-  it("says a book with a field no published schema names was made with a newer version", async () => {
+  it("opens a book with a field no published schema names, and names the field", async () => {
     const newer = writtenBookToml.replace("[entityInformation]\n", '[entityInformation]\n"diya-gl:notYetPublished" = true\n');
     expect(newer).not.toBe(writtenBookToml);
     const bytes = await zipOf({ "book.toml": newer, "lines.jsonl": referenceLinesJsonl });
-    await expect(readBookSource(bytes, "newer.zip")).rejects.toThrow(/^This DIYA-GL book was made with a newer version of DIYA-GL/);
+    const source = await readBookSource(bytes, "newer.zip");
+    expect(source.unknown).toEqual(["entityInformation.diya-gl:notYetPublished"]);
+    expect(source.book.entityInformation["diya-gl:notYetPublished"]).toBe(true);
   });
 
   it("fails a diya-gl zip missing book.toml, naming the missing file", async () => {

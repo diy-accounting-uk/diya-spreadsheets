@@ -952,9 +952,8 @@ const brickAddress = {
   organizationTelephone: brickEntity.organizationTelephone,
 };
 
-// The payslip identifiers the two employees carry. A diya-gl book's employee
-// table has no field for a National Insurance number, so the Payslips
-// workbook takes them from here.
+// The payslip identifiers the two employees carry. They are in the scenario
+// alone, for the Payslips workbook, and not in the book.
 const BRICKWORK_NI_NUMBERS = { EMP001: "AB123456C", EMP002: "CD654321A" };
 
 function brickworkEmployees(employees) {
@@ -1345,7 +1344,7 @@ function writeBrickworkSe(vatRegistered) {
   });
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const entity = brickworkEntity("SelfEmployed", { vatRegistered, soleTrader: true });
-  const employees = brickworkEmployees(brickBook.employees.filter((employee) => !employee.isDirector));
+  const employees = brickBook.employees.filter((employee) => !employee.isDirector);
 
   const expected = {
     total_sales: computeNetSales(salesLines),
@@ -1372,7 +1371,7 @@ function writeBrickworkSe(vatRegistered) {
       tax_regime: "se",
       vat_registered: vatRegistered,
       business: businessBlock(entity, { vat_number: entity["diya-gl:vatNumber"], nino: SOLE_TRADER_NINO }),
-      employees,
+      employees: brickworkEmployees(employees),
     },
     grouped,
     expected,
@@ -1451,7 +1450,7 @@ function writeBrickworkLtd(vatRegistered) {
   grouped.payroll = buildPayroll(lines, { carriesSourceFields: true, employees: brickBook.employees });
   const openingBalance = buildOpeningBalance(lines);
   const entity = brickworkEntity("Company", { vatRegistered, soleTrader: false });
-  const employees = brickworkEmployees(brickBook.employees);
+  const { employees } = brickBook;
   const members = brickBook.members.map((member) => ({
     name: member.name,
     shares: member.shares,
@@ -1498,7 +1497,7 @@ function writeBrickworkLtd(vatRegistered) {
         vat_number: entity["diya-gl:vatNumber"],
         associated_companies: associatedCompanies,
       }),
-      employees,
+      employees: brickworkEmployees(employees),
       members,
     },
     grouped,

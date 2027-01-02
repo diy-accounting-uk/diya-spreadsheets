@@ -50,7 +50,7 @@ import { validateLtdAnchors } from "./anchors/ltd.js";
 import { AnchorError, validateAnchors } from "./anchors/run.js";
 import { workbookSetFromWorkbook, workbookSetFromZipBytes, workbookBaseName, isWorkbookEntry } from "./workbook-set.js";
 import { buildSheetMap } from "./spreadsheet-runner.js";
-import { bookFaults, isUnknownField } from "./diya-gl-schema.js";
+import { bookFaults, unknownFields } from "./diya-gl-schema.js";
 import { canonicalBookToml, canonicalLinesJsonl, lineOrderOf, orderedBookTopLevel, orderedLine } from "./diya-gl-canonical.js";
 import { serializeReportDocument } from "./report-serializer.js";
 import { readDiyaGlFiles } from "./diya-gl-loader.js";
@@ -142,11 +142,7 @@ export class ProductNotAvailableError extends Error {
 export class InvalidDiyaGlBookError extends Error {
   constructor(errors) {
     const faults = errors.map((e) => `  - ${e}`).join("\n");
-    super(
-      errors.some(isUnknownField)
-        ? `This DIYA-GL book was made with a newer version of DIYA-GL, or holds a field that no version knows. Reload this page, or update DIYA-GL, and open the book again. The schema's words:\n${faults}`
-        : `This diya-gl book does not conform to the published schemas:\n${faults}`,
-    );
+    super(`This diya-gl book does not conform to the published schemas:\n${faults}`);
     this.name = "InvalidDiyaGlBookError";
     this.errors = errors;
   }
@@ -467,11 +463,18 @@ async function readWorkbookSource(kind, bytes, name, deps) {
 // Both the diya-gl zip's and the JSON's book and lines pass through the same
 // gate before a caller ever sees them: the published schema of the version
 // the book was saved as, book then lines against it, every violation named
-// rather than the first one only. A book that passes then reads as v5.
+// rather than the first one only. A book that passes then reads as v5. A field
+// that an earlier version does not know can be one that v5 knows, so a book
+// with such a field is judged as v5 too.
 function validated(kind, book, lines) {
   const errors = bookFaults(book, lines);
   if (errors.length > 0) throw new InvalidDiyaGlBookError(errors);
-  return { kind, ...migrateToV5(book, lines) };
+  const current = migrateToV5(book, lines);
+  if (unknownFields(book, lines).length === 0) return { kind, ...current };
+  const currentErrors = bookFaults(current.book, current.lines);
+  if (currentErrors.length > 0) throw new InvalidDiyaGlBookError(currentErrors);
+  const unknown = unknownFields(current.book, current.lines);
+  return { kind, ...current, ...(unknown.length > 0 && { unknown }) };
 }
 
 async function readDiyaGlZipSource(bytes) {
@@ -678,7 +681,9 @@ export async function readBookSources(files, deps = {}) {
  *   period, regime), and the loader of the tax year's data. A workbook's own
  *   accounts are compared through that loader too. {yearEnd} is the year end, as
  *   YYYY-MM-DD, that a person confirmed after a YearEndQuestionError.
- * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, layout?: string|null, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: Array<{code: string, values: Object}>}>}
+ *   unknown names the fields of a DIYA-GL book that this version does not know,
+ *   each by its place. They are in the book, and each writer puts them back.
+ * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, unknown?: string[], layout?: string|null, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: Array<{code: string, values: Object}>}>}
  */
 export async function readBookSource(bytes, name, deps = {}) {
   const kind = await detectBookSource(bytes, name);
@@ -737,14 +742,14 @@ const ZIP_ENTRY_DATE = new Date(Date.UTC(1980, 0, 1));
 
 /**
  * D, and as much of R as the caller has, as one zip: book.toml, lines.jsonl,
- * report.json always, bookchecks.json and overtyped.json when given. The
+ * and report.json, bookchecks.json and overtyped.json when given. The
  * file bytes are exactly what export.js writes, through the same canonical
  * writers and the same report serializer, so a download from the page and a
  * CLI export of the same book are the same zip.
  * @param {Object} options
  * @param {Object} options.book
  * @param {Array} options.lines
- * @param {Object} options.report - a buildReportDocument() document
+ * @param {Object} [options.report] - a buildReportDocument() document, and none for a book whose figures are held back
  * @param {Object} [options.bookchecks]
  * @param {Object} [options.overtyped]
  * @param {Object<string, Uint8Array>} [options.documents] - the document files the lines list, keyed by their path under documents/
@@ -755,7 +760,7 @@ export async function writeDiyaGlZip({ book, lines, report, bookchecks, overtype
   const stamped = stampV5(book);
   zip.file("book.toml", canonicalBookToml(stamped), { date: ZIP_ENTRY_DATE });
   zip.file("lines.jsonl", canonicalLinesJsonl(lines, stamped), { date: ZIP_ENTRY_DATE });
-  zip.file("report.json", serializeReportDocument(report), { date: ZIP_ENTRY_DATE });
+  if (report !== undefined) zip.file("report.json", serializeReportDocument(report), { date: ZIP_ENTRY_DATE });
   if (bookchecks !== undefined) zip.file("bookchecks.json", `${JSON.stringify(bookchecks, null, 2)}\n`, { date: ZIP_ENTRY_DATE });
   if (overtyped !== undefined) zip.file("overtyped.json", `${JSON.stringify(overtyped, null, 2)}\n`, { date: ZIP_ENTRY_DATE });
   for (const file of Object.keys(documents).sort()) zip.file(file, documents[file], { date: ZIP_ENTRY_DATE });

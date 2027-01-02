@@ -26,6 +26,7 @@ import {
 } from "../property-accounts.js";
 import { amountsWithNoField, groupedBy, isAnnualField, netAmountIn, refuseMisplacedLines, refuseTotalsUnderNil } from "./property-lines.js";
 import { linesBetweenYearEnds, propertyUpdate, propertyYear } from "./property-year.js";
+import { refuseFiguresOfUnknownNeeds } from "../book-needs.js";
 
 const ONE_TOTAL = "expenses.consolidatedExpenses";
 const RESIDENTIAL_COST = "expenses.residentialFinancialCost";
@@ -307,6 +308,7 @@ export function deriveForeignPropertyPeriod(
   bookLines,
   { periodStartDate, periodEndDate, oneTotalOfExpenses = false, residentialFinancialCostsBroughtForward } = {},
 ) {
+  refuseFiguresOfUnknownNeeds(book);
   requirePropertyBook(book, bookLines, "deriveForeignPropertyPeriod");
   const lines = inEntryOrder(bookLines);
   const update = propertyUpdate(book, { periodStartDate, periodEndDate });
@@ -389,6 +391,7 @@ export function deriveForeignPropertyPeriod(
  * @returns {Object} { taxYear, entryKey, entries, fieldSlots, omitted, leftToPage, lines, warnings }
  */
 export function deriveForeignPropertyAnnual(book, bookLines, { taxYear } = {}) {
+  refuseFiguresOfUnknownNeeds(book);
   requirePropertyBook(book, bookLines, "deriveForeignPropertyAnnual");
   const lines = inEntryOrder(bookLines);
   const year = propertyYear(book, taxYear);

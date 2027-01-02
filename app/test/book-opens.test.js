@@ -102,8 +102,10 @@ describe("the other faults that the reader refuses", () => {
     const row = { accountMainID: "insurance", month: "2025-08", amount: 60 };
     expect(taking(company, (book) => ({ ...book, budget: [row, row] }))).toThrow(/declared more than once.*Put that right/);
     expect(taking(company, (_book, [first, ...rest]) => [{ ...first, "diya-gl:projectID": "P9" }, ...rest])).toThrow(/"P9" does not match/);
-    expect(taking(company, (_book, [first, ...rest]) => [{ ...first, marmalade: 1 }, ...rest])).toThrow(/additional properties/);
-    expect(taking(company, (book) => ({ ...book, marmalade: 1 }))).toThrow(/additional properties/);
+    expect(taking(company, (_book, [first, ...rest]) => [{ ...first, marmalade: 1 }, ...rest])).toThrow(
+      /lines\[0\]\.marmalade is not a field/,
+    );
+    expect(taking(company, (book) => ({ ...book, marmalade: 1 }))).toThrow(/marmalade is not a field of a DIYA-GL book/);
   });
 
   it("names the first five faults and counts the others", () => {

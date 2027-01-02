@@ -116,7 +116,7 @@ describe("exchangeDifferenceEntries", () => {
   const { entries, apart } = exchangeDifferenceEntries(book, lines, { closingRates });
 
   it("states every foreign line valid, each in pounds at its own rate", () => {
-    expect(validateLines(foreign, book)).toEqual({ valid: true, errors: [] });
+    expect(validateLines(foreign, book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("realises the gain on a EUR invoice banked at a higher rate, on the day it is banked", () => {

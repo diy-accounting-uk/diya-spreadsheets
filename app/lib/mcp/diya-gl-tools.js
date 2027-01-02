@@ -99,6 +99,8 @@ import { p11dReport } from "../p11d-report.js";
 import { connectSource, pullSource, localCredential, SOURCE_NAMES } from "../source-connectors.js";
 import { matchLines, suggestLabels, learnRules } from "../diya-gl-matching.js";
 import { monthEndStatus } from "../month-end-checks.js";
+import { figuresHeldBack } from "../book-needs.js";
+import { unknownFields } from "../diya-gl-schema.js";
 import { bookAsAt, markProvisionalFigures, provisionalByAccount } from "../book-as-at.js";
 import { directorsLoanStatement, dividendsAgainstReserves } from "../directors-loan.js";
 
@@ -258,7 +260,10 @@ function diffFigures(beforeDocument, afterDocument) {
 async function extractBook(session, { path, product, yearEnd }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
-  const { book, lines, document, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolved, { product, yearEnd });
+  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolved, {
+    product,
+    yearEnd,
+  });
   const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
   loadIntoSession(session, book, lines, resolved, documents);
   return {
@@ -266,7 +271,9 @@ async function extractBook(session, { path, product, yearEnd }) {
     lines,
     bookToml: canonicalBookToml(stampV5(book)),
     linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
-    report: document,
+    report: document ?? null,
+    ...(heldBack && { figuresHeldBack: heldBack.message }),
+    ...(unknown && { unknown }),
     overtyped,
     ...(layout && {
       layout,
@@ -274,7 +281,7 @@ async function extractBook(session, { path, product, yearEnd }) {
     }),
     ...(agreement && { agreement: { ...agreement, summary: agreementInWords(agreement) } }),
     ...(leftOut && { leftOut, leftOutSummary: leftOutInWords(leftOut) }),
-    bookChecks: await bookChecksFor(book, lines),
+    bookChecks: heldBack ? null : await bookChecksFor(book, lines),
   };
 }
 
@@ -457,7 +464,8 @@ function editLines(
     }
   });
 
-  const before = reportFor(startBook, startLines);
+  const heldBack = figuresHeldBack(startBook);
+  const before = heldBack ? null : reportFor(startBook, startLines);
 
   let book = startBook;
   let lines = startLines;
@@ -469,7 +477,7 @@ function editLines(
     }
   });
 
-  const after = reportFor(book, lines);
+  const after = heldBack ? null : reportFor(book, lines);
   if (!explicitBook) session.book = book;
   if (!explicitLines) session.lines = lines;
 
@@ -478,7 +486,8 @@ function editLines(
     lines,
     linesJsonl: canonicalLinesJsonl(lines, stampV5(book)),
     report: after,
-    movedFigures: diffFigures(before, after),
+    movedFigures: heldBack ? [] : diffFigures(before, after),
+    ...(heldBack && { figuresHeldBack: heldBack.message }),
   };
 }
 
@@ -533,34 +542,49 @@ async function writeDownload(session, params) {
     path: target,
     bytes: bytes.length,
     ...(saved.leftOut && { leftOut: saved.leftOut }),
+    ...(saved.fieldsLeftOut && { fieldsLeftOut: saved.fieldsLeftOut }),
+    ...(saved.figuresHeldBack && { figuresHeldBack: saved.figuresHeldBack }),
   };
 }
 
 async function downloadOf(format, book, lines, held, fileLines) {
   if (format === "zip") {
     const { zip, filename, leftOut } = await savePackageZip(book, lines);
-    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...(leftOut && { leftOut }) };
+    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...(leftOut && { leftOut }), ...fieldsLeftOut(book, lines) };
   }
   if (format === "diya-gl-zip") {
-    const { results } = await bookChecksFor(book, lines);
+    const heldBack = figuresHeldBack(book);
     // Round-tripped through bookChecksJson's own sort and stringify, so the
     // bytes writeDiyaGlZip's own JSON.stringify produces for bookchecks.json
     // match export.js --file's output exactly.
-    const bookchecks = JSON.parse(bookChecksJson(results));
+    const figures = heldBack
+      ? {}
+      : { report: reportFor(book, lines), bookchecks: JSON.parse(bookChecksJson((await bookChecksFor(book, lines)).results)) };
     const documents = Object.fromEntries(
       documentFilesOf(fileLines)
         .filter((file) => held[file])
         .map((file) => [file, held[file]]),
     );
-    const zip = await writeDiyaGlZip({ book, lines: fileLines, report: reportFor(book, lines), bookchecks, documents });
-    return { filename: "book-diya-gl.zip", format, base64: Buffer.from(zip).toString("base64") };
+    const zip = await writeDiyaGlZip({ book, lines: fileLines, ...figures, documents });
+    return {
+      filename: "book-diya-gl.zip",
+      format,
+      base64: Buffer.from(zip).toString("base64"),
+      ...(heldBack && { figuresHeldBack: heldBack.message }),
+    };
   }
   if (format === "json") {
     const json = writeBookJson(book, fileLines);
     return { filename: "book-diya-gl.json", format, base64: Buffer.from(json, "utf8").toString("base64") };
   }
   const { workbook, filename, leftOut } = await saveWorkbook(book, lines);
-  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...(leftOut && { leftOut }) };
+  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...(leftOut && { leftOut }), ...fieldsLeftOut(book, lines) };
+}
+
+// The fields that this version does not know, which a workbook has no place for.
+function fieldsLeftOut(book, lines) {
+  const fields = unknownFields(book, lines);
+  return fields.length > 0 ? { fieldsLeftOut: fields } : {};
 }
 
 // The book and lines a read tool answers over: an explicit pair, or the

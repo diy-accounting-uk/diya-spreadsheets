@@ -59,8 +59,8 @@ describe("a copy of a book in account numbers", () => {
         .flatMap(Object.keys)
         .filter((id) => !/^\d{4}$/.test(id)),
     ).toEqual([]);
-    expect(validateBook(v4.book)).toEqual({ valid: true, errors: [] });
-    expect(validateLines(v4.lines, v4.book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(v4.book)).toEqual({ valid: true, errors: [], unknown: [] });
+    expect(validateLines(v4.lines, v4.book)).toEqual({ valid: true, errors: [], unknown: [] });
     const read = parseDiyaGlData(canonicalBookToml(v4.book), canonicalLinesJsonl(v4.lines, v4.book));
     expect(canonicalBookToml(read.book)).toBe(canonicalBookToml(book));
     expect(canonicalLinesJsonl(read.lines, read.book)).toBe(canonicalLinesJsonl(lines, book));
@@ -96,7 +96,7 @@ describe("a book in long codes", () => {
 
   it("may keep one statement of a book with no bank accounts", () => {
     const book = { ...newBook("bst"), "diya-gl:statementBalances": { bank: [{ date: "2025-05-31", balance: 10 }] } };
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
     expect(Object.keys(migrateToV5(book, []).book["diya-gl:statementBalances"])).toEqual(["bank"]);
   });
 
@@ -126,7 +126,7 @@ describe("a book in long codes", () => {
   it("takes the accounts of both single-file charts when it is a Basic Sole Trader's", () => {
     const book = newBook("bst");
     book.accounts.purchases.fuel = { accountMainDescription: "Fuel" };
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 });
 
@@ -151,9 +151,11 @@ describe("the v5 schemas", () => {
   // The names of the files, and the descriptions, which name accounts by their ids.
   const isWording = (entry) => /^\/(\$id|title) = |\/description = /.test(entry);
 
-  it("widen the nine account ids of the book, and nothing else but their own names", () => {
+  it("widen the nine account ids of the book, add the needs, and change nothing else but their own names", () => {
     const found = differences(read("v4", "book"), read("v5", "book")).filter((entry) => !isWording(entry));
-    expect(found.sort()).toEqual(
+    const isNeeds = (entry) => entry.includes("/diya-gl:needs");
+    expect(found.filter(isNeeds)).not.toEqual([]);
+    expect(found.filter((entry) => !isNeeds(entry)).sort()).toEqual(
       [
         "/properties/accounts/properties/assets/patternProperties/{account}",
         "/properties/accounts/properties/bank/patternProperties/{account}",

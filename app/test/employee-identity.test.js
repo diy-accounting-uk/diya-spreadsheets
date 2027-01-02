@@ -29,11 +29,11 @@ const withFirst = (fields) => ({ ...identified, employees: [{ ...identified.empl
 
 describe("the employee identity fields", () => {
   it("validate on every employee of the register", () => {
-    expect(validateBook(identified)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(identified)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("leave a register without them valid", () => {
-    expect(validateBook(book)).toEqual({ valid: true, errors: [] });
+    expect(validateBook(book)).toEqual({ valid: true, errors: [], unknown: [] });
   });
 
   it("refuse a malformed National Insurance number", () => {
