@@ -52,27 +52,44 @@ describe("the needs that the writer states", () => {
     return { ...book, entityInformation: { ...book.entityInformation, [FINAL_TRADING_DATE_FIELD]: "2026-01-31" } };
   };
 
-  it("name the final date of trading where the book has one, in each form", () => {
-    expect(canonicalBookToml(ended())).toContain('[documentInfo."diya-gl:needs"]\n"finalTradingDate" = "the final date of trading"\n');
-    expect(JSON.parse(writeBookJson(ended(), [])).book.documentInfo[NEEDS_FIELD]).toEqual({
-      finalTradingDate: "the final date of trading",
-    });
+  const STATED = {
+    finalTradingDate: { field: "entityInformation.diya-gl:finalTradingDate", words: "the final date of trading", statedFrom: "9.0.0" },
+  };
+
+  it("leave out the final date of trading, in each form and in a book that came with it", async () => {
+    expect(canonicalBookToml(ended())).not.toContain(NEEDS_FIELD);
+    expect(JSON.parse(writeBookJson(ended(), [])).book.documentInfo).not.toHaveProperty(NEEDS_FIELD);
+    const { book } = await needing("bst", { finalTradingDate: "the final date of trading" });
+    expect(canonicalBookToml(book)).not.toContain(NEEDS_FIELD);
   });
 
-  it("are not in a book that needs nothing, and go when the field goes", () => {
-    expect(canonicalBookToml(smallBook("bst").book)).not.toContain(NEEDS_FIELD);
-    const stated = withNeedsStated(ended());
+  it("name each field that a writer states and the book has, and go when the field goes", () => {
+    const stated = withNeedsStated(ended(), STATED);
+    expect(stated.documentInfo[NEEDS_FIELD]).toEqual({ finalTradingDate: "the final date of trading" });
+    expect(withNeedsStated(smallBook("bst").book, STATED).documentInfo).not.toHaveProperty(NEEDS_FIELD);
     const { [FINAL_TRADING_DATE_FIELD]: _gone, ...entityInformation } = stated.entityInformation;
-    expect(withNeedsStated({ ...stated, entityInformation }).documentInfo).not.toHaveProperty(NEEDS_FIELD);
+    expect(withNeedsStated({ ...stated, entityInformation }, STATED).documentInfo).not.toHaveProperty(NEEDS_FIELD);
   });
 
-  it("keep a name that this version does not know", async () => {
+  it("keep a name that this version does not know, beside one that a writer states and alone", async () => {
     const { book } = await needing("bst");
     const both = { ...book, entityInformation: { ...book.entityInformation, [FINAL_TRADING_DATE_FIELD]: "2026-01-31" } };
-    expect(withNeedsStated(both).documentInfo[NEEDS_FIELD]).toEqual({
+    expect(withNeedsStated(both).documentInfo[NEEDS_FIELD]).toEqual({ quaysideTide: WORDS });
+    expect(withNeedsStated(both, STATED).documentInfo[NEEDS_FIELD]).toEqual({
       finalTradingDate: "the final date of trading",
       quaysideTide: WORDS,
     });
+  });
+
+  it("start with a release after the one that first works the field out, or with a field that no release works out", () => {
+    const later = (one, other) => one.localeCompare(other, "en", { numeric: true }) > 0;
+    const startsTooSoon = ({ since, statedFrom }) => statedFrom !== undefined && since !== undefined && !later(statedFrom, since);
+    expect(Object.entries(KNOWN_NEEDS).filter(([, need]) => startsTooSoon(need))).toEqual([]);
+    expect(startsTooSoon({ since: "1.2.140", statedFrom: "1.2.140" })).toBe(true);
+    expect(startsTooSoon({ since: "1.2.140", statedFrom: "1.2.99" })).toBe(true);
+    expect(startsTooSoon({ since: "1.2.99", statedFrom: "1.2.100" })).toBe(false);
+    expect(startsTooSoon({ statedFrom: "1.2.140" })).toBe(false);
+    expect(startsTooSoon({ since: "1.2.140" })).toBe(false);
   });
 
   it("name fields that the schema has", () => {

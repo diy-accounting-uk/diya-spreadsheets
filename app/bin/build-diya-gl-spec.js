@@ -29,7 +29,6 @@
 // page cannot claim a field, a box or a check the code does not carry. The
 // prose sits in this file; the numbers in it are counted from the tables.
 
-import { KNOWN_NEEDS } from "../lib/book-needs.js";
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from "fs";
 import { resolve, dirname, join } from "path";
 import { fileURLToPath } from "url";
@@ -643,12 +642,6 @@ function buildPage() {
 
   const sections = [];
 
-  const needsText = Object.entries(KNOWN_NEEDS)
-    .map(
-      ([name, { field, words }]) =>
-        `<code>${escapeHtml(name)}</code>, ${escapeHtml(words)}, for the field <code>${escapeHtml(field)}</code>`,
-    )
-    .join("; ");
   sections.push(`      <h2 id="what-it-is">What DIYA-GL&trade; is</h2>
       <p>
         DIYA-GL&trade; is the file format behind DIY Accounting's DIYA-GL pages, its command line tools and the spreadsheets it generates. A whole
@@ -696,7 +689,8 @@ function buildPage() {
       <p>
         A field that changes a figure is also named in <code>diya-gl:needs</code>, with words for a person. A program that does not know a
         name there opens the book, shows its lines and saves it, and gives no figure, report or check from it. It says what the records use.
-        The writer states a need only in a book that has the field. Today there is one: ${needsText}.
+        A writer states a need from the release after the one that first works the field out, or at once for a field that no released version
+        works out. No writer states one today, because the versions that lack <code>diya-gl:finalTradingDate</code> refuse it themselves.
       </p>
       <p>
         Versions of the <code>diya-gl</code> package up to 1.2.131 refuse a book that holds any field they do not know. They do not know

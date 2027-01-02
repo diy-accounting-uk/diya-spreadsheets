@@ -14,7 +14,12 @@ export const NEEDS_FIELD = "diya-gl:needs";
 
 const WRITTEN_FORMAT = supported.bookFormats.find(({ writes }) => writes);
 
-/** The needs that this version works out: {name: {field, words, since}}. */
+/**
+ * The needs that this version works out: {name: {field, words, since, statedFrom}}.
+ * since is the release that first works the field out, and is absent when no
+ * release does. statedFrom is the release that first states the need, and is
+ * absent when no writer states it.
+ */
 export const KNOWN_NEEDS = WRITTEN_FORMAT.needs;
 
 const valueAt = (book, path) => path.split(".").reduce((value, key) => value?.[key], book);
@@ -68,17 +73,20 @@ export function refuseFiguresOfUnknownNeeds(book) {
 }
 
 /**
- * The book with diya-gl:needs as it has to be written: each known need whose
- * field the book has, and each name that this version does not know. A book
- * that needs nothing has no such field, because an engine from before the
- * field refuses a book that has it.
+ * The book with diya-gl:needs as it has to be written: each known need that a
+ * writer states and whose field the book has, and each name that this version
+ * does not know. A book that needs nothing has no such field, because an
+ * engine from before the field refuses a book that has it.
  * @param {Object} book - parsed book.toml
+ * @param {Object} [knownNeeds] - the needs to state from
  * @returns {Object} the same book where nothing changes
  */
-export function withNeedsStated(book) {
+export function withNeedsStated(book, knownNeeds = KNOWN_NEEDS) {
   if (schemaVersionOf(book) !== WRITTEN_FORMAT.schema) return book;
   const { [NEEDS_FIELD]: stated, ...documentInfo } = book.documentInfo;
-  const needed = Object.entries(KNOWN_NEEDS).filter(([, { field }]) => valueAt(book, field) !== undefined);
+  const needed = Object.entries(knownNeeds).filter(
+    ([, { field, statedFrom }]) => statedFrom !== undefined && valueAt(book, field) !== undefined,
+  );
   const needs = {
     ...Object.fromEntries(needed.map(([name, { words }]) => [name, words])),
     ...Object.fromEntries(unknownNeeds(book).map(({ name, words }) => [name, words])),

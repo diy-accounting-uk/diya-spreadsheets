@@ -1227,7 +1227,9 @@ in `book.toml` it is `employees = []`, before the first table.
 
 A field that changes a figure is also named in `diya-gl:needs` of `documentInfo` (section 9.4).
 An engine that does not know a name there opens the book, shows its lines and saves it, and
-gives no figure, report, check or workbook from it.
+gives no figure, report, check or workbook from it. A writer states a need from the release after
+the one that first works the field out, or at once for a field that no released engine works out.
+No writer states one today, because the engines that lack `diya-gl:finalTradingDate` refuse it themselves.
 
 The published engines up to version 1.2.131 refuse a book that holds any field they do not know,
 `diya-gl:needs` among them.
@@ -1316,7 +1318,7 @@ Apart from the marker and these fields, v4 is v3.
 | Where | Field | Values |
 | --- | --- | --- |
 | `documentInfo` | `diya-gl:formatVersion` | `diya-gl/5` |
-| `documentInfo` | `diya-gl:needs` | the fields of this book that change its figures and that an older engine can lack, each name with words for a person: `finalTradingDate = "the final date of trading"`. Written only in a book that has such a field |
+| `documentInfo` | `diya-gl:needs` | the fields of this book that change its figures and that an older engine can lack, each name with words for a person. Written only in a book that has such a field (section 9.1) |
 | wherever the book or a line names an account | the account | a long code, such as `trade-debtors`, in place of a four-digit number |
 
 A book names an account in these places:
