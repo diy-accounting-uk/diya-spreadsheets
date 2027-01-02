@@ -20,6 +20,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { createContext, runInContext } from "vm";
 import JSZip from "jszip";
+import { workbookSetFromWorkbook, workbookSetFromZipBytes } from "../lib/workbook-set.js";
 import { openWorkbookPackage, guardWorkbookPackage, PackagePartError } from "../lib/diya-gl-interchange.js";
 import { extractLines, bstExtractionMap } from "../lib/xlsx-exporter.js";
 import { readXlsxCellValues } from "../lib/xlsx-reader.js";
@@ -55,9 +56,9 @@ async function sePackageZip() {
   return zip.generateAsync({ type: "uint8array" });
 }
 
-describe("the set books/xlsx-cells.js opens is a workbook set the engine reads", () => {
+describe("the set that an upload opens", () => {
   it("sniffs a package set as Self Employed and passes it to the SE anchor table and extractors", async () => {
-    const set = await page.DiyaGlXlsxCells.openWorkbookSet(await sePackageZip());
+    const set = await workbookSetFromZipBytes(await sePackageZip());
 
     expect(set.names()).toEqual(
       readdirSync(SE_PACKAGE_DIR)
@@ -71,7 +72,7 @@ describe("the set books/xlsx-cells.js opens is a workbook set the engine reads",
   }, 120000);
 
   it("sniffs a single workbook as Basic Sole Trader, over the same set contract", async () => {
-    const set = await page.DiyaGlXlsxCells.openWorkbookSetFromWorkbook("GB_Accounts_Basic_Sole_Trader.xlsx", readFileSync(BST_WORKBOOK));
+    const set = await workbookSetFromWorkbook("GB_Accounts_Basic_Sole_Trader.xlsx", readFileSync(BST_WORKBOOK));
 
     expect(set.names()).toEqual(["GB_Accounts_Basic_Sole_Trader.xlsx"]);
     expect((await openWorkbookPackage(set)).product).toBe("bst");
@@ -79,12 +80,12 @@ describe("the set books/xlsx-cells.js opens is a workbook set the engine reads",
   }, 60000);
 
   it("addresses a workbook that arrived under some other extension as a workbook", async () => {
-    const set = await page.DiyaGlXlsxCells.openWorkbookSetFromWorkbook("accounts.dat", readFileSync(BST_WORKBOOK));
+    const set = await workbookSetFromWorkbook("accounts.dat", readFileSync(BST_WORKBOOK));
     expect(set.names()).toEqual(["workbook.xlsx"]);
   });
 
   it("refuses one workbook of a package by the part it is, not by the product it is nearest", async () => {
-    const set = await page.DiyaGlXlsxCells.openWorkbookSetFromWorkbook(HUB_FILE, readFileSync(resolve(SE_PACKAGE_DIR, HUB_FILE)));
+    const set = await workbookSetFromWorkbook(HUB_FILE, readFileSync(resolve(SE_PACKAGE_DIR, HUB_FILE)));
 
     await expect(openWorkbookPackage(set)).rejects.toThrow(PackagePartError);
     await expect(openWorkbookPackage(set)).rejects.toThrow(
@@ -101,7 +102,7 @@ describe("the cells books/xlsx-cells.js reads", () => {
       zip.file("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>');
       zip.file("xl/worksheets/sheet1.xml", `<worksheet><sheetData><row r="1">${cells}</row></sheetData></worksheet>`);
       const bytes = await zip.generateAsync({ type: "uint8array" });
-      return page.DiyaGlXlsxCells.withCellReaders(await page.DiyaGlXlsxCells.openWorkbookSetFromWorkbook("book.xlsx", bytes));
+      return page.DiyaGlXlsxCells.withCellReaders(await workbookSetFromWorkbook("book.xlsx", bytes));
     };
     const valuesOf = async (cells) => {
       const set = await workbookOf(cells);
@@ -125,7 +126,7 @@ describe("books/drift.js reads a unit for every cell the product declares one fo
   }
 
   it("captures the Self Employed hub's figures, whose rows carry no unit column at all", async () => {
-    const set = page.DiyaGlXlsxCells.withCellReaders(await page.DiyaGlXlsxCells.openWorkbookSet(await sePackageZip()));
+    const set = page.DiyaGlXlsxCells.withCellReaders(await workbookSetFromZipBytes(await sePackageZip()));
     const layer = await capture(seProduct, page.DiyaGlProducts.se, set, HUB_FILE);
 
     const labels = seProduct.cellLabels();
@@ -141,9 +142,7 @@ describe("books/drift.js reads a unit for every cell the product declares one fo
   }, 120000);
 
   it("captures the same Basic Sole Trader cells the row's own unit column names", async () => {
-    const set = page.DiyaGlXlsxCells.withCellReaders(
-      await page.DiyaGlXlsxCells.openWorkbookSetFromWorkbook("bst.xlsx", readFileSync(BST_WORKBOOK)),
-    );
+    const set = page.DiyaGlXlsxCells.withCellReaders(await workbookSetFromWorkbook("bst.xlsx", readFileSync(BST_WORKBOOK)));
     const manifest = page.DiyaGlProducts.bst;
     const layer = await capture(bstProduct, manifest, set, "bst.xlsx");
 

@@ -110,6 +110,7 @@
     autosaving: false,
     autosaveFailed: false,
     // Set when the open book was read from a workbook, until the reader closes the note about it.
+    notRead: "", // the workbooks of the opened zip that are no file of the package, in words
     openedAs: null, // the package a workbook was opened as, in words, until its note is closed
     finalDateLeftOut: false,
     // The accounts of the workbook just opened against the figures worked out here, until the reader closes the note.
@@ -1890,6 +1891,7 @@
     els.viewRoot.innerHTML =
       renderReturnBand() +
       renderSummaryBookBand() +
+      renderOpeningDifferenceNote() +
       renderAgreementNote() +
       renderLeftOutNote() +
       renderWorkbookNote() +
@@ -2261,9 +2263,65 @@
     return (
       '<p class="workbook-note" id="workbook-note"><span>' +
       esc(state.openedAs) +
-      ".</span> <span>Changes stay in this book; download a copy to get a workbook.</span> " +
+      ".</span> " +
+      (state.notRead ? "<span>" + esc(state.notRead) + "</span> " : "") +
+      "<span>Changes stay in this book; download a copy to get a workbook.</span> " +
       '<button type="button" class="btn" id="workbook-note-close">Close this note</button></p>'
     );
+  }
+
+  // In pounds. A larger difference is a balance to find, and no rounding.
+  var SMALL_OPENING_DIFFERENCE = 5;
+
+  // The note stands for as long as the two sides of the opening balance sheet differ, so it has no
+  // button to close it. Nothing changes until the person presses the one it has.
+  function renderOpeningDifferenceNote() {
+    var out = SNAPSHOT.openingDifference;
+    if (!out) return "";
+    var engine = SNAPSHOT.context.engine;
+    var isSmall = Math.abs(out.difference) < SMALL_OPENING_DIFFERENCE;
+    return (
+      '<p class="workbook-note" id="opening-difference-note"><span>' +
+      esc(engine.openingDifferenceInWords(out)) +
+      (engine.isReadFromWorkbook(state.book) ? " Your workbook shows the same." : "") +
+      "</span> " +
+      '<button type="button" class="btn" id="opening-difference-' +
+      (isSmall ? "settle" : "see") +
+      '">' +
+      (isSmall ? "Put " + esc(engine.differenceAmount(out)) + " in retained earnings" : "See the opening balances") +
+      "</button></p>"
+    );
+  }
+
+  function bindOpeningDifferenceNote() {
+    var settle = document.getElementById("opening-difference-settle");
+    var see = document.getElementById("opening-difference-see");
+    if (settle) settle.addEventListener("click", settleOpeningDifference);
+    if (see) {
+      see.addEventListener("click", function () {
+        goToView("business-details");
+        var heading = document.getElementById("opening-balance-sheet");
+        heading.scrollIntoView();
+        heading.focus();
+      });
+    }
+  }
+
+  function settleOpeningDifference() {
+    var engine = SNAPSHOT.context.engine;
+    var amount = engine.differenceAmount(SNAPSHOT.openingDifference);
+    var reason = "The opening balances were " + amount + " out";
+    commitBookAndLines(
+      function () {
+        var balances = engine.differenceInReserves(state.lines, engine.openingBalanceDifference(state.book, state.lines));
+        return window.DiyaGlEdits.setOpeningBalances(state.book, state.lines, balances, reason);
+      },
+      "put " + amount + " of opening difference in retained earnings",
+      "Put " + amount + " in retained earnings. Your opening balances balance.",
+      reason,
+    ).then(function () {
+      els.appBody.focus();
+    });
   }
 
   // The figures are those of the opened workbook, so an edit takes the note away and undo brings it back.
@@ -2362,6 +2420,7 @@
   }
 
   function bindWorkbookNotes() {
+    bindOpeningDifferenceNote();
     bindNote("agreement-note", "agreement");
     bindNote("left-out-note", "leftOut");
     bindNote("workbook-note", "openedAs");
@@ -3454,7 +3513,9 @@
   function showEmptyStateMessage(text, isError, details) {
     var msg = document.getElementById("empty-state-message");
     if (!msg) return;
-    msg.textContent = text;
+    // A refusal says what the file is first, and then what to do.
+    var said = isError ? /^(.+?[.?!])\s+(.+)$/s.exec(text) : null;
+    msg.innerHTML = said ? "<strong>" + esc(said[1]) + "</strong> " + esc(said[2]) : esc(text);
     msg.classList.toggle("upload-error", !!isError);
     var list = document.getElementById("empty-state-details");
     if (!list) return;
@@ -3523,33 +3584,86 @@
       });
   }
 
-  // Runs attempt(yearEnd) on a file, first with no year end. A package whose own
-  // is not the one of its entries is asked about, and a year end that the
-  // reader refuses brings the question back with the reason.
-  function askingYearEnd(file, attempt, yearEnd, question) {
-    return attempt(yearEnd).catch(function (error) {
+  // Runs attempt(answers) on a file, first with none. A package that the reader has a question
+  // about is asked about here, and a year end that the reader refuses brings the question back
+  // with the reason. answers holds the year end, and the copy to read of each workbook that the
+  // zip has twice.
+  function askingAboutFile(file, attempt, answers, question) {
+    return attempt(answers).catch(function (error) {
+      if (error.name === "SecondCopyError") {
+        return askWhichCopy(error).then(function (name) {
+          if (!name) throw new Error(file.name + " is not open, because it has a workbook twice. Open it again to choose one.");
+          return askingAboutFile(file, attempt, Object.assign({}, answers, { use: answers.use.concat(name) }), question);
+        });
+      }
       var isQuestion = error.name === "YearEndQuestionError";
       if (!isQuestion && !(question && error.name === "YearEndNotUsableError")) throw error;
       var asked = isQuestion ? error : question;
-      return askYearEnd(asked, isQuestion ? null : { yearEnd: yearEnd, why: error.message }).then(function (answer) {
-        if (!answer) throw new Error(file.name + " is not open, because it needs a year end. Open it again to give one.");
-        return askingYearEnd(file, attempt, answer, asked);
+      return askYearEnd(asked, isQuestion ? null : { yearEnd: answers.yearEnd, why: error.message }).then(function (yearEnd) {
+        if (!yearEnd) throw new Error(file.name + " is not open, because it needs a year end. Open it again to give one.");
+        return askingAboutFile(file, attempt, Object.assign({}, answers, { yearEnd: yearEnd }), asked);
       });
     });
   }
 
   function sniffFile(file) {
-    return askingYearEnd(file, function (yearEnd) {
-      return window.DiyaGlLoader.sniff(file, yearEnd);
-    });
+    return askingAboutFile(
+      file,
+      function (answers) {
+        return window.DiyaGlLoader.sniff(file, answers).then(function (sniffed) {
+          return Object.assign({ use: answers.use }, sniffed);
+        });
+      },
+      { use: [] },
+    );
   }
 
   // The entries of a workbook are read here, so this is where most packages are asked about.
   function loadSniffedFile(file, sniffed, manifest) {
-    return askingYearEnd(file, function (yearEnd) {
-      if (!yearEnd) return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
-      return window.DiyaGlLoader.sniff(file, yearEnd).then(function (answered) {
-        return window.DiyaGlLoader.loadSniffed(answered, manifest);
+    return askingAboutFile(
+      file,
+      function (answers) {
+        if (!answers.yearEnd) return window.DiyaGlLoader.loadSniffed(sniffed, manifest);
+        return window.DiyaGlLoader.sniff(file, answers).then(function (answered) {
+          return window.DiyaGlLoader.loadSniffed(answered, manifest);
+        });
+      },
+      { use: sniffed.use },
+    );
+  }
+
+  // Resolves to the name of the copy that the person picks, or null when they leave the question.
+  // No copy is marked when it opens, because the choice is theirs.
+  function askWhichCopy(question) {
+    return new Promise(function (resolve) {
+      var ui = window.DiyaGlFilingDialog;
+      var answer = null;
+      var dialog = ui.open("second-copy-dialog", "Which copy to read", function () {
+        resolve(answer);
+      });
+      var group = ui.add(dialog.box, "fieldset", "", { "class": "copy-choice", "aria-describedby": "second-copy-message" });
+      ui.add(group, "legend", question.message);
+      var choices = question.copies.map(function (copy, index) {
+        var row = ui.add(group, "label", "", { for: "second-copy-" + index });
+        var radio = ui.add(row, "input", "", { type: "radio", name: "second-copy", id: "second-copy-" + index });
+        ui.add(row, "span", question.details[index]);
+        return { radio: radio, name: copy.name };
+      });
+      var message = ui.add(dialog.box, "p", "", { id: "second-copy-message", class: "filing-dialog-message", role: "alert" });
+      var pressed = ui.buttons(dialog.box, { id: "second-copy-cancel", text: "Cancel" }, { id: "second-copy-go", text: "Read this copy" });
+      choices[0].radio.focus();
+      pressed.dismiss.addEventListener("click", dialog.close);
+      pressed.act.addEventListener("click", function () {
+        var picked = choices.find(function (choice) {
+          return choice.radio.checked;
+        });
+        if (!picked) {
+          message.textContent = "Choose one of the copies.";
+          choices[0].radio.focus();
+          return;
+        }
+        answer = picked.name;
+        dialog.close();
       });
     });
   }
@@ -3762,6 +3876,7 @@
     state.autosavedAt = null;
     state.autosaveFailed = false;
     state.openedAs = null;
+    state.notRead = "";
     state.finalDateLeftOut = null;
     state.leftOut = null;
     state.agreement = null;
@@ -3826,6 +3941,7 @@
     state.autosaving = false;
     state.autosaveFailed = false;
     state.openedAs = snapshot.openedAs || null;
+    state.notRead = snapshot.notRead || "";
     state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
     state.leftOut = snapshot.leftOut || null;
     state.agreement = snapshot.agreement || null;
@@ -4073,11 +4189,11 @@
   // A change to the book and its lines together, such as a payslip that adds
   // its employee: edit resolves to { book, lines }. One undo step. It waits
   // its turn as commit does, so edit reads state.book and state.lines.
-  function commitBookAndLines(edit, undoLabel, toastMessage) {
+  function commitBookAndLines(edit, undoLabel, toastMessage, reason) {
     if (state.committing) {
       return new Promise(function (resolve) {
         state.waitingEdits.push(function () {
-          resolve(commitBookAndLines(edit, undoLabel, toastMessage));
+          resolve(commitBookAndLines(edit, undoLabel, toastMessage, reason));
         });
       });
     }
@@ -4087,7 +4203,7 @@
     return keyPressDone()
       .then(edit)
       .then(function (next) {
-        return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel);
+        return window.DiyaGlEdits.record({ book: previousBook, lines: previousLines }, next, undoLabel, reason);
       })
       .then(function (recorded) {
         return window.DiyaGlLoader.recalculateWithBook(recorded.book, recorded.lines, state.context);

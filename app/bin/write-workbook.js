@@ -24,7 +24,7 @@ import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { saveWorkbook, saveWorkbookFiles, savePackageZip, productOf } from "../lib/product-workbook.js";
 import { productModule, PRODUCTS } from "../lib/products.js";
 import { unknownFields } from "../lib/diya-gl-schema.js";
-import { endOnError, sayAgreement, sayLeftOut, YEAR_END_USAGE } from "./export.js";
+import { endOnError, everyArg, sayWhatWasRead, USE_USAGE, YEAR_END_USAGE } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 function parseArgs(argv) {
@@ -39,12 +39,13 @@ function parseArgs(argv) {
   const outputDir = getArg("--output-dir");
   const offset = getArg("--offset");
   const yearEnd = getArg("--year-end") ?? undefined;
+  const use = everyArg(args, "--use");
   const asZip = args.includes("--zip");
 
   const usage =
     "Usage: diya-gl write-workbook --data <dir> --output-dir <dir> [--zip] [--offset <duration>]\n" +
-    "   or: diya-gl write-workbook --file <path> --output-dir <dir> [--zip] [--year-end <YYYY-MM-DD>]\n" +
-    YEAR_END_USAGE;
+    "   or: diya-gl write-workbook --file <path> --output-dir <dir> [--zip] [--year-end <YYYY-MM-DD>] [--use <name.xlsx>]\n" +
+    `${YEAR_END_USAGE}\n${USE_USAGE}`;
   exitWithUsageOnHelp(argv, usage);
 
   if (!dataDir && !file) {
@@ -59,27 +60,31 @@ function parseArgs(argv) {
     console.error("Error: --year-end goes with --file");
     process.exit(1);
   }
+  if (dataDir && use.length > 0) {
+    console.error("Error: --use goes with --file");
+    process.exit(1);
+  }
   if (!outputDir) {
     console.error("Error: --output-dir is required");
     process.exit(1);
   }
 
-  return { dataDir, file, outputDir, offset, asZip, yearEnd };
+  return { dataDir, file, outputDir, offset, asZip, yearEnd, use };
 }
 
-async function loadBookAndLines(dataDir, file, offset, yearEnd) {
+async function loadBookAndLines(dataDir, file, offset, { yearEnd, use }) {
   if (dataDir) {
     return loadDiyaGlData(resolve(dataDir), offset);
   }
   const bytes = readFileSync(resolve(file));
-  const { book, lines, agreement, leftOut } = await readBookSource(bytes, file, {
+  const source = await readBookSource(bytes, file, {
     products: PRODUCTS,
     suiteConcepts: frcSuiteConcepts,
     yearEnd,
+    use,
   });
-  sayLeftOut(leftOut);
-  sayAgreement(agreement);
-  return { book, lines };
+  sayWhatWasRead(source);
+  return source;
 }
 
 // The lines of the book that the workbook does not hold, each with its reason.
@@ -90,14 +95,14 @@ function sayWhatIsLeftOut(leftOut = []) {
 }
 
 async function main() {
-  const { dataDir, file, outputDir, offset, asZip, yearEnd } = parseArgs(process.argv);
+  const { dataDir, file, outputDir, offset, asZip, yearEnd, use } = parseArgs(process.argv);
   const resolvedOutput = resolve(outputDir);
 
   console.log(`=== write-workbook.js ===`);
   console.log(`Source:     ${dataDir ? resolve(dataDir) : resolve(file)}`);
   console.log(`Output:     ${resolvedOutput}`);
 
-  const { book, lines } = await loadBookAndLines(dataDir, file, offset, yearEnd);
+  const { book, lines } = await loadBookAndLines(dataDir, file, offset, { yearEnd, use });
   const product = productModule(productOf(book));
   const unknown = unknownFields(book, lines);
   if (unknown.length > 0) console.warn(`  Left out, because a workbook has no place for them: ${unknown.join(", ")}`);

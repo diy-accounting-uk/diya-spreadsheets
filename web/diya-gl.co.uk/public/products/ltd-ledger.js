@@ -1266,7 +1266,7 @@
       periodAndVatFields(snap.book, helpers) +
       helpers.flatRateFields(snap.book) +
       "</div>" +
-      "<h3>Opening balance sheet</h3>" +
+      '<h3 id="opening-balance-sheet" tabindex="-1">Opening balance sheet</h3>' +
       '<p class="view-lede">What the company owned and owed when the year began. Net book value, cash and bank, and tax and social security each total several accounts.</p>' +
       openingBalanceWaysIn(helpers) +
       '<div class="panel-card panel-form-width">' +

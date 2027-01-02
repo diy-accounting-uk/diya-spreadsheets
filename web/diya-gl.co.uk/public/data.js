@@ -331,10 +331,11 @@
    * The legacy .xls and anything unrecognised reach readBookSource too,
    * purely to raise its own named refusal.
    * @param {File} file
-   * @param {string} [yearEnd] - the year end that the person gave, where the first open asked for it
+   * @param {{yearEnd?: string, use?: string[]}} [answers] - what the person gave, where an earlier open asked for it:
+   *   the year end, and the copy to read of each workbook that the zip has twice
    * @returns {Promise<{kind: string, name: string, productId: string, opened?: Object, book?: Object, lines?: Array}>}
    */
-  async function sniff(file, yearEnd) {
+  async function sniff(file, answers) {
     var engine = await loadEngine();
     var fileBytes = new Uint8Array(await file.arrayBuffer());
     assertWithinUploadLimit(fileBytes);
@@ -342,10 +343,8 @@
     var kind = await engine.detectBookSource(fileBytes, file.name);
     if (kind === "workbook" || kind === "package-zip" || kind === "package-set") {
       var set =
-        kind === "workbook"
-          ? await global.DiyaGlXlsxCells.openWorkbookSetFromWorkbook(file.name, fileBytes)
-          : await global.DiyaGlXlsxCells.openWorkbookSet(fileBytes);
-      var opened = await engine.openWorkbookPackage(set, { yearEnd: yearEnd });
+        kind === "workbook" ? await engine.workbookSetFromWorkbook(file.name, fileBytes) : await engine.workbookSetFromZipBytes(fileBytes);
+      var opened = await engine.openWorkbookPackage(set, answers);
       opened.set = global.DiyaGlXlsxCells.withCellReaders(opened.set);
       return { kind: kind, name: file.name, productId: opened.product, opened: opened };
     }
@@ -570,6 +569,7 @@
     var snapshot = assembleSnapshot(ctx);
     snapshot.context = fullContext;
     snapshot.edited = !!context.edited;
+    snapshot.openingDifference = engine.openingBalanceDifference(book, lines);
     snapshot.source = context.source || null;
     snapshot.report = buildReport(ctx, expected);
     return snapshot;
@@ -782,6 +782,7 @@
       sniffed.opened.layout,
       sniffed.opened.yearEnd || new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10),
     );
+    snapshot.notRead = engine.notReadInWords(sniffed.opened.notRead);
     snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
     snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);

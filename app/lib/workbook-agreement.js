@@ -299,12 +299,20 @@ function interestInWords({ amount, file, sheet, cell, answer }) {
   );
 }
 
+const PROFIT = "Profit before tax";
+const profitOrLoss = (amount) => `${amount < 0 ? "loss" : "profit"} of ${inPounds(Math.abs(amount))}`;
+
 // What the figures that differ and the figures that show an error say.
 function differenceInWords(agreement) {
   const errors = agreement.figures.filter(({ error }) => error !== undefined);
-  const count = agreement.figures.filter(isApart).length;
+  const apart = agreement.figures.filter(isApart);
+  const count = apart.length;
+  const profit = apart.find(({ name }) => name === PROFIT);
   const said = [];
-  if (count > 0) {
+  if (profit) {
+    said.push(`Your workbook shows a ${profitOrLoss(profit.workbook)}. We work it out as a ${profitOrLoss(profit.ours)}.`);
+    if (count > 1) said.push(`${count - 1} other ${count === 2 ? "figure differs" : "figures differ"} too.`);
+  } else if (count > 0) {
     said.push(
       `${count === 1 ? "1 figure differs" : `${count} figures differ`} between the accounts in the workbook and the figures that DIYA-GL works out from its entries.`,
     );

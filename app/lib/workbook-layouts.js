@@ -12,6 +12,7 @@
 import JSZip from "jszip";
 import supported from "../data/supported-versions.json" with { type: "json" };
 import { buildSheetMap, loadSharedStrings, readCellValue, decodeXmlEntities, escapeXml } from "./xlsx-parts.js";
+import { shortList } from "./anchors/run.js";
 import { BANK_LAYOUTS, monthTabOrder } from "./ltd-layout.js";
 import { customPropertyOf } from "./workbook-custom-properties.js";
 
@@ -636,16 +637,13 @@ export async function setAsRead(set, known, yearEnd) {
 // A package that a person changed
 // ============================================================================
 
-const DETAILS_SHOWN = 10;
-
 function detailsOf(findings, tabOf) {
   const lines = findings.map((finding) => {
     if (!finding.sheet) return `${finding.missingFile} is missing`;
     const place = `${finding.file ? `${finding.file}, ` : ""}sheet "${tabOf(finding)}"`;
     return finding.cell ? `${place}, cell ${finding.cell}: ${wordsFound(finding)}` : `${place} is missing`;
   });
-  const more = lines.length - DETAILS_SHOWN;
-  return more > 0 ? [...lines.slice(0, DETAILS_SHOWN), `and ${more} more`] : lines;
+  return shortList(lines);
 }
 
 const wordsFound = ({ message }) => message.slice(message.indexOf("expected header"));

@@ -62,7 +62,7 @@ import {
   setBudget,
 } from "../diya-gl-edits.js";
 import { LTD_LINE_EDITS, LTD_BOOK_EDITS } from "../diya-gl-edits-ltd.js";
-import { OPENING_BALANCE_EDITS } from "../diya-gl-edits-opening.js";
+import { OPENING_BALANCE_EDITS, openingDifferenceInWords } from "../diya-gl-edits-opening.js";
 import { PARTNERSHIP_BOOK_EDITS } from "../diya-gl-edits-partnership.js";
 import { RECEIPT_LINE_EDITS } from "../diya-gl-edits-receipt.js";
 import { PAYROLL_JOURNAL_EDITS } from "../payroll-journal-import.js";
@@ -92,6 +92,7 @@ import { buildNewBook } from "../diya-gl-new-book.js";
 import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
 import { leftOutInWords } from "../left-out-rows.js";
+import { notReadInWords } from "../second-copies.js";
 import { agreementInWords } from "../workbook-agreement.js";
 import { retention } from "../diya-gl-retention.js";
 import { cisReport } from "../cis-report.js";
@@ -249,6 +250,10 @@ function diffFigures(beforeDocument, afterDocument) {
   return moved;
 }
 
+// A refusal with the list behind it, which an assistant has no "Details" to open for.
+const withItsDetails = (error) =>
+  error.details?.length > 0 ? new Error([error.message, ...error.details.map((line) => `- ${line}`)].join("\n"), { cause: error }) : error;
+
 /**
  * extract_book: a .xlsx or .zip path in, D (book + lines, canonical and
  * parsed), the overtype sidecar and, for a workbook, its own accounts against
@@ -257,13 +262,17 @@ function diffFigures(beforeDocument, afterDocument) {
  * and a disagreement is refused by name rather than read as the wrong
  * product.
  */
-async function extractBook(session, { path, product, yearEnd }) {
+async function extractBook(session, { path, product, yearEnd, use }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
-  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout } = await extractBookFromFile(resolved, {
-    product,
-    yearEnd,
-  });
+  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout, notRead, openingBalances } =
+    await extractBookFromFile(resolved, {
+      product,
+      yearEnd,
+      use,
+    }).catch((error) => {
+      throw withItsDetails(error);
+    });
   const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
   loadIntoSession(session, book, lines, resolved, documents);
   return {
@@ -281,6 +290,8 @@ async function extractBook(session, { path, product, yearEnd }) {
     }),
     ...(agreement && { agreement: { ...agreement, summary: agreementInWords(agreement) } }),
     ...(leftOut && { leftOut, leftOutSummary: leftOutInWords(leftOut) }),
+    ...(notRead?.length > 0 && { notRead, notReadSummary: notReadInWords(notRead) }),
+    ...(openingBalances && { openingBalances: { ...openingBalances, summary: openingDifferenceInWords(openingBalances) } }),
     bookChecks: heldBack ? null : await bookChecksFor(book, lines),
   };
 }
@@ -898,7 +909,7 @@ const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
-      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. Replaces the session's loaded book.",
+      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. When the call is refused because the zip has a workbook twice, tell the person what the refusal says of each copy, ask which one is right, and call again with its name in use: never pick one for them. notRead names the workbooks of the zip that are no file of the package, and notReadSummary says it in words: tell the person. openingBalances is there when a Company's opening balances do not balance: difference, assetsLessDebts and capitalAndReserves in pounds, and summary in words. The book keeps them as they are. Tell the person, and change them with the edit setOpeningBalances when the person says which balance is wrong. Replaces the session's loaded book.",
     inputSchema: {
       type: "object",
       properties: {
@@ -913,6 +924,12 @@ const TOOL_DEFINITIONS = {
           type: "string",
           description:
             "Optional, YYYY-MM-DD: the year end that the person confirmed, after a refusal because the year end of the workbook is not the one of its entries",
+        },
+        use: {
+          type: "array",
+          items: { type: "string" },
+          description:
+            "Optional: of each workbook that the zip has twice, the name of the copy that the person picked, after a refusal that names the copies",
         },
       },
       required: ["path"],

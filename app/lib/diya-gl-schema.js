@@ -30,6 +30,7 @@ import { longCodeFaults } from "./diya-gl-v5.js";
 import { retention, KEEP_UNTIL_FIELD } from "./diya-gl-retention.js";
 import { finalTradingDateFaults } from "./final-trading-date.js";
 import { importLogFaults } from "./diya-gl-import-log.js";
+import { isOpeningBalanceLine } from "./scenario-extractor.js";
 import { PROPERTIES_FIELD, PROPERTY_REF_FIELD } from "./property-accounts.js";
 import { placeInWords, unkeptFaults, unknownPlaceOf } from "./unknown-fields.js";
 
@@ -399,11 +400,13 @@ const ORIGINAL_AMOUNT_FIELDS = [
 const COMPANY_PRODUCT = "Company";
 
 // Each journal entry of a Company book (the journal lines sharing a document
-// reference) whose debits and credits part by a penny or more.
+// reference) whose debits and credits part by a penny or more. The opening
+// journal is no fault of the book: a person's own workbook can be out by what
+// they rounded, so the book opens and saves, and says so (openingBalanceDifference).
 function unbalancedJournalEntries(lines) {
   const entries = new Map();
   for (const line of lines) {
-    if (line.sourceJournalID !== "journal") continue;
+    if (line.sourceJournalID !== "journal" || isOpeningBalanceLine(line)) continue;
     const key = line.documentReference ?? `no reference, ${line.entryNumber}`;
     const entry = entries.get(key) ?? { reference: key, debit: 0, credit: 0, entryNumbers: [] };
     const pence = Math.round((Number(line.amount) || 0) * 100);

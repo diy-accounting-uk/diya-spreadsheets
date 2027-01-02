@@ -32,6 +32,7 @@ import { calculateFromDiyaGl } from "../../app/lib/diya-gl-calculator.js";
 import { diyaGlToScenario } from "../../app/lib/diya-gl-loader.js";
 import { writeBookJson } from "../../app/lib/diya-gl-interchange.js";
 import { applyCellWrites, toExcelSerial } from "../../app/lib/spreadsheet-runner.js";
+import { readXlsxCellValues } from "../../app/lib/xlsx-reader.js";
 import { traderBook } from "../../app/test/helpers/ended-trade-book.js";
 import {
   exampleFiles,
@@ -41,6 +42,7 @@ import {
   withInterestAnswer,
   withSaleChangedLater,
 } from "../../app/test/helpers/typed-over-accounts.js";
+import { linkedToCopy, savedOn } from "../../app/test/helpers/second-copies.js";
 import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
@@ -1129,8 +1131,118 @@ test("a Company package with a tab renamed is refused by that tab, and many miss
   await chooseFiles(page, "ltd", { ...files, "Purchases.xlsx": await renamed("Purchases.xlsx", /(<sheet [^>]*name=")/g, "$1Old ") });
   await expect(message).toContainText("is not in Purchases.xlsx", { timeout: 60_000 });
   await page.locator("#empty-state-details summary").click();
-  await expect(page.locator("#empty-state-details li")).toHaveCount(11);
+  await expect(page.locator("#empty-state-details li")).toHaveCount(10);
   await expect(page.locator("#empty-state-details li").last()).toHaveText(/^and \d+ more$/);
+});
+
+// ── A zip with a workbook of the package twice ──
+
+const RECOVERED = "Purchases(AutoRecovered).xlsx";
+
+async function withSecondCopy() {
+  const files = exampleFiles("se");
+  const more = await applyCellWrites(files["Purchases.xlsx"], { Jun: { A250: JUNE, B250: "Hill Farm Dairy", F250: "s", G250: 48 } });
+  return {
+    ...files,
+    "Purchases.xlsx": await savedOn(files["Purchases.xlsx"], "2026-05-03"),
+    [RECOVERED]: await savedOn(more, "2026-06-11"),
+    "Financialaccounts.xlsx": await linkedToCopy(files["Financialaccounts.xlsx"], "Purchases.xlsx", RECOVERED),
+    "Mileage plan.xlsx": Buffer.from("a list of journeys"),
+  };
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`a zip with two copies of a workbook asks which one is right, and reads that one, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await chooseFiles(page, "se", await withSecondCopy());
+    const dialog = page.locator("#second-copy-dialog");
+    await expect(dialog).toContainText("This zip has two copies of Purchases.xlsx. Which one is right?", { timeout: 60_000 });
+    await expect(dialog.locator("label")).toHaveText([
+      /^"Purchases\.xlsx", last saved 3 May 2026, \d+ entries$/,
+      /^"Purchases\(AutoRecovered\)\.xlsx", last saved 11 June 2026, \d+ entries, the accounts workbook was worked out with this one$/,
+    ]);
+    await expect(dialog.locator("input:checked")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "Read this copy" }).click();
+    await expect(dialog.getByRole("alert")).toHaveText("Choose one of the copies.");
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#second-copy-dialog").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `second-copy-${width}.png`) });
+
+    await dialog.getByLabel(RECOVERED).check();
+    await dialog.getByRole("button", { name: "Read this copy" }).click();
+    await expect(page.locator("#workbook-note")).toContainText('Not read: "Mileage plan.xlsx", because it is no file of the package.', {
+      timeout: 60_000,
+    });
+    const bought = await page.evaluate(
+      () => window.DIYA_GL_SNAPSHOT.lines.filter((line) => line.detailComment === "Hill Farm Dairy").length,
+    );
+    expect(bought).toBe(1);
+  });
+}
+
+test("a zip with two copies of a workbook stays closed when the person leaves the question", async ({ page }) => {
+  await chooseFiles(page, "se", await withSecondCopy());
+  await page.locator("#second-copy-cancel").click({ timeout: 60_000 });
+  await expect(page.locator("#empty-state-message")).toHaveText(
+    "package.zip is not open, because it has a workbook twice. Open it again to choose one.",
+  );
+});
+
+// ── Opening balances that do not balance ──
+
+const openingNote = (page) => page.locator("#opening-difference-note");
+
+async function companyOutBy(pounds) {
+  const files = exampleFiles("ltd");
+  const name = "Financialaccounts.xlsx";
+  const { OpenAccounts } = await readXlsxCellValues(files[name], { OpenAccounts: ["E34"] });
+  return { ...files, [name]: await applyCellWrites(files[name], { OpenAccounts: { E34: OpenAccounts.E34 - pounds } }) };
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`opening balances 30p out are said, and one press puts them in retained earnings, ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openPackage(page, "ltd", await companyOutBy(0.3));
+    await openView(page, "year");
+    await expect(openingNote(page)).toContainText(
+      /Your opening balances are 30p out: assets less debts come to £[\d,]+\.\d\d, share capital and reserves to £[\d,]+\.\d\d\. Your workbook shows the same\./,
+    );
+    expect(await page.evaluate(() => document.querySelector("#view-root").firstElementChild.id)).toBe("opening-difference-note");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include("#opening-difference-note").analyze();
+    expect(violations).toEqual([]);
+    if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `opening-30p-${width}.png`) });
+
+    const reserves = () =>
+      page.evaluate(() => window.DIYA_GL_SNAPSHOT.lines.find((line) => line.accountMainID === "retained-earnings").amount);
+    const before = await reserves();
+    await page.getByRole("button", { name: "Put 30p in retained earnings" }).click();
+    await expect(openingNote(page)).toHaveCount(0);
+    expect(await reserves()).toBeCloseTo(before + 0.3, 2);
+    const event = await page.evaluate(() => window.DIYA_GL_SNAPSHOT.book["diya-gl:history"].at(-1));
+    expect(event.reason).toBe("The opening balances were 30p out");
+    await page.locator("#undo-btn").click();
+    await expect(openingNote(page)).toBeVisible();
+  });
+}
+
+test("a larger difference leads to the opening balance sheet, and stays said in the saved book", async ({ page }) => {
+  await openPackage(page, "ltd", await companyOutBy(1250));
+  await openView(page, "year");
+  await expect(openingNote(page)).toContainText("Your opening balances are £1,250.00 out");
+  await page.getByRole("button", { name: "See the opening balances" }).click();
+  await expect(page.locator("#opening-balance-sheet")).toBeFocused();
+  await expect(openingNote(page)).toBeVisible();
+  if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, "opening-1250.png") });
+
+  const { book, lines } = await page.evaluate(() => {
+    const { book, lines } = window.DIYA_GL_SNAPSHOT;
+    return JSON.parse(JSON.stringify({ book, lines }));
+  });
+  await openOnSite(page, "ltd", "book.json", Buffer.from(writeBookJson(book, lines)));
+  await expect(openingNote(page)).toContainText("Your opening balances are £1,250.00 out");
+  await expect(openingNote(page)).not.toContainText("Your workbook");
 });
 
 test("a file that is none of ours is refused with what the page reads", async ({ page }) => {
@@ -1155,7 +1267,9 @@ for (const width of [1440, 390, 320]) {
     await openPackage(page, "bst", await withCostTypedOver("bst"));
     await openView(page, "year");
     const note = agreementNote(page);
-    await expect(note).toContainText("3 figures differ between the accounts in the workbook and the figures that DIYA-GL works out");
+    await expect(note).toContainText(
+      "Your workbook shows a profit of £263,386.00. We work it out as a profit of £264,651.00. 2 other figures differ too.",
+    );
     await expect(note).toContainText(
       "This book uses the figures worked out from the entries. Look for an amount typed over a formula in the accounts, or a row that was left out.",
     );

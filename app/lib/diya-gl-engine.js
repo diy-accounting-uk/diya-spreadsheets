@@ -101,6 +101,10 @@ export {
   InvalidDiyaGlJsonError,
 } from "./diya-gl-interchange.js";
 
+// The workbooks of a zip as a set, and a zip that has one of them twice.
+export { workbookSetFromZipBytes, workbookSetFromWorkbook } from "./workbook-set.js";
+export { SecondCopyError, CopyNotUsableError, copyInWords, notReadInWords } from "./second-copies.js";
+
 // The packages and book formats that this version reads, and the refusals of a package that it knows.
 export {
   SUPPORTED_BOOK_FORMATS,
@@ -202,7 +206,13 @@ export {
   setEntryWorkings,
 } from "./diya-gl-edits.js";
 export { changePayrollLine } from "./diya-gl-edits-ltd.js";
-export { setOpeningBalances } from "./diya-gl-edits-opening.js";
+export {
+  setOpeningBalances,
+  openingBalanceDifference,
+  openingDifferenceInWords,
+  differenceAmount,
+  differenceInReserves,
+} from "./diya-gl-edits-opening.js";
 
 // The filings register and the lock a filing puts on the lines it was made from.
 export {

@@ -90,11 +90,24 @@ that is not the last day of a month. A few entries outside the year are no reaso
 diya-gl read-workbook --file my-package.zip --year-end 2025-10-31 --output-dir out
 ```
 
+A zip can hold a workbook of the package twice, such as `Purchases.xlsx` and the
+`Purchases(AutoRecovered).xlsx` that Excel left beside it. Each of these commands then stops, and gives
+each copy's name, the day it was last saved, how many entries it has, and which one the accounts
+workbook was worked out with. Run it again with `--use` and the name of the right one, once for each
+such workbook. A workbook that is no file of the package is not read, and the command names it.
+
+```
+diya-gl read-workbook --file my-package.zip --use "Purchases(AutoRecovered).xlsx" --output-dir out
+```
+
+A Company's opening balances can be out by what somebody rounded. The book is read as the workbook has
+it, and the command says by how much. `diya-gl edit` with `setOpeningBalances` puts it right.
+
 When a figure differs, `read-workbook` writes its files and ends with exit code 4. The comparison
 says one of four things:
 
 - The accounts agree.
-- Figures differ. A figure typed over in the accounts is one cause.
+- Figures differ. A figure typed over in the accounts is one cause, and a row that was left out is another.
 - The workbook was not worked out since the last change, so its saved figures say nothing of its
   accounts: one file of a package was saved before another changed, or a program wrote the entries
   and worked nothing out. The command prints that line alone, and the exit code is 0. Open all the
@@ -832,7 +845,8 @@ only when the filed returns cover every quarter from the book's first day.
 ### Validation of a book marked `diya-gl/3` or later
 
 `validateBook` and `validateLines` hold a book marked `diya-gl/3` or later to two more rules: a Company
-book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, and
+book's journal entries (the journal lines sharing a `documentReference`) balance to the penny, the
+opening journal apart (`openingBalanceDifference(book, lines)` gives what that one is out by), and
 the book's `defaultCurrency` and each line's `amountCurrency` are `GBP`. Each error names the entry,
 the line or the field. A book saved as v2 is checked as before. `reverseEntry` on a journal line
 reverses every line of its entry, and `postingDate` dates the mirror lines.

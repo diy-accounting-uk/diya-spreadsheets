@@ -189,6 +189,16 @@
     return entered(api, api.removeLine, book, lines, { entryNumber: entryNumber, reason: reason });
   }
 
+  // The balances the year starts with, by their names in the book; the lines that hold them are stamped as an entry's are.
+  async function setOpeningBalances(book, lines, balances, reason) {
+    var api = await engine();
+    var set = api.setOpeningBalances(book, lines, { balances: balances, reason: reason });
+    function linesSet() {
+      return set.lines;
+    }
+    return { book: set.book, lines: entered(api, linesSet, book, lines, {}) };
+  }
+
   // One event in the book's history for a change the page commits: the state
   // replaced, the state after, the undo label as the edit, and its reason.
   // Returns the state after, its book carrying the event.
@@ -810,6 +820,7 @@
     payRunFields: PAY_RUN_FIELDS,
     vatChoices: VAT_CHOICES,
     changeAmount: changeAmount,
+    setOpeningBalances: setOpeningBalances,
     changeVat: changeVat,
     changeDate: changeDate,
     changeAccount: changeAccount,

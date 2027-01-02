@@ -13,9 +13,15 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { editBookDirectory } from "../bin/edit.js";
 import { calculateLtdTrialBalance } from "../lib/calculators/ltd.js";
-import { setOpeningBalances } from "../lib/diya-gl-edits-opening.js";
+import {
+  differenceInReserves,
+  openingBalanceDifference,
+  openingDifferenceInWords,
+  setOpeningBalances,
+} from "../lib/diya-gl-edits-opening.js";
+import { validateLines } from "../lib/diya-gl-schema.js";
 import { setOpeningBalances as ofThePage } from "../lib/diya-gl-engine.js";
-import { readBookSource } from "../lib/diya-gl-interchange.js";
+import { readBookSource, writeBookJson } from "../lib/diya-gl-interchange.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { diyaGlToScenario, extractTaxDataFromBook, loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { HISTORY_FIELD } from "../lib/diya-gl-history.js";
@@ -27,6 +33,7 @@ import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
 import { buildOpeningBalance, toV2OpeningBalances } from "../lib/scenario-extractor.js";
 import { sheetCells } from "../lib/workbook-recalc.js";
+import { zipOfWorkbooks } from "./helpers/second-copies.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXAMPLES = resolve(ROOT, "examples");
@@ -201,6 +208,59 @@ describe("the opening balances of a Company", () => {
   );
 });
 
+describe("opening balances that do not balance", () => {
+  const company = example("cheese-shop", "l7");
+  const reserves = company.lines.find((line) => line.sourceJournalID === "journal" && line.accountMainID === "retained-earnings");
+  const outBy = (pounds) => ({
+    ...company,
+    lines: company.lines.map((line) => (line === reserves ? { ...line, amount: Math.round((line.amount - pounds) * 100) / 100 } : line)),
+  });
+
+  it("are said with the difference and the two sides, as the workbook's own check gives them", () => {
+    const { book, lines } = outBy(0.3);
+    const out = openingBalanceDifference(book, lines);
+    expect(out).toEqual({ difference: 0.3, assetsLessDebts: 18978.36, capitalAndReserves: 18978.06 });
+    expect(openingDifferenceInWords(out)).toBe(
+      "Your opening balances are 30p out: assets less debts come to £18,978.36, share capital and reserves to £18,978.06.",
+    );
+    expect(openingBalanceDifference(company.book, company.lines)).toBeNull();
+    const shop = example("cheese-shop", "l3");
+    expect(openingBalanceDifference(shop.book, shop.lines)).toBeNull();
+  });
+
+  it.each([0.3, -4.99, 1250])("go to the retained earnings when the person says so, %s out", (pounds) => {
+    const state = outBy(pounds);
+    const balances = differenceInReserves(state.lines, openingBalanceDifference(state.book, state.lines));
+    const settled = edited(state, balances);
+    expect(openingBalanceDifference(settled.book, settled.lines)).toBeNull();
+    expect(journalOf(settled)).toEqual(journalOf(company));
+    expect(settled.book[HISTORY_FIELD].at(-1).reason).toBe(reason);
+  });
+
+  it(
+    "open from a workbook, and the book saves and opens again with them",
+    async () => {
+      const { book, lines } = outBy(0.3);
+      const { files } = await saveWorkbookFiles(book, lines);
+      const zipped = await zipOfWorkbooks(Object.fromEntries(files.map(({ name, bytes }) => [name, bytes])));
+      const read = await readBookSource(zipped, "package.zip", { products: PRODUCTS });
+      expect(read.openingBalances.difference).toBe(0.3);
+      const again = await readBookSource(Buffer.from(writeBookJson(read.book, read.lines)), "book.json");
+      expect(openingBalanceDifference(again.book, again.lines).difference).toBe(0.3);
+    },
+    TIMEOUT,
+  );
+
+  it("leave every other journal entry to balance", () => {
+    const [debit] = example("brickwork-pro-accruals", "ltd").lines.filter(
+      (line) => line.sourceJournalID === "journal" && !line.documentReference.startsWith("OB-"),
+    );
+    const { book, lines } = example("brickwork-pro-accruals", "ltd");
+    const torn = lines.map((line) => (line.entryNumber === debit.entryNumber ? { ...line, amount: line.amount + 1 } : line));
+    expect(validateLines(torn, book).errors.join()).toContain("does not balance");
+  });
+});
+
 describe("the opening balances of a Self Employed book", () => {
   const shop = example("cheese-shop", "l3");
 
@@ -277,10 +337,8 @@ describe("the edit", () => {
     async () => {
       const { book, lines } = edited(example("cheese-shop", "l7"), params.balances);
       const { files } = await saveWorkbookFiles(book, lines);
-      const { default: JSZip } = await import("jszip");
-      const zip = new JSZip();
-      for (const { name, bytes } of files) zip.file(name, bytes);
-      const read = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "package.zip", { products: PRODUCTS });
+      const zipped = await zipOfWorkbooks(Object.fromEntries(files.map(({ name, bytes }) => [name, bytes])));
+      const read = await readBookSource(zipped, "package.zip", { products: PRODUCTS });
       expect(read.book.openingBalances).toEqual(book.openingBalances);
     },
     TIMEOUT,

@@ -27,53 +27,55 @@ import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { frcSuiteConcepts } from "../lib/frc-suite-concepts-node.js";
 import { PRODUCTS } from "../lib/products.js";
 import { TOOLS, createSession } from "../lib/mcp/diya-gl-tools.js";
-import { writeBookDirectory, sayAgreement, sayLeftOut, sayRefusal, YEAR_END_USAGE } from "./export.js";
+import { everyArg, sayRefusal, sayWhatWasRead, USE_USAGE, writeBookDirectory, YEAR_END_USAGE } from "./export.js";
 import { exitWithUsageOnHelp } from "../lib/cli-help.js";
 
 const USAGE = [
-  "Usage: diya-gl roll-forward --data <book directory | diya-gl zip | diya-gl JSON file | workbook> --output-dir <dir> [--year-end <YYYY-MM-DD>]",
+  "Usage: diya-gl roll-forward --data <book directory | diya-gl zip | diya-gl JSON file | workbook> --output-dir <dir> [--year-end <YYYY-MM-DD>] [--use <name.xlsx>]",
   YEAR_END_USAGE,
+  USE_USAGE,
   "Answers: How do I start next year's book? What do I bring forward from last year? Does my opening balance sheet agree with last year's closing one?",
 ].join("\n");
 
-const OPTIONS = { "--data": "data", "--output-dir": "outputDir", "--year-end": "yearEnd" };
+const OPTIONS = { "--data": "data", "--output-dir": "outputDir", "--year-end": "yearEnd", "--use": "use" };
 
 function parseArgs(argv) {
   const args = argv.slice(2);
-  const options = {};
+  const options = { use: everyArg(args, "--use") };
   for (let i = 0; i < args.length; i++) {
     const flag = args[i];
     const value = args[i + 1];
     if (!OPTIONS[flag]) throw new Error(`Unknown argument ${flag}. ${USAGE}`);
     if (value === undefined || value.startsWith("--")) throw new Error(`${flag} needs a value. ${USAGE}`);
-    options[OPTIONS[flag]] = value;
+    if (flag !== "--use") options[OPTIONS[flag]] = value;
     i++;
   }
   if (!options.data || !options.outputDir) throw new Error(USAGE);
   return options;
 }
 
-async function readBook(source, yearEnd) {
+async function readBook(source, { yearEnd, use }) {
   const path = resolve(source);
   if (!existsSync(path)) throw new Error(`${source} does not exist.`);
   if (statSync(path).isDirectory()) {
     if (yearEnd !== undefined) throw new Error("--year-end goes with a workbook. A book directory has its own year end.");
+    if (use.length > 0) throw new Error("--use goes with a zip of workbooks. A book directory has one of each.");
     return parseDiyaGlData(readFileSync(join(path, "book.toml"), "utf8"), readFileSync(join(path, "lines.jsonl"), "utf8"));
   }
-  const { book, lines, agreement, leftOut } = await readBookSource(readFileSync(path), source, {
+  const read = await readBookSource(readFileSync(path), source, {
     products: PRODUCTS,
     suiteConcepts: frcSuiteConcepts,
     yearEnd,
+    use,
   });
-  sayLeftOut(leftOut);
-  sayAgreement(agreement);
-  return { book, lines };
+  sayWhatWasRead(read);
+  return { book: read.book, lines: read.lines };
 }
 
 async function main() {
   exitWithUsageOnHelp(process.argv, USAGE);
-  const { data, outputDir, yearEnd } = parseArgs(process.argv);
-  const prior = await readBook(data, yearEnd);
+  const { data, outputDir, yearEnd, use } = parseArgs(process.argv);
+  const prior = await readBook(data, { yearEnd, use });
   const { book, lines, bookChecks, rollChecks } = await TOOLS.roll_forward.handler(createSession(), prior);
   const resolvedOutput = resolve(outputDir);
   await writeBookDirectory(resolvedOutput, book, lines);

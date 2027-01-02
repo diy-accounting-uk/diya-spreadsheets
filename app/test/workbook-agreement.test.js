@@ -84,7 +84,7 @@ describe("the accounts of a workbook against the figures worked out from its ent
       );
       expect(agreement.figures.map(({ ours }) => ours)).toEqual(before.figures.map(({ ours }) => ours));
       expect(agreementInWords(agreement)).toMatch(
-        /^\d figures differ between the accounts in the workbook and .* This book uses the figures worked out from the entries\. Look for an amount typed over a formula in the accounts, or a row that was left out\. The workbook is unchanged\.$/,
+        /^Your workbook shows a profit of £[\d,]+\.\d\d\. We work it out as a profit of £[\d,]+\.\d\d\. \d other figures differ too\. This book uses the figures worked out from the entries\. Look for an amount typed over a formula in the accounts, or a row that was left out\. The workbook is unchanged\.$/,
       );
     },
   );
@@ -119,7 +119,8 @@ describe("the accounts of a workbook against the figures worked out from its ent
   );
 
   describe("the tax that a Company workbook adds to its bank interest", () => {
-    const START = /^3 figures differ between .* This book uses the figures worked out from the entries\. /;
+    const START =
+      /^Your workbook shows a profit of .* We work it out as a profit of .* 2 other figures differ too\. This book uses the figures worked out from the entries\. /;
     const GENERAL = "Look for an amount typed over a formula in the accounts, or a row that was left out.";
 
     it.each([
@@ -237,7 +238,9 @@ describe("the accounts of a workbook against the figures worked out from its ent
     it("stands beside a figure that differs", { timeout: 60000 }, async () => {
       const typed = await withCostTypedOver("bst", await withErrorIn("bst", "Income Tax", "E18"));
       const said = agreementInWords((await read(typed)).agreement);
-      expect(said).toMatch(/^2 figures differ between .* The workbook shows an error in Income Tax!E18 \(#DIV\/0!\)\. This book uses /);
+      expect(said).toMatch(
+        /^Your workbook shows a profit of .* 1 other figure differs too\. The workbook shows an error in Income Tax!E18 \(#DIV\/0!\)\. This book uses /,
+      );
       expect(said).toContain(
         "Look for an amount typed over a formula in the accounts, or a row that was left out. For the error, look for",
       );

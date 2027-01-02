@@ -66,6 +66,9 @@ const BALANCES_OF = {
   BasicSoleTrader: { chart: "bst", hasJournal: false, balances: [{ path: ["tradeDebtors"] }, { path: ["tradeCreditors"] }] },
 };
 
+const CAPITAL_FIELDS = ["shareCapital", "retainedEarnings", "capitalReserves"];
+const CAPITAL_ACCOUNTS = new Set(COMPANY_BALANCES.filter(({ path }) => CAPITAL_FIELDS.includes(path[0])).map(({ account }) => account));
+
 const isBank = ({ path }) => path[0] === "bankAccounts";
 const valueAt = (table, path) => path.reduce((node, key) => node?.[key], table);
 
@@ -189,6 +192,54 @@ function refuseUnbalanced(lines) {
   throw new Error(
     `${EDIT} refuses balances that are ${inPounds(Math.abs(debits - credits))} out: the debits come to ${inPounds(debits)} and the credits to ${inPounds(credits)}. Name the other balance that changes too`,
   );
+}
+
+/**
+ * How far a Company's opening balances are out, by its opening journal. Every
+ * other book has no opening balance sheet, so nothing in it can be out.
+ * @param {Object} book
+ * @param {Array} lines
+ * @returns {{difference: number, assetsLessDebts: number, capitalAndReserves: number}|null} in pounds, the
+ *   difference above nil where the capital and reserves are too small; null where the two sides agree
+ */
+export function openingBalanceDifference(book, lines) {
+  if (book?.entityInformation?.["diya-gl:product"] !== "Company") return null;
+  const journal = lines.filter(isOpeningBalanceLine);
+  const isCapital = (line) => CAPITAL_ACCOUNTS.has(String(line.accountMainID));
+  const capital = sumOn(journal.filter(isCapital), "C");
+  const assets = sumOn(
+    journal.filter((line) => !isCapital(line)),
+    "D",
+  );
+  if (assets === capital) return null;
+  return { difference: (assets - capital) / 100, assetsLessDebts: assets / 100, capitalAndReserves: capital / 100 };
+}
+
+const asShown = (pounds) => `${pounds < 0 ? "-" : ""}${inPounds(Math.abs(penceOf(pounds)))}`;
+
+/** A difference as a person says it: 30p, or £12.50. */
+export function differenceAmount({ difference }) {
+  const pence = Math.abs(penceOf(difference));
+  return pence < 100 ? `${pence}p` : inPounds(pence);
+}
+
+/** What the opening balances that do not balance come to, in one sentence. */
+export function openingDifferenceInWords(out) {
+  return (
+    `Your opening balances are ${differenceAmount(out)} out: assets less debts come to ${asShown(out.assetsLessDebts)}, ` +
+    `share capital and reserves to ${asShown(out.capitalAndReserves)}.`
+  );
+}
+
+/**
+ * The balances that put a difference in the retained earnings, as setOpeningBalances takes them.
+ * @param {Array} lines
+ * @param {{difference: number}} out - from openingBalanceDifference
+ * @returns {{retainedEarnings: number}}
+ */
+export function differenceInReserves(lines, { difference }) {
+  const reserves = COMPANY_BALANCES.find(({ path }) => path[0] === "retainedEarnings");
+  return { retainedEarnings: (sumOn(lines.filter(isOnJournal(reserves)), reserves.side) + penceOf(difference)) / 100 };
 }
 
 // ── The book ───────────────────────────────────────────────────────────────
