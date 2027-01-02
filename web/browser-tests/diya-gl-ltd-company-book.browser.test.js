@@ -213,6 +213,28 @@ test.describe("DIYA-GL Company page — new book from a company", () => {
     expect(held.book.directors).toHaveLength(2);
   });
 
+  test("a company whose last accounts cannot be read opens with the reason in the notice", async ({ page }) => {
+    const answer = { ...pdfAnswer, filedAccounts: { status: "ixbrl", madeUpDate: "2025-03-31", ixbrl: "<html/>" } };
+    await stubRoutes(page, (route) => route.fulfill(json(answer)));
+    await chooseFirstPeriod(page);
+    await expect(page.locator("#toast")).toContainText(
+      "The register holds accounts to 31 March 2025, but no figures could be read from them. Type the opening balances from the filed accounts.",
+      { timeout: BUILD_TIMEOUT },
+    );
+    await expect(page.locator("#toast")).toContainText(
+      "The last filed accounts could not be read: This file is not an Inline XBRL document or an XBRL instance.",
+    );
+  });
+
+  test("a register answer that the builder refuses shows the reason with its dates in words", async ({ page }) => {
+    const answer = { ...pdfAnswer, profile: { ...pdfAnswer.profile, accountsNextPeriodStart: "2026-04-01" } };
+    await stubRoutes(page, (route) => route.fulfill(json(answer)));
+    await chooseFirstPeriod(page);
+    await expect(page.locator("#company-book-status")).toHaveText("The period starts 1 April 2026, after its end 31 March 2026.", {
+      timeout: BUILD_TIMEOUT,
+    });
+  });
+
   test("a company with no accounts filed opens with the company and its officers", async ({ page }) => {
     const answer = {
       profile: { ...firstPeriodProfile, dateOfCreation: "2025-04-01", accountsNextPeriodStart: "2025-04-01" },

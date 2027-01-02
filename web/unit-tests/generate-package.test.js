@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
 import { REGISTER_DIFFERENCE_CODES, REGISTER_ERROR_CODES } from "../../app/lib/diya-gl-register-book.js";
+import { IXBRL_ERROR_CODES } from "../../app/lib/ixbrl-reader.js";
+import { ACCOUNTS_DIFFERENCE_CODES } from "../../app/lib/ixbrl-summary-book.js";
 import { descendants, fakeDocument, siteTextFrom } from "./fake-document.js";
 import { GENERATE_PACKAGE_WELSH } from "./generate-package-welsh.js";
 
@@ -231,47 +233,6 @@ function inLanguage(siteText, say) {
 }
 const welsh = siteTextFrom(GENERATE_PACKAGE_WELSH);
 
-describe("the differences from the filed accounts", () => {
-  const source = readFileSync(resolve(process.cwd(), "app/lib/ixbrl-summary-book.js"), "utf8");
-  // A template of the builder's source as a sentence, with a value of its own in each place.
-  const sentenceOf = (template, label) => {
-    let count = 0;
-    return template.replace(/\$\{((?:[^{}]|\{[^{}]*\})*)\}/g, (place, code) => (code === "label" ? label : `${(count += 1)}23.45`));
-  };
-  const texts = [...source.matchAll(/differences\.push\(\s*`([^`]+)`/g)].flatMap(([, template]) =>
-    ["Current year", "Prior year"].map((label) => sentenceOf(template, label)),
-  );
-  const wordsOf = (text) => run(`packageDifferences({ differences: [${JSON.stringify({ code: "filed-accounts", values: {}, text })}] })`);
-
-  it("finds each of them in the builder's source", () => {
-    expect(texts).toHaveLength(20);
-  });
-
-  it.each(texts)("says in English what the builder says: %s", (text) => {
-    expect(wordsOf(text)).toEqual([text]);
-  });
-
-  it.each(texts)("has an id, and each value in its place: %s", (text) => {
-    const values = [];
-    const recorded = (id, english, given = {}) => {
-      values.push(...Object.values(given));
-      return `<${id}>`;
-    };
-    expect(inLanguage(recorded, () => wordsOf(text))).toEqual([expect.stringMatching(/^<spreadsheets\.generate\.difference-[a-z-]+>$/)]);
-    for (const figure of text.match(/\d+\.\d+/g)) expect(values).toContain(figure);
-  });
-
-  it("puts the year in the reader's language", () => {
-    const translated = siteTextFrom({
-      "spreadsheets.generate.difference-prior-year": "Y flwyddyn flaenorol",
-      "spreadsheets.generate.difference-net-assets": "{year}: {bookAmount}, {fileAmount}",
-    });
-    expect(inLanguage(translated, () => wordsOf("Prior year: the book's net assets are -10.5 and the file's 12."))).toEqual([
-      "Y flwyddyn flaenorol: -10.5, 12",
-    ]);
-  });
-});
-
 // Each code with values, and both sentences. A code whose sentence turns on a value has an entry for each.
 const DIFFERENCE_CASES = [
   [
@@ -444,15 +405,360 @@ const REFUSAL_CASES = [
   ["tax-year-missing", { end: "2091-03-31" }, "The package builder has no tax rates for the year ended 31 March 2091.", /31 Mawrth 2091\./],
 ];
 
+const ACCOUNTS_CASES = [
+  [
+    "corporation-tax-owed",
+    { year: "current-year", bookAmount: 874, fileAmount: 969 },
+    "Current year: the book owes 874 Corporation Tax and the file 969.",
+    /^Y flwyddyn gyfredol: .*874 o Dreth Gorfforaeth yn ddyledus .* 969/,
+  ],
+  [
+    "corporation-tax-worked",
+    { year: "current-year", bookAmount: 874, fileAmount: 1000 },
+    "Current year: the book works 874 Corporation Tax; the file states 1000. The accounts filed keep the file's figure.",
+    /^Y flwyddyn gyfredol: .*874 o Dreth Gorfforaeth; .* 1000/,
+  ],
+  [
+    "depreciation",
+    { year: "current-year", amount: 250.5 },
+    "Current year: a depreciation charge of 250.5 falls on no asset held at the start of the year.",
+    /^Y flwyddyn gyfredol: .*tâl dibrisiant o 250\.5 /,
+  ],
+  [
+    "disposal",
+    { year: "current-year", amount: 6000 },
+    "Current year: a disposal of 6000 net book value at no proceeds is not posted.",
+    /^Y flwyddyn gyfredol: .*gwarediad o 6000 /,
+  ],
+  [
+    "fixed-assets-fall",
+    { year: "current-year", amount: 300 },
+    "Current year: fixed assets fall by 300 more than the charge and the disposals in the fixed asset note.",
+    /^Y flwyddyn gyfredol: .*gostwng 300 /,
+  ],
+  [
+    "fixed-assets-opening",
+    { year: "current-year", noteValue: 1300, balanceSheetValue: 1000, gap: 300 },
+    "Current year: the fixed asset note opens at a net book value of 1300 and the prior-year balance sheet states fixed assets of 1000; the opening journal posts the gap of 300 to the profit and loss account.",
+    /^Y flwyddyn gyfredol: .*o 1300 .* o 1000; .* o 300 /,
+  ],
+  [
+    "net-assets",
+    { year: "current-year", bookAmount: -10.5, fileAmount: 12 },
+    "Current year: the book's net assets are -10.5 and the file's 12.",
+    /^Y flwyddyn gyfredol: .*-10\.5 .* 12\./,
+  ],
+  [
+    "profit-and-loss",
+    { year: "current-year", bookAmount: 19126, fileAmount: 19900 },
+    "Current year: the book's profit and loss account is 19126 and the file's 19900.",
+    /^Y flwyddyn gyfredol: .*19126 .* 19900\./,
+  ],
+  [
+    "profit-before-tax",
+    { year: "current-year", bookAmount: 5100, fileAmount: 5200 },
+    "Current year: the book's profit before tax is 5100 and the file's 5200.",
+    /^Y flwyddyn gyfredol: .*cyn treth y llyfr yw 5100 .* 5200\./,
+  ],
+  [
+    "stocks",
+    { year: "current-year", change: 10, movement: 30 },
+    "Current year: the file states a change in stocks of 10 and its balance sheets a stock movement of 30.",
+    /^Y flwyddyn gyfredol: .*o 10 .* o 30\./,
+  ],
+  [
+    "net-assets",
+    { year: "prior-year", bookAmount: 1, fileAmount: 3 },
+    "Prior year: the book's net assets are 1 and the file's 3.",
+    /^Y flwyddyn flaenorol: /,
+  ],
+];
+
+const UNREADABLE_CASES = [
+  ["accounts-alone", {}, "Open the accounts files on their own.", /pen eu hunain/],
+  [
+    "balance-capital-and-reserves",
+    { year: "current-year", worked: 900, stated: 950 },
+    "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is 900, the file states capital and reserves of 950.",
+    /y flwyddyn gyfredol .* 900, .* 950/,
+  ],
+  [
+    "balance-net-assets",
+    { year: "current-year", worked: 900, stated: 950 },
+    "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is 900, the file states net assets of 950.",
+    /900, .* asedau net o 950/,
+  ],
+  [
+    "capital-and-reserves-lines",
+    { year: "current-year", stated: 1000, lines: 1300 },
+    "The current-year capital and reserves of 1000 differ from the lines under it, which add up to 1300.",
+    /1000 .* 1300/,
+  ],
+  [
+    "companies-differ",
+    { numbers: ["01234567", "07654321"] },
+    "The files are for different companies (01234567, 07654321).",
+    /01234567, 07654321/,
+  ],
+  ["context-incomplete", { id: "CY" }, "The file has a context (‘CY’) with no entity or period.", /‘CY’/],
+  ["contexts-differ", { id: "CY" }, "The files define the context ‘CY’ differently.", /‘CY’/],
+  [
+    "creditors-lines",
+    { year: "current-year", stated: 150, lines: 130 },
+    "The current-year creditors within one year of 150 differ from the lines under it, which add up to 130.",
+    /150 .* 130/,
+  ],
+  [
+    "creditors-no-maturity",
+    { year: "prior-year", amount: 400 },
+    "Prior year: the creditors of 400 state no maturity, and the file's net current assets and total assets less current liabilities do not place them within one year.",
+    /^Y flwyddyn flaenorol: .* 400/,
+  ],
+  [
+    "current-assets-lines",
+    { year: "current-year", stated: 300, lines: 200 },
+    "The current-year current assets of 300 differ from the lines under it, which add up to 200.",
+    /300 .* 200/,
+  ],
+  [
+    "date-format",
+    { text: "sometime", format: "ixt2:datedaymonthyear" },
+    "The date ‘sometime’ does not fit the format ‘ixt2:datedaymonthyear’.",
+    /‘sometime’ .* ‘ixt2:datedaymonthyear’/,
+  ],
+  ["dormant", {}, "This file is for a dormant company; use the dormant accounts page.", /segur/],
+  [
+    "fact-context-missing",
+    { fact: "Equity", context: "NOPE" },
+    "The fact Equity refers to the context ‘NOPE’, which the file does not define.",
+    /Equity .* ‘NOPE’/,
+  ],
+  [
+    "fact-currency",
+    { fact: "Equity", unit: "USD" },
+    "The fact Equity is stated in USD; DIYA-GL reads pounds sterling (GBP), shares and pure numbers.",
+    /Equity mewn USD/,
+  ],
+  [
+    "fact-stated-twice",
+    { fact: "TurnoverRevenue", first: 100, second: 101 },
+    "TurnoverRevenue is stated twice for the same period with different values (100 and 101).",
+    /100 a 101/,
+  ],
+  [
+    "fact-unit-missing",
+    { fact: "Equity", unit: "EUR" },
+    "The fact Equity refers to the unit ‘EUR’, which the file does not define.",
+    /Equity .* ‘EUR’/,
+  ],
+  ["format-unknown", { format: "ixt2:numfoo" }, "The file uses the format ‘ixt2:numfoo’, which DIYA-GL does not read.", /‘ixt2:numfoo’/],
+  [
+    "format-unregistered",
+    { format: "x:num" },
+    "The file uses the format ‘x:num’, which is not in a transformation registry DIYA-GL reads.",
+    /‘x:num’/,
+  ],
+  ["instance-in-set", { name: "i.xbml" }, "‘i.xbml’ is an XBRL instance; an instance is one file.", /‘i\.xbml’/],
+  ["instance-in-set", { name: null }, "One of the files is an XBRL instance; an instance is one file.", /un o'r ffeiliau/],
+  ["languages-companies-differ", {}, "The English and Welsh accounts are for different companies.", /cwmnïau gwahanol/],
+  ["languages-figures-differ", { fact: "Equity" }, "The English and Welsh accounts differ at Equity.", /Equity/],
+  ["languages-periods-differ", {}, "The English and Welsh accounts are for different periods.", /cyfnodau gwahanol/],
+  [
+    "net-assets-and-capital-differ",
+    { year: "current-year", netAssets: 5, capitalAndReserves: 9 },
+    "The current-year net assets (5) differ from capital and reserves (9).",
+    /\(5\) .* \(9\)/,
+  ],
+  [
+    "net-current-assets",
+    { year: "current-year", stated: 4232, worked: 4000 },
+    "The current-year net current assets are stated as 4232; current assets less creditors within one year give 4000.",
+    /4232; .* 4000/,
+  ],
+  ["no-balance-sheet", {}, "This file has no balance sheet for its own year.", /fantolen/],
+  [
+    "no-default-target",
+    { targets: ["a", "b"] },
+    "The set has no facts for the default target; its facts are for the targets a, b.",
+    /a, b\./,
+  ],
+  ["no-file", {}, "There is no file to read.", /ffeil/],
+  ["no-period", {}, "This file states no accounting period.", /cyfnod cyfrifyddu/],
+  [
+    "no-prior-year-balance-sheet",
+    {},
+    "This file has no prior-year balance sheet; both years are needed unless the company is new.",
+    /flwyddyn flaenorol/,
+  ],
+  ["not-dormant", {}, "This file is not for a dormant company; the dormant accounts page takes a dormant company's file.", /segur/],
+  ["not-ixbrl", { name: "notes.txt" }, "‘notes.txt’ is not an Inline XBRL document or an XBRL instance.", /‘notes\.txt’/],
+  ["not-ixbrl", { name: null }, "This file is not an Inline XBRL document or an XBRL instance.", /Nid yw'r ffeil hon/],
+  [
+    "number-format",
+    { text: "twelve", format: "ixt2:numdotdecimal" },
+    "The number ‘twelve’ does not fit the format ‘ixt2:numdotdecimal’.",
+    /‘twelve’ .* ‘ixt2:numdotdecimal’/,
+  ],
+  [
+    "other-company",
+    { companyNumber: "01234567", expectedNumber: "07654321" },
+    "This file is for company 01234567; the company looked up is 07654321.",
+    /01234567; .* 07654321/,
+  ],
+  [
+    "other-period-end",
+    { end: "2025-03-31", expectedEnd: "2026-03-31" },
+    "This file's accounts end on 31 March 2025; they were expected to end on 31 March 2026.",
+    /31 Mawrth 2025; .* 31 Mawrth 2026/,
+  ],
+  [
+    "other-period-end",
+    { end: "31.3.25", expectedEnd: "2026-03-31" },
+    "This file's accounts end on 31.3.25; they were expected to end on 31 March 2026.",
+    /31\.3\.25; .* 31 Mawrth 2026/,
+  ],
+  [
+    "other-period-start",
+    { start: "2024-04-01", expectedStart: "2024-05-01" },
+    "This file's accounts start on 1 April 2024; they were expected to start on 1 May 2024.",
+    /1 Ebrill 2024; .* 1 Mai 2024/,
+  ],
+  [
+    "other-regime",
+    { regime: "micro", expectedRegime: "small" },
+    "This file is a micro-entity's accounts; this page takes a small company's accounts.",
+    /^Cyfrifon micro-endid/,
+  ],
+  [
+    "other-regime",
+    { regime: "small", expectedRegime: "micro" },
+    "This file is a small company's accounts; this page takes a micro-entity's accounts.",
+    /^Cyfrifon cwmni bach/,
+  ],
+  [
+    "prefix-undeclared",
+    { kind: "format", text: "nope:Thing" },
+    "The file has a format ‘nope:Thing’ whose prefix is not declared.",
+    /fformat ‘nope:Thing’/,
+  ],
+  [
+    "prefix-undeclared",
+    { kind: "member", text: "nope:Thing" },
+    "The file has a dimension member ‘nope:Thing’ whose prefix is not declared.",
+    /aelod dimensiwn ‘nope:Thing’/,
+  ],
+  [
+    "prefix-undeclared",
+    { kind: "measure", text: "nope:Thing" },
+    "The file has a measure ‘nope:Thing’ whose prefix is not declared.",
+    /fesur ‘nope:Thing’/,
+  ],
+  [
+    "prefix-undeclared",
+    { kind: "concept", text: "nope:Thing" },
+    "The file has a concept name ‘nope:Thing’ whose prefix is not declared.",
+    /enw cysyniad ‘nope:Thing’/,
+  ],
+  [
+    "profit-and-loss-one-year",
+    {},
+    "This file has a profit and loss account for one year but not the other; both years are needed unless the company is new.",
+    /elw a cholled/,
+  ],
+  [
+    "profit-lines",
+    { year: "current-year", line: "gross-profit", stated: 700, worked: 600 },
+    "The current-year gross profit of 700 differs from the lines that make it, which give 600.",
+    /elw gros o 700 .* 600/,
+  ],
+  [
+    "profit-lines",
+    { year: "current-year", line: "operating-profit", stated: 700, worked: 600 },
+    "The current-year operating profit of 700 differs from the lines that make it, which give 600.",
+    /elw gweithredu o 700 .* 600/,
+  ],
+  [
+    "profit-lines",
+    { year: "current-year", line: "profit-before-tax", stated: 700, worked: 600 },
+    "The current-year profit before tax of 700 differs from the lines that make it, which give 600.",
+    /elw cyn treth o 700 .* 600/,
+  ],
+  [
+    "profit-lines",
+    { year: "current-year", line: "profit-for-year", stated: 700, worked: 600 },
+    "The current-year profit for the year of 700 differs from the lines that make it, which give 600.",
+    /elw am y flwyddyn o 700 .* 600/,
+  ],
+  [
+    "set-contexts-elsewhere",
+    {},
+    "This file is one part of a document set: its contexts are in another file. Open all the files of the set together, or the zip.",
+    /chyd-destunau/,
+  ],
+  [
+    "set-fact-continues",
+    {},
+    "This file is one part of a document set: a fact continues in another file. Open all the files of the set together, or the zip.",
+    /ffaith/,
+  ],
+  [
+    "suite-date",
+    { date: "2012-01-01", readDate: "2009-09-01" },
+    "This file uses the UK GAAP taxonomy of 1 January 2012; the suite that can be read is the one of 1 September 2009.",
+    /1 Ionawr 2012; .* 1 Medi 2009/,
+  ],
+  [
+    "suite-date",
+    { date: null, readDate: "2009-09-01" },
+    "This file uses the UK GAAP taxonomy and gives no date for it; the suite that can be read is the one of 1 September 2009.",
+    /1 Medi 2009/,
+  ],
+  [
+    "suite-not-read",
+    { suite: "Charities SORP" },
+    "This file uses the Charities SORP taxonomy; only FRS 102 and FRS 105 accounts can be read.",
+    /Charities SORP/,
+  ],
+  ["suites-differ", { suites: ["FRS-102", "FRS-105"] }, "The files name different taxonomy suites (FRS-102, FRS-105).", /FRS-102, FRS-105/],
+  ["tax-tables-missing", { end: "2041-03-31" }, "DIYA-GL has no tax tables for the year ended 31 March 2041.", /31 Mawrth 2041/],
+  [
+    "total-assets-less-current-liabilities",
+    { year: "current-year", stated: 800, worked: 700 },
+    "The current-year total assets less current liabilities are stated as 800; the lines give 700.",
+    /800; .* 700/,
+  ],
+  ["units-differ", { id: "GBP" }, "The files define the unit ‘GBP’ differently.", /‘GBP’/],
+  ["xml-malformed", {}, "The file is not well-formed XML.", /XML/],
+  [
+    "zip-folder-of-several",
+    { directory: "accounts" },
+    "The zip holds more than one accounts file in ‘accounts/’; a package folder holds one.",
+    /‘accounts\/’/,
+  ],
+  [
+    "zip-folder-unknown",
+    {},
+    "The zip holds accounts in a folder DIYA-GL does not recognise; open the accounts file on its own.",
+    /ffolder/,
+  ],
+  [
+    "zip-no-own-accounts",
+    {},
+    "The zip holds several folders and none is the company's own accounts; open the accounts file on its own.",
+    /sawl ffolder/,
+  ],
+];
+
 describe.each([
   [
-    "a difference from the register",
+    "a difference",
     "differenceWords",
     "DIFFERENCES",
-    DIFFERENCE_CASES,
-    REGISTER_DIFFERENCE_CODES.filter((code) => code !== "filed-accounts"),
+    [...DIFFERENCE_CASES, ...ACCOUNTS_CASES],
+    [...REGISTER_DIFFERENCE_CODES, ...ACCOUNTS_DIFFERENCE_CODES],
   ],
   ["a refusal of the builder", "refusalWords", "REGISTER_REFUSALS", REFUSAL_CASES, REGISTER_ERROR_CODES],
+  ["a filed set that cannot be read", "unreadableWords", "UNREADABLE_REASONS", UNREADABLE_CASES, IXBRL_ERROR_CODES],
 ])("the sentence of %s", (_name, say, table, cases, codes) => {
   const wordsOf = (code, values) => run(`${say}(${JSON.stringify({ code, values })})`);
 
@@ -484,17 +790,50 @@ describe.each([
   });
 });
 
+describe("the list of what the package holds", () => {
+  it("gives the reason that the filed accounts could not be read, in the reader's language", () => {
+    const result = { book: {}, filed: { status: "ixbrl" }, unreadable: { code: "no-balance-sheet", values: {} } };
+    const say = () => run(`packageContents(${JSON.stringify(result)})`)[2];
+    expect(say()).toBe(
+      "No opening balance sheet. The last filed accounts could not be read: This file has no balance sheet for its own year.",
+    );
+    expect(inLanguage(welsh, say)).toContain("Nid oes gan y ffeil hon fantolen");
+  });
+});
+
+describe("the values of each code of a filed set that cannot be read", () => {
+  const sources = ["ixbrl-reader.js", "ixbrl-accounts.js", "ixbrl-summary-book.js", "diya-gl-interchange.js"].map((file) =>
+    readFileSync(resolve(process.cwd(), "app/lib", file), "utf8"),
+  );
+  // Every refusal in the reader's source, as its code and the names of its values.
+  const refusals = sources.flatMap((source) =>
+    [...source.matchAll(/(?:new IxbrlError|problem)\(\s*"([a-z-]+)",\s*\{([^}]*)\}/g)].map(([, code, values]) => ({
+      code,
+      names: [...values.replace(/"[^"]*"/g, '""').matchAll(/(?:^|,)\s*([A-Za-z]+)/g)].map(([, name]) => name).sort(),
+    })),
+  );
+
+  it("has every refusal with a code of the list", () => {
+    const written = sources.flatMap((source) => source.match(/new IxbrlError\(|throw problem\(/g) ?? []).length;
+    // problem() itself passes its arguments on to the error.
+    expect(refusals).toHaveLength(written - 1);
+    expect([...new Set(refusals.map(({ code }) => code))].sort()).toEqual(IXBRL_ERROR_CODES);
+  });
+
+  it.each(refusals)("has the names that the sentence of $code reads", ({ code, names }) => {
+    for (const [, values] of UNREADABLE_CASES.filter(([of]) => of === code)) expect(Object.keys(values).sort()).toEqual(names);
+  });
+});
+
 describe("a code with no words", () => {
   it("shows as the code in the list of differences", () => {
     const officers = [{ name: "Ann EXAMPLE", role: "not-a-role", reason: "role" }];
     const differences = [
       { code: "not-a-code", values: {} },
-      { code: "filed-accounts", values: {}, text: "A sentence that no pattern knows." },
       { code: "officers-left-out", values: { officers, places: 7 } },
     ];
     expect(run(`packageDifferences({ differences: ${JSON.stringify(differences)} })`)).toEqual([
       "not-a-code",
-      "filed-accounts",
       "The book leaves out 1 officer(s): Ann EXAMPLE (not-a-role) holds a role the book does not carry.",
     ]);
   });
@@ -505,7 +844,7 @@ describe("a code with no words", () => {
 });
 
 describe("the Welsh of the sentences made from a code", () => {
-  const source = readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib/generate-package.js"), "utf8");
+  const source = readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib/company-register.js"), "utf8");
   const english = Object.fromEntries([...source.matchAll(/textForReader\(\s*"([^"]+)",\s*"([^"]+)"/g)].map(([, id, text]) => [id, text]));
   const placesOf = (text) => [...text.matchAll(/\{[A-Za-z]+\}/g)].map(([place]) => place).sort();
   const ids = Object.keys(GENERATE_PACKAGE_WELSH).filter((id) => id.startsWith("spreadsheets.generate."));
@@ -514,8 +853,8 @@ describe("the Welsh of the sentences made from a code", () => {
     expect(placesOf(GENERATE_PACKAGE_WELSH[id])).toEqual(placesOf(english[id]));
   });
 
-  it("is there for each role and each refusal", () => {
-    const needed = Object.keys(english).filter((id) => /^spreadsheets\.generate\.(role|refusal)-/.test(id));
+  it("is there for each of them", () => {
+    const needed = Object.keys(english).filter((id) => /^spreadsheets\.generate\.(difference|refusal|role|unreadable)-/.test(id));
     expect(needed.length).toBeGreaterThan(0);
     expect(needed.filter((id) => !ids.includes(id))).toEqual([]);
   });

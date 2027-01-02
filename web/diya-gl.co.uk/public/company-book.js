@@ -104,7 +104,7 @@
           if (ticket !== latest) return null;
           say("Building the book...");
           return global.DiyaGlLoader.sniffRegisterBook(answer, yearEnd).catch(function (error) {
-            throw new Error(error && error.name === "RegisterBookError" ? error.message : BUILD_FAILURE_MESSAGE);
+            throw new Error(error && error.name === "RegisterBookError" ? wordsOrCode(refusalWords, error) : BUILD_FAILURE_MESSAGE);
           });
         })
         .then(function (sniffed) {

@@ -61,7 +61,6 @@ const holding = (shareClass, numberHeld, forename, surname) => ({
   shareholders: [{ forename, surname }],
 });
 
-const textOf = (result, code) => result.differences.find((difference) => difference.code === code)?.text;
 const valuesOf = (result, code) => result.differences.find((difference) => difference.code === code)?.values;
 const codes = (result) => result.differences.map((difference) => difference.code);
 const lineFor = (lines, account) => lines.find((line) => line.accountMainID === account);
@@ -128,9 +127,10 @@ describe("the roll forward of the last filed accounts", () => {
   });
 
   it("reports each place the filed set and the book part", async () => {
-    const result = await buildBookFromRegister({ profile: stadiumProfile(), lastAccounts: stadiumAccounts() });
-    const filed = result.differences.filter((difference) => difference.code === "filed-accounts");
-    expect(filed.every((difference) => typeof difference.text === "string" && difference.text.length > 0)).toBe(true);
+    const lastAccounts = mapIxbrlAccounts(fixture("builder-small.xhtml"), { companyNumber: "03176906", periodEnd: "2025-12-31" });
+    const result = await buildBookFromRegister({ profile: stadiumProfile(), lastAccounts });
+    expect(valuesOf(result, "profit-and-loss")).toEqual({ year: "current-year", bookAmount: 19126, fileAmount: 19900 });
+    expect(valuesOf(result, "corporation-tax-worked")).toEqual({ year: "current-year", bookAmount: 874, fileAmount: 1000 });
   });
 });
 
@@ -173,8 +173,6 @@ describe("the people", () => {
     const { book, differences } = await buildBookFromRegister({ profile: diyaProfile(), officers, lastAccounts: diyaAccounts() });
     expect(book.directors).toHaveLength(7);
     const left = differences.find((difference) => difference.code === "officers-left-out");
-    expect(left.text).toContain("Forename SURNAME7");
-    expect(left.text).toContain("Limited MEMBER");
     expect(left.values).toEqual({
       officers: [
         { name: "Forename SURNAME7", role: "director", reason: "places" },
@@ -253,9 +251,7 @@ describe("the members", () => {
       lastAccounts: stadiumAccounts(),
     });
     expect(result.book.members).toBeUndefined();
-    expect(textOf(result, "no-members")).toBe(
-      "The shareholders were not looked up, so the book lists no members. Add them to the register of members in the spreadsheet package.",
-    );
+    expect(valuesOf(result, "no-members")).toEqual({ reason: "not-looked-up", hasPackage: true });
     expect(codes(result)).not.toContain("shareholders-date");
   });
 
@@ -297,9 +293,7 @@ describe("the members", () => {
       lastAccounts: stadiumAccounts(),
     });
     expect(result.book.members).toBeUndefined();
-    expect(textOf(result, "no-members")).toBe(
-      "There is no statement of capital to give the value of each share, so the book lists no members. Add them to the register of members in the spreadsheet package.",
-    );
+    expect(valuesOf(result, "no-members")).toEqual({ reason: "no-capital", hasPackage: true });
   });
 
   it("reports holdings that do not add up to the class", async () => {
@@ -398,9 +392,6 @@ describe("a book with no filed figures", () => {
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-03-31" });
     expect(result.book.entityInformation.organizationIdentifier).toBe("DIY ACCOUNTING LIMITED");
     expect(result.book.directors).toEqual([{ name: "Alex TESTER", role: "Director", appointed: "2010-01-04" }]);
-    expect(textOf(result, "no-figures")).toBe(
-      "The register holds accounts to 2025-03-31, but no figures could be read from them. Type the opening balances from the filed accounts.",
-    );
     expect(valuesOf(result, "no-figures")).toEqual({ date: "2025-03-31" });
     expect(valuesOf(result, "no-members")).toEqual({ reason: "not-looked-up", hasPackage: true });
     expect(codes(result)).not.toContain("first-period");
@@ -420,7 +411,6 @@ describe("a book with no filed figures", () => {
     expect(result.lines).toEqual([]);
     expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2026-03-10", periodCoveredEnd: "2027-03-31" });
     expect(codes(result)).toEqual(expect.arrayContaining(["first-period", "period"]));
-    expect(textOf(result, "no-members")).toBe("The shareholders were not looked up, so the book lists no members.");
     expect(valuesOf(result, "first-period")).toEqual({ issued: 1000 });
     expect(valuesOf(result, "period")).toEqual({ start: "2026-03-10", end: "2027-03-31" });
     expect(valuesOf(result, "no-members")).toEqual({ reason: "not-looked-up", hasPackage: false });

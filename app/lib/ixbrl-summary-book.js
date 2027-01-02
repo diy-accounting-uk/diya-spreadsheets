@@ -44,6 +44,20 @@ const CLASS_LABEL = {
 const ADDITIONS_CLASS = "plantMachinery";
 const ADDITIONS_RATE_KEY = "plant_and_machinery";
 
+// The code of each place where a book and its accounts file part.
+export const ACCOUNTS_DIFFERENCE_CODES = [
+  "corporation-tax-owed",
+  "corporation-tax-worked",
+  "depreciation",
+  "disposal",
+  "fixed-assets-fall",
+  "fixed-assets-opening",
+  "net-assets",
+  "profit-and-loss",
+  "profit-before-tax",
+  "stocks",
+];
+
 const money = (value) => Math.round(value * 100) / 100;
 const boughtAssetID = (className) => `FA-IXBRL-${className}-additions`;
 const n = (value) => value ?? 0;
@@ -118,16 +132,7 @@ function sheetOf(balanceSheet) {
 // fixed asset purchase a class (or one plant purchase when the note does not
 // give them by class), and the assets disposed of, each sold for its net book
 // value plus its share of the tagged gain on disposal.
-function fixedAssetPlan({
-  openingNetBookValue,
-  closingNetBookValue,
-  note,
-  totalCharge,
-  additionsRate,
-  gainOnDisposal,
-  differences,
-  label,
-}) {
+function fixedAssetPlan({ openingNetBookValue, closingNetBookValue, note, totalCharge, additionsRate, gainOnDisposal, differences, year }) {
   const classes = [];
   if (note) {
     for (const className of FIXED_ASSET_CLASSES) {
@@ -152,9 +157,15 @@ function fixedAssetPlan({
       ? { noteNetBookValue: money(noteNetBookValue), balanceSheetValue: money(openingNetBookValue) }
       : null;
   if (openingGap) {
-    differences.push(
-      `${label}: the fixed asset note opens at a net book value of ${openingGap.noteNetBookValue} and the prior-year balance sheet states fixed assets of ${openingGap.balanceSheetValue}; the opening journal posts the gap of ${money(noteNetBookValue - openingNetBookValue)} to the profit and loss account.`,
-    );
+    differences.push({
+      code: "fixed-assets-opening",
+      values: {
+        year,
+        noteValue: openingGap.noteNetBookValue,
+        balanceSheetValue: openingGap.balanceSheetValue,
+        gap: money(noteNetBookValue - openingNetBookValue),
+      },
+    });
   }
 
   // The assets disposed of leave the held entries as entries of their own, at
@@ -187,9 +198,7 @@ function fixedAssetPlan({
   // held one, with the tagged charge put back.
   const netChange = closingNetBookValue - (openingValue - disposedNetBookValue);
   if (netChange + totalCharge < -0.5) {
-    differences.push(
-      `${label}: fixed assets fall by ${money(-(netChange + totalCharge))} more than the charge and the disposals in the fixed asset note.`,
-    );
+    differences.push({ code: "fixed-assets-fall", values: { year, amount: money(-(netChange + totalCharge)) } });
   }
 
   // A note whose additions by class come to that cost buys each class's
@@ -220,7 +229,7 @@ function fixedAssetPlan({
       disposedNetBookValue,
       gainOnDisposal,
       differences,
-      label,
+      year,
       purchases,
       engineCharge,
       openingGap,
@@ -247,7 +256,7 @@ function fixedAssetPlan({
     entry.rate = entry.cost > 0 ? Math.min(Math.round((charge / entry.cost) * 1e6) / 1e6, 1) : 0;
   }
   if (totalCharge > 0 && totalCost === 0 && additions * additionsRate < totalCharge - 0.5) {
-    differences.push(`${label}: a depreciation charge of ${money(totalCharge)} falls on no asset held at the start of the year.`);
+    differences.push({ code: "depreciation", values: { year, amount: money(totalCharge) } });
   }
   const purchases = additions > 0 ? [{ className: null, cost: additions, rate: additionsRate }] : [];
   return planWithSales({
@@ -256,7 +265,7 @@ function fixedAssetPlan({
     disposedNetBookValue,
     gainOnDisposal,
     differences,
-    label,
+    year,
     purchases,
     engineCharge,
     openingGap,
@@ -270,7 +279,7 @@ function planWithSales({
   disposedNetBookValue,
   gainOnDisposal,
   differences,
-  label,
+  year,
   purchases,
   engineCharge,
   openingGap,
@@ -287,7 +296,7 @@ function planWithSales({
     if (proceeds > 0) sold.push({ entry, proceeds });
     else {
       unsold.push(entry);
-      differences.push(`${label}: a disposal of ${money(netBookValue)} net book value at no proceeds is not posted.`);
+      differences.push({ code: "disposal", values: { year, amount: money(netBookValue) } });
     }
   }
   return {
@@ -612,7 +621,11 @@ async function loadTaxData(period, deps) {
   try {
     return await loadTaxDataForBook(probe, { resources: deps.resources ?? nodeResourceLoader() });
   } catch (cause) {
-    throw new IxbrlError(`diya-gl has no tax tables for the year ending ${period.end} (${cause.message}).`);
+    throw new IxbrlError(
+      "tax-tables-missing",
+      { end: period.end },
+      `diya-gl has no tax tables for the year ending ${period.end} (${cause.message}).`,
+    );
   }
 }
 
@@ -625,7 +638,7 @@ async function loadTaxData(period, deps) {
 async function buildYear(accounts, which, deps) {
   const current = which === "current";
   const differences = [];
-  const label = current ? "Current year" : "Prior year";
+  const year = current ? "current-year" : "prior-year";
   const period = current ? accounts.period : accounts.priorPeriod;
   const closingSheet = sheetOf(accounts.balanceSheet[current ? "currentYear" : "priorYear"]);
   const profitAndLoss = accounts.profitAndLoss?.[current ? "currentYear" : "priorYear"] ?? null;
@@ -655,7 +668,7 @@ async function buildYear(accounts, which, deps) {
     additionsRate,
     gainOnDisposal: current ? profitAndLoss?.gainOnDisposal : undefined,
     differences,
-    label,
+    year,
   });
 
   // The profit and loss lines. A file with no profit and loss account has its year's profit after tax as the
@@ -700,9 +713,7 @@ async function buildYear(accounts, which, deps) {
   };
   let posted = postsFor(0);
   if (current && profitAndLoss?.changeInStocks !== undefined && Math.abs(profitAndLoss.changeInStocks - stockMovement) > 1) {
-    differences.push(
-      `${label}: the file states a change in stocks of ${profitAndLoss.changeInStocks} and its balance sheets a stock movement of ${stockMovement}.`,
-    );
+    differences.push({ code: "stocks", values: { year, change: profitAndLoss.changeInStocks, movement: stockMovement } });
   }
 
   const build = (flow) => {
@@ -834,12 +845,16 @@ async function buildYear(accounts, which, deps) {
   if (current) {
     flows.taxPaid = Math.max(closingTax - closingSheet.corporationTax, 0);
     if (closingTax - closingSheet.corporationTax < -0.005)
-      differences.push(`${label}: the book owes ${money(closingTax)} Corporation Tax and the file ${closingSheet.corporationTax}.`);
+      differences.push({
+        code: "corporation-tax-owed",
+        values: { year, bookAmount: money(closingTax), fileAmount: closingSheet.corporationTax },
+      });
     flows.dividend = Math.max(closingRetained - closingSheet.retained, 0);
     if (closingRetained - closingSheet.retained < -0.005) {
-      differences.push(
-        `${label}: the book's profit and loss account is ${money(closingRetained)} and the file's ${closingSheet.retained}.`,
-      );
+      differences.push({
+        code: "profit-and-loss",
+        values: { year, bookAmount: money(closingRetained), fileAmount: closingSheet.retained },
+      });
     }
   } else {
     // No dividend before the first year: the opening reserves are what the closing ones less the year's profit leave.
@@ -859,16 +874,17 @@ async function buildYear(accounts, which, deps) {
   const { "PubBalSht": balanceSheet, "PubP&L": publishedPl } = finalResults;
   const statedProfit = profitAndLoss ? plProfitBeforeTax(profitAndLoss) : undefined;
   if (statedProfit !== undefined && Math.abs(publishedPl.F49 - statedProfit) > 1) {
-    differences.push(`${label}: the book's profit before tax is ${money(publishedPl.F49)} and the file's ${statedProfit}.`);
+    differences.push({ code: "profit-before-tax", values: { year, bookAmount: money(publishedPl.F49), fileAmount: statedProfit } });
   }
   const corporationTax = finalResults.CorporationTax.K35;
   if (profitAndLoss?.tax !== undefined && Math.abs(corporationTax - profitAndLoss.tax) > 1) {
-    differences.push(
-      `${label}: the book works ${money(corporationTax)} Corporation Tax; the file states ${profitAndLoss.tax}. The accounts filed keep the file's figure.`,
-    );
+    differences.push({
+      code: "corporation-tax-worked",
+      values: { year, bookAmount: money(corporationTax), fileAmount: profitAndLoss.tax },
+    });
   }
   if (Math.abs(balanceSheet.F33 - closingSheet.equity) > 1) {
-    differences.push(`${label}: the book's net assets are ${money(balanceSheet.F33)} and the file's ${closingSheet.equity}.`);
+    differences.push({ code: "net-assets", values: { year, bookAmount: money(balanceSheet.F33), fileAmount: closingSheet.equity } });
   }
   return { book: final.book, lines: final.lines, differences, results: finalResults };
 }
@@ -878,7 +894,7 @@ async function buildYear(accounts, which, deps) {
  * @param {Object} accounts - mapIxbrlAccounts' result
  * @param {Object} [deps]
  * @param {Object} [deps.resources] - resource loader for the tax year data; defaults to reading app/
- * @returns {Promise<{book: Object, lines: Array, comparative: {book: Object, lines: Array}, differences: string[]}>}
+ * @returns {Promise<{book: Object, lines: Array, comparative: {book: Object, lines: Array}, differences: Array<{code: string, values: Object}>}>}
  */
 export async function buildIxbrlSummaryBooks(accounts, deps = {}) {
   const priorPeriod = accounts.priorPeriod ?? {

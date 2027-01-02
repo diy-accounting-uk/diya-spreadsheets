@@ -620,15 +620,25 @@ async function readIxbrlZipSource(bytes) {
 
   for (const [directory, members] of directories) {
     if (members.length > 1)
-      throw new IxbrlError(`The zip holds more than one accounts file in "${directory}/"; a package folder holds one.`);
+      throw new IxbrlError(
+        "zip-folder-of-several",
+        { directory },
+        `The zip holds more than one accounts file in "${directory}/"; a package folder holds one.`,
+      );
   }
   const entryDirectory = PACKAGE_ENTRY_DIRECTORIES.find((directory) => directories.has(directory));
   if (!entryDirectory) {
-    throw new IxbrlError(
-      directories.size === 1
-        ? "The zip holds accounts in a folder diya-gl does not recognise; drop the accounts file on its own."
-        : "The zip holds several folders and none is the company's own accounts; drop the accounts file on its own.",
-    );
+    throw directories.size === 1
+      ? new IxbrlError(
+          "zip-folder-unknown",
+          {},
+          "The zip holds accounts in a folder diya-gl does not recognise; drop the accounts file on its own.",
+        )
+      : new IxbrlError(
+          "zip-no-own-accounts",
+          {},
+          "The zip holds several folders and none is the company's own accounts; drop the accounts file on its own.",
+        );
   }
   const read = readIxbrlSet([await documentOf(directories.get(entryDirectory)[0])]);
   if (entryDirectory === "reports/english" && directories.has(PACKAGE_WELSH_DIRECTORY)) {
@@ -651,7 +661,7 @@ export async function readBookSources(files, deps = {}) {
   if (kinds.every((kind) => kind === "ixbrl" || kind === "xbrl")) {
     return readIxbrlSource("ixbrl", readIxbrlSet(files), deps);
   }
-  throw new IxbrlError("Drop the accounts files on their own.");
+  throw new IxbrlError("accounts-alone", {}, "Drop the accounts files on their own.");
 }
 
 /**
@@ -668,7 +678,7 @@ export async function readBookSources(files, deps = {}) {
  *   period, regime), and the loader of the tax year's data. A workbook's own
  *   accounts are compared through that loader too. {yearEnd} is the year end, as
  *   YYYY-MM-DD, that a person confirmed after a YearEndQuestionError.
- * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, layout?: string|null, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: string[]}>}
+ * @returns {Promise<{kind: string, product?: string, book: Object, lines: Array, layout?: string|null, overtyped?: Object, workbookSet?: Object, agreement?: Object, notCarried?: Array<{path: string, reason: string}>, comparative?: {book: Object, lines: Array}, accounts?: Object, unmapped?: Array, differences?: Array<{code: string, values: Object}>}>}
  */
 export async function readBookSource(bytes, name, deps = {}) {
   const kind = await detectBookSource(bytes, name);

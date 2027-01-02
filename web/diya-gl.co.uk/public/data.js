@@ -277,6 +277,34 @@
     return String(value).slice(0, 10);
   }
 
+  // ============================== the words of the engine's codes ==============================
+
+  // company-register.js has the sentence of each code that the engine gives for a book built from
+  // the register or from an accounts file. The Company page lists the script; an accounts file
+  // dropped on another page needs it before that page mounts the Company product.
+  var REGISTER_SCRIPT = "lib/company-register.js";
+  function loadRegisterWords() {
+    if (typeof global.wordsOrCode === "function") return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = REGISTER_SCRIPT;
+      script.addEventListener("load", function () {
+        resolve();
+      });
+      script.addEventListener("error", function () {
+        script.remove();
+        reject(new Error(REGISTER_SCRIPT + " did not load."));
+      });
+      document.head.appendChild(script);
+    });
+  }
+
+  function differencesInWords(differences) {
+    return differences.map(function (difference) {
+      return global.wordsOrCode(global.differenceWords, difference);
+    });
+  }
+
   // ============================== upload limits & content sniffing ==============================
 
   // 25 MB: refused before any parsing, so a customer sees this message
@@ -325,14 +353,19 @@
     // the published schemas as it reads them, so the schemas have to be in
     // place before this call.
     var loaded = await loadEngineAndResources();
-    var source = await loaded.engine.readBookSource(fileBytes, file.name, { resources: loaded.resources });
+    var isAccountsFile = kind === "ixbrl" || kind === "xbrl" || kind === "ixbrl-zip";
+    if (isAccountsFile) await loadRegisterWords();
+    var source = await loaded.engine.readBookSource(fileBytes, file.name, { resources: loaded.resources }).catch(function (error) {
+      if (!(error instanceof loaded.engine.IxbrlError)) throw error;
+      throw new Error(global.wordsOrCode(global.unreadableWords, error));
+    });
     return {
       kind: source.kind,
       name: file.name,
       productId: source.product,
       book: source.book,
       lines: source.lines,
-      differences: source.differences || [],
+      differences: isAccountsFile ? differencesInWords(source.differences) : [],
     };
   }
 
@@ -372,7 +405,7 @@
   /**
    * The book the register answer builds for a year end, in the shape sniff() gives a file, so
    * loadSniffed builds the snapshot the same way it does for an upload. The differences are the
-   * builder's sentences, with a sentence for a last filed set that could not be read.
+   * sentences of the builder's codes, with a sentence for a last filed set that could not be read.
    * @param {Object} answer - the public register route's answer
    * @param {string} yearEnd - YYYY-MM-DD
    * @returns {Promise<{kind: string, name: string, productId: string, book: Object, lines: Array, differences: string[]}>}
@@ -380,10 +413,10 @@
   async function sniffRegisterBook(answer, yearEnd) {
     var loaded = await loadEngineAndResources();
     var built = await global.buildBookFromRegisterAnswer(loaded.engine, answer, yearEnd, loaded.resources);
-    var differences = built.result.differences.map(function (difference) {
-      return difference.text;
-    });
-    if (built.unreadable) differences.push("The last filed accounts could not be read: " + built.unreadable);
+    var differences = differencesInWords(built.result.differences);
+    if (built.unreadable) {
+      differences.push("The last filed accounts could not be read: " + global.wordsOrCode(global.unreadableWords, built.unreadable));
+    }
     return {
       kind: "register",
       name: built.result.book.entityInformation.organizationIdentifier,

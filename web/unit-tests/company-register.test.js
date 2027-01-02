@@ -45,7 +45,12 @@ describe("companyFromLinkParams", () => {
 });
 
 describe("buildBookFromRegisterAnswer", () => {
-  class IxbrlError extends Error {}
+  class IxbrlError extends Error {
+    constructor(code, values) {
+      super(code);
+      Object.assign(this, { code, values });
+    }
+  }
   const answer = {
     profile: {
       companyNumber: "06846849",
@@ -88,12 +93,12 @@ describe("buildBookFromRegisterAnswer", () => {
     expect(JSON.stringify(engine.received.input)).not.toContain("British");
   });
 
-  it("names a set that cannot be read and builds without figures", async () => {
+  it("gives the code and values of a set that cannot be read and builds without figures", async () => {
     const engine = engineWith(() => {
-      throw new IxbrlError("no balance sheet");
+      throw new IxbrlError("other-period-end", { end: "2024-03-31", expectedEnd: "2025-03-31" });
     });
     const built = await build(engine);
-    expect(built.unreadable).toBe("no balance sheet");
+    expect(built.unreadable).toEqual({ code: "other-period-end", values: { end: "2024-03-31", expectedEnd: "2025-03-31" } });
     expect(engine.received.input.lastAccounts).toBeUndefined();
   });
 

@@ -51,11 +51,73 @@ const DROP_THE_SET = "Drop all the files of the set together, or the zip.";
 // FRS 105 accounts.
 const READ_SUITES = ["FRS-102", "FRS-105"];
 
+// The code of each refusal of an accounts file, by the reader and by what reads its facts.
+export const IXBRL_ERROR_CODES = [
+  "accounts-alone",
+  "balance-capital-and-reserves",
+  "balance-net-assets",
+  "capital-and-reserves-lines",
+  "companies-differ",
+  "context-incomplete",
+  "contexts-differ",
+  "creditors-lines",
+  "creditors-no-maturity",
+  "current-assets-lines",
+  "date-format",
+  "dormant",
+  "fact-context-missing",
+  "fact-currency",
+  "fact-stated-twice",
+  "fact-unit-missing",
+  "format-unknown",
+  "format-unregistered",
+  "instance-in-set",
+  "languages-companies-differ",
+  "languages-figures-differ",
+  "languages-periods-differ",
+  "net-assets-and-capital-differ",
+  "net-current-assets",
+  "no-balance-sheet",
+  "no-default-target",
+  "no-file",
+  "no-period",
+  "no-prior-year-balance-sheet",
+  "not-dormant",
+  "not-ixbrl",
+  "number-format",
+  "other-company",
+  "other-period-end",
+  "other-period-start",
+  "other-regime",
+  "prefix-undeclared",
+  "profit-and-loss-one-year",
+  "profit-lines",
+  "set-contexts-elsewhere",
+  "set-fact-continues",
+  "suite-date",
+  "suite-not-read",
+  "suites-differ",
+  "tax-tables-missing",
+  "total-assets-less-current-liabilities",
+  "units-differ",
+  "xml-malformed",
+  "zip-folder-of-several",
+  "zip-folder-unknown",
+  "zip-no-own-accounts",
+];
+
 /** A document that cannot be read as iXBRL accounts, with the message a customer reads. */
 export class IxbrlError extends Error {
-  constructor(message) {
+  /**
+   * @param {string} code - one of IXBRL_ERROR_CODES, from which a page makes its sentence
+   * @param {Object} values - the values that the sentence names
+   * @param {string} message
+   */
+  constructor(code, values, message) {
     super(message);
     this.name = "IxbrlError";
+    this.code = code;
+    this.values = values;
   }
 }
 
@@ -121,13 +183,16 @@ const isIx = (element, localName) =>
 
 // A QName in an attribute or in text, resolved with the namespaces in scope
 // at the element that holds it.
-function resolveQName(element, qname, what) {
+const QNAME_KINDS = { format: "a format", member: "a dimension member", measure: "a measure", concept: "a concept name" };
+
+function resolveQName(element, qname, kind) {
   const text = String(qname ?? "").trim();
   const colon = text.indexOf(":");
   const prefix = colon === -1 ? "" : text.slice(0, colon);
   const localName = colon === -1 ? text : text.slice(colon + 1);
   const namespace = element.lookupNamespaceURI(prefix === "" ? null : prefix);
-  if (!namespace || !localName) throw new IxbrlError(`The file has ${what} "${text}" whose prefix is not declared.`);
+  if (!namespace || !localName)
+    throw new IxbrlError("prefix-undeclared", { kind, text }, `The file has ${QNAME_KINDS[kind]} "${text}" whose prefix is not declared.`);
   return { namespace, localName };
 }
 
@@ -210,15 +275,19 @@ const DATE_ORDERS = {
 const BOOLEAN_FORMATS = { "booleantrue": "true", "booleanfalse": "false", "fixed-true": "true", "fixed-false": "false" };
 
 function transformationOf(element, format) {
-  const { namespace, localName } = resolveQName(element, format, "a format");
+  const { namespace, localName } = resolveQName(element, format, "format");
   if (!TRANSFORMATION_REGISTRIES.includes(namespace)) {
-    throw new IxbrlError(`The file uses the format "${format}", which is not in a transformation registry diya-gl reads.`);
+    throw new IxbrlError(
+      "format-unregistered",
+      { format },
+      `The file uses the format "${format}", which is not in a transformation registry diya-gl reads.`,
+    );
   }
   return localName;
 }
 
 function unknownFormat(format) {
-  return new IxbrlError(`The file uses the format "${format}", which diya-gl does not read.`);
+  return new IxbrlError("format-unknown", { format }, `The file uses the format "${format}", which diya-gl does not read.`);
 }
 
 function twoDigitYear(year) {
@@ -233,7 +302,8 @@ function isoDate(text, order, format) {
     .replace(/(\d)(st|nd|rd|th)\b/gi, "$1")
     .split(/[\s./,-]+/)
     .filter(Boolean);
-  if (parts.length !== 3) throw new IxbrlError(`The date "${text.trim()}" does not fit the format "${format}".`);
+  if (parts.length !== 3)
+    throw new IxbrlError("date-format", { text: text.trim(), format }, `The date "${text.trim()}" does not fit the format "${format}".`);
   const month = (part) => (/^\d+$/.test(part) ? Number(part) : MONTH_NAMES[part.toLowerCase()]);
   let day;
   let mon;
@@ -242,7 +312,7 @@ function isoDate(text, order, format) {
   else if (order === "mdy") [mon, day, year] = [month(parts[0]), Number(parts[1]), parts[2]];
   else [year, mon, day] = [parts[0], month(parts[1]), Number(parts[2])];
   if (!/^\d{2}(\d{2})?$/.test(String(year)) || !mon || !day || mon > 12 || day > 31) {
-    throw new IxbrlError(`The date "${text.trim()}" does not fit the format "${format}".`);
+    throw new IxbrlError("date-format", { text: text.trim(), format }, `The date "${text.trim()}" does not fit the format "${format}".`);
   }
   const pad = (n) => String(n).padStart(2, "0");
   return `${twoDigitYear(String(year))}-${pad(mon)}-${pad(day)}`;
@@ -254,7 +324,11 @@ function numberOf(text, localName, format) {
   let cleaned = text.replace(/[()]/g, "").trim().replace(spec.group, "");
   if (spec.decimal === ",") cleaned = cleaned.replace(",", ".");
   if (!/^-?\d*\.?\d+$|^-?\d+\.?$/.test(cleaned)) {
-    throw new IxbrlError(`The number "${text.trim()}" does not fit the format "${format}".`);
+    throw new IxbrlError(
+      "number-format",
+      { text: text.trim(), format },
+      `The number "${text.trim()}" does not fit the format "${format}".`,
+    );
   }
   return cleaned;
 }
@@ -280,7 +354,8 @@ function readContext(element) {
   const entityElement = elementChildren(element).find((child) => is(child, NS_XBRLI, "entity"));
   const identifier = entityElement && elementChildren(entityElement).find((child) => is(child, NS_XBRLI, "identifier"));
   const periodElement = elementChildren(element).find((child) => is(child, NS_XBRLI, "period"));
-  if (!id || !identifier || !periodElement) throw new IxbrlError(`The file has a context ("${id ?? ""}") with no entity or period.`);
+  if (!id || !identifier || !periodElement)
+    throw new IxbrlError("context-incomplete", { id: id ?? "" }, `The file has a context ("${id ?? ""}") with no entity or period.`);
 
   const period = {};
   for (const child of elementChildren(periodElement)) {
@@ -299,7 +374,7 @@ function readContext(element) {
   for (const holder of holders) {
     for (const member of elementChildren(holder)) {
       if (is(member, NS_XBRLDI, "explicitMember") || is(member, NS_XBRLDI, "typedMember")) {
-        const entry = readMember(member, "a dimension member");
+        const entry = readMember(member, "member");
         if (entry) dimensions[entry[0]] = entry[1];
       }
     }
@@ -316,7 +391,7 @@ function readUnit(element) {
   const measures = descendants(element, (child) => is(child, NS_XBRLI, "measure")).map((measure) => {
     const text = textOf(measure).trim();
     if (!text.includes(":")) return text;
-    const { namespace, localName } = resolveQName(measure, text, "a measure");
+    const { namespace, localName } = resolveQName(measure, text, "measure");
     if (namespace === NS_ISO4217) return localName;
     if (namespace === NS_XBRLI) return localName;
     return `${namespace}#${localName}`;
@@ -352,10 +427,10 @@ function parseDocument(text) {
   try {
     document = parser.parseFromString(text, "application/xml");
   } catch (cause) {
-    throw new IxbrlError(`The file is not well-formed XML (${cause.message}).`);
+    throw new IxbrlError("xml-malformed", {}, `The file is not well-formed XML (${cause.message}).`);
   }
   if (errors.length > 0 || !document || !document.documentElement) {
-    throw new IxbrlError(`The file is not well-formed XML (${errors[0] ?? "no root element"}).`);
+    throw new IxbrlError("xml-malformed", {}, `The file is not well-formed XML (${errors[0] ?? "no root element"}).`);
   }
   return document;
 }
@@ -404,7 +479,11 @@ function nonNumericText(element, continuations) {
     seen.add(next);
     const continuation = continuations.get(next);
     if (!continuation) {
-      throw new IxbrlError(`This file is one part of a document set: a fact continues in another file. ${DROP_THE_SET}`);
+      throw new IxbrlError(
+        "set-fact-continues",
+        {},
+        `This file is one part of a document set: a fact continues in another file. ${DROP_THE_SET}`,
+      );
     }
     text += textOf(continuation);
     next = continuation.getAttribute("continuedAt");
@@ -485,6 +564,8 @@ function checkSuite(suite) {
   if (suite.family === "UK-GAAP") {
     if (suite.date !== UK_GAAP_SUITE_DATE) {
       throw new IxbrlError(
+        "suite-date",
+        { date: suite.date ?? null, readDate: UK_GAAP_SUITE_DATE },
         `This file uses the UK GAAP taxonomy of ${suite.date ?? "an unstated date"}; the form reads the ${UK_GAAP_SUITE_DATE} suite.`,
       );
     }
@@ -492,7 +573,11 @@ function checkSuite(suite) {
   }
   if (suite.family && !READ_SUITES.includes(suite.family)) {
     const label = SUITE_LABELS[suite.family] ?? suite.family;
-    throw new IxbrlError(`This file uses the ${label} taxonomy; the form takes FRS 102 and FRS 105 accounts.`);
+    throw new IxbrlError(
+      "suite-not-read",
+      { suite: label },
+      `This file uses the ${label} taxonomy; the form takes FRS 102 and FRS 105 accounts.`,
+    );
   }
 }
 
@@ -516,14 +601,15 @@ function mergeResources(parsed) {
         if (is(child, NS_XBRLI, "context")) {
           const context = readContext(child);
           if (contexts[context.id] && !sameJson(contexts[context.id], context)) {
-            throw new IxbrlError(`The files define the context "${context.id}" differently.`);
+            throw new IxbrlError("contexts-differ", { id: context.id }, `The files define the context "${context.id}" differently.`);
           }
           contexts[context.id] = context;
           identifiers.add(`${context.entity.scheme}|${context.entity.identifier}`);
         } else if (is(child, NS_XBRLI, "unit")) {
           const id = child.getAttribute("id");
           const unit = readUnit(child);
-          if (units[id] !== undefined && units[id] !== unit) throw new IxbrlError(`The files define the unit "${id}" differently.`);
+          if (units[id] !== undefined && units[id] !== unit)
+            throw new IxbrlError("units-differ", { id }, `The files define the unit "${id}" differently.`);
           units[id] = unit;
         }
       }
@@ -535,14 +621,18 @@ function mergeResources(parsed) {
 function checkSetAgrees(parsed, identifiers) {
   if (identifiers.size > 1) {
     const names = [...identifiers].map((id) => id.split("|")[1]);
-    throw new IxbrlError(`The files are for different companies (${names.join(" and ")}).`);
+    throw new IxbrlError("companies-differ", { numbers: names }, `The files are for different companies (${names.join(" and ")}).`);
   }
   const suites = parsed
     .map((part) => suiteOf(new Set(), part.parts.schemaRefs))
     .filter((suite) => suite.family || suite.date)
     .map(describeSuite);
   if (new Set(suites).size > 1) {
-    throw new IxbrlError(`The files name different taxonomy suites (${[...new Set(suites)].join(" and ")}).`);
+    throw new IxbrlError(
+      "suites-differ",
+      { suites: [...new Set(suites)] },
+      `The files name different taxonomy suites (${[...new Set(suites)].join(" and ")}).`,
+    );
   }
 }
 
@@ -554,13 +644,16 @@ function readFactElement(element, part, shared) {
   if (element.getAttributeNS(NS_XSI, "nil") === "true" || element.getAttribute("xsi:nil") === "true") return null;
 
   const { namespace, localName } =
-    kind === "ixbrl"
-      ? resolveQName(element, nameAttribute, "a concept name")
-      : { namespace: element.namespaceURI, localName: element.localName };
+    kind === "ixbrl" ? resolveQName(element, nameAttribute, "concept") : { namespace: element.namespaceURI, localName: element.localName };
 
   const contextRef = element.getAttribute("contextRef");
   const context = contexts[contextRef];
-  if (!context) throw new IxbrlError(`The fact ${localName} refers to the context "${contextRef}", which the file does not define.`);
+  if (!context)
+    throw new IxbrlError(
+      "fact-context-missing",
+      { fact: localName, context: contextRef },
+      `The fact ${localName} refers to the context "${contextRef}", which the file does not define.`,
+    );
 
   const numeric = kind === "ixbrl" ? isIx(element, "nonFraction") : element.hasAttribute("unitRef");
   let value;
@@ -569,9 +662,18 @@ function readFactElement(element, part, shared) {
   if (numeric) {
     const unitRef = element.getAttribute("unitRef");
     unit = units[unitRef];
-    if (unit === undefined) throw new IxbrlError(`The fact ${localName} refers to the unit "${unitRef}", which the file does not define.`);
+    if (unit === undefined)
+      throw new IxbrlError(
+        "fact-unit-missing",
+        { fact: localName, unit: unitRef },
+        `The fact ${localName} refers to the unit "${unitRef}", which the file does not define.`,
+      );
     if (unit !== "GBP" && unit !== "pure" && unit !== "shares" && !unit.startsWith("divide:")) {
-      throw new IxbrlError(`The fact ${localName} is stated in ${unit}; diya-gl reads pounds sterling (GBP), shares and pure numbers.`);
+      throw new IxbrlError(
+        "fact-currency",
+        { fact: localName, unit },
+        `The fact ${localName} is stated in ${unit}; diya-gl reads pounds sterling (GBP), shares and pure numbers.`,
+      );
     }
     const decimalsText = element.getAttribute("decimals");
     decimals = decimalsText === null ? undefined : decimalsText === "INF" ? Infinity : Number(decimalsText);
@@ -604,14 +706,16 @@ function readFactElement(element, part, shared) {
  * @throws {IxbrlError} when the set cannot be read, with a message a customer reads
  */
 export function readIxbrlSet(documents) {
-  if (!Array.isArray(documents) || documents.length === 0) throw new IxbrlError("There is no file to read.");
+  if (!Array.isArray(documents) || documents.length === 0) throw new IxbrlError("no-file", {}, "There is no file to read.");
   const many = documents.length > 1;
 
   const parsed = documents.map(({ name, bytes: input }) => {
     const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
     const kind = sniffIxbrl(bytes);
-    if (!kind) throw new IxbrlError(`${nameOf(name)} is not an Inline XBRL document or an XBRL instance.`);
-    if (many && kind === "xbrl") throw new IxbrlError(`${nameOf(name)} is an XBRL instance; an instance is one file.`);
+    if (!kind)
+      throw new IxbrlError("not-ixbrl", { name: name || null }, `${nameOf(name)} is not an Inline XBRL document or an XBRL instance.`);
+    if (many && kind === "xbrl")
+      throw new IxbrlError("instance-in-set", { name: name || null }, `${nameOf(name)} is an XBRL instance; an instance is one file.`);
     const document = parseDocument(decodeUtf8(bytes));
     return { name, kind, parts: kind === "ixbrl" ? inlineParts(document) : instanceParts(document) };
   });
@@ -624,7 +728,11 @@ export function readIxbrlSet(documents) {
   for (const part of parsed) for (const [id, element] of part.parts.continuations) continuations.set(id, element);
 
   if (Object.keys(contexts).length === 0 && parsed.some((part) => part.parts.factElements.length > 0)) {
-    throw new IxbrlError(`This file is one part of a document set: its contexts are in another file. ${DROP_THE_SET}`);
+    throw new IxbrlError(
+      "set-contexts-elsewhere",
+      {},
+      `This file is one part of a document set: its contexts are in another file. ${DROP_THE_SET}`,
+    );
   }
 
   const facts = [];
@@ -651,6 +759,8 @@ export function readIxbrlSet(documents) {
         const first = seen.get(key);
         if (first.value !== fact.value) {
           throw new IxbrlError(
+            "fact-stated-twice",
+            { fact: fact.localName, first: first.value, second: fact.value },
             `${many ? "The files state" : "The file states"} ${fact.localName} twice for the same period with different values (${first.value} and ${fact.value}).`,
           );
         }
@@ -662,7 +772,11 @@ export function readIxbrlSet(documents) {
     }
   }
   if (defaultTargetElements === 0 && leftOut.size > 0) {
-    throw new IxbrlError(`The set has no facts for the default target; its facts are for the targets ${[...leftOut].join(", ")}.`);
+    throw new IxbrlError(
+      "no-default-target",
+      { targets: [...leftOut] },
+      `The set has no facts for the default target; its facts are for the targets ${[...leftOut].join(", ")}.`,
+    );
   }
 
   const suite = suiteOf(
@@ -706,7 +820,7 @@ const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/;
 export function checkSameReport(first, second, firstLabel, secondLabel) {
   const entities = (read) => [...new Set(Object.values(read.contexts).map((context) => context.entity.identifier))].sort().join(",");
   if (entities(first) !== entities(second)) {
-    throw new IxbrlError(`The ${firstLabel} and ${secondLabel} accounts are for different companies.`);
+    throw new IxbrlError("languages-companies-differ", {}, `The ${firstLabel} and ${secondLabel} accounts are for different companies.`);
   }
   const periods = (read) =>
     [
@@ -719,7 +833,7 @@ export function checkSameReport(first, second, firstLabel, secondLabel) {
       .sort()
       .join(",");
   if (periods(first) !== periods(second)) {
-    throw new IxbrlError(`The ${firstLabel} and ${secondLabel} accounts are for different periods.`);
+    throw new IxbrlError("languages-periods-differ", {}, `The ${firstLabel} and ${secondLabel} accounts are for different periods.`);
   }
   const figures = (read) =>
     new Map(
@@ -734,10 +848,19 @@ export function checkSameReport(first, second, firstLabel, secondLabel) {
   const b = figures(second);
   for (const [key, fact] of a) {
     if (!b.has(key) || b.get(key).value !== fact.value) {
-      throw new IxbrlError(`The ${firstLabel} and ${secondLabel} accounts differ at ${fact.localName}.`);
+      throw new IxbrlError(
+        "languages-figures-differ",
+        { fact: fact.localName },
+        `The ${firstLabel} and ${secondLabel} accounts differ at ${fact.localName}.`,
+      );
     }
   }
   for (const [key, fact] of b) {
-    if (!a.has(key)) throw new IxbrlError(`The ${firstLabel} and ${secondLabel} accounts differ at ${fact.localName}.`);
+    if (!a.has(key))
+      throw new IxbrlError(
+        "languages-figures-differ",
+        { fact: fact.localName },
+        `The ${firstLabel} and ${secondLabel} accounts differ at ${fact.localName}.`,
+      );
   }
 }

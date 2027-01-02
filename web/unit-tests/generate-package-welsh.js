@@ -3,7 +3,7 @@
 
 // web/unit-tests/generate-package-welsh.js
 //
-// The Welsh of each sentence that generate-package.js makes from a code, by the sentence's id. A
+// The Welsh of each sentence that company-register.js makes from a code, by the sentence's id. A
 // page that has siteText answers with its own copy of these.
 
 export const GENERATE_PACKAGE_WELSH = {
@@ -101,6 +101,120 @@ export const GENERATE_PACKAGE_WELSH = {
     "person a awdurdodwyd i gynrychioli'r cwmni a derbyn cyflwyniad dogfennau",
   "spreadsheets.generate.role-receiver-and-manager": "derbynnydd a rheolwr",
   "spreadsheets.generate.role-secretary": "ysgrifennydd",
+  "spreadsheets.generate.difference-corporation-tax-owed":
+    "{year}: mae'r llyfr yn dangos {bookAmount} o Dreth Gorfforaeth yn ddyledus a'r ffeil {fileAmount}.",
+  "spreadsheets.generate.difference-corporation-tax-worked":
+    "{year}: mae'r llyfr yn cyfrifo {bookAmount} o Dreth Gorfforaeth; mae'r ffeil yn nodi {fileAmount}. Mae'r cyfrifon a ffeiliwyd yn cadw ffigur y ffeil.",
+  "spreadsheets.generate.difference-current-year": "Y flwyddyn gyfredol",
+  "spreadsheets.generate.difference-depreciation":
+    "{year}: nid yw tâl dibrisiant o {amount} yn perthyn i unrhyw ased a ddaliwyd ar ddechrau'r flwyddyn.",
+  "spreadsheets.generate.difference-disposal": "{year}: ni chofnodir gwarediad o {amount} o werth llyfr net heb unrhyw enillion.",
+  "spreadsheets.generate.difference-fixed-assets-fall":
+    "{year}: mae'r asedau sefydlog yn gostwng {amount} yn fwy na'r tâl a'r gwarediadau yn y nodyn asedau sefydlog.",
+  "spreadsheets.generate.difference-fixed-assets-opening":
+    "{year}: mae'r nodyn asedau sefydlog yn agor ar werth llyfr net o {noteValue} ac mae mantolen y flwyddyn flaenorol yn nodi asedau sefydlog o {balanceSheetValue}; mae'r dyddlyfr agoriadol yn cofnodi'r bwlch o {gap} yn y cyfrif elw a cholled.",
+  "spreadsheets.generate.difference-net-assets": "{year}: asedau net y llyfr yw {bookAmount} a rhai'r ffeil {fileAmount}.",
+  "spreadsheets.generate.difference-prior-year": "Y flwyddyn flaenorol",
+  "spreadsheets.generate.difference-profit-and-loss": "{year}: cyfrif elw a cholled y llyfr yw {bookAmount} ac un y ffeil {fileAmount}.",
+  "spreadsheets.generate.difference-profit-before-tax": "{year}: elw cyn treth y llyfr yw {bookAmount} ac un y ffeil {fileAmount}.",
+  "spreadsheets.generate.difference-stocks":
+    "{year}: mae'r ffeil yn nodi newid mewn stociau o {change} a'i mantolenni symudiad stoc o {movement}.",
+  "spreadsheets.generate.unreadable-accounts-alone": "Agorwch y ffeiliau cyfrifon ar eu pen eu hunain.",
+  "spreadsheets.generate.unreadable-balance-capital-and-reserves":
+    "Nid yw'r fantolen ar gyfer {year} yn mantoli: mae asedau sefydlog ynghyd ag asedau cyfredol llai credydwyr yn rhoi {worked}, ac mae'r ffeil yn nodi cyfalaf a chronfeydd wrth gefn o {stated}.",
+  "spreadsheets.generate.unreadable-balance-net-assets":
+    "Nid yw'r fantolen ar gyfer {year} yn mantoli: mae asedau sefydlog ynghyd ag asedau cyfredol llai credydwyr yn rhoi {worked}, ac mae'r ffeil yn nodi asedau net o {stated}.",
+  "spreadsheets.generate.unreadable-capital-and-reserves-lines":
+    "Ar gyfer {year}, mae cyfalaf a chronfeydd wrth gefn o {stated} yn wahanol i'r llinellau oddi tano, sy'n dod i {lines}.",
+  "spreadsheets.generate.unreadable-companies-differ": "Mae'r ffeiliau ar gyfer cwmnïau gwahanol ({numbers}).",
+  "spreadsheets.generate.unreadable-context-incomplete": "Mae gan y ffeil gyd-destun (‘{id}’) heb endid na chyfnod.",
+  "spreadsheets.generate.unreadable-contexts-differ": "Mae'r ffeiliau'n diffinio'r cyd-destun ‘{id}’ yn wahanol.",
+  "spreadsheets.generate.unreadable-creditors-lines":
+    "Ar gyfer {year}, mae credydwyr o fewn blwyddyn o {stated} yn wahanol i'r llinellau oddi tano, sy'n dod i {lines}.",
+  "spreadsheets.generate.unreadable-creditors-no-maturity":
+    "{year}: nid yw'r credydwyr o {amount} yn nodi pryd y maent yn ddyledus, ac nid yw asedau cyfredol net y ffeil na chyfanswm ei hasedau llai rhwymedigaethau cyfredol yn eu gosod o fewn blwyddyn.",
+  "spreadsheets.generate.unreadable-current-assets-lines":
+    "Ar gyfer {year}, mae asedau cyfredol o {stated} yn wahanol i'r llinellau oddi tano, sy'n dod i {lines}.",
+  "spreadsheets.generate.unreadable-current-year": "y flwyddyn gyfredol",
+  "spreadsheets.generate.unreadable-date-format": "Nid yw'r dyddiad ‘{text}’ yn cyd-fynd â'r fformat ‘{format}’.",
+  "spreadsheets.generate.unreadable-dormant": "Mae'r ffeil hon ar gyfer cwmni segur; defnyddiwch y dudalen cyfrifon segur.",
+  "spreadsheets.generate.unreadable-fact-context-missing":
+    "Mae'r ffaith {fact} yn cyfeirio at y cyd-destun ‘{context}’, nad yw'r ffeil yn ei ddiffinio.",
+  "spreadsheets.generate.unreadable-fact-currency":
+    "Nodir y ffaith {fact} mewn {unit}; mae DIYA-GL yn darllen punnoedd sterling (GBP), cyfranddaliadau a rhifau pur.",
+  "spreadsheets.generate.unreadable-fact-stated-twice":
+    "Nodir {fact} ddwywaith ar gyfer yr un cyfnod gyda gwerthoedd gwahanol ({first} a {second}).",
+  "spreadsheets.generate.unreadable-fact-unit-missing":
+    "Mae'r ffaith {fact} yn cyfeirio at yr uned ‘{unit}’, nad yw'r ffeil yn ei diffinio.",
+  "spreadsheets.generate.unreadable-format-unknown": "Mae'r ffeil yn defnyddio'r fformat ‘{format}’, nad yw DIYA-GL yn ei ddarllen.",
+  "spreadsheets.generate.unreadable-format-unregistered":
+    "Mae'r ffeil yn defnyddio'r fformat ‘{format}’, nad yw mewn cofrestr drawsnewid y mae DIYA-GL yn ei darllen.",
+  "spreadsheets.generate.unreadable-gross-profit":
+    "Ar gyfer {year}, mae elw gros o {stated} yn wahanol i'r llinellau sy'n ei wneud, sy'n rhoi {worked}.",
+  "spreadsheets.generate.unreadable-instance-in-set": "Enghraifft XBRL yw ‘{name}’; un ffeil yw enghraifft.",
+  "spreadsheets.generate.unreadable-instance-in-set-unnamed": "Enghraifft XBRL yw un o'r ffeiliau; un ffeil yw enghraifft.",
+  "spreadsheets.generate.unreadable-languages-companies-differ": "Mae'r cyfrifon Saesneg a Chymraeg ar gyfer cwmnïau gwahanol.",
+  "spreadsheets.generate.unreadable-languages-figures-differ": "Mae'r cyfrifon Saesneg a Chymraeg yn wahanol yn {fact}.",
+  "spreadsheets.generate.unreadable-languages-periods-differ": "Mae'r cyfrifon Saesneg a Chymraeg ar gyfer cyfnodau gwahanol.",
+  "spreadsheets.generate.unreadable-net-assets-and-capital-differ":
+    "Ar gyfer {year}, mae'r asedau net ({netAssets}) yn wahanol i'r cyfalaf a'r cronfeydd wrth gefn ({capitalAndReserves}).",
+  "spreadsheets.generate.unreadable-net-current-assets":
+    "Ar gyfer {year}, nodir asedau cyfredol net o {stated}; mae asedau cyfredol llai credydwyr o fewn blwyddyn yn rhoi {worked}.",
+  "spreadsheets.generate.unreadable-no-balance-sheet": "Nid oes gan y ffeil hon fantolen ar gyfer ei blwyddyn ei hun.",
+  "spreadsheets.generate.unreadable-no-default-target":
+    "Nid oes gan y set unrhyw ffeithiau ar gyfer y targed rhagosodedig; mae ei ffeithiau ar gyfer y targedau {targets}.",
+  "spreadsheets.generate.unreadable-no-file": "Nid oes ffeil i'w darllen.",
+  "spreadsheets.generate.unreadable-no-period": "Nid yw'r ffeil hon yn nodi cyfnod cyfrifyddu.",
+  "spreadsheets.generate.unreadable-no-prior-year-balance-sheet":
+    "Nid oes gan y ffeil hon fantolen ar gyfer y flwyddyn flaenorol; mae angen y ddwy flynedd oni bai bod y cwmni'n newydd.",
+  "spreadsheets.generate.unreadable-not-dormant":
+    "Nid yw'r ffeil hon ar gyfer cwmni segur; mae'r dudalen cyfrifon segur yn cymryd ffeil cwmni segur.",
+  "spreadsheets.generate.unreadable-not-ixbrl": "Nid yw ‘{name}’ yn ddogfen Inline XBRL nac yn enghraifft XBRL.",
+  "spreadsheets.generate.unreadable-not-ixbrl-unnamed": "Nid yw'r ffeil hon yn ddogfen Inline XBRL nac yn enghraifft XBRL.",
+  "spreadsheets.generate.unreadable-number-format": "Nid yw'r rhif ‘{text}’ yn cyd-fynd â'r fformat ‘{format}’.",
+  "spreadsheets.generate.unreadable-operating-profit":
+    "Ar gyfer {year}, mae elw gweithredu o {stated} yn wahanol i'r llinellau sy'n ei wneud, sy'n rhoi {worked}.",
+  "spreadsheets.generate.unreadable-other-company":
+    "Mae'r ffeil hon ar gyfer cwmni {companyNumber}; y cwmni y chwiliwyd amdano yw {expectedNumber}.",
+  "spreadsheets.generate.unreadable-other-period-end":
+    "Mae cyfrifon y ffeil hon yn gorffen ar {end}; roedd disgwyl iddynt orffen ar {expectedEnd}.",
+  "spreadsheets.generate.unreadable-other-period-start":
+    "Mae cyfrifon y ffeil hon yn dechrau ar {start}; roedd disgwyl iddynt ddechrau ar {expectedStart}.",
+  "spreadsheets.generate.unreadable-prefix-concept": "Mae gan y ffeil enw cysyniad ‘{text}’ nad yw ei ragddodiad wedi'i ddatgan.",
+  "spreadsheets.generate.unreadable-prefix-format": "Mae gan y ffeil fformat ‘{text}’ nad yw ei ragddodiad wedi'i ddatgan.",
+  "spreadsheets.generate.unreadable-prefix-measure": "Mae gan y ffeil fesur ‘{text}’ nad yw ei ragddodiad wedi'i ddatgan.",
+  "spreadsheets.generate.unreadable-prefix-member": "Mae gan y ffeil aelod dimensiwn ‘{text}’ nad yw ei ragddodiad wedi'i ddatgan.",
+  "spreadsheets.generate.unreadable-prior-year": "y flwyddyn flaenorol",
+  "spreadsheets.generate.unreadable-profit-and-loss-one-year":
+    "Mae gan y ffeil hon gyfrif elw a cholled ar gyfer un flwyddyn ond nid y llall; mae angen y ddwy flynedd oni bai bod y cwmni'n newydd.",
+  "spreadsheets.generate.unreadable-profit-before-tax":
+    "Ar gyfer {year}, mae elw cyn treth o {stated} yn wahanol i'r llinellau sy'n ei wneud, sy'n rhoi {worked}.",
+  "spreadsheets.generate.unreadable-profit-for-year":
+    "Ar gyfer {year}, mae elw am y flwyddyn o {stated} yn wahanol i'r llinellau sy'n ei wneud, sy'n rhoi {worked}.",
+  "spreadsheets.generate.unreadable-regime-micro": "Cyfrifon micro-endid yw'r ffeil hon; mae'r dudalen hon yn cymryd cyfrifon cwmni bach.",
+  "spreadsheets.generate.unreadable-regime-small": "Cyfrifon cwmni bach yw'r ffeil hon; mae'r dudalen hon yn cymryd cyfrifon micro-endid.",
+  "spreadsheets.generate.unreadable-set-contexts-elsewhere":
+    "Mae'r ffeil hon yn un rhan o set o ddogfennau: mae ei chyd-destunau mewn ffeil arall. Agorwch holl ffeiliau'r set gyda'i gilydd, neu'r zip.",
+  "spreadsheets.generate.unreadable-set-fact-continues":
+    "Mae'r ffeil hon yn un rhan o set o ddogfennau: mae ffaith yn parhau mewn ffeil arall. Agorwch holl ffeiliau'r set gyda'i gilydd, neu'r zip.",
+  "spreadsheets.generate.unreadable-suite-date":
+    "Mae'r ffeil hon yn defnyddio tacsonomeg UK GAAP {date}; y gyfres y gellir ei darllen yw un {readDate}.",
+  "spreadsheets.generate.unreadable-suite-no-date":
+    "Mae'r ffeil hon yn defnyddio tacsonomeg UK GAAP ac nid yw'n rhoi dyddiad ar ei chyfer; y gyfres y gellir ei darllen yw un {readDate}.",
+  "spreadsheets.generate.unreadable-suite-not-read":
+    "Mae'r ffeil hon yn defnyddio tacsonomeg {suite}; dim ond cyfrifon FRS 102 ac FRS 105 y gellir eu darllen.",
+  "spreadsheets.generate.unreadable-suites-differ": "Mae'r ffeiliau'n enwi cyfresi tacsonomeg gwahanol ({suites}).",
+  "spreadsheets.generate.unreadable-tax-tables-missing": "Nid oes gan DIYA-GL dablau treth ar gyfer y flwyddyn a ddaeth i ben ar {end}.",
+  "spreadsheets.generate.unreadable-total-assets-less-current-liabilities":
+    "Ar gyfer {year}, nodir cyfanswm asedau llai rhwymedigaethau cyfredol o {stated}; mae'r llinellau'n rhoi {worked}.",
+  "spreadsheets.generate.unreadable-units-differ": "Mae'r ffeiliau'n diffinio'r uned ‘{id}’ yn wahanol.",
+  "spreadsheets.generate.unreadable-xml-malformed": "Nid yw'r ffeil yn XML dilys.",
+  "spreadsheets.generate.unreadable-zip-folder-of-several":
+    "Mae'r zip yn dal mwy nag un ffeil gyfrifon yn ‘{directory}/’; mae ffolder pecyn yn dal un.",
+  "spreadsheets.generate.unreadable-zip-folder-unknown":
+    "Mae'r zip yn dal cyfrifon mewn ffolder nad yw DIYA-GL yn ei adnabod; agorwch y ffeil gyfrifon ar ei phen ei hun.",
+  "spreadsheets.generate.unreadable-zip-no-own-accounts":
+    "Mae'r zip yn dal sawl ffolder ac nid yw'r un ohonynt yn gyfrifon y cwmni ei hun; agorwch y ffeil gyfrifon ar ei phen ei hun.",
   "spreadsheets.register.month-january": "Ionawr",
   "spreadsheets.register.month-february": "Chwefror",
   "spreadsheets.register.month-march": "Mawrth",

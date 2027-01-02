@@ -11,25 +11,26 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createContext, runInContext } from "node:vm";
 
+// company-register.js also has the sentences of the builder's codes, which the download page lists.
 const PREFIXES = {
-  "company-register.js": "spreadsheets.register.",
-  "company-lookup.js": "spreadsheets.lookup.",
-  "linked-package-note.js": "spreadsheets.linked-note.",
-  "generate-package.js": "spreadsheets.generate.",
+  "company-register.js": ["spreadsheets.register.", "spreadsheets.generate."],
+  "company-lookup.js": ["spreadsheets.lookup."],
+  "linked-package-note.js": ["spreadsheets.linked-note."],
+  "generate-package.js": ["spreadsheets.generate."],
 };
-const scripts = Object.entries(PREFIXES).map(([file, prefix]) => {
+const scripts = Object.entries(PREFIXES).map(([file, prefixes]) => {
   const source = readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8");
   const calls = [...source.matchAll(/(?<!function )textForReader\(\s*/g)].map((match) => source.slice(match.index + match[0].length));
   const texts = calls.map((rest) => rest.match(/^"([^"\\]+)",\s*"([^"\\]+)"\s*[,)]/));
-  return { file, prefix, source, texts };
+  return { file, prefixes, source, texts };
 });
 
 describe("the texts of the four scripts", () => {
-  it.each(scripts)("$file gives each text a literal id with its prefix and a literal English text", ({ prefix, texts }) => {
+  it.each(scripts)("$file gives each text a literal id with a prefix of its own and a literal English text", ({ prefixes, texts }) => {
     expect(texts.length).toBeGreaterThan(0);
     for (const text of texts) {
       expect(text).not.toBeNull();
-      expect(text[1].startsWith(prefix)).toBe(true);
+      expect(prefixes.some((prefix) => text[1].startsWith(prefix))).toBe(true);
       expect(text[2].replace(/\{[A-Za-z]+\}/g, "")).not.toMatch(/[{}]/);
     }
   });

@@ -220,7 +220,7 @@ describe("a book built from an iXBRL file, read back through the map", () => {
   for (const file of ROUND_TRIP_FILES) {
     it(`gives ${file}'s own balance sheet lines for both years`, async () => {
       const source = await readBookSource(readFileSync(resolve(IXBRL_FIXTURES, file)), file);
-      expect(source.differences.filter((difference) => /net assets/.test(difference))).toEqual([]);
+      expect(source.differences.filter((difference) => difference.code === "net-assets")).toEqual([]);
       const years = [
         [source.book, source.lines, source.accounts.balanceSheet.currentYear],
         [source.comparative.book, source.comparative.lines, source.accounts.balanceSheet.priorYear],

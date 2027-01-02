@@ -620,6 +620,8 @@ function creditorsOnNoMaturityWithinOneYearByStatedTotals(year, creditors, label
         close(totalAssetsLessCurrentLiabilitiesOf(year, creditors), year.totalAssetsLessCurrentLiabilities);
   if (!agrees) {
     throw problem(
+      "creditors-no-maturity",
+      { year: label === "Current year" ? "current-year" : "prior-year", amount: creditors },
       `${label}: the Creditors fact of ${creditors} states no maturity, and the file's net current assets and total assets less current liabilities do not place it within one year.`,
     );
   }
@@ -777,7 +779,7 @@ function periodOf(set) {
       .pop();
     start = set.facts.find((fact) => fact.period.endDate === end && fact.period.startDate)?.period.startDate;
   }
-  if (!end) throw new IxbrlError("This file states no accounting period.");
+  if (!end) throw new IxbrlError("no-period", {}, "This file states no accounting period.");
   if (!start) {
     const duration = set.facts.find((fact) => fact.period.endDate === end && fact.period.startDate);
     start = duration?.period.startDate ?? addDays(addYears(end, -1), 1);
@@ -800,8 +802,8 @@ function regimeOf(set) {
 const WITHIN = 1;
 const close = (a, b) => Math.abs(a - b) <= WITHIN;
 
-function problem(message) {
-  return new IxbrlError(message);
+function problem(code, values, message) {
+  return new IxbrlError(code, values, message);
 }
 
 // The lines that add up to the creditors falling due within one year.
@@ -820,26 +822,38 @@ function checkBalance(year, label) {
   const equity = s.capitalAndReserves ?? s.netAssets;
   if (s.netCurrentAssets !== undefined && !close(netCurrent, s.netCurrentAssets)) {
     throw problem(
+      "net-current-assets",
+      { year: label, stated: s.netCurrentAssets, worked: netCurrent },
       `The ${label} net current assets are stated as ${s.netCurrentAssets}; current assets less creditors within one year give ${netCurrent}.`,
     );
   }
   if (s.totalAssetsLessCurrentLiabilities !== undefined && !close(totalLessCurrent, s.totalAssetsLessCurrentLiabilities)) {
     throw problem(
+      "total-assets-less-current-liabilities",
+      { year: label, stated: s.totalAssetsLessCurrentLiabilities, worked: totalLessCurrent },
       `The ${label} total assets less current liabilities are stated as ${s.totalAssetsLessCurrentLiabilities}; the lines give ${totalLessCurrent}.`,
     );
   }
   if (s.netAssets !== undefined && !close(net, s.netAssets)) {
     throw problem(
+      "balance-net-assets",
+      { year: label, worked: net, stated: s.netAssets },
       `The ${label} balance sheet does not balance: fixed assets plus current assets less creditors is ${net}, the file states net assets of ${s.netAssets}.`,
     );
   }
   if (equity !== undefined && !close(net, equity)) {
     throw problem(
+      "balance-capital-and-reserves",
+      { year: label, worked: net, stated: equity },
       `The ${label} balance sheet does not balance: fixed assets plus current assets less creditors is ${net}, the file states capital and reserves of ${equity}.`,
     );
   }
   if (s.capitalAndReserves !== undefined && s.netAssets !== undefined && !close(s.capitalAndReserves, s.netAssets)) {
-    throw problem(`The ${label} net assets (${s.netAssets}) differ from capital and reserves (${s.capitalAndReserves}).`);
+    throw problem(
+      "net-assets-and-capital-differ",
+      { year: label, netAssets: s.netAssets, capitalAndReserves: s.capitalAndReserves },
+      `The ${label} net assets (${s.netAssets}) differ from capital and reserves (${s.capitalAndReserves}).`,
+    );
   }
 }
 
@@ -858,7 +872,11 @@ function checkTotals(year, label, regime) {
     const over = lines - s.currentAssets > WITHIN;
     const under = s.currentAssets - lines > WITHIN && !untaggedLinesAllowed;
     if (over || under)
-      throw problem(`The ${label} current assets of ${s.currentAssets} differ from the lines under it, which add up to ${lines}.`);
+      throw problem(
+        "current-assets-lines",
+        { year: label, stated: s.currentAssets, lines },
+        `The ${label} current assets of ${s.currentAssets} differ from the lines under it, which add up to ${lines}.`,
+      );
   }
   const creditors = sumDefined(WITHIN_LINES.map((line) => s[line]));
   if (s.creditorsWithinOneYear !== undefined && creditors !== undefined) {
@@ -866,6 +884,8 @@ function checkTotals(year, label, regime) {
     const under = s.creditorsWithinOneYear - creditors > WITHIN && !untaggedLinesAllowed;
     if (over || under) {
       throw problem(
+        "creditors-lines",
+        { year: label, stated: s.creditorsWithinOneYear, lines: creditors },
         `The ${label} creditors within one year of ${s.creditorsWithinOneYear} differ from the lines under it, which add up to ${creditors}.`,
       );
     }
@@ -874,6 +894,8 @@ function checkTotals(year, label, regime) {
   // checkBalance has held the capital and reserves to the balance sheet's other side.
   if (s.capitalAndReserves !== undefined && reserves !== undefined && reserves - s.capitalAndReserves > WITHIN) {
     throw problem(
+      "capital-and-reserves-lines",
+      { year: label, stated: s.capitalAndReserves, lines: reserves },
       `The ${label} capital and reserves of ${s.capitalAndReserves} differ from the lines under it, which add up to ${reserves}.`,
     );
   }
@@ -932,13 +954,24 @@ function reverseTheSignItsTotalsContradict(year, label, regime, notes, noteLabel
   year[line] = -year[line];
 }
 
+const PROFIT_LINE_WORDS = {
+  "gross-profit": "gross profit",
+  "operating-profit": "operating profit",
+  "profit-before-tax": "profit before tax",
+  "profit-for-year": "profit for the year",
+};
+
 function checkProfitAndLoss(pl, label) {
   const n = (value) => value ?? 0;
-  const mismatch = (what, expected, stated) => {
-    throw problem(`The ${label} ${what} of ${stated} differs from the lines that make it, which give ${expected}.`);
+  const mismatch = (line, expected, stated) => {
+    throw problem(
+      "profit-lines",
+      { year: label, line, stated, worked: expected },
+      `The ${label} ${PROFIT_LINE_WORDS[line]} of ${stated} differs from the lines that make it, which give ${expected}.`,
+    );
   };
   if (pl.grossProfit !== undefined && pl.turnover !== undefined && !close(pl.turnover - n(pl.costOfSales), pl.grossProfit)) {
-    mismatch("gross profit", pl.turnover - n(pl.costOfSales), pl.grossProfit);
+    mismatch("gross-profit", pl.turnover - n(pl.costOfSales), pl.grossProfit);
   }
   const byFunction = [pl.distributionCosts, pl.administrativeExpenses, pl.otherOperatingIncomeFormat1];
   if (
@@ -948,28 +981,28 @@ function checkProfitAndLoss(pl, label) {
     pl.otherOperatingIncome === undefined
   ) {
     const operatingProfit = pl.grossProfit - n(pl.distributionCosts) - n(pl.administrativeExpenses) + n(pl.otherOperatingIncomeFormat1);
-    if (!close(operatingProfit, pl.operatingProfit)) mismatch("operating profit", operatingProfit, pl.operatingProfit);
+    if (!close(operatingProfit, pl.operatingProfit)) mismatch("operating-profit", operatingProfit, pl.operatingProfit);
   }
   if (
     pl.profitBeforeTax !== undefined &&
     pl.operatingProfit !== undefined &&
     !close(pl.operatingProfit + n(pl.interestReceivable) - n(pl.interestPayable), pl.profitBeforeTax)
   ) {
-    mismatch("profit before tax", pl.operatingProfit + n(pl.interestReceivable) - n(pl.interestPayable), pl.profitBeforeTax);
+    mismatch("profit-before-tax", pl.operatingProfit + n(pl.interestReceivable) - n(pl.interestPayable), pl.profitBeforeTax);
   }
   if (pl.profit !== undefined && pl.profitBeforeTax !== undefined && !close(pl.profitBeforeTax - n(pl.tax), pl.profit)) {
-    mismatch("profit for the year", pl.profitBeforeTax - n(pl.tax), pl.profit);
+    mismatch("profit-for-year", pl.profitBeforeTax - n(pl.tax), pl.profit);
   }
   const byNature = natureProfitBeforeTax(pl);
   if (byNature !== undefined && pl.operatingProfit !== undefined && !close(byNature, pl.operatingProfit)) {
-    mismatch("operating profit", byNature, pl.operatingProfit);
+    mismatch("operating-profit", byNature, pl.operatingProfit);
   }
   if (
     byNature !== undefined &&
     pl.profit !== undefined &&
     !close(byNature + n(pl.interestReceivable) - n(pl.interestPayable) - n(pl.tax), pl.profit)
   ) {
-    mismatch("profit for the year", byNature + n(pl.interestReceivable) - n(pl.interestPayable) - n(pl.tax), pl.profit);
+    mismatch("profit-for-year", byNature + n(pl.interestReceivable) - n(pl.interestPayable) - n(pl.tax), pl.profit);
   }
 }
 
@@ -1053,22 +1086,39 @@ export function mapIxbrlAccounts(source, expect = {}, { suiteConcepts } = {}) {
         .toUpperCase()
         .replace(/^0+(?=\d)/, "");
     if (pad(expect.companyNumber) !== pad(companyNumber)) {
-      throw problem(`This file is for company ${companyNumber}; the company looked up is ${expect.companyNumber}.`);
+      throw problem(
+        "other-company",
+        { companyNumber, expectedNumber: expect.companyNumber },
+        `This file is for company ${companyNumber}; the company looked up is ${expect.companyNumber}.`,
+      );
     }
   }
   if (expect.periodEnd && expect.periodEnd !== period.end) {
-    throw problem(`This file's accounts end on ${period.end}; the form's period ends on ${expect.periodEnd}.`);
+    throw problem(
+      "other-period-end",
+      { end: period.end, expectedEnd: expect.periodEnd },
+      `This file's accounts end on ${period.end}; the form's period ends on ${expect.periodEnd}.`,
+    );
   }
   if (expect.periodStart && period.start && expect.periodStart !== period.start) {
-    throw problem(`This file's accounts start on ${period.start}; the form's period starts on ${expect.periodStart}.`);
+    throw problem(
+      "other-period-start",
+      { start: period.start, expectedStart: expect.periodStart },
+      `This file's accounts start on ${period.start}; the form's period starts on ${expect.periodStart}.`,
+    );
   }
   if (expect.regime && expect.regime !== "any" && expect.regime !== regime) {
     const label = { micro: "a micro-entity", small: "a small company" };
-    throw problem(`This file is ${label[regime]}'s accounts; this page takes ${label[expect.regime]}'s accounts.`);
+    throw problem(
+      "other-regime",
+      { regime, expectedRegime: expect.regime },
+      `This file is ${label[regime]}'s accounts; this page takes ${label[expect.regime]}'s accounts.`,
+    );
   }
-  if (dormant && expect.dormant === false) throw problem("This file is for a dormant company; use the dormant accounts page.");
+  if (dormant && expect.dormant === false)
+    throw problem("dormant", {}, "This file is for a dormant company; use the dormant accounts page.");
   if (!dormant && expect.dormant === true)
-    throw problem("This file is not for a dormant company; the dormant accounts page takes a dormant company's file.");
+    throw problem("not-dormant", {}, "This file is not for a dormant company; the dormant accounts page takes a dormant company's file.");
 
   const priorEnd = period.start ? dayBefore(period.start) : null;
   const notes = [];
@@ -1108,11 +1158,17 @@ export function mapIxbrlAccounts(source, expect = {}, { suiteConcepts } = {}) {
 
   // Both years.
   if (!firstAccounts) {
-    if (!hasBalanceSheet(currentYear)) throw problem("This file has no balance sheet for its own year.");
+    if (!hasBalanceSheet(currentYear)) throw problem("no-balance-sheet", {}, "This file has no balance sheet for its own year.");
     if (!hasBalanceSheet(priorYear))
-      throw problem("This file has no prior-year balance sheet; both years are needed unless the company is new.");
+      throw problem(
+        "no-prior-year-balance-sheet",
+        {},
+        "This file has no prior-year balance sheet; both years are needed unless the company is new.",
+      );
     if (currentHasProfitAndLoss !== Object.keys(priorPl).length > 0) {
       throw problem(
+        "profit-and-loss-one-year",
+        {},
         "This file has a profit and loss account for one year but not the other; both years are needed unless the company is new.",
       );
     }

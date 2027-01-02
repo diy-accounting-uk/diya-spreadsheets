@@ -56,6 +56,28 @@ test.describe("DIYA-GL Company page — an iXBRL accounts document from the file
     await page.locator("#file-picker").setInputFiles(path.join(fixtureDir, "adp-small-full.xhtml"));
 
     await expect(page.locator("#app-title")).toContainText("EXAMPLE MAISON LTD", { timeout: 60_000 });
-    await expect(page.locator("#toast")).toContainText("differ in 2 places");
+    await expect(page.locator("#toast")).toContainText(
+      "differ in 2 places: Current year: the book's profit and loss account is 84728.15 and the file's 87068. Current year: the book's net assets are 84729.15 and the file's 87069.",
+    );
+  });
+
+  test("the sole trader page names the differences of an accounts document dropped on it", async ({ page }) => {
+    await page.goto(`${baseUrl}/bst.html`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.DiyaGlPage && window.DiyaGlPage.manifest, null, { timeout: 30_000 });
+    const sentences = page.waitForResponse((response) => response.url().endsWith("/lib/company-register.js"));
+
+    await page.locator("#file-picker").setInputFiles(path.join(fixtureDir, "adp-small-full.xhtml"));
+
+    expect((await sentences).status()).toBe(200);
+    await expect(page.locator("#toast")).toContainText("the book's net assets are 84729.15 and the file's 87069.", { timeout: 60_000 });
+  });
+
+  test("a document that cannot be read is refused with the sentence of its reason", async ({ page }) => {
+    await page.goto(`${baseUrl}/ltd.html`, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.DiyaGlPage && window.DiyaGlPage.manifest, null, { timeout: 30_000 });
+    await page.locator("#file-picker").setInputFiles(path.join(fixtureDir, "doctored-unknown-format.xhtml"));
+    await expect(page.locator(".empty-state")).toContainText("The file uses the format ‘ixt2:numfoo’, which DIYA-GL does not read.", {
+      timeout: 60_000,
+    });
   });
 });
