@@ -92,6 +92,22 @@ Follow it for any change to checks, fixtures or the judge.
 - **Judge triage.** When the LLM judge fails a run, classify each concern. A real defect is fixed at source with a new deterministic check. A context gap gets a new indicator in `app/lib/report-indicators.js` or a product note in `app/bin/judge-reconciliation.js`. Never soften the rubric's standards. A template defect that the fixtures cannot fix becomes a board row (`../diya-repositoryminus1/NEXT.md`) with the hand-computed evidence.
 - **Verification ladder per change:** `npm test` on the change → the featured scenario reconciles RECONCILES → the pre-push hook's routed run → the four `generate-*` workflows dispatched with skip-commit on the branch (deterministic gates and the live judge under OIDC) → merge → the generate-commit refresh runs, so that the committed reports match.
 
+## What DIYA-GL reads: the policy (operator, 2026-12-30)
+
+**We read what we gave out.** DIYA-GL opens every accounts package that our site gave out on or after 1 January 2025 for a year that ends after 5 April 2024, and every DIYA-GL book that any release of ours wrote. A person never has to copy their records into a newer package.
+
+**A cell that DIYA-GL reads does not move and does not change its meaning.** A new figure gets a new cell. A change to a template that touches a read cell, a tab name or a file name is a new layout: it comes with a new entry in the list of supported layouts, its reader and its fixture, in the same pull request. The entries of older layouts stay as they are.
+
+**A new heading is never required.** The guard asks only for what every supported layout has, or for what the entry of that one layout names.
+
+**A new field in a book is optional.** A book without it opens and files. A program that does not know a field keeps it, says so, and refuses nothing for it. A field that changes a figure is named in the book's `diya-gl:needs`, and a program that does not know that name opens the book and holds back the figures.
+
+**We never show a figure in silence that differs from the workbook's own.**
+
+The matrix test holds all of this. It runs before each release of the engine and of submit.
+
+Where it is held: `app/data/supported-versions.json` lists the layouts, and the help page is built from it (`app/bin/build-supported-versions-page.js`). `app/data/layouts.lock.json` has each cell that the importer reads (`node scripts/build-layouts-lock.mjs` writes it), `app/test/layouts-lock.test.js` fails when one of them moves, and `app/test/layout-matrix.test.js` opens a fixture of each layout.
+
 ## CDK Architecture
 
 Single CDK application (`cdk-spreadsheets/`): entry point `SpreadsheetsEnvironment.java` -> `spreadsheets.jar`; stack `{env}-spreadsheets-SpreadsheetsStack` (S3, CloudFront, OAC, redirects). Java packages under `co.uk.diyaccounting.spreadsheets`: `spreadsheets` (the entry point), `spreadsheets.stacks` (`SpreadsheetsStack.java`), `spreadsheets.utils` (`Kind.java` logging, `KindCdk.java` CDK utilities).

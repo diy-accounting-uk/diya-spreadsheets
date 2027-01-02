@@ -9,6 +9,10 @@ description: Catalogues xlsx XML manipulation, external-link cache updates, Libr
 
 This document catalogues every technique used in this project for programmatic xlsx manipulation, recalculation, and testing.
 
+## Before you change a template
+
+A cell that DIYA-GL reads does not move and does not change its meaning (`CLAUDE.md`, "What DIYA-GL reads: the policy"). No cell of a template changes without the operator's yes to that exact change. Look for the cell in `app/data/layouts.lock.json` first. A change to a read cell, a tab name or a file name is a new layout: a new entry in `app/data/supported-versions.json`, its reader and its fixture, in the same pull request. `npx vitest run app/test/layouts-lock.test.js app/test/layout-matrix.test.js` shows what moved.
+
 ## XLSX as ZIP Archive
 
 An `.xlsx` file is a ZIP archive containing XML files and supporting resources. The project uses [JSZip](https://stuk.github.io/jszip/) to read and write these archives without ever opening them in a spreadsheet application.

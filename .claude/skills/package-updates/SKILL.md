@@ -9,6 +9,8 @@ description: How to update UK tax rate data for a new financial year (SE/Ltd TOM
 
 How to update tax data for a new financial year and publish updated spreadsheet packages.
 
+A new tax year changes rates and dates, and never the place or the meaning of a cell that DIYA-GL reads (`CLAUDE.md`, "What DIYA-GL reads: the policy"). When a year needs another cell, it gets a new cell, and the `excel` skill ("Before you change a template") says what goes with it.
+
 ## What Changes Year to Year
 
 Tax data files encode the UK tax rates, thresholds, and allowances that are injected into the Admin sheets of generated spreadsheets. The following values are subject to annual change:
