@@ -65,6 +65,7 @@ export const REGISTER_ERROR_CODES = [
   "period-reversed",
   "period-start-missing",
   "profile-missing",
+  "tax-rates-not-loaded",
   "tax-year-missing",
 ];
 
@@ -113,8 +114,20 @@ const sameName = (left, right) => left.toLowerCase().replace(/\s+/g, "") === rig
 // The period
 // ============================================================================
 
+const isMonthEnd = (day) => addDays(day, 1).endsWith("-01");
+
+// The first day of the twelve months that end on a day. Twelve months before the
+// last day of a month is the last day of that month, in a leap year and out of one.
+function startOfYearTo(end) {
+  const [year, month, date] = end.split("-").map(Number);
+  const lastOfMonth = new Date(Date.UTC(year - 1, month, 0)).getUTCDate();
+  const sameDay = isMonthEnd(end) ? lastOfMonth : Math.min(date, lastOfMonth);
+  return addDays(new Date(Date.UTC(year - 1, month - 1, sameDay)).toISOString().slice(0, 10), 1);
+}
+
+// The period of the book, and the register's next period, which the book's is unless the chosen year end is later.
 function periodOf(profile, periodEnd) {
-  const start =
+  const nextStart =
     profile.accountsNextPeriodStart ||
     (profile.accountsLastPeriodEnd ? addDays(profile.accountsLastPeriodEnd, 1) : undefined) ||
     profile.dateOfCreation;
@@ -122,7 +135,7 @@ function periodOf(profile, periodEnd) {
   const end = periodEnd || nextEnd;
   if (periodEnd && !isDay(periodEnd))
     throw new RegisterBookError("periodEnd", "period-end-format", { periodEnd }, `The period end ${periodEnd} is not a YYYY-MM-DD date.`);
-  if (!isDay(start))
+  if (!isDay(nextStart))
     throw new RegisterBookError("period", "period-start-missing", {}, "The register gives no start for the next accounting period.");
   if (!isDay(end))
     throw new RegisterBookError("period", "period-end-missing", {}, "The register gives no end for the next accounting period.");
@@ -134,10 +147,22 @@ function periodOf(profile, periodEnd) {
       `The period end ${periodEnd} is before the register's next period end ${nextEnd}.`,
     );
   }
-  if (start > end)
-    throw new RegisterBookError("period", "period-reversed", { start, end }, `The period starts ${start}, after its end ${end}.`);
-  return { start, end, nextEnd };
+  const registerEnd = isDay(nextEnd) ? nextEnd : end;
+  if (nextStart > registerEnd) {
+    throw new RegisterBookError(
+      "period",
+      "period-reversed",
+      { start: nextStart, end: registerEnd },
+      `The period starts ${nextStart}, after its end ${registerEnd}.`,
+    );
+  }
+  const isLater = end > registerEnd;
+  return { start: isLater ? startOfYearTo(end) : nextStart, end, nextStart, nextEnd, isLater };
 }
+
+// Whether a resource loader's error says that there is no such file: Node's code, or the status of the site's
+// answer. The site's store answers 403 for a file that it does not have.
+const isMissingFile = (error) => error.code === "ENOENT" || error.status === 403 || error.status === 404;
 
 async function rateDataFor(period, resources) {
   const probe = {
@@ -147,6 +172,14 @@ async function rateDataFor(period, resources) {
   try {
     return await loadTaxDataForBook(probe, { resources });
   } catch (cause) {
+    if (!isMissingFile(cause)) {
+      throw new RegisterBookError(
+        "taxYear",
+        "tax-rates-not-loaded",
+        { end: period.end },
+        `The rate data for the year ending ${period.end} did not load (${cause.message}). Try again.`,
+      );
+    }
     throw new RegisterBookError(
       "taxYear",
       "tax-year-missing",
@@ -408,8 +441,19 @@ function previousYearFromFiling(book, lastAccounts) {
   } else delete priorYear.averageEmployees;
 }
 
+// A rolled book moved to a later year. Its balances stay those of the filed
+// accounts, and it states no previous year, because that one is not filed.
+function moveToLaterYear(book, lines, period) {
+  const rolledStart = book.documentInfo.periodCoveredStart;
+  book.documentInfo.periodCoveredStart = period.start;
+  delete book["diya-gl:priorYear"];
+  return lines.map((line) => (line.postingDate === rolledStart ? { ...line, postingDate: period.start } : line));
+}
+
 /**
- * The book of a company's next accounting period from the register's data.
+ * The book of a company's next accounting period from the register's data, or of
+ * the twelve months to a later year end. A later year opens on the balances of
+ * the last filed accounts.
  *
  * @param {Object} input
  * @param {Object} input.profile - the company profile: companyNumber, companyName, dateOfCreation, registeredOffice, accountsNextPeriodStart, accountsNextPeriodEnd, accountsLastPeriodEnd
@@ -430,36 +474,43 @@ export async function buildBookFromRegister(
 ) {
   checkProfile(profile);
   const period = periodOf(profile, periodEnd);
-  checkLastAccounts(lastAccounts, profile, period.start);
+  checkLastAccounts(lastAccounts, profile, period.nextStart);
   const resources = deps.resources ?? nodeResourceLoader();
   const rateData = await rateDataFor(period, resources);
   const differences = [];
 
   let book;
   let lines;
-  const rolls = Boolean(lastAccounts) && (!period.nextEnd || period.end === period.nextEnd);
-  if (rolls) {
+  if (lastAccounts) {
     const summary = await buildIxbrlSummaryBooks(lastAccounts, { resources });
     differences.push(...summary.differences);
     const yearFiles = await loadTaxYearFilesFor(summary.book, "ltd", resources);
     ({ book, lines } = rollForward(summary.book, summary.lines, rateData, { yearFiles, isFiled: true }));
     book.documentInfo.periodCoveredEnd = period.end;
-    previousYearFromFiling(book, lastAccounts);
+    if (period.isLater) lines = moveToLaterYear(book, lines, period);
+    else previousYearFromFiling(book, lastAccounts);
   } else {
     book = buildNewBook({ product: "ltd", businessName: profile.companyName, yearEnd: period.end, vatRegistered: false }, rateData);
     book.documentInfo.periodCoveredStart = period.start;
     lines = [];
-    if (lastAccounts) {
-      differences.push({
-        code: "periods-between",
-        values: { end: period.end, nextEnd: period.nextEnd },
-      });
-    } else if (profile.accountsLastPeriodEnd) {
+    if (profile.accountsLastPeriodEnd && !period.isLater) {
       differences.push({
         code: "no-figures",
         values: { date: profile.accountsLastPeriodEnd },
       });
     }
+  }
+  if (period.isLater) {
+    differences.push({
+      code: "periods-between",
+      values: {
+        end: period.end,
+        nextEnd: period.nextEnd,
+        from: period.nextStart,
+        to: addDays(period.start, -1),
+        accountsEnd: lastAccounts ? lastAccounts.period.end : null,
+      },
+    });
   }
 
   const gbp = !capital || capital.shareCurrency === undefined || capital.shareCurrency === "GBP";

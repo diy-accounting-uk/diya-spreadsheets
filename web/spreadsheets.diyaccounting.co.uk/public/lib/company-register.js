@@ -625,10 +625,24 @@ var DIFFERENCES = {
     );
   },
   "periods-between": function (values) {
+    var dates = {
+      end: formatIsoDate(values.end),
+      nextEnd: formatIsoDate(values.nextEnd),
+      from: formatIsoDate(values.from),
+      to: formatIsoDate(values.to),
+    };
+    if (values.accountsEnd === null) {
+      return textForReader(
+        "spreadsheets.generate.difference-periods-between-no-figures",
+        "The book ends {end}, after the register's next period end {nextEnd}. The register has no accounts from {from} to {to}, so type the opening balances at {to}.",
+        dates,
+      );
+    }
+    dates.accountsEnd = formatIsoDate(values.accountsEnd);
     return textForReader(
-      "spreadsheets.generate.difference-periods-between",
-      "The book ends {end}, after the register's next period end {nextEnd}. The periods between are not on the register, so type the opening balances.",
-      { end: formatIsoDate(values.end), nextEnd: formatIsoDate(values.nextEnd) },
+      "spreadsheets.generate.difference-periods-between-opening",
+      "The book ends {end}, after the register's next period end {nextEnd}. The opening balances are those of the accounts to {accountsEnd}, the last on the register, so what the company did from {from} to {to} is not in them. Correct them from the accounts of that time.",
+      dates,
     );
   },
   "share-classes": function (values) {
@@ -713,6 +727,13 @@ var REGISTER_REFUSALS = {
   },
   "profile-missing": function () {
     return textForReader("spreadsheets.generate.refusal-profile-missing", "Companies House gives no details of this company.");
+  },
+  "tax-rates-not-loaded": function (values) {
+    return textForReader(
+      "spreadsheets.generate.refusal-tax-rates-not-loaded",
+      "The tax rates for the year ended {end} did not load. Check your connection, then try again.",
+      { end: formatIsoDate(values.end) },
+    );
   },
   "tax-year-missing": function (values) {
     return textForReader(

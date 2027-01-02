@@ -100,7 +100,7 @@ export function browserResourceLoader(options = {}) {
   async function get(path) {
     const url = urlFor(path);
     const response = await fetch(url);
-    if (!response.ok) throw new Error(await loadFailure(path, url, response.status));
+    if (!response.ok) throw Object.assign(new Error(await loadFailure(path, url, response.status)), { status: response.status });
     return response;
   }
 

@@ -439,18 +439,74 @@ describe("a period that is not twelve whole months", () => {
     expect(validateBook(result.book).valid).toBe(true);
   });
 
-  it("builds a new book, and reports the periods between, when the chosen year end is later than the register's", async () => {
-    const result = await buildBookFromRegister({ profile: diyaProfile(), lastAccounts: diyaAccounts(), periodEnd: "2027-03-31" });
-    expect(result.lines).toEqual([]);
-    expect(result.book.documentInfo).toMatchObject({ periodCoveredStart: "2025-04-01", periodCoveredEnd: "2027-03-31" });
-    expect(codes(result)).toEqual(expect.arrayContaining(["periods-between", "period"]));
-    expect(valuesOf(result, "periods-between")).toEqual({ end: "2027-03-31", nextEnd: "2026-03-31" });
-  });
-
   it("rolls forward when the chosen year end is the register's own", async () => {
     const result = await buildBookFromRegister({ profile: diyaProfile(), lastAccounts: diyaAccounts(), periodEnd: "2026-03-31" });
     expect(result.lines.length).toBeGreaterThan(0);
     expect(codes(result)).not.toContain("periods-between");
+  });
+});
+
+describe("a year end later than the register's next", () => {
+  const amounts = ({ lines }) => lines.map((line) => [line.accountMainID, line.debitCreditCode, line.amount]);
+
+  it("is the twelve months to it, on the balances of the last filed accounts, and names the year between", async () => {
+    const next = await buildBookFromRegister({ profile: diyaProfile(), lastAccounts: diyaAccounts() });
+    const later = await buildBookFromRegister({ profile: diyaProfile(), lastAccounts: diyaAccounts(), periodEnd: "2027-03-31" });
+    expect(later.book.documentInfo).toMatchObject({ periodCoveredStart: "2026-04-01", periodCoveredEnd: "2027-03-31" });
+    expect(amounts(later)).toEqual([
+      ["current-account", "D", 3353],
+      ["trade-creditors", "C", 3219],
+      ["retained-earnings", "C", 134],
+      ["current-account", "D", 3353],
+    ]);
+    expect(amounts(later)).toEqual(amounts(next));
+    expect(new Set(later.lines.map((line) => line.postingDate))).toEqual(new Set(["2026-04-01"]));
+    expect(later.book).not.toHaveProperty("diya-gl:priorYear");
+    expect(codes(later)).toEqual(["periods-between", "no-members"]);
+    expect(valuesOf(later, "periods-between")).toEqual({
+      end: "2027-03-31",
+      nextEnd: "2026-03-31",
+      from: "2025-04-01",
+      to: "2026-03-31",
+      accountsEnd: "2025-03-31",
+    });
+    expect(validateBook(later.book).valid).toBe(true);
+    expect(validateLines(later.lines, later.book).valid).toBe(true);
+  });
+
+  it("follows a changed year end, whose long next period keeps the register's start", async () => {
+    const profile = diyaProfile({ accountsNextPeriodEnd: "2026-06-30" });
+    const next = await buildBookFromRegister({ profile, lastAccounts: diyaAccounts() });
+    expect(next.book.documentInfo).toMatchObject({ periodCoveredStart: "2025-04-01", periodCoveredEnd: "2026-06-30" });
+    expect(codes(next)).toContain("period");
+    const later = await buildBookFromRegister({ profile, lastAccounts: diyaAccounts(), periodEnd: "2027-06-30" });
+    expect(later.book.documentInfo).toMatchObject({ periodCoveredStart: "2026-07-01", periodCoveredEnd: "2027-06-30" });
+    expect(valuesOf(later, "periods-between")).toMatchObject({ nextEnd: "2026-06-30", from: "2025-04-01", to: "2026-06-30" });
+    expect(codes(later)).not.toContain("period");
+  });
+
+  it.each([
+    ["2025-02-28", "2026-02-28", "2025-03-01"],
+    ["2023-02-28", "2024-02-29", "2023-03-01"],
+    ["2024-02-29", "2025-02-28", "2024-03-01"],
+    ["2025-04-30", "2026-04-30", "2025-05-01"],
+    ["2025-04-29", "2026-04-29", "2025-04-30"],
+  ])("after a next period to %s, the year to %s starts on %s", async (nextEnd, periodEnd, start) => {
+    const profile = {
+      companyNumber: "01234567",
+      companyName: "EXAMPLE LIMITED",
+      dateOfCreation: "2022-03-01",
+      accountsNextPeriodEnd: nextEnd,
+    };
+    const { book } = await buildBookFromRegister({ profile, periodEnd });
+    expect(book.documentInfo).toMatchObject({ periodCoveredStart: start, periodCoveredEnd: periodEnd });
+  });
+
+  it("with no figures in the last accounts has no balances, and says the day to type them at", async () => {
+    const result = await buildBookFromRegister({ profile: diyaProfile(), periodEnd: "2027-03-31" });
+    expect(result.lines).toEqual([]);
+    expect(codes(result)).toEqual(["periods-between", "no-members"]);
+    expect(valuesOf(result, "periods-between")).toMatchObject({ to: "2026-03-31", accountsEnd: null });
   });
 });
 
@@ -537,6 +593,22 @@ describe("the refusals", () => {
     const error = await rejection({ profile });
     expect(error).toMatchObject({ name: "RegisterBookError", field: "taxYear", code: "tax-year-missing" });
     expect(error.values).toEqual({ end: "2091-03-31" });
+  });
+});
+
+describe("tax rates that do not load", () => {
+  const loader = (error) => ({ resources: { readText: async () => Promise.reject(error) } });
+  const refusal = (error) => buildBookFromRegister({ profile: diyaProfile() }, loader(error)).catch((refused) => refused);
+
+  it.each([
+    ["a dropped connection", new TypeError("Failed to fetch")],
+    ["a site that is down", Object.assign(new Error("returned 503"), { status: 503 })],
+  ])("after %s are refused as not loaded", async (title, error) => {
+    expect(await refusal(error)).toMatchObject({ code: "tax-rates-not-loaded", field: "taxYear", values: { end: "2026-03-31" } });
+  });
+
+  it.each([403, 404])("are refused as a year without rates when the site answers %i for the file", async (status) => {
+    expect(await refusal(Object.assign(new Error(`returned ${status}`), { status }))).toMatchObject({ code: "tax-year-missing" });
   });
 });
 

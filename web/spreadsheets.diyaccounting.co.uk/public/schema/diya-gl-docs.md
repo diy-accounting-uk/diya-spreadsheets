@@ -1637,7 +1637,7 @@ names. The MCP server's tool adds `text`, that sentence in English:
 | `period` | The period is not twelve whole months, so the book file is available and the spreadsheet package is not |
 | `no-figures` | The register holds a last set and no figures from it were given |
 | `first-period` | The company has filed no accounts |
-| `periods-between` | `periodEnd` is after `accountsNextPeriodEnd`, so the periods between are not on the register |
+| `periods-between` | `periodEnd` is after `accountsNextPeriodEnd`, so the book is the twelve months to `periodEnd`. Its opening balances are those of the accounts to `accountsEnd`, or none where that is null, and what the company did in `from` to `to` is not in them |
 | `capital` | The filed called up share capital and the statement of capital differ by more than 50p |
 | `capital-currency` | The statement of capital is not in GBP |
 | `no-members` | No shareholdings were given, or no statement of capital to price them |

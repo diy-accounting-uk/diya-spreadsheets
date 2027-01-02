@@ -62,6 +62,25 @@ function notTwelveMonthsMessage(start, end) {
   );
 }
 
+// Whether a period is twelve whole months, which the lookup's answer says before anything is loaded.
+function isTwelveMonthPeriod(start, end) {
+  return /-01$/.test(start) && /-01$/.test(dayAfterIso(end)) && start === dayAfterIso(addMonthsIso(end, -12));
+}
+
+// The start of the period that the lookup offers for this year end, or null where the answer does not say.
+function offeredPeriodStart(company, yearEnd) {
+  var offered = unfiledPeriods(company, new Date().toISOString().slice(0, 10)).find(function (period) {
+    return period.end === yearEnd;
+  });
+  return offered ? offered.start : null;
+}
+
+// The tax rates of a company's year: the financial year that its end falls in, which opens on 1 April.
+function taxRatesUrl(yearEnd) {
+  var year = Number(yearEnd.slice(0, 4)) - (Number(yearEnd.slice(5, 7)) < 4 ? 1 : 0);
+  return GENERATE_ASSET_ROOT + "/data/ltd-" + year + ".toml";
+}
+
 // A resource loader for the engine: the Company data and templates under the site's own folder.
 function generateResourceLoader() {
   function urlFor(path) {
@@ -69,7 +88,11 @@ function generateResourceLoader() {
   }
   function get(path) {
     return fetch(urlFor(path)).then(function (response) {
-      if (!response.ok) throw new Error('cannot read resource "' + path + '": ' + urlFor(path) + " returned " + response.status);
+      if (!response.ok) {
+        var error = new Error('cannot read resource "' + path + '": ' + urlFor(path) + " returned " + response.status);
+        error.status = response.status;
+        throw error;
+      }
       return response;
     });
   }
@@ -421,6 +444,34 @@ function initGeneratePackage() {
     return choice;
   }
 
+  // A year that no package can be built for, said in place of the donation choice. Returns whether it is one.
+  function refuseBeforeDonation(company) {
+    if (company.start && !isTwelveMonthPeriod(company.start, company.yearEnd)) {
+      clearResult();
+      say(notTwelveMonthsMessage(company.start, company.yearEnd));
+      showBookLink({ companyNumber: company.number, yearEnd: company.yearEnd });
+      return true;
+    }
+    if (company.hasNoRates) {
+      clearResult();
+      say(refusalWords({ code: "tax-year-missing", values: { end: company.yearEnd } }));
+      return true;
+    }
+    return false;
+  }
+
+  // Asks the site whether it has the rates of the year. Where it cannot answer, the build says what went wrong.
+  function lookForRates(company) {
+    fetch(taxRatesUrl(company.yearEnd), { method: "HEAD" }).then(
+      function (response) {
+        // The site's store answers 403 for a file that it does not have.
+        company.hasNoRates = response.status === 403 || response.status === 404;
+        if (company.hasNoRates && chosen === company && document.getElementById("company-generate-donate")) refuseBeforeDonation(company);
+      },
+      function () {},
+    );
+  }
+
   function showDonateChoice(company) {
     clearResult();
     say("");
@@ -493,7 +544,10 @@ function initGeneratePackage() {
   function choose(company, yearEnd) {
     clearResult();
     say("");
-    chosen = company ? { number: company.companyNumber, name: company.companyName, yearEnd: yearEnd } : null;
+    chosen = company
+      ? { number: company.companyNumber, name: company.companyName, yearEnd: yearEnd, start: offeredPeriodStart(company, yearEnd) }
+      : null;
+    if (chosen) lookForRates(chosen);
     box.classList.toggle("hidden", !chosen);
     button.classList.remove("hidden");
     button.textContent = chosen ? generateButtonWords(chosen) : textForReader("spreadsheets.generate.generate", "Generate");
@@ -510,7 +564,7 @@ function initGeneratePackage() {
 
   button.setAttribute("aria-controls", "company-generate-result");
   button.addEventListener("click", function () {
-    if (!chosen) return;
+    if (!chosen || refuseBeforeDonation(chosen)) return;
     if (GENERATE_SKIP_DONATION === true) {
       build(chosen, "0", true);
       return;

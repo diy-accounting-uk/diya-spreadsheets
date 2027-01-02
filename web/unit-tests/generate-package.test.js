@@ -203,7 +203,7 @@ describe("the download button of a built package", () => {
 describe("the Generate button of a chosen company", () => {
   function buttonText(skipDonation, siteText) {
     const document = fakeDocument();
-    const page = createContext({ document, siteText });
+    const page = createContext({ document, siteText, fetch: async () => ({ status: 200 }) });
     for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
       runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
     }
@@ -230,7 +230,7 @@ describe("the prompt above the Generate button after a build that gives no packa
   ];
   async function promptsAround(build, siteText) {
     const document = fakeDocument();
-    const page = createContext({ document, siteText });
+    const page = createContext({ document, siteText, fetch: async () => ({ status: 200 }) });
     for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
       runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
     }
@@ -272,7 +272,7 @@ describe("the prompt above the Generate button after a build that gives no packa
     let finish;
     const late = () => new Promise((done) => (finish = done)).then(build);
     const document = fakeDocument();
-    const page = createContext({ document });
+    const page = createContext({ document, fetch: async () => ({ status: 200 }) });
     for (const file of ["company-register.js", "company-lookup.js", "generate-package.js"]) {
       runInContext(readFileSync(resolve(process.cwd(), "web/spreadsheets.diyaccounting.co.uk/public/lib", file), "utf8"), page);
     }
@@ -395,9 +395,15 @@ const DIFFERENCE_CASES = [
   ],
   [
     "periods-between",
-    { end: "2027-03-31", nextEnd: "2026-03-31" },
-    "The book ends 31 March 2027, after the register's next period end 31 March 2026. The periods between are not on the register, so type the opening balances.",
-    /ar 31 Mawrth 2027, .* 31 Mawrth 2026\./,
+    { end: "2027-03-31", nextEnd: "2026-03-31", from: "2025-04-01", to: "2026-03-31", accountsEnd: "2025-03-31" },
+    "The book ends 31 March 2027, after the register's next period end 31 March 2026. The opening balances are those of the accounts to 31 March 2025, the last on the register, so what the company did from 1 April 2025 to 31 March 2026 is not in them. Correct them from the accounts of that time.",
+    /hyd at 31 Mawrth 2025, .* o 1 Ebrill 2025 i 31 Mawrth 2026 ynddynt\./,
+  ],
+  [
+    "periods-between",
+    { end: "2027-03-31", nextEnd: "2026-03-31", from: "2025-04-01", to: "2026-03-31", accountsEnd: null },
+    "The book ends 31 March 2027, after the register's next period end 31 March 2026. The register has no accounts from 1 April 2025 to 31 March 2026, so type the opening balances at 31 March 2026.",
+    /gyfrifon o 1 Ebrill 2025 i 31 Mawrth 2026, .* ar 31 Mawrth 2026\./,
   ],
   [
     "share-classes",
@@ -468,6 +474,12 @@ const REFUSAL_CASES = [
   ],
   ["period-start-missing", {}, "The register gives no start for the next accounting period.", /dechrau/],
   ["profile-missing", {}, "Companies House gives no details of this company.", /manylion|fanylion/],
+  [
+    "tax-rates-not-loaded",
+    { end: "2027-03-31" },
+    "The tax rates for the year ended 31 March 2027 did not load. Check your connection, then try again.",
+    /31 Mawrth 2027\./,
+  ],
   ["tax-year-missing", { end: "2091-03-31" }, "The package builder has no tax rates for the year ended 31 March 2091.", /31 Mawrth 2091\./],
 ];
 

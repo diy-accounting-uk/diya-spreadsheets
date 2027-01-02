@@ -102,8 +102,11 @@ const SENTENCES = {
   },
   "period": ({ start, end }) =>
     `The period runs ${dateInWords(start)} to ${dateInWords(end)}, which is not twelve whole months. The book file is available; the spreadsheet package is not.`,
-  "periods-between": ({ end, nextEnd }) =>
-    `The book ends ${dateInWords(end)}, after the register's next period end ${dateInWords(nextEnd)}. The periods between are not on the register, so type the opening balances.`,
+  "periods-between": ({ end, nextEnd, from, to, accountsEnd }) =>
+    `The book ends ${dateInWords(end)}, after the register's next period end ${dateInWords(nextEnd)}. ` +
+    (accountsEnd === null
+      ? `The register has no accounts from ${dateInWords(from)} to ${dateInWords(to)}, so type the opening balances at ${dateInWords(to)}.`
+      : `The opening balances are those of the accounts to ${dateInWords(accountsEnd)}, the last on the register, so what the company did from ${dateInWords(from)} to ${dateInWords(to)} is not in them. Correct them from the accounts of that time.`),
   "profit-and-loss": ({ year, bookAmount, fileAmount }) =>
     `${FILED_YEARS[year]}: the book's profit and loss account is ${bookAmount} and the file's ${fileAmount}.`,
   "profit-before-tax": ({ year, bookAmount, fileAmount }) =>

@@ -212,7 +212,8 @@ test.describe("Download page generate option", () => {
 
   test("a company with filed iXBRL accounts gets a package to download", async ({ page }) => {
     const requests = [];
-    page.on("request", (request) => requests.push(request.url()));
+    // Asking whether the site has a file, a HEAD request, loads nothing of the builder.
+    page.on("request", (request) => request.method() !== "HEAD" && requests.push(request.url()));
     const registerRequests = [];
     await chooseFirstPeriod(page, (route) => {
       registerRequests.push(route.request());
@@ -263,7 +264,8 @@ test.describe("Download page generate option", () => {
 
   test("the donation choice offers donate.html's amounts and Payment Links, and builds nothing before a choice", async ({ page }) => {
     const requests = [];
-    page.on("request", (request) => requests.push(request.url()));
+    // Asking whether the site has a file, a HEAD request, loads nothing of the builder.
+    page.on("request", (request) => request.method() !== "HEAD" && requests.push(request.url()));
     await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
     await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const choice = page.locator("#company-generate-donate");
@@ -437,14 +439,14 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-download")).toBeVisible();
   });
 
-  test("a period that is not twelve whole months gets no package and the reason", async ({ page }) => {
+  test("a period that is not twelve whole months gets the reason in place of the donation choice", async ({ page }) => {
     const firstPeriod = { ...newCompanyProfile, dateOfCreation: "2025-06-02", accountsNextPeriodStart: "2025-06-02" };
     await chooseFirstPeriod(
       page,
       (route) => route.fulfill(json({ profile: firstPeriod, officers, filedAccounts: { status: "none" } })),
       firstPeriod,
     );
-    await generate(page);
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     await expect(page.locator("#company-generate-status")).toContainText(
       "No package is built for the period 2 June 2025 to 31 March 2026.",
       { timeout: BUILD_TIMEOUT },
@@ -452,11 +454,53 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-status")).toContainText("twelve whole months");
     await expect(page.locator("#company-generate-prompt")).toHaveText(/^Generate a package for /);
     await expect(page.locator("#company-generate-download")).toHaveCount(0);
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
     await expect(page.locator("#company-generate-book-link")).toHaveAttribute(
       "href",
       "https://submit.diyaccounting.co.uk/accounting/ltd.html?new=1&company=06846849&yearEnd=2026-03-31",
     );
     await expect(page.locator("#company-generate-book-link")).toHaveText("Open a DIYA-GL book for this period on DIY Accounting Submit");
+  });
+
+  for (const [label, filedAccounts, sentence] of [
+    [
+      "on the balances of the last filed accounts",
+      ixbrlAnswer.filedAccounts,
+      /those of the accounts to 31 March 2025, .* from 1 April 2025 to 31 March 2026 is not in them/,
+    ],
+    ["with no balances after accounts in a PDF", pdfAnswer.filedAccounts, /so type the opening balances at 31 March 2026/],
+  ]) {
+    test(`a year later than the register's next gets its own twelve months, ${label}`, async ({ page }) => {
+      await chooseFirstPeriod(page, (route) => route.fulfill(json({ ...ixbrlAnswer, filedAccounts })));
+      await page.getByRole("button", { name: /^1 April 2026 to 31 March 2027/ }).click();
+      await page.locator("#company-generate-btn").click();
+      await page.locator("#company-generate-skip").click();
+      await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
+      await expect(page.locator("#company-generate-filename")).toContainText("2027-03-31 (Mar27)");
+      const differences = page.locator("#company-generate-result ul").last().locator("li");
+      await expect(differences).toHaveCount(1);
+      await expect(differences).toContainText(sentence);
+    });
+  }
+
+  test("a year that the site has no tax rates for is refused in place of the donation choice", async ({ page }) => {
+    await page.route("**/generate/assets/data/ltd-2025.toml", (route) => route.fulfill({ status: 403, body: "" }));
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await page.locator("#company-generate-btn").click();
+    await expect(page.locator("#company-generate-status")).toHaveText(
+      "The package builder has no tax rates for the year ended 31 March 2026.",
+    );
+    await expect(page.locator("#company-generate-donate")).toHaveCount(0);
+  });
+
+  test("tax rates that do not load say so and ask the person to try again", async ({ page }) => {
+    await page.route("**/generate/assets/data/ltd-2025.toml", (route) => route.abort());
+    await chooseFirstPeriod(page, (route) => route.fulfill(json(ixbrlAnswer)));
+    await generate(page);
+    await expect(page.locator("#company-generate-status")).toHaveText(
+      "The tax rates for the year ended 31 March 2026 did not load. Check your connection, then try again.",
+      { timeout: BUILD_TIMEOUT },
+    );
   });
 
   test("the link to Submit that the lookup adds carries the source of a visitor who accepted on the page they arrived at", async ({
@@ -474,7 +518,7 @@ test.describe("Download page generate option", () => {
       (route) => route.fulfill(json({ profile: firstPeriod, officers, filedAccounts: { status: "none" } })),
       firstPeriod,
     );
-    await generate(page);
+    await page.getByRole("button", { name: GENERATE_NAME, exact: true }).click();
     const link = page.locator("#company-generate-book-link");
     await expect(link).toBeVisible({ timeout: BUILD_TIMEOUT });
     const opened = page.waitForRequest("https://submit.diyaccounting.co.uk/accounting/**");

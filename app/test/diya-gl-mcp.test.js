@@ -1217,7 +1217,7 @@ describe("new_book_from_register", () => {
     for (const difference of later) expect(Object.keys(difference).sort(), difference.code).toEqual(["code", "text", "values"]);
     const textOf = (code) => later.find((difference) => difference.code === code).text;
     expect(textOf("periods-between")).toBe(
-      "The book ends 31 March 2027, after the register's next period end 31 March 2026. The periods between are not on the register, so type the opening balances.",
+      "The book ends 31 March 2027, after the register's next period end 31 March 2026. The opening balances are those of the accounts to 31 March 2025, the last on the register, so what the company did from 1 April 2025 to 31 March 2026 is not in them. Correct them from the accounts of that time.",
     );
     expect(textOf("officers-left-out")).toBe(
       "The book leaves out 1 officer(s): EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
