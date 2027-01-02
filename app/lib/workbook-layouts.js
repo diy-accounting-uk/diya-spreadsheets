@@ -38,7 +38,8 @@ export function layoutWritten(product) {
 
 const HUB = "Financialaccounts.xlsx";
 
-const PRODUCT_WORDS = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Company" };
+/** The name of each product, as a person knows it. */
+export const PRODUCT_WORDS = { bst: "Basic Sole Trader", taxi: "Taxi Driver", se: "Self Employed", ltd: "Company" };
 
 // The workbooks whose tabs are the months of the year, in the order asked. A
 // package that lost one of them is still known by the next.
@@ -50,7 +51,8 @@ const MONTH_TAB_FILES = {
 // Its tabs are "Month 01" to "Month 12" in every package, whatever the year end.
 const NEVER_RENAMED_FILE = "expensesform.xlsx";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** The months as the tabs of our packages name them. */
+export const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const PLACEHOLDERS = { mon: `(?<mon>${MONTHS.join("|")})`, nn: "(?<nn>\\d\\d)", yy: "(?<yy>\\d\\d)", ddmmyy: "(?<ddmmyy>\\d{6})" };
 
 function patternOf(template) {

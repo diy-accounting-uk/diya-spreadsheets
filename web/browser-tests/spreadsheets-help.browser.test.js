@@ -9,7 +9,15 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
-import { readHelpInputs, readVideos, exampleWorkbookUrl, diyaGlBookUrl, walkthroughPage } from "../../app/lib/help-page.js";
+import {
+  OPENS_PAGE,
+  OPENS_QUESTION,
+  readHelpInputs,
+  readVideos,
+  exampleWorkbookUrl,
+  diyaGlBookUrl,
+  walkthroughPage,
+} from "../../app/lib/help-page.js";
 import { watchUrl } from "../../app/lib/watch-address.js";
 import { startStaticServer } from "./serve.js";
 
@@ -109,6 +117,37 @@ test("the task index leads from a task to the section of the chosen product", as
   await expect(page).toHaveURL(/\/guides\/taxi\.html#taxi-fixed-assets$/);
   await expect(page.locator("#taxi-fixed-assets")).toBeInViewport();
 });
+
+test("the page of what DIYA-GL opens is one link from the help page and from the download page", async ({ page }) => {
+  for (const address of ["guides/index.html", "download.html"]) {
+    await page.goto(`${server.baseUrl}/${address}`, { waitUntil: "load" });
+    await page.getByRole("link", { name: OPENS_QUESTION }).click();
+    await expect(page).toHaveURL(new RegExp(`/guides/${OPENS_PAGE}$`));
+    await expect(page.getByRole("heading", { name: OPENS_QUESTION })).toBeVisible();
+  }
+  await expect(page.getByRole("table", { name: "The packages that DIYA-GL opens" }).getByRole("row")).toHaveCount(5);
+});
+
+test("a search for an older package finds the page of what DIYA-GL opens", async ({ page }) => {
+  await page.goto(`${server.baseUrl}/knowledge-base.html?find=older%20package`, { waitUntil: "load" });
+  await expect(page.locator(`a.kb-result[href="guides/${OPENS_PAGE}"]`)).toBeVisible();
+});
+
+for (const colorScheme of ["light", "dark"]) {
+  test(`the page of what DIYA-GL opens passes axe with no sideways scroll at 1440, 390 and 320 wide in the ${colorScheme} scheme`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${server.baseUrl}/guides/${OPENS_PAGE}`, { waitUntil: "load" });
+      const found = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      expect(found.violations.map(({ id, nodes }) => `${width}: ${id} ${nodes.map((node) => node.target).join(" ")}`)).toEqual([]);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${width}`).toBeLessThanOrEqual(0);
+    }
+  });
+}
 
 for (const colorScheme of ["light", "dark"]) {
   test(`the whole help page passes axe at 1440, 390 and 320 wide in the ${colorScheme} scheme, with its lists closed and open`, async ({
