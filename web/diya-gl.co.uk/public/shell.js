@@ -2010,6 +2010,7 @@
   var FOCUS_FIELD_ATTR = {
     "amount": "data-amount-entry",
     "name": "data-name-entry",
+    "asset-name": "data-asset-name-entry",
     "reference": "data-reference-entry",
     "date": "data-date-entry",
     "account": "data-account-entry",
@@ -5667,7 +5668,10 @@
     if (column.id === "date") return entryDateCell(r);
     if (column.id === "account") return entryAccountCell(r, journal);
     if (column.id === "documentReference") return entryWordsCell(r, "reference", "entry-reference", r.detail, "Reference");
-    if (column.id === "detail") return entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
+    if (column.id === "detail") {
+      var words = entryWordsCell(r, "name", "entry-detail", r.label, "Detail");
+      return namesAsset(journal, r.account) ? words.replace(/<\/td>$/, entryAssetName(r) + "</td>") : words;
+    }
     if (column.id === "vatCode") return entryVatCodeCell(r);
     if (column.id === "amount") return entryAmountCell(r);
     if (column.field) return entryOwnCell(r, journal, column);
@@ -5678,8 +5682,12 @@
   function entryWordsCell(r, box, className, text, label) {
     var mark = box === "name" ? entryStandingMark(r) + entryMatchMark(r) : "";
     if (!isOpenToEdits(r)) return entryTextCell(className, text, mark);
+    return "<td>" + entryWordsBox(r, box, className, text, label) + mark + "</td>";
+  }
+
+  function entryWordsBox(r, box, className, text, label) {
     return (
-      '<td><input type="text" class="entry-words-input ' +
+      '<input type="text" class="entry-words-input ' +
       className +
       '" autocomplete="off" data-' +
       box +
@@ -5693,10 +5701,21 @@
       esc(label + " for entry " + r.entryNumber) +
       '" value="' +
       esc(text) +
-      '" />' +
-      mark +
-      "</td>"
+      '" />'
     );
+  }
+
+  var ASSET_NAME = "Asset name";
+
+  // What a bought asset is, under its supplier.
+  function entryAssetName(r) {
+    var name = lineByNumber(r.entryNumber).lineItemComment || "";
+    if (isOpenToEdits(r)) return assetNameLabel(entryWordsBox(r, "asset-name", "entry-detail", name, ASSET_NAME));
+    return name ? '<span class="asset-said">' + esc(name) + "</span>" : "";
+  }
+
+  function assetNameLabel(box) {
+    return '<label><span class="asset-said">' + ASSET_NAME + "</span>" + box + "</label>";
   }
 
   function entryTextCell(className, text, mark) {
@@ -6104,6 +6123,15 @@
     return isAsset ? asks : null;
   }
 
+  // Only the Purchases sheets of a package have a column for the description of a line.
+  function namesAsset(journal, account) {
+    return active.multiFile && !!assetAsksOf(journal, account);
+  }
+
+  function detailHint(journal, account) {
+    return namesAsset(journal, account) ? "Supplier" : "";
+  }
+
   function withBoughtAsset(book, lines, entryNumber, asks, answer) {
     var vatIn = SNAPSHOT.context.engine.vatInSheetOf(book, active.id);
     return window.DiyaGlEntryForms.withBoughtAsset(book, lines, entryNumber, asks, answer, vatIn);
@@ -6180,11 +6208,22 @@
         return window.DiyaGlEntryForms.employeeBox(attributes(column), draft[column.id], optionsFor(column.field));
       }
       if (column.field) return select(column, optionsFor(column.field), draft[column.id]);
-      return textBox(
-        column,
-        "entry-add-" + (column.id === "detail" ? "detail" : "reference"),
-        draft[column.id] || "",
-        ' autocomplete="off"',
+      if (column.id === "detail") {
+        var hint = ' autocomplete="off" placeholder="' + detailHint(journal, draft.account || (accounts[0] && accounts[0].code)) + '"';
+        return textBox(column, "entry-add-detail", draft.detail || "", hint) + assetNameBox();
+      }
+      return textBox(column, "entry-add-reference", draft[column.id] || "", ' autocomplete="off"');
+    }
+
+    function assetNameBox() {
+      if (!active.multiFile || !(journalById(journal) || {}).asset) return "";
+      var column = { id: "assetName", head: ASSET_NAME };
+      return (
+        "<div data-asset-name" +
+        (namesAsset(journal, draft.account || (accounts[0] && accounts[0].code)) ? "" : " hidden") +
+        ">" +
+        assetNameLabel(textBox(column, "entry-add-detail", draft.assetName || "", ' autocomplete="off"')) +
+        "</div>"
       );
     }
 
@@ -6571,8 +6610,9 @@
     })[0];
   }
 
-  // The words of a saved line: its name and its reference.
-  function bindWordsBox(input, box, called, change) {
+  // The words of a saved line: its name, its reference and the name of a bought asset. save is the
+  // commit that takes what change resolves to.
+  function bindWordsBox(input, box, called, change, save) {
     var entryNumber = input.getAttribute("data-" + box + "-entry");
     var committed = input.getAttribute("data-stored");
     function putBack() {
@@ -6599,7 +6639,7 @@
       state.focusEntry = entryNumber;
       state.focusField = box;
       var said = words === "" ? "Cleared " + entryNumber + "'s " + called : "Changed " + entryNumber + "'s " + called + " to " + words;
-      commit(
+      save(
         function () {
           return change(state.book, state.lines, entryNumber, words);
         },
@@ -6698,10 +6738,13 @@
 
   function bindEntriesGrid() {
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-name-entry]"), function (input) {
-      bindWordsBox(input, "name", "detail", window.DiyaGlEdits.changeDetail);
+      bindWordsBox(input, "name", "detail", window.DiyaGlEdits.changeDetail, commit);
+    });
+    Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-asset-name-entry]"), function (input) {
+      bindWordsBox(input, "asset-name", "asset name", window.DiyaGlEdits.changeAssetName, commitBookAndLines);
     });
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-reference-entry]"), function (input) {
-      bindWordsBox(input, "reference", "reference", window.DiyaGlEdits.changeReference);
+      bindWordsBox(input, "reference", "reference", window.DiyaGlEdits.changeReference, commit);
     });
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-direction-entry]"), bindBankCode);
     Array.prototype.forEach.call(els.viewRoot.querySelectorAll("[data-payment-entry]"), function (select) {
@@ -7098,6 +7141,7 @@
         showStoredFormWhileEditing(addDate, fmtDate, dateAsTyped);
       }
 
+      var assetName = row.querySelector("[data-asset-name]");
       var assetRow = row.querySelector("[data-asset-row]");
       if (assetRow) window.DiyaGlEntryForms.bindAssetQuestions(assetRow, journalById(journal).asset, SNAPSHOT);
 
@@ -7167,6 +7211,10 @@
           var name = field.getAttribute("data-add-field");
           if (name === "account" || name === "direction") refreshDynamicOptions();
           if (name === "account" && assetRow) assetRow.hidden = !assetAsksOf(journal, field.value);
+          if (name === "account" && assetName) {
+            assetName.hidden = !namesAsset(journal, field.value);
+            boxOf("detail").placeholder = detailHint(journal, field.value);
+          }
           if (takesVat && vatBoxes.indexOf(name) >= 0) field.removeAttribute("data-filled");
           if (takesVat && (vatBoxes.indexOf(name) >= 0 || name === "vatCode")) fillVatBoxes();
           addDraft[journal] = readDraft();
@@ -7271,6 +7319,7 @@
           date: date,
           account: account,
           amount: amount,
+          assetName: namesAsset(journal, account) ? typedIn("assetName") : "",
         });
         if (takesVat && figures.stated) entry.taxAmount = figures.vat;
         isAdding = true;

@@ -228,6 +228,43 @@
     return entered(api, api.changeLineDetail, book, lines, { entryNumber: entryNumber, detailComment: detail });
   }
 
+  function withAssetName(book, lines, params) {
+    return lines.map(function (line) {
+      if (line.entryNumber !== params.entryNumber) return line;
+      var next = Object.assign({}, line);
+      if (params.assetName) next.lineItemComment = params.assetName;
+      else delete next.lineItemComment;
+      return next;
+    });
+  }
+
+  /**
+   * What a purchase of a fixed asset is. The register's entry for it takes the new words where it
+   * had the purchase's own.
+   * @returns {Promise<{book: Object, lines: Array}>}
+   */
+  async function changeAssetName(book, lines, entryNumber, assetName) {
+    var api = await engine();
+    function lineIn(all) {
+      return all.filter(function (line) {
+        return line.entryNumber === entryNumber;
+      })[0];
+    }
+    function wordsOf(line) {
+      return line.lineItemComment || line.detailComment;
+    }
+    var before = lineIn(lines);
+    if (api.lockingFiling(book, before)) throw new Error("This line is in a period that is filed or closed, so it does not change.");
+    var named = entered(api, withAssetName, book, lines, { entryNumber: entryNumber, assetName: assetName });
+    var assetID = before["diya-gl:assetID"];
+    if (!assetID || !book.fixedAssets) return { book: book, lines: named };
+    var fixedAssets = book.fixedAssets.map(function (asset) {
+      var follows = asset.assetID === assetID && asset.description === wordsOf(before) && wordsOf(lineIn(named));
+      return follows ? Object.assign({}, asset, { description: wordsOf(lineIn(named)) }) : asset;
+    });
+    return { book: Object.assign({}, book, { fixedAssets: fixedAssets }), lines: named };
+  }
+
   // null clears the line's miles along with the unit and description they
   // came with.
   async function changeMiles(book, lines, entryNumber, miles) {
@@ -425,6 +462,7 @@
       detailComment: entry.detail || "",
     };
     if (entry.documentReference && entry.documentReference.trim()) line.documentReference = entry.documentReference.trim();
+    if (entry.assetName) line.lineItemComment = entry.assetName;
     if (entry.paymentMethod) line.paymentMethod = entry.paymentMethod;
     if (entry.vatCode) {
       var choice = vatChoiceOf(entry.vatCode);
@@ -776,6 +814,7 @@
     changeDate: changeDate,
     changeAccount: changeAccount,
     changeDetail: changeDetail,
+    changeAssetName: changeAssetName,
     changeMiles: changeMiles,
     changePayslip: changePayslip,
     deleteEntry: deleteEntry,

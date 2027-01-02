@@ -12,6 +12,8 @@ import AxeBuilder from "@axe-core/playwright";
 import path from "node:path";
 import { startStaticServer } from "./serve.js";
 import { checksTab, openView } from "./diya-gl-views.js";
+import { workbookSetFromZipBytes } from "../../app/lib/workbook-set.js";
+import { buildSheetMap, loadSharedStrings, readCellValue } from "../../app/lib/xlsx-parts.js";
 
 const publicDir = path.join(process.cwd(), "web/diya-gl.co.uk/public");
 const ASSETS = "fixed-asset-purchases";
@@ -182,6 +184,116 @@ for (const product of ["se", "ltd"]) {
     }
   });
 }
+
+const CELL_OF_NAME = { se: "E", ltd: "D" };
+
+for (const product of ["se", "ltd"]) {
+  test(`${product}: a bought asset is named beside its supplier, keeps the name in the workbook, and takes another`, async ({ page }) => {
+    await newBook(page, product);
+    const row = await assetRow(page, product);
+    await expect(box(row, "detail")).toHaveAttribute("placeholder", "Supplier");
+    await box(row, "detail").fill("Birch Tools Ltd");
+    await box(row, "assetName").fill("Table saw");
+    await box(row, "amount").fill("3250");
+    await answer(row, { kind: "equipment" });
+    await row.locator("[data-add-entry]").click();
+    await expect.poll(async () => (await book(page)).lines.length, { timeout: 30_000 }).toBe(1);
+    const added = await book(page);
+    expect(added.lines[0]).toMatchObject({ detailComment: "Birch Tools Ltd", lineItemComment: "Table saw" });
+    expect(added.book.fixedAssets).toMatchObject([{ description: "Table saw" }]);
+
+    const bytes = await page.evaluate(async () => Array.from((await window.DiyaGlPage.buildArtifact("package")).bytes));
+    const set = await workbookSetFromZipBytes(Buffer.from(bytes));
+    const purchases = await set.zip("Purchases.xlsx");
+    const xml = await purchases.file((await buildSheetMap(purchases)).get("Apr")).async("string");
+    expect(readCellValue(xml, `${CELL_OF_NAME[product]}5`, await loadSharedStrings(purchases))).toBe("Table saw");
+
+    const name = page.locator("[data-asset-name-entry]");
+    await expect(name).toHaveAccessibleName(`Asset name for entry ${added.lines[0].entryNumber}`);
+    await name.fill("Panel saw");
+    await name.press("Enter");
+    await expect.poll(async () => (await book(page)).lines[0].lineItemComment, { timeout: 30_000 }).toBe("Panel saw");
+    expect((await book(page)).book.fixedAssets[0].description).toBe("Panel saw");
+    await expect(name).toBeFocused();
+    await openView(page, "fixed-assets");
+    await expect(page.locator("#view-root tbody tr").filter({ hasText: "Birch Tools Ltd" }).locator("td").nth(1)).toHaveText(
+      /^Panel saw\s*Other equipment$/,
+    );
+
+    await page.evaluate(() => window.DiyaGlPage.undo());
+    const undone = await book(page);
+    expect([undone.lines[0].lineItemComment, undone.book.fixedAssets[0].description]).toEqual(["Table saw", "Table saw"]);
+  });
+}
+
+test("a name that is cleared leaves the entry, and the register's own words for an asset stay when its entry is named", async ({
+  page,
+}) => {
+  await newBook(page, "ltd");
+  const row = await assetRow(page, "ltd");
+  await box(row, "detail").fill("Birch Tools Ltd");
+  await box(row, "assetName").fill("Table saw");
+  await box(row, "amount").fill("3250");
+  await answer(row, { kind: "equipment" });
+  await row.locator("[data-add-entry]").click();
+  await expect.poll(async () => (await book(page)).lines.length, { timeout: 30_000 }).toBe(1);
+  await page.evaluate(async () => {
+    const { book: held } = window.DiyaGlPage.currentBook();
+    const fixedAssets = held.fixedAssets.map((asset) => ({ ...asset, description: "Saw bench, workshop 2" }));
+    await window.DiyaGlPage.helpers.commitBook({ ...held, fixedAssets }, "describe the asset", "Described.");
+  });
+  const name = page.locator("[data-asset-name-entry]");
+  await name.fill("");
+  await name.press("Enter");
+  await expect.poll(async () => "lineItemComment" in (await book(page)).lines[0], { timeout: 30_000 }).toBe(false);
+  expect((await book(page)).book.fixedAssets[0].description).toBe("Saw bench, workshop 2");
+});
+
+test("an asset in a closed period shows its name as words, and refuses another", async ({ page }) => {
+  await newBook(page, "ltd");
+  const row = await assetRow(page, "ltd");
+  await box(row, "detail").fill("Birch Tools Ltd");
+  await box(row, "assetName").fill("Table saw");
+  await box(row, "amount").fill("3250");
+  await answer(row, { kind: "equipment" });
+  await row.locator("[data-add-entry]").click();
+  await expect.poll(async () => (await book(page)).lines.length, { timeout: 30_000 }).toBe(1);
+  const refusal = await page.evaluate(async () => {
+    const { book: held, lines } = window.DiyaGlPage.currentBook();
+    const closed = window.DIYA_GL_SNAPSHOT.context.engine.closePeriod(held, lines, {
+      periodStart: "2025-04-01",
+      periodEnd: "2025-04-30",
+      closedDate: "2025-05-02",
+      reason: "April agreed",
+    });
+    await window.DiyaGlPage.helpers.commitBook(closed, "close April", "Closed.");
+    return window.DiyaGlEdits.changeAssetName(closed, lines, lines[0].entryNumber, "Panel saw").catch((error) => error.message);
+  });
+  expect(refusal).toBe("This line is in a period that is filed or closed, so it does not change.");
+  await expect(page.locator(".entry-row .asset-said")).toHaveText("Table saw");
+  await expect(page.locator("[data-asset-name-entry]")).toHaveCount(0);
+});
+
+test("only a bought asset of the Self Employed and the Company has a box for a name", async ({ page }) => {
+  await newBook(page, "se");
+  const row = await assetRow(page, "se");
+  await box(row, "assetName").fill("Table saw");
+  await box(row, "account").selectOption("stock-and-materials");
+  await expect(box(row, "assetName")).toBeHidden();
+  await expect(box(row, "detail")).toHaveAttribute("placeholder", "");
+  await box(row, "detail").fill("Birch Timber");
+  await box(row, "amount").fill("40");
+  await row.locator("[data-add-entry]").click();
+  await expect.poll(async () => (await book(page)).lines.length, { timeout: 30_000 }).toBe(1);
+  expect((await book(page)).lines[0]).not.toHaveProperty("lineItemComment");
+  await expect(page.locator("[data-name-entry]")).toHaveCount(1);
+  await expect(page.locator("[data-asset-name-entry]")).toHaveCount(0);
+
+  for (const product of ["bst", "taxi"]) {
+    await newBook(page, product);
+    await expect(box(await assetRow(page, product), "assetName")).toHaveCount(0);
+  }
+});
 
 test("a purchase that the register does not describe is listed with no word of what it is", async ({ page }) => {
   await newBook(page, "se");
