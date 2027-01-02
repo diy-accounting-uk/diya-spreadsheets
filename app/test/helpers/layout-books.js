@@ -334,7 +334,7 @@ const everyList = {
         ...COMPANY_REGISTERS,
         stock: { ...STOCK, closingSellingPrice: 350, materialsPercent: 0.03 },
         employees: [EMPLOYEE, DIRECTOR, { ...EMPLOYEE, employeeID: "EMP003", name: "Lee Example", leavingDate: new Date("2025-10-31") }],
-        fixedAssets: [{ ...MIXER, ...SOLD }, BOUGHT],
+        fixedAssets: [{ ...MIXER, ...SOLD }, HELD],
         debtors: INVOICES,
         creditors: INVOICES,
       },
