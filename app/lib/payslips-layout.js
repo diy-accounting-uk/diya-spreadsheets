@@ -192,6 +192,17 @@ export const payslipsStartDate = (joined, booksOpened, onSheet, yearStart) =>
   (booksOpened && joined < taxMonthStartOf(booksOpened)) || onSheet < yearStart ? yearStart : onSheet;
 
 /**
+ * The leaving date to put on the Employee sheet. The sheet's lookup of a day
+ * before its calendar opens is an error, which the month tabs add into the
+ * accounts, so an employee who left before the payroll year gets its first
+ * day. The lookup of a day after the calendar gives its last month.
+ * @param {Date} onSheet - the day the employee left, in the package's frame
+ * @param {Date} yearStart - payrollYearStart() for this package
+ * @returns {Date}
+ */
+export const payslipsLeavingDate = (onSheet, yearStart) => (onSheet < yearStart ? yearStart : onSheet);
+
+/**
  * The earliest day the scenario's payroll records a payslip on, which is when
  * the book's own payroll record opens.
  * @param {Object} payroll - scenario.payroll, month key to entries

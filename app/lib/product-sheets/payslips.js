@@ -21,6 +21,7 @@ import {
   payeTaxMonthDates,
   payrollMonthOf,
   payrollRecordOpened,
+  payslipsLeavingDate,
   payslipsMonthEntryRows,
   payslipsStartDate,
   payslipsWagesPaidCell,
@@ -98,10 +99,10 @@ export function writePayslipsEmployee(scenario, { payrollStart, payrollOpened, s
         onSheet.getUTCDate(),
       );
     }
-    // The last day of employment, in the package's frame. The month tabs end
-    // the employee's run at the payroll month it falls in.
+    // The last day of employment, in the package's frame and its payroll year.
+    // The month tabs end the employee's run at the payroll month it falls in.
     if (e.leavingDate && payrollStart) {
-      const left = shiftDate(parseDate(e.leavingDate));
+      const left = payslipsLeavingDate(shiftDate(parseDate(e.leavingDate)), payrollStart);
       emp[`D${base + PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET}`] = toExcelSerial(
         left.getUTCFullYear(),
         left.getUTCMonth() + 1,
@@ -458,7 +459,10 @@ export function rosteredEmployees(scenario, yearStart, monthOffset) {
     const joined = parseDate(employee.startDate);
     const onSheet = payslipsStartDate(joined, opened, shiftMonths(joined, monthOffset), yearStart);
     const rostered = { surname: employee.name.split(" ").slice(-1)[0], firstMonth: payrollMonthOf(onSheet, yearStart) };
-    if (employee.leavingDate) rostered.lastMonth = payrollMonthOf(shiftMonths(parseDate(employee.leavingDate), monthOffset), yearStart);
+    if (employee.leavingDate) {
+      const left = shiftMonths(parseDate(employee.leavingDate), monthOffset);
+      rostered.lastMonth = payrollMonthOf(payslipsLeavingDate(left, yearStart), yearStart);
+    }
     return rostered;
   });
 }

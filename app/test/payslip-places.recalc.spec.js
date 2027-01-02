@@ -60,8 +60,8 @@ const payslip = (number, employee, postingDate, gross, { tax = gross / 10 } = {}
   "diya-gl:netPay": gross - tax - gross / 20,
 });
 
-function bookWith(product, { employees, payroll }) {
-  const { yearEnd, rates, account } = BOOKS[product];
+function bookWith(product, { employees, payroll, ...own }) {
+  const { yearEnd, rates, account } = { ...BOOKS[product], ...own };
   const form = { product, businessName: "Example Trading", yearEnd, vatRegistered: false };
   const book = buildNewBook(form, parse(readFileSync(join(ROOT, "app", "data", rates), "utf8")));
   const sale = {
@@ -70,7 +70,7 @@ function bookWith(product, { employees, payroll }) {
     accountMainID: "sales-product-a",
     amount: 90000,
     documentType: "invoice",
-    postingDate: "2025-09-10",
+    postingDate: `${Number(yearEnd.slice(0, 4)) - 1}-09-10`,
     documentReference: "INV-1",
     detailComment: "Example Buyer",
     taxCode: "NA",
@@ -92,7 +92,11 @@ async function throughLibreOffice(product, name, { book, lines }, typed) {
   const zip = new JSZip();
   for (const [file, bytes] of Object.entries(workedOut)) zip.file(file, bytes);
   const source = await readBookSource(await zip.generateAsync({ type: "uint8array" }), "package.zip", { products: PRODUCTS });
-  return { told, source, profit: hub.get(BOOKS[product].profit)?.value, at: (cell) => payslips.get(cell)?.value };
+  const errors = [];
+  for (const [file, bytes] of Object.entries(workedOut)) {
+    for (const [cell, { value }] of await sheetCells(bytes)) if (value?.error) errors.push(`${file} ${cell} ${value.error}`);
+  }
+  return { told, source, errors, profit: hub.get(BOOKS[product].profit)?.value, at: (cell) => payslips.get(cell)?.value };
 }
 
 const figuresOf = (lines) =>
@@ -259,12 +263,51 @@ describe.each(PRODUCTS_WITH_PAYROLL)("the printed payslip of a %s package", (pro
       expect(printed.G14).toBe(grossPay);
       const { inputs, cells } = await pageOf(book);
       expect(pageAsPrinted((cell) => cells["Payslips.xlsx!Payslips"][cell])).toEqual(printed);
-      if (product !== "ltd") return;
       const sheets = {
         ...cells,
         "Payslips.xlsx!Payslips": Object.fromEntries(["H3", "L7", "I10", ...PRINTED].map((cell) => [cell, at(`Payslips!${cell}`)])),
       };
       expect(failing(sheets, inputs).filter((name) => name.startsWith("Payslips"))).toEqual([]);
+    },
+    TIMEOUT,
+  );
+});
+
+// The payroll year of a package to March 2026 and of one to June 2025 is the same.
+const PAYROLL_YEAR_OPENS = "2025-04-06";
+const JUNE = { yearEnd: "2025-06-30", rates: "ltd-2025.toml" };
+const PAID_IN_JULY = [payslip(1, ANN, "2024-07-31", 1000), payslip(2, BEN, "2024-08-30", 800), payslip(3, BEN, "2025-05-30", 800)];
+const PAID_TO_OCTOBER = [...[7, 8, 9].map((month) => payslip(month, ANN, `2024-0${month}-30`, 1000)), payslip(10, ANN, "2024-10-31", 1000)];
+const NOT_PAID = [payslip(1, BEN, "2025-04-30", 800), payslip(2, BEN, "2025-05-30", 800)];
+const PAID_ALL_YEAR = [payslip(1, ANN, "2025-04-30", 1000), payslip(2, ANN, "2025-05-30", 1000), payslip(3, ANN, "2026-03-31", 1000)];
+
+describe.each(PRODUCTS_WITH_PAYROLL)("an employee who left outside the payroll year of a %s package", (product) => {
+  it.each([
+    ...(product === "ltd"
+      ? [
+          ["before it, in the first month of a book to June", "2024-07-31", PAID_IN_JULY, JUNE],
+          ["before it, in the fourth month of a book to June", "2024-10-31", PAID_TO_OCTOBER, JUNE],
+          ["after it, past the end of a book to June", "2026-05-15", PAID_IN_JULY, JUNE],
+        ]
+      : []),
+    ["before it and before the book", "2025-03-20", NOT_PAID, {}],
+    ["before it, on its last day but one", "2025-04-04", NOT_PAID, {}],
+    ["after it, past the end of the book", "2026-05-15", PAID_ALL_YEAR, {}],
+  ])(
+    "%s, puts no error in any cell, and the profit and the printed payslip are the page's",
+    async (title, leavingDate, payroll, own) => {
+      const book = bookWith(product, { employees: [{ ...ANN, leavingDate }, BEN], payroll, ...own });
+      const name = `left-${title.replaceAll(/[^a-z]+/gi, "-")}`;
+      const { at, errors, profit, source } = await throughLibreOffice(product, name, book);
+      expect(errors).toEqual([]);
+      const { cells } = await pageOf(book);
+      const [, sheet, cell] = /^(.+)!(.+)$/.exec(BOOKS[product].profit);
+      expect(profit).toBe(90000 - payroll.reduce((total, { amount }) => total + amount * 1.125, 0));
+      expect(cells[sheet][cell]).toBeCloseTo(profit, 2);
+      expect(pageAsPrinted((place) => cells["Payslips.xlsx!Payslips"][place])).toEqual(pageAsPrinted((place) => at(`Payslips!${place}`)));
+      expect(figuresOf(source.lines)).toEqual(figuresOf(book.lines));
+      const onTheSheet = leavingDate < PAYROLL_YEAR_OPENS ? PAYROLL_YEAR_OPENS : leavingDate;
+      expect(source.book.employees[0].leavingDate).toBe(onTheSheet);
     },
     TIMEOUT,
   );

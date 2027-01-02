@@ -7,7 +7,7 @@
 // first employee among them, keeps the day they joined.
 
 import { describe, it, expect } from "vitest";
-import { payslipsStartDate, payrollYearStart } from "../lib/payslips-layout.js";
+import { payslipsLeavingDate, payslipsStartDate, payrollYearStart } from "../lib/payslips-layout.js";
 
 const day = (iso) => new Date(`${iso}T00:00:00Z`);
 const yearStart = payrollYearStart(2026);
@@ -26,5 +26,17 @@ describe("payslipsStartDate, with the book's first payslip on 28 June 2026", () 
 
   it("gives the payroll year's first day to an employee who joined before the payroll year", () => {
     expect(payslipsStartDate(day("2025-11-01"), null, day("2025-11-01"), yearStart).toISOString().slice(0, 10)).toBe("2026-04-06");
+  });
+});
+
+describe("payslipsLeavingDate, in a payroll year from 6 April 2026", () => {
+  it.each([
+    ["2025-07-31", "2026-04-06"],
+    ["2026-04-05", "2026-04-06"],
+    ["2026-04-06", "2026-04-06"],
+    ["2026-11-30", "2026-11-30"],
+    ["2027-05-15", "2027-05-15"],
+  ])("gives for %s the day %s", (left, written) => {
+    expect(payslipsLeavingDate(day(left), yearStart).toISOString().slice(0, 10)).toBe(written);
   });
 });

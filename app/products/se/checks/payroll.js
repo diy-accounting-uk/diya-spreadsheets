@@ -8,13 +8,16 @@ import {
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
   monthlyPayrollBlockRow,
+  payrollYearStart,
   payslipsMonthEntryRows,
 } from "../../../lib/payslips-layout.js";
 import {
   PAYSLIPS_WEEKLY_ROWS,
+  isOnMonthlyBlock,
   lastPaidOf,
   loansOf,
   payslipLinesWithEveryone,
+  rosteredEmployees,
   statutoryPayRecoveredOf,
 } from "../../../lib/product-sheets/payslips.js";
 import { payrollStartYearOf, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
@@ -24,7 +27,7 @@ import { MONTH_KEYS } from "../layout.js";
 import { WAGES_MONTH_ROWS } from "../reads.js";
 
 export function checkPayroll(ctx) {
-  const { blank, check, checkText, expected, num, pl, rate, results, shiftDate, taxData } = ctx;
+  const { blank, check, checkText, expected, monthOffset, num, pl, rate, results, shiftDate, taxData } = ctx;
 
   // ── Payroll: Wagesinterface monthly ties (item 4) ──
   //
@@ -124,7 +127,9 @@ export function checkPayroll(ctx) {
           0,
         );
         const printedEmployee = linesOf(MONTH_KEYS[PAYSLIP_PRINT_PERIOD - 1])[0]?.entry;
-        if (printedEmployee) {
+        const yearStart = taxData?.tax_year?.start && payrollYearStart(payrollStartYearOf(taxData));
+        const isShown = !yearStart || isOnMonthlyBlock(rosteredEmployees(expected, yearStart, monthOffset)[0], PAYSLIP_PRINT_PERIOD);
+        if (printedEmployee && isShown) {
           // Every figure below the heading is gated on the employee's line
           // carrying a pay number, which a month tab gives only to an employee
           // whose starting date has arrived. M8 is that gate read straight off
