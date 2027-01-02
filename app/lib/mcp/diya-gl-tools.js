@@ -93,6 +93,7 @@ import { buildBookFromRegister } from "../diya-gl-register-book.js";
 import { registerDifferenceWords } from "../register-difference-words.js";
 import { rollForward, rollForwardChecks, rolledYearEnd } from "../diya-gl-roll-forward.js";
 import { leftOutInWords, leftOutReason } from "../left-out-rows.js";
+import { notCarriedInWords, notCarriedSentence, notCarriedToShow } from "../not-carried.js";
 import { notReadInWords, SecondCopyError } from "../second-copies.js";
 import { agreementInWords } from "../workbook-agreement.js";
 import { retention } from "../diya-gl-retention.js";
@@ -278,15 +279,17 @@ function openingBalancesOut(book, lines) {
 async function extractBook(session, { path, product, yearEnd, use }) {
   if (!path) throw new Error("extract_book requires a path");
   const resolved = resolvePath(path);
-  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout, notRead } = await extractBookFromFile(resolved, {
-    product,
-    yearEnd,
-    use,
-  }).catch((error) => {
-    throw withItsDetails(error);
-  });
+  const { book, lines, document, heldBack, unknown, overtyped, agreement, leftOut, layout, notRead, notCarried } =
+    await extractBookFromFile(resolved, {
+      product,
+      yearEnd,
+      use,
+    }).catch((error) => {
+      throw withItsDetails(error);
+    });
   const documents = resolved.toLowerCase().endsWith(".zip") ? await documentsOfDiyaGlZip(readFileSync(resolved)) : {};
   loadIntoSession(session, book, lines, resolved, documents);
+  const notCarriedShown = notCarriedToShow(notCarried);
   return {
     book,
     lines,
@@ -304,6 +307,10 @@ async function extractBook(session, { path, product, yearEnd, use }) {
     ...(leftOut && {
       leftOut: leftOut.map((entry) => ({ ...entry, reason: leftOutReason(entry) })),
       leftOutSummary: leftOutInWords(leftOut),
+    }),
+    ...(notCarriedShown.length > 0 && {
+      notCarried: notCarriedShown.map((entry) => ({ ...entry, reason: notCarriedSentence(entry) })),
+      notCarriedSummary: notCarriedInWords(notCarriedShown),
     }),
     ...(notRead?.length > 0 && { notRead, notReadSummary: notReadInWords(notRead) }),
     ...openingBalancesOut(book, lines),
@@ -929,7 +936,7 @@ const TOOL_DEFINITIONS = {
   extract_book: {
     name: "extract_book",
     description:
-      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. When the call is refused because the zip has a workbook twice, tell the person what the refusal says of each copy, ask which one is right, and call again with its name in use: never pick one for them. notRead names the workbooks of the zip that are no file of the package, and notReadSummary says it in words: tell the person. openingBalances is there when a Company's opening balances do not balance, in a workbook or in a DIYA-GL book: difference, assetsLessDebts and capitalAndReserves in pounds, and summary in words, with the larger side. The book keeps them as they are. Tell the person, and change them with the edit setOpeningBalances when the person says which balance is wrong. Replaces the session's loaded book.",
+      "Extract a diya-gl book from a DIY Accounting workbook or package zip: D (book.toml + lines.jsonl, canonical and parsed), R (the computed report), the book checks and warnings over D, and the overtype sidecar (every template formula the upload carries as a typed value instead). For a workbook, agreement compares a few figures of the workbook's own accounts with the ones worked out from its entries: workbook is the workbook's figure, ours is the one worked out, and state is agrees, differs, not-worked-out (no spreadsheet program worked the workbook out since the last change, so its saved figures say nothing of its accounts) or not-compared. summary says it in words. When state is differs, tell the person each figure that differs before you use the figures. leftOut lists each row of the workbook that is not in the book, with the file, the sheet, the row, the amount and the reason; an entry with counted is in the book, in a general account, because its letter is missing or unknown. leftOutSummary says it in words. When leftOut has entries, tell the person each one. notCarried is there when the payroll of the workbook holds something that the book does not hold in the same way: each entry has the file, the sheet, the row, a code with its values, the reason in words, and by how many pounds the book is apart from the workbook (difference). notCarriedSummary gives the count. Tell the person each one. layout names which of our packages the workbook is, and opened says it in words. When the call is refused because the year end of the workbook is not the one of its entries, ask the person which year end is right and call again with it as yearEnd. The book then ends on that day, or the call is refused with the reason: tell the person, and ask again. When the call is refused because the zip has a workbook twice, tell the person what the refusal says of each copy, ask which one is right, and call again with its name in use: never pick one for them. notRead names the workbooks of the zip that are no file of the package, and notReadSummary says it in words: tell the person. openingBalances is there when a Company's opening balances do not balance, in a workbook or in a DIYA-GL book: difference, assetsLessDebts and capitalAndReserves in pounds, and summary in words, with the larger side. The book keeps them as they are. Tell the person, and change them with the edit setOpeningBalances when the person says which balance is wrong. Replaces the session's loaded book.",
     inputSchema: {
       type: "object",
       properties: {

@@ -32,7 +32,7 @@ import {
   productIdOf,
   SCHEMA_PRODUCT_NAMES,
   ltdNotCarried,
-  sePayrollNotCarried,
+  payrollNotCarried,
   statedFinalTradingDate,
 } from "./xlsx-exporter.js";
 import { overtypedIn } from "./overtype-sidecar.js";
@@ -504,7 +504,7 @@ async function readWorkbookSource(kind, bytes, name, deps) {
     const { trialBalance } = await import("./book-queries.js");
     source.notCarried = await ltdNotCarried(set, book, trialBalance(book, lines).accounts);
   }
-  if (product === "se") source.notCarried = await sePayrollNotCarried(set);
+  if (product === "se") source.notCarried = await payrollNotCarried(set, "se", book);
   source.overtyped = await overtypedIn(opened, book, {
     reportLabels: productMod.cellLabels(),
     extractionMap,

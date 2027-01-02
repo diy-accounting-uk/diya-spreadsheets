@@ -19,6 +19,7 @@ import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { HUB_WORKBOOK, recalculateSet, sheetCells } from "../lib/workbook-recalc.js";
+import { notCarriedToShow } from "../lib/not-carried.js";
 import { payeByTaxMonth } from "../lib/paye-report.js";
 import { pageOf } from "./helpers/recalculated-book.js";
 import { RUN_PRODUCTS } from "./helpers/workbook-recalc-books.js";
@@ -129,7 +130,10 @@ async function readFromTyped(product, name, { writes, ...start }) {
   const again = await workedOut(product, `${name}-again`, await workbooksOf(source));
   expect(again.figures).toEqual(ours);
   const payroll = source.lines.filter((line) => line.sourceJournalID === "payroll");
-  const named = (path) => (source.notCarried ?? []).filter((entry) => entry.path === path).map(({ reason }) => reason);
+  const named = (path) =>
+    notCarriedToShow(source.notCarried)
+      .filter((entry) => entry.path === path)
+      .map(({ sheet, row, code, values, difference }) => ({ at: `${sheet}!${row}`, code, ...values, difference }));
   const due = ({ book, lines }) => payeByTaxMonth(book, lines);
   const second = new JSZip();
   for (const [file, bytes] of Object.entries(again.files)) second.file(file, bytes);
@@ -249,8 +253,7 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("the directors' wages of a Company 
       expect(workbook).toMatchObject({ employeesWages: 800, directorsWages: 0 });
       expect(ours).toEqual({ ...workbook, employeesWages: 0, directorsWages: 800 });
       expect(named("lines[payroll].diya-gl:grossPay")).toEqual([
-        "Payslips.xlsx, sheet Apr: Dee Director is a director paid monthly, with £800.00 on weekly rows. " +
-          "The accounts add it to the employees' wages, and the book to the directors'.",
+        { at: "Apr!11", code: "director-paid-weekly", name: "Dee Director", amount: 800, difference: 0 },
       ]);
     },
     TIMEOUT,
@@ -269,9 +272,7 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("directors' wages typed above the p
       expect(workbook).toMatchObject({ employeesWages: -300, directorsWages: 1100 });
       expect(ours).toMatchObject({ employeesWages: 800, directorsWages: 1100, employersNI: 237.5, profit: 87862.5 });
       expect(named("lines[payroll].diya-gl:grossPay")).toEqual([
-        "Financialaccounts.xlsx, sheet WagesInterface, cell C4: the employees' wages of April 2025 are -£300.00, " +
-          "because the directors' wages typed below them are more than the payslips. " +
-          "The book takes the £800.00 of the employees' own payslips.",
+        { at: "WagesInterface!4", code: "wages-below-nil", month: "2025-04", inWorkbook: -300, inBook: 800, difference: 1100 },
       ]);
     },
     TIMEOUT,
@@ -315,7 +316,6 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("the Employment Allowance of a Comp
       [HUB_WORKBOOK]: { WagesInterface: { P4: allowance[0], P5: allowance[1] } },
     },
   });
-  const because = "because a claim takes each month's whole employer's National Insurance until the year's allowance is spent.";
 
   it.each([
     [
@@ -324,24 +324,12 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("the Employment Allowance of a Comp
       [437, 437],
       { workbook: 1, ours: 0 },
       [
-        "WagesInterface!P4 uses £437.00 of the Employment Allowance in April 2025, and the book uses £437.50",
-        "WagesInterface!P5 uses £437.00 of the Employment Allowance in May 2025, and the book uses £437.50",
+        [4, "2025-04", 437, 437.5],
+        [5, "2025-05", 437, 437.5],
       ],
     ],
-    [
-      "in part of a month",
-      500,
-      [200, 500],
-      { workbook: 300, ours: 500 },
-      ["WagesInterface!P4 uses £200.00 of the Employment Allowance in April 2025, and the book uses £0.00"],
-    ],
-    [
-      "over its limit",
-      9000,
-      [9000, 9000],
-      { workbook: 0, ours: 7500 },
-      ["WagesInterface!P5 uses £9,000.00 of the Employment Allowance in May 2025, and the book uses £1,500.00"],
-    ],
+    ["in part of a month", 500, [200, 500], { workbook: 300, ours: 500 }, [[4, "2025-04", 200, 0]]],
+    ["over its limit", 9000, [9000, 9000], { workbook: 0, ours: 7500 }, [[5, "2025-05", 9000, 1500]]],
   ])(
     "typed %s is claimed as near as a claim can be, and the rest is named",
     async (how, employerNI, allowance, costs, reasons) => {
@@ -352,7 +340,16 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("the Employment Allowance of a Comp
       );
       expect({ workbook: workbook.employersNI, ours: ours.employersNI }).toEqual(costs);
       expect(Math.round((ours.profit - workbook.profit) * 100) / 100).toBe(costs.workbook - costs.ours);
-      expect(named(SUMMARIES)).toEqual(reasons.map((reason) => `${reason}, ${because}`));
+      expect(named(SUMMARIES)).toEqual(
+        reasons.map(([row, month, inWorkbook, inBook]) => ({
+          at: `WagesInterface!${row}`,
+          code: "employment-allowance",
+          month,
+          inWorkbook,
+          inBook,
+          difference: Math.round((inBook - inWorkbook) * 100) / 100,
+        })),
+      );
     },
     TIMEOUT,
   );
@@ -398,14 +395,7 @@ describe.each(PRODUCTS_WITH_PAYROLL)("the PAYE that is due with statutory pay in
 
   it.each([
     ["smp", -424, []],
-    [
-      "SMP ",
-      220,
-      [
-        'Payslips.xlsx, sheet Apr, row 51: the sheet does not know the kind of statutory pay "SMP ", so nothing of the £700.00 is recovered from HMRC, ' +
-          "in the workbook or in the book. Choose the kind from the cell's list.",
-      ],
-    ],
+    ["SMP ", 220, [{ at: "Apr!51", code: "statutory-pay-kind", typed: "SMP ", amount: 700, difference: 0 }]],
   ])(
     'reads a kind typed as "%s" as the sheet does',
     async (kind, due, reasons) => {
@@ -432,8 +422,7 @@ describe.each(PRODUCTS_WITH_PAYROLL)("the PAYE that is due with statutory pay in
       expect(schedule[0]).toBe(0);
       expect(ownDue(paye)).toEqual({ "2025-04": 275 });
       expect(named("lines[payroll].diya-gl:incomeTax")).toEqual([
-        `Financialaccounts.xlsx, sheet ${sheet}, row 4: the wages of April 2025 are typed in the accounts, with £275.00 of tax, National Insurance and ` +
-          "student loans. The Payment sheet of Payslips.xlsx has the £0.00 of the payslips, and the book has the £275.00.",
+        { at: `${sheet}!4`, code: "wages-off-the-schedule", month: "2025-04", inWorkbook: 0, inBook: 275, difference: 275 },
       ]);
     },
     TIMEOUT,
@@ -468,8 +457,7 @@ describe.runIf(RUN_PRODUCTS.includes("ltd"))("directors' wages typed in a Compan
       });
       expect([workbook.employeesWages, ours.employeesWages, ours.directorsWages]).toEqual([-1000, 0, 1000]);
       expect(named("lines[payroll].diya-gl:grossPay")).toEqual([
-        "Financialaccounts.xlsx, sheet WagesInterface, cell C4: the employees' wages of April 2025 are -£1,000.00, because the directors' wages typed " +
-          "below them are more than the payslips. The book takes the £0.00 of the employees' own payslips.",
+        { at: "WagesInterface!4", code: "wages-below-nil", month: "2025-04", inWorkbook: -1000, inBook: 0, difference: 1000 },
       ]);
     },
     TIMEOUT,

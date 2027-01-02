@@ -74,7 +74,7 @@ export function writePayslipsEmployee(scenario, { payrollStart, payrollOpened, s
   if (biz.town) emp.D7 = biz.town;
   if (biz.postcode) emp.D9 = biz.postcode;
   // Small Employers' Relief, which sets the share of statutory pay each month
-  // tab recovers (109% with it, 92% without).
+  // tab recovers (103%, 108.5% or 109% with it, by the tax year, and 92% without).
   if (scenario.small_employers_relief !== undefined)
     emp[PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL] = scenario.small_employers_relief ? "Y" : "N";
 

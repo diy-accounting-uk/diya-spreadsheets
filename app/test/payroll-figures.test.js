@@ -87,7 +87,10 @@ describe("the payroll figures of a Company package that no monthly payslip has",
       const source = await read({ [HUB]: { sheets: { WagesInterface: figures({ P4: 1.23, P9: 4.56 }) } } });
       expect(source.book.employerPaymentSummaries).toBeUndefined();
       const named = source.notCarried.filter(({ path }) => path === "employerPaymentSummaries[].employmentAllowance");
-      expect(named.map(({ reason }) => reason.slice(0, 26))).toEqual(["WagesInterface!P4 uses £1.", "WagesInterface!P9 uses £4."]);
+      expect(named.map(({ row, values }) => [row, values.inWorkbook])).toEqual([
+        [4, 1.23],
+        [9, 4.56],
+      ]);
     },
     TIMEOUT,
   );

@@ -45,7 +45,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve, dirname, basename } from "path";
-import { extractBook, extractLines } from "../lib/xlsx-exporter.js";
+import { extractBook, extractLines, payrollNotCarried } from "../lib/xlsx-exporter.js";
 import { workbookSetFromDirectory } from "../lib/workbook-set.js";
 import { canonicalBookToml, canonicalLinesJsonl } from "../lib/diya-gl-canonical.js";
 import { stampV5 } from "../lib/diya-gl-v5.js";
@@ -76,6 +76,7 @@ import { NO_ENTRIES_EXIT_CODE, NoEntriesError } from "../lib/no-entries-error.js
 import { COPY_ERRORS, SecondCopyError, notReadInWords } from "../lib/second-copies.js";
 import { openingBalanceDifference, openingDifferenceReport } from "../lib/diya-gl-edits-opening.js";
 import { leftOutReport } from "../lib/left-out-rows.js";
+import { notCarriedReport, notCarriedToShow } from "../lib/not-carried.js";
 import { placesInWords } from "../lib/unknown-fields.js";
 import { figuresHeldBack, UnknownNeedError } from "../lib/book-needs.js";
 import { OlderPackageError, YearEndQuestionError, YearEndNotUsableError, packageInWords } from "../lib/workbook-layouts.js";
@@ -279,6 +280,7 @@ export async function extractBookFromFile(filePath, { product, yearEnd, use } = 
     layout,
     unknown,
     notRead,
+    notCarried,
     openingBalances,
   } = await readBookSource(bytes, basename(resolvedFile), { products: PRODUCTS, suiteConcepts: frcSuiteConcepts, yearEnd, use });
   if (product && product !== sniffedProduct) {
@@ -299,6 +301,7 @@ export async function extractBookFromFile(filePath, { product, yearEnd, use } = 
     leftOut,
     layout,
     notRead,
+    notCarried,
     openingBalances,
   };
 }
@@ -365,6 +368,15 @@ function sayLeftOut(leftOut = []) {
 }
 
 /**
+ * What the payroll of a workbook holds and its book does not in the same way,
+ * on standard error, and nothing for a source with none.
+ * @param {Array} [notCarried] - from readBookSource
+ */
+function sayNotCarried(notCarried) {
+  for (const line of notCarriedReport(notCarriedToShow(notCarried))) console.error(line);
+}
+
+/**
  * The fields of a book that this version does not know, on standard error, and nothing for a book with none.
  * @param {string[]} [unknown] - from readBookSource or unknownFields
  */
@@ -376,12 +388,13 @@ export function sayUnknownFields(unknown = []) {
 /**
  * Everything that the read of a source has to say beside the book, on
  * standard error. A DIYA-GL book says its opening balances that are out.
- * @param {{leftOut?: Array, agreement?: Object, notRead?: string[], openingBalances?: Object}} source - from readBookSource
+ * @param {{leftOut?: Array, agreement?: Object, notRead?: string[], notCarried?: Array, openingBalances?: Object}} source - from readBookSource
  */
-export function sayWhatWasRead({ leftOut, agreement, notRead = [], openingBalances }) {
+export function sayWhatWasRead({ leftOut, agreement, notRead = [], notCarried, openingBalances }) {
   if (notRead.length > 0) console.error(notReadInWords(notRead));
   if (openingBalances) console.error(openingDifferenceReport(openingBalances, agreement ? "Your workbook shows the same." : ""));
   sayLeftOut(leftOut);
+  sayNotCarried(notCarried);
   sayAgreement(agreement);
 }
 
@@ -482,7 +495,8 @@ async function main() {
   writeDiyaGlData(resolvedOutput, book, lines);
   console.log(`\nExported ${lines.length} transactions to ${resolvedOutput}`);
   const agreement = await workbookAgreement(set, packageName, book, lines);
-  sayWhatWasRead({ leftOut, agreement, notRead, openingBalances: openingBalanceDifference(book, lines) });
+  const notCarried = productMod.MULTI_FILE ? await payrollNotCarried(set, packageName, book) : [];
+  sayWhatWasRead({ leftOut, agreement, notRead, notCarried, openingBalances: openingBalanceDifference(book, lines) });
   endOnAgreement(agreement);
 }
 

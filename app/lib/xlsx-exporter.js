@@ -1417,11 +1417,8 @@ const TYPED_WAGES_ACCOUNTS = {
 };
 
 const toPence = (figure) => Math.round(figure * 100) / 100;
-const inPounds = (figure) =>
-  figure.toLocaleString("en-GB", { style: "currency", currency: "GBP", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nilOrMore = (figure) => Math.max(0, figure);
 const isBelowNil = (figure) => Math.round(figure * 100) < 0;
-const monthInWords = (iso) => new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 // One term of a wages formula: a total on a Payslips month tab, whose row 1 is
 // everybody and row 2 the directors, or a cell of the wages sheet itself.
@@ -1472,7 +1469,7 @@ const OWN_PAYSLIP_COLUMNS = {
  * @param {number} monthIndex - the month's place in the package's year
  * @param {string} tab - the month's Payslips tab
  * @param {Array<{director: boolean, figures: Object}>} payslips - the tab's payslips, their figures by column
- * @param {Array<{path: string, reason: string}>} named - takes each block whose own payslips stand for a figure below nil
+ * @param {Array} named - takes each block whose own payslips stand for a figure below nil
  */
 function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips, named) {
   const { sheet, rows, columns, studentLoan: loanColumn } = WAGES_SHEETS[product];
@@ -1550,9 +1547,12 @@ function typedWagesOf({ xml, sharedStrings }, product, monthIndex, tab, payslips
     if (isCutShort) {
       named.push({
         path: "lines[payroll].diya-gl:grossPay",
-        reason:
-          `${place(`${columns.grossPay}${row}`)}: the ${block}' wages of ${monthInWords(postingDate)} are ${inPounds(sheetFigures.grossPay)}, ` +
-          `because the directors' wages typed below them are more than the payslips. The book takes the ${inPounds(figures.grossPay)} of the ${block}' own payslips.`,
+        file: "Financialaccounts.xlsx",
+        sheet,
+        row,
+        code: "wages-below-nil",
+        values: { month: postingDate.slice(0, 7), inWorkbook: sheetFigures.grossPay, inBook: figures.grossPay },
+        difference: toPence(figures.grossPay - sheetFigures.grossPay),
       });
     }
     if (isNil) return [];
@@ -1590,10 +1590,12 @@ function namePayeOffTheSchedule(typedWages, product, payslips, named) {
   if (typed === onPayslips) return;
   named.push({
     path: "lines[payroll].diya-gl:incomeTax",
-    reason:
-      `Financialaccounts.xlsx, sheet ${WAGES_SHEETS[product].sheet}, row ${row}: the wages of ${monthInWords(postingDate)} are typed in the accounts, ` +
-      `with ${inPounds(typed)} of tax, National Insurance and student loans. The Payment sheet of Payslips.xlsx has the ${inPounds(onPayslips)} of the payslips, ` +
-      `and the book has the ${inPounds(typed)}.`,
+    file: "Financialaccounts.xlsx",
+    sheet: WAGES_SHEETS[product].sheet,
+    row,
+    code: "wages-off-the-schedule",
+    values: { month: postingDate.slice(0, 7), inWorkbook: onPayslips, inBook: typed },
+    difference: toPence(typed - onPayslips),
   });
 }
 
@@ -1686,9 +1688,12 @@ function payslipAt(xml, row, sharedStrings, tab, named = []) {
   if (amount && !field && kind.trim()) {
     named.push({
       path: "employerPaymentSummaries[].statutoryPayRecovered",
-      reason:
-        `Payslips.xlsx, sheet ${tab}, row ${row}: the sheet does not know the kind of statutory pay "${kind}", so nothing of the ${inPounds(amount)} ` +
-        "is recovered from HMRC, in the workbook or in the book. Choose the kind from the cell's list.",
+      file: "Payslips.xlsx",
+      sheet: tab,
+      row,
+      code: "statutory-pay-kind",
+      values: { typed: kind, amount },
+      difference: 0,
     });
   }
   const statutoryPay = field && amount ? { field, amount } : null;
@@ -1942,15 +1947,18 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
         statutoryPay: statutoryPay ? [statutoryPay] : [],
       }));
       const weekly = weeklyPayslipsByEmployee(weeklyPayslips).map((payslip) => ({ ...payslip, director: false }));
-      for (const { name, employeePosition, figures } of weekly) {
+      for (const { name, employeePosition, figures, rows } of weekly) {
         const grossPay = figures[columns.grossPay];
         const position = employeePosition ?? employeeNames.indexOf(name);
         if (!grossPay || !directorLines.has(position)) continue;
         named.push({
           path: "lines[payroll].diya-gl:grossPay",
-          reason:
-            `Payslips.xlsx, sheet ${shownTab(set, "Payslips.xlsx", sheetName)}: ${name} is a director paid monthly, with ${inPounds(grossPay)} on weekly rows. ` +
-            "The accounts add it to the employees' wages, and the book to the directors'.",
+          file: "Payslips.xlsx",
+          sheet: shownTab(set, "Payslips.xlsx", sheetName),
+          row: rows[0],
+          code: "director-paid-weekly",
+          values: { name, amount: grossPay },
+          difference: 0,
         });
       }
       for (const payslip of [...monthly, ...weekly]) {
@@ -4176,14 +4184,29 @@ function accountNameSource(table, code, account) {
 }
 
 /**
- * What a Self Employed package's payroll says that the book read from it does
- * not hold as the workbook does, each as {path, reason}.
+ * What the payroll of a Self Employed or a Company package says that the book
+ * read from it does not hold in the same way.
  * @param {Object} set - the package's workbooks
- * @returns {Promise<Array<{path: string, reason: string}>>}
+ * @param {string} product - se or ltd
+ * @param {Object} book - the book read from it
+ * @returns {Promise<Array<{path: string, file: string, sheet: string, row: number, code: string, values: Object, difference: number}>>}
+ *   not-carried.js has the sentence of each code
  */
-export async function sePayrollNotCarried(set) {
+export async function payrollNotCarried(set, product, book) {
   const entries = [];
-  await extractPayrollTransactions(set, "se", undefined, entries);
+  const payrollLines = await extractPayrollTransactions(set, product, undefined, entries);
+  const apart = product === "ltd" ? await employmentAllowanceNotCarried(set, book, payrollLines) : [];
+  for (const { row, taxYear, taxMonth, employmentAllowance, claimed } of apart) {
+    entries.push({
+      path: "employerPaymentSummaries[].employmentAllowance",
+      file: "Financialaccounts.xlsx",
+      sheet: WAGES_SHEETS.ltd.sheet,
+      row,
+      code: "employment-allowance",
+      values: { month: taxMonthDays(taxYear, taxMonth).first.slice(0, 7), inWorkbook: employmentAllowance, inBook: claimed },
+      difference: toPence(claimed - employmentAllowance),
+    });
+  }
   return entries;
 }
 
@@ -4264,17 +4287,7 @@ export async function ltdNotCarried(set, book, trialBalanceAccounts = []) {
     });
   }
 
-  const payrollLines = await extractPayrollTransactions(set, "ltd", undefined, entries);
-
-  for (const { row, taxYear, taxMonth, employmentAllowance, claimed } of await employmentAllowanceNotCarried(set, book, payrollLines)) {
-    entries.push({
-      path: "employerPaymentSummaries[].employmentAllowance",
-      reason:
-        `WagesInterface!${WAGES_SHEETS.ltd.employmentAllowance}${row} uses ${inPounds(employmentAllowance)} of the Employment Allowance ` +
-        `in ${monthInWords(taxMonthDays(taxYear, taxMonth).first)}, and the book uses ${inPounds(claimed)}, ` +
-        "because a claim takes each month's whole employer's National Insurance until the year's allowance is spent.",
-    });
-  }
+  entries.push(...(await payrollNotCarried(set, "ltd", book)));
 
   for (const field of ["taxCode", "taxRate"]) {
     entries.push({

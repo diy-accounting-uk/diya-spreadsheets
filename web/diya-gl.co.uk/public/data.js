@@ -712,6 +712,20 @@
     return computeAndAssemble(label, current.book, current.lines, sourceKind || "continued", manifest);
   }
 
+  // What the payroll of a workbook holds and its book does not in the same way, with the English of each sentence.
+  function notCarriedOf(engine, notCarried) {
+    var shown = engine.notCarriedToShow(notCarried);
+    if (shown.length === 0) return null;
+    var rows = shown.map(function (entry) {
+      return Object.assign({}, entry, {
+        english: engine.NOT_CARRIED_SENTENCES[entry.code],
+        words: engine.notCarriedWords(entry),
+        sentence: engine.notCarriedSentence(entry),
+      });
+    });
+    return { summary: engine.notCarriedInWords(shown), rows: rows };
+  }
+
   /**
    * Load what sniff() found, with the manifest the shell mounted for it. A
    * diya-gl source already carries its book and lines; a workbook or
@@ -794,6 +808,7 @@
     snapshot.notRead = engine.notReadInWords(sniffed.opened.notRead);
     snapshot.statedFinalTradingDate = await engine.statedFinalTradingDate(set, manifest.id);
     snapshot.leftOut = leftOut.length > 0 ? { summary: engine.leftOutInWords(leftOut), rows: leftOut } : null;
+    snapshot.notCarried = manifest.multiFile ? notCarriedOf(engine, await engine.payrollNotCarried(set, manifest.id, book)) : null;
     snapshot.agreement = await workbookAgreementOf(engine, set, manifest.id, book, lines, loaded.resources);
     snapshot.bookValidation = bookValidation;
     snapshot.linesValidation = linesValidation;

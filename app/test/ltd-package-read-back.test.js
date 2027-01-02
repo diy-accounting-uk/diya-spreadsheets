@@ -15,6 +15,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
 import { savePackageZip, loadTaxDataForBook } from "../lib/product-workbook.js";
+import { notCarriedSentence } from "../lib/not-carried.js";
 import { readBookSource } from "../lib/diya-gl-interchange.js";
 import { loadDiyaGlData } from "../lib/diya-gl-loader.js";
 import { PRODUCTS, productModule } from "../lib/products.js";
@@ -90,7 +91,7 @@ for (const [name, { dir, paysPensionAndStudentLoan, reverseCharged }] of Object.
       expect(Array.isArray(source.notCarried)).toBe(true);
       for (const entry of source.notCarried) {
         expect(typeof entry.path).toBe("string");
-        expect(entry.reason.length).toBeGreaterThan(0);
+        expect((entry.reason ?? notCarriedSentence(entry)).length).toBeGreaterThan(0);
       }
     });
 

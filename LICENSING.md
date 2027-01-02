@@ -69,7 +69,7 @@ The engine layer is drawn by the code, not by directory. The diya-gl package has
 `diya-gl/scripts/engine-closure.mjs`). The browser engine, which the package and diya-gl.co.uk ship as
 one compiled file, has one more: `app/lib/diya-gl-engine.js` (`BROWSER_ENGINE_ENTRY_POINT` in the same
 file). Everything those 15 import, directly or through another module, is Apache-2.0. That closure is
-180 of the 213 modules in `app/lib` and its folders, all 32 modules in `app/products` (the four product
+181 of the 214 modules in `app/lib` and its folders, all 32 modules in `app/products` (the four product
 facades and the modules under them), the runtime data in `app/data` and the published schemas.
 
 The 33 `app/lib` modules outside the closure are PolyForm:

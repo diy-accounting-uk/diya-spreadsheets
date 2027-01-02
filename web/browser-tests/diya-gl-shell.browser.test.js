@@ -43,6 +43,7 @@ import {
   withSaleChangedLater,
 } from "../../app/test/helpers/typed-over-accounts.js";
 import { linkedToCopy, readFromBoth, savedOn } from "../../app/test/helpers/second-copies.js";
+import { withPayrollPoints } from "../../app/test/helpers/payroll-points.js";
 import { asAnyYearPackage, entriesOfYear, todaysPackage } from "../../app/test/helpers/any-year-package.js";
 import { workbookToOpen } from "../../app/test/helpers/workbook-stating-date.js";
 
@@ -998,6 +999,37 @@ for (const product of ["bst", "taxi", "se", "ltd"]) {
     if (process.env.SHOTS_TO) await page.screenshot({ path: path.join(process.env.SHOTS_TO, `left-out-${product}.png`), fullPage: true });
     await page.locator("#left-out-note-close").click();
     await expect(note).toHaveCount(0);
+  });
+}
+
+for (const product of ["se", "ltd"]) {
+  test(`the ${product} page names what the payroll of a workbook holds and the book does not, in the same note`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await openPackage(page, product, await withPayrollPoints(product));
+    await openView(page, "year");
+    const note = leftOutNote(page);
+    await expect(note.locator("span").first()).toHaveText("The payroll of the workbook has 2 points to look at.");
+    await note.locator("summary").click();
+    await expect(note.locator("tbody")).toHaveText([
+      /^The wages of \w+ \d{4} are typed in the accounts, .*Financialaccounts\.xlsx, Wages[Ii]nterface, row 5£[\d,.]+$/,
+      /^The sheet does not know the kind of statutory pay "SMP ", .*Payslips\.xlsx, Apr, row 51No difference$/,
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).include("#left-out-note").analyze()).violations).toEqual([]);
+    if (process.env.SHOTS_TO)
+      await page.screenshot({ path: path.join(process.env.SHOTS_TO, `not-carried-${product}.png`), fullPage: true });
+    await page.locator("#left-out-note-close").click();
+    await expect(note).toHaveCount(0);
+    await openView(page, "business-details");
+    await openView(page, "year");
+    await expect(note).toHaveCount(0);
+  });
+
+  test(`a whole ${product} package has no such note`, async ({ page }) => {
+    await openPackage(page, product, exampleFiles(product));
+    await openView(page, "year");
+    await expect(page.locator("#workbook-note")).toBeVisible();
+    await expect(leftOutNote(page)).toHaveCount(0);
   });
 }
 

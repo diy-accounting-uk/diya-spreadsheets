@@ -122,6 +122,8 @@ export {
 // The accounts a workbook was saved with, against the figures worked out from its entries.
 export { workbookAgreement, differingFigures, agreementInWords } from "./workbook-agreement.js";
 export { leftOutInWords } from "./left-out-rows.js";
+export { NOT_CARRIED_SENTENCES, notCarriedInWords, notCarriedSentence, notCarriedToShow, notCarriedWords } from "./not-carried.js";
+export { payrollNotCarried } from "./xlsx-exporter.js";
 
 // Computing the reports, without a spreadsheet application.
 export {

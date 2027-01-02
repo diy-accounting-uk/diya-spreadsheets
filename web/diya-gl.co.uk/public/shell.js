@@ -2466,16 +2466,19 @@
   // The rows of the opened workbook that no entry of the book takes. It stays until it is closed,
   // because the person can type each row in while they read it.
   function renderLeftOutNote() {
-    if (!state.leftOut) return "";
+    if (!state.leftOut && !state.notCarried) return "";
+    var leftOut = state.leftOut || { summary: "", rows: [] };
+    var notCarried = state.notCarried || { summary: "", rows: [] };
     return (
       '<div class="workbook-note" id="left-out-note"><div><span>' +
-      esc(state.leftOut.summary) +
-      (state.leftOut.rows.every(isCounted)
-        ? ""
-        : " Type what is left out into this book, or put it right in the workbook and open that again.") +
+      esc(leftOut.summary) +
+      (leftOut.rows.every(isCounted) ? "" : " Type what is left out into this book, or put it right in the workbook and open that again.") +
+      (leftOut.summary && notCarried.summary ? " " : "") +
+      esc(notCarried.summary) +
       '</span><details><summary>See which</summary><table class="drift-table"><caption>Rows of this workbook to look at</caption>' +
       '<thead><tr><th scope="col">Where</th><th scope="col">Amount</th></tr></thead>' +
-      state.leftOut.rows.map(leftOutRows).join("") +
+      leftOut.rows.map(leftOutRows).join("") +
+      notCarried.rows.map(notCarriedRows).join("") +
       '</table></details></div><button type="button" class="btn" id="left-out-note-close">Close this note</button></div>'
     );
   }
@@ -2535,6 +2538,20 @@
     );
   }
 
+  // The amount is how far the book is from the workbook.
+  function notCarriedRows(entry) {
+    var says = typeof siteText === "function" ? siteText("diya-gl.not-carried." + entry.code, entry.english, entry.words) : entry.sentence;
+    return (
+      '<tbody><tr><th scope="rowgroup" colspan="2">' +
+      esc(says) +
+      "</th></tr><tr><td>" +
+      esc(entry.file + ", " + entry.sheet + ", row " + entry.row) +
+      '</td><td class="num">' +
+      (entry.difference === 0 ? "No difference" : fmtMoney(Math.abs(entry.difference))) +
+      "</td></tr></tbody>"
+    );
+  }
+
   function renderFinalDateNote() {
     if (!state.finalDateLeftOut || finalTradingDateOf(state.book)) return "";
     var stated = state.finalDateLeftOut;
@@ -2551,17 +2568,20 @@
     bindOpeningDifferenceNote();
     bindNote("agreement-note", "agreement");
     bindNote("typed-over-note", "typedOver");
-    bindNote("left-out-note", "leftOut");
+    bindNote("left-out-note", "leftOut", "notCarried");
     bindNote("workbook-note", "openedAs");
     bindNote("unknown-fields-note", "unknownFields");
     bindNote("final-date-note", "finalDateLeftOut");
   }
 
-  function bindNote(id, flag) {
+  function bindNote(id) {
+    var flags = Array.prototype.slice.call(arguments, 1);
     var close = document.getElementById(id + "-close");
     if (!close) return;
     close.addEventListener("click", function () {
-      state[flag] = false;
+      flags.forEach(function (flag) {
+        state[flag] = false;
+      });
       document.getElementById(id).remove();
       els.appBody.focus();
     });
@@ -4037,6 +4057,7 @@
     openedSnapshot = null;
     state.typedOver = null;
     state.leftOut = null;
+    state.notCarried = null;
     state.agreement = null;
     state.book = null;
     state.lines = null;
@@ -4104,6 +4125,7 @@
     state.finalDateLeftOut = finalTradingDateOf(snapshot.book) ? null : snapshot.statedFinalTradingDate || null;
     state.typedOver = null;
     state.leftOut = snapshot.leftOut || null;
+    state.notCarried = snapshot.notCarried || null;
     state.agreement = snapshot.agreement || null;
     applySnapshot(snapshot, opts);
     if (accountCopies()) window.DiyaGlCloud.bookOpened();

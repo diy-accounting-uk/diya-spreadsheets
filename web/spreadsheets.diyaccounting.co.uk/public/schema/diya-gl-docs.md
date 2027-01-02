@@ -693,7 +693,7 @@ month order (Company Accounts). Its amounts are year to date, as HMRC's are:
 | --- | --- |
 | `taxYear`, `taxMonth` | the tax month the summary is for, such as `2025-26` and `3` |
 | `statutoryPayRecovered` | a table keyed `smp`, `spp`, `shpp`, `sap`, `spbp` and `sncp`, each with `reclaimed` and `compensation` |
-| `smallEmployersRelief` | `true` when recovery is at 109% rather than 92% |
+| `smallEmployersRelief` | `true` when recovery is at the small employer's rate (103% for a tax year to 2024-25, 108.5% for 2025-26, 109% from 2026-27), otherwise 92% |
 | `employmentAllowance` | `true` on the summary that claims the allowance for the tax year |
 | `employmentAllowanceUsedBroughtForward` | the allowance used in the tax year before the book opens |
 | `cisDeductionsSuffered` | the CIS deductions suffered so far in the tax year |
