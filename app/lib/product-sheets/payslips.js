@@ -6,19 +6,29 @@ import { parseDate } from "../scenario-loader.js";
 import {
   PAYE_SCHEDULE_FIRST_ROW,
   PAYE_SCHEDULE_MONTH_TABS,
+  PAYSLIP_PRINT_CELLS,
+  PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER,
+  PAYSLIP_PRINT_MONTHLY_HEADING,
+  PAYSLIP_PRINT_PERIOD_CELLS,
+  PAYSLIP_PRINT_TO_DATE_CELLS,
   PAYSLIPS_DEDUCTION_COLUMNS,
   PAYSLIPS_EMPLOYEE_BASE_ROWS,
   PAYSLIPS_EMPLOYEE_LEAVING_DATE_OFFSET,
   PAYSLIPS_EMPLOYEE_START_DATE_OFFSET,
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_SMALL_EMPLOYERS_RELIEF_CELL,
+  monthlyPayrollBlockRow,
   payeTaxMonthDates,
+  payrollMonthOf,
+  payrollRecordOpened,
   payslipsMonthEntryRows,
   payslipsStartDate,
   payslipsWagesPaidCell,
   weeklyPayrollRow,
 } from "../payslips-layout.js";
 import { payrollYear } from "../payroll-year.js";
+import { shiftMonths } from "../period-shift.js";
+import { SHEET_BLANK } from "../calculators/shared.js";
 import { taxPeriodOf } from "../tax-calendar.js";
 
 // Payslips.xlsx Jul (sheet5.xml) and Aug (sheet6.xml) shipped with 35 dead
@@ -312,7 +322,7 @@ function refuseMorePeopleThanLines(entries, { name, date, grossPay }) {
   const amount = (grossPay || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   throw new Error(
     `The package has no row for "${name}" in ${month}, £${amount}: a Payslips tab holds five people, and the month has ${people}. ` +
-      "Put the month's pay on five people.",
+      "Put the month's pay on five people's payslips.",
   );
 }
 
@@ -427,6 +437,83 @@ export function payslipsInAnotherTaxMonth(lines, tabMonthOf) {
         reason: "the month's sheet has one date, the day of its last payslip, which is in the next tax month.",
       }));
   });
+}
+
+/**
+ * Each Employee sheet block that the writer fills, as the month tabs see it:
+ * the surname it writes in D15, the first payroll month the sheet's F24 looks
+ * up for the start date it writes in D24, the tax month that date falls in
+ * (6th to 5th, counted from the payroll year's 6 April), and the last month
+ * F26 looks up for the leaving date in D26. A block with no start date, or a
+ * weekly employee, never shows on a monthly block.
+ * @param {Object} scenario
+ * @param {Date} yearStart - payrollYearStart() for this package
+ * @param {number} monthOffset - the months between the book's dates and the package's
+ * @returns {Array<{surname: string, firstMonth: number, lastMonth?: number}|undefined>}
+ */
+export function rosteredEmployees(scenario, yearStart, monthOffset) {
+  const opened = payrollRecordOpened(scenario.payroll, parseDate);
+  return (scenario.employees || []).slice(0, PAYSLIPS_EMPLOYEE_BASE_ROWS.length).map((employee) => {
+    if (!employee.startDate || !employee.name || employee.payFrequency === "weekly") return undefined;
+    const joined = parseDate(employee.startDate);
+    const onSheet = payslipsStartDate(joined, opened, shiftMonths(joined, monthOffset), yearStart);
+    const rostered = { surname: employee.name.split(" ").slice(-1)[0], firstMonth: payrollMonthOf(onSheet, yearStart) };
+    if (employee.leavingDate) rostered.lastMonth = payrollMonthOf(shiftMonths(parseDate(employee.leavingDate), monthOffset), yearStart);
+    return rostered;
+  });
+}
+
+/**
+ * Whether a monthly block shows an employee, from their first payroll month to their last.
+ * @param {Object|undefined} rostered - from rosteredEmployees()
+ * @param {number} month - 1 to 12, the tab's place in the package's year
+ * @returns {boolean}
+ */
+export const isOnMonthlyBlock = (rostered, month) =>
+  rostered !== undefined && rostered.firstMonth <= month && !(rostered.lastMonth < month);
+
+// The printed figures that the page takes from a cell which is blank on a row with no pay.
+const BLANK_WITH_NO_PAY = new Set(["grossPay", "netPay"]);
+
+/**
+ * The page the employer prints. H3 and H4 are the join -- the tab the chosen
+ * period lands on and the row its block starts at -- and I9, I10 and L7 the
+ * heading above the figures. Every figure below the heading is the first
+ * employee's own line on that month tab, gated on M8, the payroll number that
+ * a month tab gives them while it shows them. The year-to-date row adds the
+ * same line over every month up to the one printed.
+ * @param {Object} page
+ * @param {number} page.period - 1 to 12
+ * @param {string} page.tab - the month tab of the period
+ * @param {Array<Object|undefined>} page.firstLines - the first employee's payslip in each month up to the period
+ * @param {boolean} page.isShown - whether the tab shows the first employee
+ * @param {number} page.periodEnds - the tab's one date, as a serial
+ * @returns {Object} the page's cells
+ */
+export function printedPayslip({ period, tab, firstLines, isShown, periodEnds }) {
+  const sheet = {
+    [PAYSLIP_PRINT_CELLS.tab]: tab,
+    [PAYSLIP_PRINT_CELLS.blockRow]: monthlyPayrollBlockRow(period - 1),
+    [PAYSLIP_PRINT_CELLS.heading]: PAYSLIP_PRINT_MONTHLY_HEADING,
+    [PAYSLIP_PRINT_CELLS.periodNumber]: period,
+    [PAYSLIP_PRINT_CELLS.periodEnd]: periodEnds,
+  };
+  const figures = [...Object.keys(PAYSLIP_PRINT_PERIOD_CELLS), ...Object.keys(PAYSLIP_PRINT_TO_DATE_CELLS)];
+  if (!isShown) {
+    for (const cell of ["M8", ...figures, "M18"]) sheet[cell] = SHEET_BLANK;
+    return sheet;
+  }
+  sheet.M8 = PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER;
+  const line = firstLines[period - 1];
+  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_PERIOD_CELLS)) {
+    sheet[cell] = !line && BLANK_WITH_NO_PAY.has(field) ? SHEET_BLANK : line?.[field] || 0;
+  }
+  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_TO_DATE_CELLS)) {
+    sheet[cell] = firstLines.reduce((total, paid) => total + (paid?.[field] || 0), 0);
+  }
+  // M18's ADDRESS points at the same cell I9 does -- the wages-paid date.
+  sheet.M18 = periodEnds;
+  return sheet;
 }
 
 /**

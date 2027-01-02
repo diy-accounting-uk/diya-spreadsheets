@@ -38,7 +38,6 @@ import { openingBankBalance } from "../opening-bank-line.js";
 import { apportionCorporationTax, financialYearsInPeriod, financialYearNumber, financialYearRatesFor } from "../tax/corporation-tax.js";
 import { assetCapitalAllowance, mainWritingDownPercent } from "../tax/capital-allowances.js";
 import {
-  monthlyPayrollBlockRow,
   PAYE_SCHEDULE_FIRST_ROW,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
   PAYE_SCHEDULE_MONTH_TABS,
@@ -49,8 +48,6 @@ import {
   PAYSLIP_PRINT_DEFAULT_HEADING,
   PAYSLIP_PRINT_DEFAULT_PERIOD,
   PAYSLIP_PRINT_DEFAULT_TAB,
-  PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER,
-  PAYSLIP_PRINT_MONTHLY_HEADING,
   PAYSLIP_PRINT_PERIOD_CELLS,
   PAYSLIP_PRINT_SHEET,
   PAYSLIP_PRINT_PERIOD,
@@ -69,7 +66,14 @@ import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { inEntryOrder, scenarioInEntryOrder } from "./entry-order.js";
-import { isDirectorsPayslip, lastPaidOf, payslipLines } from "../product-sheets/payslips.js";
+import {
+  isDirectorsPayslip,
+  isOnMonthlyBlock,
+  lastPaidOf,
+  payslipLines,
+  printedPayslip,
+  rosteredEmployees,
+} from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { inYearJournalRows, isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
 import { accountOfLongCode } from "../account-codes.js";
@@ -1262,7 +1266,7 @@ function computeLtd(book, bookLines, taxData, bookScenario, attribution) {
   // leaves the sheet's own shipped default in place rather than the period
   // this function otherwise asks for.
   results[`Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`] = scenario.payroll
-    ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, tabs, payrollEntries)
+    ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario, tabs, payslipLinesByTab, payrollEntries, yearStart, period)
     : {
         [PAYSLIP_PRINT_CELLS.tab]: PAYSLIP_PRINT_DEFAULT_TAB,
         [PAYSLIP_PRINT_CELLS.blockRow]: PAYSLIP_PRINT_DEFAULT_BLOCK_ROW,
@@ -1919,36 +1923,18 @@ function addPayslipsWeeklyRemnants(sheet, monthIndex) {
   }
 }
 
-// The page the employer prints. H3 and H4 are the join -- the tab the chosen
-// period lands on and the row its block starts at -- and I9, I10 and L7 the
-// heading it prints above the figures. Everything below the heading is the
-// first employee's own line on that month tab, gated on M8, the payroll
-// number their Employee-sheet block gives them once their starting date has
-// arrived. The year-to-date row runs from the payroll year's first month, so
-// it adds that employee's line over every month up to the one printed.
-function buildPayslipsPrintPage(period, tabs, entriesByTab) {
-  const monthIndex = period - 1;
-  const sheet = {
-    [PAYSLIP_PRINT_CELLS.tab]: tabs[monthIndex],
-    [PAYSLIP_PRINT_CELLS.blockRow]: monthlyPayrollBlockRow(monthIndex),
-    [PAYSLIP_PRINT_CELLS.heading]: PAYSLIP_PRINT_MONTHLY_HEADING,
-    [PAYSLIP_PRINT_CELLS.periodNumber]: period,
-  };
-  const entries = entriesByTab[tabs[monthIndex]] || [];
-  if (entries.length === 0) return sheet;
-
-  const entry = entries[0];
-  sheet[PAYSLIP_PRINT_CELLS.periodEnd] = serialOf(parseDate(lastPaidOf(entries).date));
-  sheet.M8 = PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER;
-  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_PERIOD_CELLS)) sheet[cell] = entry[field] || 0;
-
-  const toDate = tabs.slice(0, period).flatMap((tab) => (entriesByTab[tab] || []).slice(0, 1));
-  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_TO_DATE_CELLS)) {
-    sheet[cell] = toDate.reduce((total, line) => total + (line[field] || 0), 0);
-  }
-  // M18's ADDRESS now points at the same cell I9 does -- the wages-paid date.
-  sheet.M18 = sheet[PAYSLIP_PRINT_CELLS.periodEnd];
-  return sheet;
+// The tab's date is the day of the month's last payslip, or the month's last day where nobody is paid.
+function buildPayslipsPrintPage(periodNumber, scenario, tabs, linesByTab, entriesByTab, yearStart, period) {
+  const tab = tabs[periodNumber - 1];
+  const lastPaid = lastPaidOf(entriesByTab[tab]);
+  const [firstEmployee] = rosteredEmployees(scenario, yearStart, 0);
+  return printedPayslip({
+    period: periodNumber,
+    tab,
+    firstLines: tabs.slice(0, periodNumber).map((month) => linesByTab[month][0]?.entry),
+    isShown: isOnMonthlyBlock(firstEmployee, periodNumber),
+    periodEnds: serialOf(lastPaid ? parseDate(lastPaid.date) : payslipsMonthPeriod(period.start, periodNumber - 1, yearStart).last),
+  });
 }
 
 // The year the package's payroll runs in, which is the year its tax data
@@ -3328,11 +3314,12 @@ function attributeLtdResults(attribution, context) {
   });
   if (scenario.payroll) {
     const PRINT = `Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`;
-    const printed = (payrollEntries[tabs[PAYSLIP_PRINT_PERIOD - 1]] || []).slice(0, 1);
+    const ofFirstLine = (tab) => payslipLinesByTab[tab][0]?.entries ?? [];
+    const printed = ofFirstLine(tabs[PAYSLIP_PRINT_PERIOD - 1]);
     if (printed.length > 0) {
       a.set(PRINT, PAYSLIP_PRINT_CELLS.periodEnd, printed);
       for (const cell of Object.keys(PAYSLIP_PRINT_PERIOD_CELLS)) a.set(PRINT, cell, printed);
-      const toDate = tabs.slice(0, PAYSLIP_PRINT_PERIOD).flatMap((tab) => (payrollEntries[tab] || []).slice(0, 1));
+      const toDate = tabs.slice(0, PAYSLIP_PRINT_PERIOD).flatMap(ofFirstLine);
       for (const cell of Object.keys(PAYSLIP_PRINT_TO_DATE_CELLS)) a.set(PRINT, cell, toDate);
       a.set(PRINT, "M18", printed);
     }

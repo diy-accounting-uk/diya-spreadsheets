@@ -156,7 +156,7 @@ describe("a month of a Self Employed book with more people than its tab has rows
   );
 
   it(
-    "holds five beside an employer's pension that has no payslip",
+    "holds five people beside an employer's pension that has no payslip",
     async () => {
       const [first, ...others] = aprilOf(5).filter(inApril);
       const saved = [...lines.filter((line) => !inApril(line)), pensionAlone, first, ...others];

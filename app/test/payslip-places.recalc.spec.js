@@ -21,7 +21,7 @@ import { saveWorkbookFiles } from "../lib/product-workbook.js";
 import { PRODUCTS } from "../lib/products.js";
 import { applyCellWrites } from "../lib/spreadsheet-runner.js";
 import { HUB_WORKBOOK, recalculateSet, sheetCells } from "../lib/workbook-recalc.js";
-import { pageOf } from "./helpers/recalculated-book.js";
+import { failing, pageOf } from "./helpers/recalculated-book.js";
 import { RUN_PRODUCTS } from "./helpers/workbook-recalc-books.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -100,11 +100,7 @@ const figuresOf = (lines) =>
     .filter((line) => line.sourceJournalID === "payroll")
     .map((line) => [line.postingDate, line.detailComment, line.amount, line["diya-gl:incomeTax"]]);
 
-const onPage = async ({ book, lines }) => {
-  const { cells } = await pageOf({ book, lines });
-  return cells;
-};
-const PRINTED = ["I9", "G14", "H14", "I14", "M14", "G16", "H16", "I16", "M16", "M18"];
+const PRINTED = ["M8", "I9", "G14", "H14", "I14", "M14", "G16", "H16", "I16", "M16", "M18"];
 const asPrinted = (value) => (typeof value === "string" ? value.trim() : (value ?? ""));
 const pageAsPrinted = (valueAt) => Object.fromEntries(PRINTED.map((cell) => [cell, asPrinted(valueAt(cell))]));
 
@@ -235,20 +231,40 @@ describe.runIf(RUN_PRODUCTS.includes("se"))("a payslip of the last five days of 
   );
 });
 
-describe.runIf(RUN_PRODUCTS.includes("se"))("the printed payslip of a Self Employed package", () => {
+describe.each(PRODUCTS_WITH_PAYROLL)("the printed payslip of a %s package", (product) => {
+  const april = "2025-04-30";
+  const may = "2025-05-30";
+  const weekly = { ...ANN, payFrequency: "weekly" };
+  const notStarted = { ...ANN, startDate: "2025-08-07" };
+  const hasLeft = { ...ANN, leavingDate: april };
+  const annThenBen = [payslip(1, ANN, april, 1000), payslip(2, BEN, may, 800)];
   it.each([
-    ["has nothing of a second employee in a month that does not pay the first", ANN],
-    ["is blank for a first employee who has not started", { ...ANN, startDate: "2025-08-07" }],
+    [
+      "has the first employee's figures where another is the first in the book",
+      ANN,
+      [payslip(1, BEN, may, 800), payslip(2, ANN, may, 1000)],
+      1000,
+    ],
+    ["has the pay to date alone in a month that does not pay the first employee", ANN, annThenBen, ""],
+    ["has the pay to date alone in a month that pays nobody", ANN, [payslip(1, ANN, april, 1000), payslip(2, ANN, "2025-06-30", 900)], ""],
+    ["is blank for a first employee who has not started", notStarted, [payslip(1, BEN, may, 800), payslip(2, ANN, "2025-08-29", 1000)], ""],
+    ["is blank for a first employee who has left", hasLeft, annThenBen, ""],
+    ["is blank for a first employee who is paid weekly", weekly, [payslip(1, ANN, may, 900)], ""],
   ])(
     "%s",
-    async (title, first) => {
-      const payroll = [payslip(1, BEN, "2025-04-30", 800), payslip(2, BEN, "2025-05-30", 800), payslip(3, first, "2025-08-29", 1000)];
-      const book = bookWith("se", { employees: [first, BEN], payroll });
-      const { at } = await throughLibreOffice("se", title.replaceAll(" ", "-"), book);
+    async (title, first, payroll, grossPay) => {
+      const book = bookWith(product, { employees: [first, BEN], payroll });
+      const { at } = await throughLibreOffice(product, title.replaceAll(/[^a-z]+/gi, "-"), book);
       const printed = pageAsPrinted((cell) => at(`Payslips!${cell}`));
-      expect(printed.G14).toBe("");
-      const cells = await onPage(book);
+      expect(printed.G14).toBe(grossPay);
+      const { inputs, cells } = await pageOf(book);
       expect(pageAsPrinted((cell) => cells["Payslips.xlsx!Payslips"][cell])).toEqual(printed);
+      if (product !== "ltd") return;
+      const sheets = {
+        ...cells,
+        "Payslips.xlsx!Payslips": Object.fromEntries(["H3", "L7", "I10", ...PRINTED].map((cell) => [cell, at(`Payslips!${cell}`)])),
+      };
+      expect(failing(sheets, inputs).filter((name) => name.startsWith("Payslips"))).toEqual([]);
     },
     TIMEOUT,
   );

@@ -16,6 +16,7 @@ import { addPayrollLine } from "../lib/diya-gl-edits.js";
 import { changePayrollLine } from "../lib/diya-gl-edits-ltd.js";
 import { cellWrites } from "../products/ltd/writes.js";
 import { WAGES_INTERFACE_DIRECTOR_FIRST_ROW, WAGES_INTERFACE_EMPLOYEE_FIRST_ROW } from "../products/ltd/reads.js";
+import { failing, pageOf } from "./helpers/recalculated-book.js";
 import { monthlyPayrollBlockRow } from "../lib/payslips-layout.js";
 import { payslipLineOf, payslipLines, payslipLinesWithEveryone } from "../lib/product-sheets/payslips.js";
 
@@ -183,5 +184,32 @@ describe("the lines of a Self Employed month, with a place for everyone", () => 
     expect(() => namesOn(staff, six)).toThrow(
       'no row for "F" in April 2025, £100.00: a Payslips tab holds five people, and the month has 6',
     );
+  });
+});
+
+describe("the printed payslip in the Company's checks", () => {
+  const PAGE = "Payslips.xlsx!Payslips";
+  const JULY = "Payslips.xlsx!Jul";
+  const failingWith = async (change) => {
+    const { cells, inputs } = await pageOf({ book, lines: withSecond.toReversed() });
+    change(cells);
+    return failing(cells, inputs).filter((name) => name.startsWith("Payslips print") || name.startsWith("Payslips!Jul"));
+  };
+
+  it("is the first employee's own row, whoever is the first in the book's month", async () => {
+    expect(await failingWith(() => {})).toEqual([]);
+  });
+
+  it("fails on another employee's pay, on the page and on a row of July", async () => {
+    const changed = await failingWith((cells) => {
+      cells[PAGE].G14 += 5;
+      cells[PAGE].H16 += 5;
+      cells[JULY].M52 += 5;
+    });
+    expect(changed).toEqual([
+      "Payslips print: gross pay is the pay the scenario recorded",
+      "Payslips print: income tax to date is every month printed so far",
+      "Payslips!Jul M52 gross pay",
+    ]);
   });
 });

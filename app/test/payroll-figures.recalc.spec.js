@@ -248,7 +248,7 @@ describe.each(RUN_PRODUCTS.filter((product) => PROFIT[product]))("the payroll of
       };
       for (const field of ["grossPay", "incomeTax", "employeeNI", "employerNI", "netPay"]) pension[`diya-gl:${field}`] = 0;
       const { workbooks } = await workbooksOf(book, [...lines.filter((line) => !inApril(line)), pension, ...five]);
-      const { source } = await sameProfit(product, "five-payslips", workbooks);
+      const { source } = await sameProfit(product, "five-people", workbooks);
       expect(source.lines.filter((line) => inApril(line) && line.amount > 0)).toHaveLength(5);
     },
     TIMEOUT,

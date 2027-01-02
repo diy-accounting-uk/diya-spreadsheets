@@ -15,7 +15,7 @@
 // them is under test.
 
 import { accountOfLongCode } from "../account-codes.js";
-import { MONTH_SHEETS, extractTaxYearStart, parseDate } from "../scenario-loader.js";
+import { MONTH_SHEETS, extractTaxYearStart } from "../scenario-loader.js";
 import { shiftMonths, periodShiftMonths } from "../period-shift.js";
 import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../opening-bank-line.js";
 import { seBankPlacement } from "../se-bank-placement.js";
@@ -53,7 +53,6 @@ import {
 } from "../tax/vat.js";
 import { transactionVatRate, vatFlatRates } from "../product-sheets/vat-rate.js";
 import {
-  monthlyPayrollBlockRow,
   PAYE_SCHEDULE_MONTH_TAB_CELLS,
   payeTaxMonthDates,
   payrollYearStart,
@@ -62,8 +61,6 @@ import {
   PAYSLIP_PRINT_DEFAULT_HEADING,
   PAYSLIP_PRINT_DEFAULT_PERIOD,
   PAYSLIP_PRINT_DEFAULT_TAB,
-  PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER,
-  PAYSLIP_PRINT_MONTHLY_HEADING,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_PERIOD_CELLS,
   PAYSLIP_PRINT_SHEET,
@@ -72,13 +69,10 @@ import {
   PAYSLIPS_ENTRY_COLUMNS,
   PAYSLIPS_ZERO_FILLED_COLUMNS,
   payslipsMonthEntryRows,
-  payslipsStartDate,
-  payrollMonthOf,
-  payrollRecordOpened,
   payslipsWagesPaidCell,
 } from "../payslips-layout.js";
 import { payrollYear, statutoryPayRecoveryRate } from "../payroll-year.js";
-import { lastPaidOf, payslipLinesWithEveryone } from "../product-sheets/payslips.js";
+import { isOnMonthlyBlock, lastPaidOf, payslipLinesWithEveryone, printedPayslip, rosteredEmployees } from "../product-sheets/payslips.js";
 import { SHEET_BLANK, sheetNumber, sheetSum, excelSerial, dateFromExcelSerial } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf, unionOf } from "../entry-attribution.js";
 import { partnershipSheets } from "./partnership.js";
@@ -406,8 +400,6 @@ const PAYSLIPS_BLANK_COLUMNS = [
   PAYSLIPS_ENTRY_COLUMNS.netPay,
   PAYSLIPS_ENTRY_COLUMNS.reference,
 ];
-// The printed page's figures, all gated on a pay number no scenario gives.
-const PAYSLIP_PRINT_BLANK_CELLS = ["M8", "G14", "H14", "I14", "M14", "G16", "H16", "I16", "M16", "M18"];
 
 const payslipLinesOf = (scenario, monthKey) => payslipLinesWithEveryone(scenario.employees || [], scenario.payroll?.[monthKey] || []);
 
@@ -423,9 +415,7 @@ const payslipLinesOf = (scenario, monthKey) => payslipLinesWithEveryone(scenario
 // has not left); a weekly employee's E is blank on a monthly block.
 function rosteredNames(monthIndex, rostered) {
   const month = monthIndex + 1;
-  return rostered.map((employee) =>
-    employee && employee.firstMonth <= month && !(employee.lastMonth < month) ? employee.surname : SHEET_BLANK,
-  );
+  return rostered.map((employee) => (isOnMonthlyBlock(employee, month) ? employee.surname : SHEET_BLANK));
 }
 
 // lines: the month's payslips on the tab's employee lines; entries: the
@@ -468,51 +458,18 @@ function buildPayslipsMonthTab(monthIndex, lines, entries, paidOn, rostered = []
   return sheet;
 }
 
-// The page the employer prints. H3 and H4 are the join -- the tab the chosen
-// period lands on and the row its block starts at -- and I9, I10 and L7 the
-// heading above the figures. Every figure below the heading is gated on the
-// employee's line carrying a pay number, which a month tab gives an employee
-// once their starting date has arrived. M8 is that number, and the
-// year-to-date row adds the same employee's line over every month up to the
-// one printed. A month with no payroll leaves the page blank below the
-// heading, which is the sheet's own gated branch.
-//
-// The page prints the first employee. In a month that pays others alone,
-// their row has no pay and no net pay, and its tax and NI are nil.
-function buildPayslipsPrintPage(period, scenario, paidOn, rostered) {
-  const monthIndex = period - 1;
-  const sheet = {
-    [PAYSLIP_PRINT_CELLS.tab]: MONTH_SHEETS[MONTH_KEYS[monthIndex]],
-    [PAYSLIP_PRINT_CELLS.blockRow]: monthlyPayrollBlockRow(monthIndex),
-    [PAYSLIP_PRINT_CELLS.heading]: PAYSLIP_PRINT_MONTHLY_HEADING,
-    [PAYSLIP_PRINT_CELLS.periodNumber]: period,
-  };
-  const entries = scenario.payroll[MONTH_KEYS[monthIndex]] || [];
-  if (entries.length === 0) {
-    for (const cell of PAYSLIP_PRINT_BLANK_CELLS) sheet[cell] = SHEET_BLANK;
-    return sheet;
-  }
-
-  const firstLineOf = (key) => payslipLinesOf(scenario, key)[0]?.entry;
-  const entry = firstLineOf(MONTH_KEYS[monthIndex]);
-  sheet[PAYSLIP_PRINT_CELLS.periodEnd] = paidOn(lastPaidOf(entries));
-  if (!entry && (rosteredNames(monthIndex, rostered)[0] ?? SHEET_BLANK) === SHEET_BLANK) {
-    for (const cell of PAYSLIP_PRINT_BLANK_CELLS) sheet[cell] = SHEET_BLANK;
-    return sheet;
-  }
-  sheet.M8 = PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER;
-  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_PERIOD_CELLS)) {
-    const isBlankWithNoPay = field === "grossPay" || field === "netPay";
-    sheet[cell] = entry?.[field] || (!entry && isBlankWithNoPay ? SHEET_BLANK : 0);
-  }
-
-  const toDate = MONTH_KEYS.slice(0, period).flatMap((key) => firstLineOf(key) ?? []);
-  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_TO_DATE_CELLS)) {
-    sheet[cell] = toDate.reduce((total, line) => total + (line[field] || 0), 0);
-  }
-  // M18's ADDRESS now points at the same cell I9 does -- the wages-paid date.
-  sheet.M18 = sheet[PAYSLIP_PRINT_CELLS.periodEnd];
-  return sheet;
+// The tab's date is the day of the month's last payslip, or the month's last day where nobody is paid.
+function buildPayslipsPrintPage(period, scenario, paidOn, rostered, startYear) {
+  const firstLines = MONTH_KEYS.slice(0, period).map((key) => payslipLinesOf(scenario, key)[0]?.entry);
+  const lastPaid = lastPaidOf(scenario.payroll[MONTH_KEYS[period - 1]] || []);
+  const monthEnds = startYear ? excelSerial(new Date(Date.UTC(startYear, 3 + period, 0))) : SHEET_BLANK;
+  return printedPayslip({
+    period,
+    tab: MONTH_SHEETS[MONTH_KEYS[period - 1]],
+    firstLines,
+    isShown: rostered ? isOnMonthlyBlock(rostered[0], period) : firstLines[period - 1] !== undefined,
+    periodEnds: lastPaid ? paidOn(lastPaid) : monthEnds,
+  });
 }
 
 /**
@@ -1125,27 +1082,6 @@ function buildAdmin(taxData, dateSerials) {
   return cells;
 }
 
-// Each Employee sheet block the writer fills, as the month tabs see it: the
-// surname it writes in D15 and the first payroll month the sheet's F24 looks
-// up for the start date it writes in D24, the tax month that date falls in
-// (6th to 5th, counted from the payroll year's 6 April), and the last month
-// F26 looks up for the leaving date in D26. A block with no start date, or a
-// weekly employee, never shows on a monthly block.
-function rosteredEmployees(scenario, startYear, monthOffset) {
-  if (!startYear) return [];
-  const yearStart = payrollYearStart(startYear);
-  const opened = payrollRecordOpened(scenario.payroll, parseDate);
-  return (scenario.employees || []).slice(0, PAYSLIP_EMPLOYEE_BLOCKS).map((employee) => {
-    if (!employee.startDate || !employee.name || employee.payFrequency === "weekly") return undefined;
-    const joined = parseDate(employee.startDate);
-    const onSheet = payslipsStartDate(joined, opened, shiftMonths(joined, monthOffset), yearStart);
-    const rostered = { surname: employee.name.split(" ").slice(-1)[0], firstMonth: payrollMonthOf(onSheet, yearStart) };
-    if (employee.leavingDate) rostered.lastMonth = payrollMonthOf(shiftMonths(parseDate(employee.leavingDate), monthOffset), yearStart);
-    return rostered;
-  });
-}
-const PAYSLIP_EMPLOYEE_BLOCKS = 5;
-
 // ── The payroll calendar ───────────────────────────────────────────────────
 
 function buildPayrollCalendar(startYear, taxYearStartSerial) {
@@ -1196,7 +1132,7 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   // by nothing.
   const monthOffset = startYear ? periodShiftMonths(scenario, startYear, SE_YEAR_END_MONTH) : 0;
   const paidOn = (entry) => excelSerial(shiftMonths(new Date(entry.date), monthOffset));
-  const rostered = rosteredEmployees(scenario, startYear, monthOffset);
+  const rostered = startYear ? rosteredEmployees(scenario, payrollYearStart(startYear), monthOffset) : undefined;
   const admin = buildAdmin(taxData, dateSerials);
 
   // Business Details boxes 8, 9, and the basis period record (boxes 68, 69,
@@ -1892,7 +1828,7 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
     // The writer points F3 and F4 at a real month only when the book has
     // payroll to print, so a book with none keeps the sheet's shipped default.
     [`Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`]: scenario.payroll
-      ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario, paidOn, rostered)
+      ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario, paidOn, rostered, startYear)
       : {
           [PAYSLIP_PRINT_CELLS.tab]: PAYSLIP_PRINT_DEFAULT_TAB,
           [PAYSLIP_PRINT_CELLS.blockRow]: PAYSLIP_PRINT_DEFAULT_BLOCK_ROW,
