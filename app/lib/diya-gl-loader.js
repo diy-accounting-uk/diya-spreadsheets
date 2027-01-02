@@ -51,6 +51,7 @@ import { linesTheYearCounts } from "./year-lines.js";
 import { VAT_RATE } from "./product-sheets/vat-rate.js";
 import { inYearJournalRows, journalAnalysisAmounts } from "./journal-accounts.js";
 import { payrollSetOffsByMonth } from "./posting-rules.js";
+import { payslipTabMonth } from "./product-sheets/payslips.js";
 import { leaseOnBalanceSheet } from "./leases.js";
 import { withLoanYearEndLines } from "./loans.js";
 import { MATCH_FIELD, pence, settledPence } from "./diya-gl-match.js";
@@ -867,9 +868,10 @@ export function diyaGlToScenario(book, everyLine, product) {
     const sortedPayrollLines = [...payrollLines].sort((a, b) =>
       a.entryNumber < b.entryNumber ? -1 : a.entryNumber > b.entryNumber ? 1 : 0,
     );
+    const bookEnds = new Date(book.documentInfo.periodCoveredEnd).toISOString().slice(0, 10);
     const payrollByMonth = {};
     for (const line of sortedPayrollLines) {
-      const month = MONTH_NAMES[new Date(line.postingDate + "T00:00:00Z").getUTCMonth()];
+      const month = MONTH_NAMES[Number(payslipTabMonth(product, bookEnds, line.postingDate).slice(5)) - 1];
       if (!payrollByMonth[month]) payrollByMonth[month] = [];
       payrollByMonth[month].push(
         tagEntry(

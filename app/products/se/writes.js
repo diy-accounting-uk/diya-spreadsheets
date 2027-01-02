@@ -7,8 +7,6 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
-  PAYSLIPS_DEDUCTION_COLUMNS,
-  PAYSLIPS_EMPLOYEE_BASE_ROWS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
@@ -16,7 +14,7 @@ import {
 import { BANK_SHEET_FIRST_ROW, refuseFullBankSheets } from "../../lib/ltd-layout.js";
 import { isSeOpeningBankLine, openingBankBalance, seOpeningMonthKey, seScenarioFirstDay } from "../../lib/opening-bank-line.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
-import { writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import { lastPaidOf, payslipLinesWithEveryone, writePayslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { seBankPlacement } from "../../lib/se-bank-placement.js";
@@ -83,27 +81,6 @@ import {
 // none of the nine workbooks had a cell to hold it.
 export function skipped(kind, entry, why) {
   return { kind: kind, date: entry.date, code: entry.code, amount: entry.amount, why: why };
-}
-
-const PAYSLIP_FIGURES = ["grossPay", "incomeTax", "employeeNI", "netPay", "studentLoan", "otherDeductions", "statutoryPay", "employerNI"];
-
-/**
- * A month's payslips for the rows of its tab. An entry of no pay, such as the
- * one that carries an employer's pension alone, gives its row up when the
- * month has more entries than rows.
- */
-function payslipsOnRows(entries) {
-  const rows = PAYSLIPS_EMPLOYEE_BASE_ROWS.length;
-  if (entries.length <= rows) return entries;
-  const paid = entries.filter((entry) => PAYSLIP_FIGURES.some((figure) => entry[figure]));
-  if (paid.length <= rows) return paid;
-  const { name, date, grossPay } = paid[rows];
-  const month = parseDate(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  const amount = (grossPay || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  throw new Error(
-    `The package has no row for "${name}" in ${month}, £${amount}: a Payslips tab holds five payslips, and the month has ${paid.length}. ` +
-      "Put the month's pay on five payslips.",
-  );
 }
 
 // Every cell the writer puts in the package, and everything it left out, in
@@ -425,43 +402,14 @@ export function composeWrites(scenario, targetStartYear) {
         hubWrites.Wagesinterface ??= {};
         hubWrites.Wagesinterface[`J${WAGES_MONTH_ROWS[MONTH_KEYS.indexOf(monthKey)]}`] = pensionEmployer;
       }
-      // Write wages paid date from first entry
+      // The tab has one date for all its payslips.
       if (entries.length > 0) {
-        const d = shiftDate(parseDate(entries[0].date));
+        const d = shiftDate(parseDate(lastPaidOf(entries).date));
         sheet[`M${blockRow + 1}`] = toExcelSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
       }
-      for (const [i, e] of payslipsOnRows(entries).entries()) {
-        const row = blockRow + 3 + i;
-        if (e.name) sheet[`F${row}`] = e.name;
-        // Column D is the block's own "Tax Code" column, headed in D3 and
-        // read by no formula, so the code the employee is taxed under
-        // reaches the payslip it belongs on.
-        if (e.taxCode) sheet[`D${row}`] = e.taxCode;
-        sheet[`M${row}`] = e.grossPay;
-        sheet[`N${row}`] = e.incomeTax;
-        sheet[`O${row}`] = e.employeeNI;
-        sheet[`R${row}`] = e.netPay;
-        // Column P is the block's student loan column, which the month's row 1
-        // totals and the PAYE schedule adds to what HMRC is paid.
-        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
-        // Q is the block's other deductions column: the employee's pension and
-        // any other deduction from net pay. H is the statutory pay inside the
-        // gross, with its kind in G, which the tab's recovery cells read.
-        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
-        if (e.statutoryPayKind) {
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
-        }
-        // Column S is a blank spacer in the template (self-closing, no
-        // formula, never summed) -- the payslip's own reference goes there,
-        // since nothing else on the row reads it; column T is the real
-        // employer-NI data entry cell -- the block's own total row sums it
-        // into T1, which Wagesinterface!H reads. Verified against the
-        // template.
-        if (e.reference) sheet[`S${row}`] = e.reference;
-        sheet[`T${row}`] = e.employerNI;
-        if (e.accountMainID) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = e.accountMainID;
-      }
+      // Each row adds up its own employee's pay to date, and the printed
+      // payslip finds an employee by the row.
+      writePayslipLines(sheet, sheetName, blockRow, payslipLinesWithEveryone(scenario.employees || [], entries), ACCOUNT_ID_COLUMN);
     }
     payslipsWrites[PAYSLIP_PRINT_SHEET] = {
       [PAYSLIP_PRINT_CELLS.frequency]: "M",

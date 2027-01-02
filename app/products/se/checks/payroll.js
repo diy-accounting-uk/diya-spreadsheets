@@ -10,7 +10,13 @@ import {
   monthlyPayrollBlockRow,
   payslipsMonthEntryRows,
 } from "../../../lib/payslips-layout.js";
-import { PAYSLIPS_WEEKLY_ROWS, loansOf, statutoryPayRecoveredOf } from "../../../lib/product-sheets/payslips.js";
+import {
+  PAYSLIPS_WEEKLY_ROWS,
+  lastPaidOf,
+  loansOf,
+  payslipLinesWithEveryone,
+  statutoryPayRecoveredOf,
+} from "../../../lib/product-sheets/payslips.js";
 import { payrollStartYearOf, statutoryPayRecoveryRate } from "../../../lib/payroll-year.js";
 import { MONTH_SHEETS, parseDate } from "../../../lib/scenario-loader.js";
 import { toExcelSerial } from "../../../lib/spreadsheet-runner.js";
@@ -101,6 +107,7 @@ export function checkPayroll(ctx) {
     // than the sheet's own default, and the heading is measured against the
     // scenario's own entries for that period rather than against the tab the
     // join chose.
+    const linesOf = (monthKey) => payslipLinesWithEveryone(expected.employees || [], expected.payroll[monthKey] || []);
     const printed = results[`Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`];
     if (printed) {
       const printedTab = MONTH_SHEETS[MONTH_KEYS[PAYSLIP_PRINT_PERIOD - 1]];
@@ -109,49 +116,51 @@ export function checkPayroll(ctx) {
       checkText("Payslips print: the block the page reads is a monthly payroll", String(printed.L7 ?? "").trim(), "MONTHLY PAYROLL");
       check(`Payslips print: the period printed is payroll month ${PAYSLIP_PRINT_PERIOD}`, num(printed.I10), PAYSLIP_PRINT_PERIOD, 0);
       if (printedEntries.length > 0) {
-        const paidOn = shiftDate(parseDate(printedEntries[0].date));
+        const paidOn = shiftDate(parseDate(lastPaidOf(printedEntries).date));
         check(
           "Payslips print: the period ends the day the scenario paid that month's wages",
           num(printed.I9),
           toExcelSerial(paidOn.getUTCFullYear(), paidOn.getUTCMonth() + 1, paidOn.getUTCDate()),
           0,
         );
-        // Every figure below the heading is gated on the employee's line
-        // carrying a pay number, which a month tab gives only to an employee
-        // whose starting date has arrived. M8 is that gate read straight off
-        // the page: it holds the payroll number the Employee sheet gave the
-        // first employee, and the whole page goes blank the moment it does
-        // not.
-        const printedEmployee = printedEntries[0];
-        check("Payslips print: the page's join to the employee's line carries their payroll number", num(printed.M8), 1, 0);
-        check("Payslips print: gross pay is the pay the scenario recorded", num(printed.G14), printedEmployee.grossPay || 0);
-        check("Payslips print: income tax is the tax the scenario recorded", num(printed.H14), printedEmployee.incomeTax || 0);
-        check(
-          "Payslips print: national insurance is the employee NI the scenario recorded",
-          num(printed.I14),
-          printedEmployee.employeeNI || 0,
-        );
-        check("Payslips print: net pay is the net pay the scenario recorded", num(printed.M14), printedEmployee.netPay || 0);
+        const printedEmployee = linesOf(MONTH_KEYS[PAYSLIP_PRINT_PERIOD - 1])[0]?.entry;
+        if (printedEmployee) {
+          // Every figure below the heading is gated on the employee's line
+          // carrying a pay number, which a month tab gives only to an employee
+          // whose starting date has arrived. M8 is that gate read straight off
+          // the page: it holds the payroll number the Employee sheet gave the
+          // first employee, and the whole page goes blank the moment it does
+          // not.
+          check("Payslips print: the page's join to the employee's line carries their payroll number", num(printed.M8), 1, 0);
+          check("Payslips print: gross pay is the pay the scenario recorded", num(printed.G14), printedEmployee.grossPay || 0);
+          check("Payslips print: income tax is the tax the scenario recorded", num(printed.H14), printedEmployee.incomeTax || 0);
+          check(
+            "Payslips print: national insurance is the employee NI the scenario recorded",
+            num(printed.I14),
+            printedEmployee.employeeNI || 0,
+          );
+          check("Payslips print: net pay is the net pay the scenario recorded", num(printed.M14), printedEmployee.netPay || 0);
 
-        // The year-to-date row runs from the payroll year's first month to
-        // this one, so it is the scenario's own entries for that employee
-        // over the months printed so far -- the first entry of each month up
-        // to and including the one on the page.
-        const toDate = MONTH_KEYS.slice(0, PAYSLIP_PRINT_PERIOD).flatMap((key) => (expected.payroll[key] || []).slice(0, 1));
-        const toDateSum = (field) => toDate.reduce((total, entry) => total + (entry[field] || 0), 0);
-        check("Payslips print: gross pay to date is every month printed so far", num(printed.G16), toDateSum("grossPay"));
-        check("Payslips print: income tax to date is every month printed so far", num(printed.H16), toDateSum("incomeTax"));
-        check("Payslips print: national insurance to date is every month printed so far", num(printed.I16), toDateSum("employeeNI"));
-        check("Payslips print: net pay to date is every month printed so far", num(printed.M16), toDateSum("netPay"));
+          // The year-to-date row runs from the payroll year's first month to
+          // this one, so it is the scenario's own entries for that employee
+          // over the months printed so far, up to and including the one on
+          // the page.
+          const toDate = MONTH_KEYS.slice(0, PAYSLIP_PRINT_PERIOD).flatMap((key) => linesOf(key)[0]?.entry ?? []);
+          const toDateSum = (field) => toDate.reduce((total, entry) => total + (entry[field] || 0), 0);
+          check("Payslips print: gross pay to date is every month printed so far", num(printed.G16), toDateSum("grossPay"));
+          check("Payslips print: income tax to date is every month printed so far", num(printed.H16), toDateSum("incomeTax"));
+          check("Payslips print: national insurance to date is every month printed so far", num(printed.I16), toDateSum("employeeNI"));
+          check("Payslips print: net pay to date is every month printed so far", num(printed.M16), toDateSum("netPay"));
 
-        // The payment date the page prints joins to the same cell I9 above
-        // does -- the wages-paid date a row below the block's header row.
-        check(
-          "Payslips print: the payment date is the day the scenario paid that month's wages",
-          num(printed.M18),
-          toExcelSerial(paidOn.getUTCFullYear(), paidOn.getUTCMonth() + 1, paidOn.getUTCDate()),
-          0,
-        );
+          // The payment date the page prints joins to the same cell I9 above
+          // does -- the wages-paid date a row below the block's header row.
+          check(
+            "Payslips print: the payment date is the day the scenario paid that month's wages",
+            num(printed.M18),
+            toExcelSerial(paidOn.getUTCFullYear(), paidOn.getUTCMonth() + 1, paidOn.getUTCDate()),
+            0,
+          );
+        }
       }
     }
 
@@ -186,12 +195,15 @@ export function checkPayroll(ctx) {
     // reference column and the wages-paid date both embed the month, so
     // anchoring on them catches a neighbouring-month mix-up the totals
     // cannot.
-    const checkMonthPayrollEntries = (monthIndex, entries) => {
+    const checkMonthPayrollEntries = (monthIndex, monthKey) => {
+      const entries = expected.payroll[monthKey] || [];
       const tab = MONTH_SHEETS[MONTH_KEYS[monthIndex]];
       const month = results[`Payslips.xlsx!${tab}`];
       if (!month) return;
       const entryRows = payslipsMonthEntryRows(monthIndex);
-      entries.slice(0, 5).forEach((e, idx) => {
+      linesOf(monthKey).forEach((line, idx) => {
+        if (!line) return;
+        const e = line.entry;
         const row = entryRows[idx];
         if (e.name) checkText(`Payslips!${tab} F${row} employee name`, month[`F${row}`], e.name);
         check(`Payslips!${tab} M${row} gross pay`, num(month[`M${row}`]), e.grossPay || 0);
@@ -202,7 +214,7 @@ export function checkPayroll(ctx) {
         if (e.reference) checkText(`Payslips!${tab} S${row} reference`, month[`S${row}`], e.reference);
       });
       if (entries.length > 0) {
-        const d = shiftDate(parseDate(entries[0].date));
+        const d = shiftDate(parseDate(lastPaidOf(entries).date));
         const dateCell = `M${monthlyPayrollBlockRow(monthIndex) + 1}`;
         check(
           `Payslips!${tab} ${dateCell} wages paid date`,
@@ -212,8 +224,8 @@ export function checkPayroll(ctx) {
         );
       }
     };
-    checkMonthPayrollEntries(3, expected.payroll.jul || []);
-    checkMonthPayrollEntries(4, expected.payroll.aug || []);
+    checkMonthPayrollEntries(3, "jul");
+    checkMonthPayrollEntries(4, "aug");
 
     // ── Payslips Jul: the weekly-block employee-line pull (rows 11-15) and
     // the period-4 total (T41), the exact cells fixed at Jul!F11:F15 and

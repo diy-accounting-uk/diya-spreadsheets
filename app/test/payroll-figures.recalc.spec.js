@@ -229,11 +229,11 @@ describe.each(RUN_PRODUCTS.filter((product) => PROFIT[product]))("the payroll of
   );
 
   it.runIf(product === "se")(
-    "has five payslips in a month beside an employer's pension with none",
+    "has five people's payslips in a month beside an employer's pension with none",
     async () => {
       const { book, lines } = fixtureOf(product);
       const inApril = (line) => isPayroll(line) && line.postingDate.startsWith("2025-04");
-      const payslip = lines.find(inApril);
+      const { "diya-gl:employeeID": _employeeID, ...payslip } = lines.find(inApril);
       const five = Array.from({ length: 5 }, (_, index) => ({
         ...payslip,
         entryNumber: `APRIL-${index}`,

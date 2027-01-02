@@ -10044,13 +10044,15 @@
   }
 
   function noteLeftOut(built, current, bookId) {
-    var html = built.saveModule.lostHtml(built.artifact, current.book, { date: fmtDate, money: fmtMoney });
+    var html = built.saveModule.differingHtml(built.artifact, current.book, { date: fmtDate, money: fmtMoney });
     state.workbookLeftOut = { bookId: bookId, html: html };
     showLeftOut();
     if (!html) return null;
-    var count = (built.artifact.leftOut || []).length + (built.artifact.codeLost || []).length;
+    var count = ["leftOut", "codeLost", "movedPayslips"].reduce(function (total, list) {
+      return total + (built.artifact[list] || []).length;
+    }, 0);
     return {
-      message: "Saved " + built.artifact.filename + ". " + built.saveModule.lostInWords(built.artifact),
+      message: "Saved " + built.artifact.filename + ". " + built.saveModule.differingInWords(built.artifact),
       label: count === 1 ? "See it" : "See them",
       onClick: function () {
         goToDownloads();

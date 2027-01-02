@@ -193,6 +193,9 @@ const AGREEMENT = {
 };
 const SOLD = { disposedDate: new Date("2025-11-15"), disposalProceeds: 600 };
 const BOUGHT = { assetID: "FA-2", class: "plantMachinery", description: "Example saw", cost: 600, acquiredDate: new Date("2025-08-01") };
+// The Schedule has an asset bought in the year on the row of its purchase, so a second row of its first block takes one
+// that the business held before.
+const HELD = { ...MIXER, assetID: "FA-2", description: "Example saw" };
 const INVOICES = [
   { counterparty: "Example Customer", invoice: "OB-1", amount: 120, timing: "opening" },
   { counterparty: "Example Customer", invoice: "CB-1", amount: 240, timing: "closing" },
@@ -300,7 +303,7 @@ const everyList = {
       book: {
         ...book,
         employees: [EMPLOYEE, { ...EMPLOYEE, employeeID: "EMP002", name: "Sam Example", leavingDate: new Date("2025-10-31") }],
-        fixedAssets: [{ ...MIXER, ...SOLD }, BOUGHT],
+        fixedAssets: [{ ...MIXER, ...SOLD }, HELD],
         debtors: INVOICES,
         creditors: INVOICES,
         hpAgreements: [AGREEMENT],

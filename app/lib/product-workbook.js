@@ -36,7 +36,9 @@ import { withoutStaleCalcChainEntries } from "./calc-chain.js";
 import { calculateLinkCells } from "./diya-gl-calculator.js";
 import { diyaGlToScenario } from "./diya-gl-loader.js";
 import { linesWhoseCodeIsLost, linesWithoutAPlace } from "./lines-without-a-place.js";
-import { linesOutsideYear } from "./year-lines.js";
+import { postedLines } from "./posting-status.js";
+import { payslipTabMonth, payslipsInAnotherTaxMonth } from "./product-sheets/payslips.js";
+import { linesOutsideYear, linesTheYearCounts } from "./year-lines.js";
 import { SALES_CODE_MAP } from "./scenario-extractor.js";
 import { nodeResourceLoader } from "./app-resources.js";
 import { loadPayrollYear } from "./payroll-year.js";
@@ -246,6 +248,12 @@ export async function resolveInputs(book, lines, options = {}) {
   const targetStartYear = yearEndFromBook ? endDate.getUTCFullYear() - 1 : new Date(yearInfo.start).getUTCFullYear();
   const writes = productMod.cellWrites(scenario, multiFile ? targetStartYear : undefined, yearEndMonth);
 
+  const allLeftOut = [...leftOut, ...linesWithoutAPlace(book, lines, product)];
+  const isLeftOut = new Set(allLeftOut.map(({ entryNumber }) => entryNumber));
+  const payslips = postedLines(linesTheYearCounts(book, lines)).filter(
+    (line) => line.sourceJournalID === "payroll" && !isLeftOut.has(line.entryNumber),
+  );
+
   const templateFiles = productMeta.template.files || [productMeta.template.spreadsheet];
 
   return {
@@ -264,17 +272,23 @@ export async function resolveInputs(book, lines, options = {}) {
     scenario,
     writes,
     today,
-    leftOut: [...leftOut, ...linesWithoutAPlace(book, lines, product)],
+    leftOut: allLeftOut,
     codeLost: linesWhoseCodeIsLost(book, lines, product),
+    movedPayslips: payslipsInAnotherTaxMonth(payslips, (day) => payslipTabMonth(product, bookPeriodEnd.toISOString().slice(0, 10), day)),
   };
 }
 
 // The lines that the written workbook does not hold, because their dates are
 // outside the book's year (linesOutsideYear) or the workbook has no place for
-// them (linesWithoutAPlace), and the ones it holds without their tax code
-// (linesWhoseCodeIsLost), for the caller to name.
-function notWritten({ leftOut, codeLost }) {
-  return { ...(leftOut.length > 0 && { leftOut }), ...(codeLost.length > 0 && { codeLost }) };
+// them (linesWithoutAPlace), the ones it holds without their tax code
+// (linesWhoseCodeIsLost), and the payslips that it has on another day, in
+// another tax month (payslipsInAnotherTaxMonth), for the caller to name.
+function notAsInTheBook({ leftOut, codeLost, movedPayslips }) {
+  return {
+    ...(leftOut.length > 0 && { leftOut }),
+    ...(codeLost.length > 0 && { codeLost }),
+    ...(movedPayslips.length > 0 && { movedPayslips }),
+  };
 }
 
 // The day of the write as an Excel date serial, in UTC.
@@ -366,7 +380,7 @@ async function withBookProperties(zip, book) {
  * @param {Object} [options.resources] - resource loader; defaults to reading app/
  * @param {string} [options.taxYearName] - override the tax year the book's dates imply
  * @param {Object} [options.taxData] - already-parsed tax data, skipping the load
- * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array, codeLost?: Array }>}
+ * @returns {Promise<{ product: string, dirName: string, files: Array<{name: string, bytes: Uint8Array}>, leftOut?: Array, codeLost?: Array, movedPayslips?: Array }>}
  */
 export async function saveWorkbookFiles(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -376,20 +390,20 @@ export async function saveWorkbookFiles(book, lines, options = {}) {
     bytes,
   }));
 
-  return { product: inputs.product, dirName: inputs.dirName, files, ...notWritten(inputs) };
+  return { product: inputs.product, dirName: inputs.dirName, files, ...notAsInTheBook(inputs) };
 }
 
 /**
  * A single-file product's book as the one workbook it writes.
  *
- * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array }>}
+ * @returns {Promise<{ workbook: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array, movedPayslips?: Array }>}
  */
 export async function saveWorkbook(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
   if (inputs.multiFile) throw new SingleFileOnlyError(inputs.productMeta.product.name);
 
   const [{ bytes: workbook }] = await composeFiles(inputs, book, lines);
-  return { workbook, filename: inputs.xlsxFilename, ...notWritten(inputs) };
+  return { workbook, filename: inputs.xlsxFilename, ...notAsInTheBook(inputs) };
 }
 
 /**
@@ -398,7 +412,7 @@ export async function saveWorkbook(book, lines, options = {}) {
  * directory named for the package. The shipped package also carries the PDF
  * guides, which need a PDF renderer and so stay with the CLI.
  *
- * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array }>}
+ * @returns {Promise<{ zip: Uint8Array, filename: string, leftOut?: Array, codeLost?: Array, movedPayslips?: Array }>}
  */
 export async function savePackageZip(book, lines, options = {}) {
   const inputs = await resolveInputs(book, lines, options);
@@ -421,5 +435,5 @@ export async function savePackageZip(book, lines, options = {}) {
     compressionOptions: { level: 6 },
   });
 
-  return { zip: buffer, filename: `${inputs.dirName}.zip`, ...notWritten(inputs) };
+  return { zip: buffer, filename: `${inputs.dirName}.zip`, ...notAsInTheBook(inputs) };
 }

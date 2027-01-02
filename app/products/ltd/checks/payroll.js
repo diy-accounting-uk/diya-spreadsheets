@@ -20,6 +20,7 @@ import {
   PAYSLIPS_WEEKLY_ROWS,
   checkPayeSchedule,
   isDirectorsPayslip,
+  lastPaidOf,
   loansOf,
   statutoryPayRecoveredOf,
 } from "../../../lib/product-sheets/payslips.js";
@@ -308,7 +309,7 @@ export function checkPayroll(ctx) {
       );
       check(`Payslips print: the period printed is payroll month ${PAYSLIP_PRINT_PERIOD}`, num(printed.I10), PAYSLIP_PRINT_PERIOD, 0);
       if (printedEntries.length > 0) {
-        const paidOn = shiftMonths(parseDate(printedEntries[0].date), monthOffset);
+        const paidOn = shiftMonths(parseDate(lastPaidOf(printedEntries).date), monthOffset);
         check(
           "Payslips print: the period ends the day the scenario paid that month's wages",
           num(printed.I9),
@@ -382,7 +383,7 @@ export function checkPayroll(ctx) {
         if (e.reference) checkText(`Payslips!${tab} S${row} reference`, text(month[`S${row}`]), (v) => v === e.reference, e.reference);
       });
       if (entries.length > 0) {
-        const d = shiftMonths(parseDate(entries[0].date), monthOffset);
+        const d = shiftMonths(parseDate(lastPaidOf(entries).date), monthOffset);
         const dateCell = `M${monthlyPayrollBlockRow(monthIndex) + 1}`;
         check(
           `Payslips!${tab} ${dateCell} wages paid date`,

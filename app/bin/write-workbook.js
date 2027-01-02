@@ -88,9 +88,10 @@ async function loadBookAndLines(dataDir, file, offset, { yearEnd, use }) {
   return source;
 }
 
-// The lines of the book that the workbook does not hold, and the ones it holds
-// without their tax code, each with its reason.
-function sayWhatIsLost({ leftOut = [], codeLost = [] }) {
+// The lines of the book that the workbook does not hold, the ones it holds
+// without their tax code, and the payslips that it has in another tax month,
+// each with its reason.
+function sayWhatDiffers({ leftOut = [], codeLost = [], movedPayslips = [] }) {
   const say = (words, lines) => {
     for (const { entryNumber, date, account, amount, reason } of lines) {
       console.warn(`  ${words}: ${entryNumber ?? "a line"}, ${date}, ${account}, £${amount.toFixed(2)}: ${reason}`);
@@ -98,6 +99,11 @@ function sayWhatIsLost({ leftOut = [], codeLost = [] }) {
   };
   say("Left out", leftOut);
   say("Tax code not in it", codeLost);
+  for (const { entryNumber, employee, date, paidOn, paye, reason } of movedPayslips) {
+    console.warn(
+      `  Another day: ${entryNumber ?? "a payslip"}, ${employee}, ${date} is ${paidOn} in the workbook, with £${paye.toFixed(2)} of PAYE: ${reason}`,
+    );
+  }
 }
 
 async function main() {
@@ -116,25 +122,25 @@ async function main() {
   mkdirSync(resolvedOutput, { recursive: true });
 
   if (asZip) {
-    const { zip, filename, ...lost } = await savePackageZip(book, lines);
+    const { zip, filename, ...differing } = await savePackageZip(book, lines);
     writeFileSync(resolve(resolvedOutput, filename), zip);
     console.log(`  Written: ${filename}`);
-    sayWhatIsLost(lost);
+    sayWhatDiffers(differing);
     return;
   }
 
   if (product.MULTI_FILE) {
-    const { files, ...lost } = await saveWorkbookFiles(book, lines);
+    const { files, ...differing } = await saveWorkbookFiles(book, lines);
     for (const { name, bytes } of files) {
       writeFileSync(resolve(resolvedOutput, name), bytes);
       console.log(`  Written: ${name}`);
     }
-    sayWhatIsLost(lost);
+    sayWhatDiffers(differing);
   } else {
-    const { workbook, filename, ...lost } = await saveWorkbook(book, lines);
+    const { workbook, filename, ...differing } = await saveWorkbook(book, lines);
     writeFileSync(resolve(resolvedOutput, filename), workbook);
     console.log(`  Written: ${filename}`);
-    sayWhatIsLost(lost);
+    sayWhatDiffers(differing);
   }
 
   console.log(`\nWritten to ${resolvedOutput}`);

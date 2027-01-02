@@ -1662,16 +1662,23 @@ function payslipNameAt(xml, row, position, employeeNames, sharedStrings) {
   return typedName ?? employeeNames[position] ?? "";
 }
 
+// The place on the Employee sheet of the employee whose row has another name
+// typed on it, such as a new surname, or undefined where the name is an
+// employee's own or the row has no employee.
+const positionUnderAnotherName = (name, position, employeeNames) =>
+  employeeNames[position] && !employeeNames.includes(name) ? position : undefined;
+
 /**
  * The payslips of a tab's weekly blocks.
  * @param {string[]} employeeNames - by the employee's place on the Employee sheet
- * @returns {Array<{row: number, name: string, figures: Object, statutoryPay: Object|null}>} in week order
+ * @returns {Array<{row: number, name: string, employeePosition: number|undefined, figures: Object, statutoryPay: Object|null}>} in week order
  */
 function weeklyPayslipsOf(xml, sharedStrings, blockRows, employeeNames, tab) {
   return blockRows.flatMap((blockRow) =>
     payrollBlockEntryRows(blockRow).flatMap((row, position) => {
       const payslip = payslipAt(xml, row, sharedStrings, tab);
-      return payslip ? [{ row, name: payslipNameAt(xml, row, position, employeeNames, sharedStrings), ...payslip }] : [];
+      const name = payslipNameAt(xml, row, position, employeeNames, sharedStrings);
+      return payslip ? [{ row, name, employeePosition: positionUnderAnotherName(name, position, employeeNames), ...payslip }] : [];
     }),
   );
 }
@@ -1689,10 +1696,13 @@ function apartByStatutoryPay(payslips) {
 // the month's whole pay, a package written again has one row for it, and on a
 // tab of a year end other than March the weeks carry the dates of other months.
 function weeklyPayslipsByEmployee(weeklyPayslips) {
-  const byName = new Map();
-  for (const payslip of weeklyPayslips) byName.set(payslip.name, [...(byName.get(payslip.name) ?? []), payslip]);
-  const ofOneLine = [...byName].flatMap(([name, payslips]) => apartByStatutoryPay(payslips).map((part) => [name, part]));
-  return ofOneLine.map(([name, payslips]) => {
+  const byPerson = new Map();
+  for (const payslip of weeklyPayslips) {
+    const person = JSON.stringify([payslip.name, payslip.employeePosition]);
+    byPerson.set(person, [...(byPerson.get(person) ?? []), payslip]);
+  }
+  return [...byPerson.values()].flatMap(apartByStatutoryPay).map((payslips) => {
+    const [{ name, employeePosition }] = payslips;
     const figures = {};
     for (const column of Object.keys(PAYSLIP_FIGURE_NAMES)) {
       figures[column] = toPence(payslips.reduce((total, payslip) => total + (payslip.figures[column] ?? 0), 0));
@@ -1700,6 +1710,7 @@ function weeklyPayslipsByEmployee(weeklyPayslips) {
     figures[PAYSLIPS_ENTRY_COLUMNS.netPay] = netPayOf(figures);
     return {
       name,
+      employeePosition,
       figures,
       statutoryPay: statutoryPayByKind(payslips),
       rows: payslips.map(({ row }) => row),
@@ -1759,6 +1770,7 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
   const employeeNames = await employeeNamesOf(zip);
   const wagesSheet = await wagesSheetOf(set, product);
   const lines = [];
+  const underAnotherName = [];
   const nextEntryNumber = entryNumbering();
 
   const columns = PAYSLIPS_ENTRY_COLUMNS;
@@ -1785,7 +1797,8 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
     const payslips = payrollBlockEntryRows(blocks.monthly).flatMap((row, position) => {
       const payslip = payslipAt(xml, row, sharedStrings, sheetName);
       const name = payslipNameAt(xml, row, position, employeeNames, sharedStrings);
-      return payslip ? [{ row, name, director: directorLines.has(position), ...payslip }] : [];
+      const employeePosition = positionUnderAnotherName(name, position, employeeNames);
+      return payslip ? [{ row, name, employeePosition, director: directorLines.has(position), ...payslip }] : [];
     });
     // The directors' total of a tab adds its monthly rows alone.
     const weeklyPayslips = weeklyPayslipsOf(xml, sharedStrings, blocks.weekly, employeeNames, sheetName);
@@ -1807,7 +1820,7 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
       },
     };
 
-    function payslipLine({ rows, name, director, figures, statutoryPay }) {
+    function payslipLine({ rows, name, employeePosition, director, figures, statutoryPay }) {
       const [row] = rows;
       const grossPay = figures[columns.grossPay] ?? 0;
 
@@ -1851,6 +1864,7 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
       for (const { field, amount } of statutoryPay) line[field] = amount;
       const reference = textAt(xml, `${columns.reference}${row}`, sharedStrings);
       if (reference) line.documentReference = reference;
+      if (employeePosition !== undefined) underAnotherName.push({ line, employeePosition });
       return line;
     }
 
@@ -1863,17 +1877,19 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
         if (extractionMap) extractionMap.recordLine(line, typedRegion, row, lines.length - 1, "Financialaccounts.xlsx");
       }
     } else {
-      const monthly = payslips.map(({ row, name, director, figures, statutoryPay }) => ({
+      const monthly = payslips.map(({ row, name, employeePosition, director, figures, statutoryPay }) => ({
         rows: [row],
         name,
+        employeePosition,
         director,
         figures,
         statutoryPay: statutoryPay ? [statutoryPay] : [],
       }));
       const weekly = weeklyPayslipsByEmployee(weeklyPayslips).map((payslip) => ({ ...payslip, director: false }));
-      for (const { name, figures } of weekly) {
+      for (const { name, employeePosition, figures } of weekly) {
         const grossPay = figures[columns.grossPay];
-        if (!grossPay || !employeeNames.some((employee, position) => employee === name && directorLines.has(position))) continue;
+        const isDirectors = employeeNames.some((employee, position) => employee === name && directorLines.has(position));
+        if (!grossPay || !(isDirectors || directorLines.has(employeePosition))) continue;
         named.push({
           path: "lines[payroll].diya-gl:grossPay",
           reason:
@@ -1898,6 +1914,14 @@ export async function extractPayrollTransactions(set, product, extractionMap, na
         if (extractionMap) extractionMap.recordLine(line, typedRegion, row, lines.length - 1, "Financialaccounts.xlsx");
         return line;
       });
+    }
+  }
+
+  if (underAnotherName.length > 0) {
+    const ids = employeeIdsOnSheet(await openSheet(zip, "Employee"), employeeIdsByName(lines));
+    for (const { line, employeePosition } of underAnotherName) {
+      const id = ids[employeePosition];
+      if (ids.indexOf(id) === ids.lastIndexOf(id)) line["diya-gl:employeeID"] = id;
     }
   }
 
@@ -3988,21 +4012,32 @@ function typedWagesEmployees(employees, payrollLines) {
   return added;
 }
 
+// Each employee's id by their place on the Employee sheet, undefined for a block with no name.
+function employeeIdsOnSheet(sheet, idsByName) {
+  let employees = 0;
+  return EMPLOYEE_BASE_ROWS.map((base) => {
+    const name = employeeNameAt(sheet, base);
+    if (!name) return undefined;
+    employees += 1;
+    const payrollNumber = textAt(sheet.xml, `D${base + EMPLOYEE_OFFSETS.employeeID}`, sheet.sharedStrings);
+    return idsByName.get(name) || payrollNumber || String(employees);
+  });
+}
+
 async function employeesFrom(payslipsZip, payrollLines) {
   const sheet = await openSheet(payslipsZip, "Employee");
   if (!sheet) return [];
   const { xml, sharedStrings } = sheet;
-  const idsByName = employeeIdsByName(payrollLines);
+  const ids = employeeIdsOnSheet(sheet, employeeIdsByName(payrollLines));
   const taxCodes = await taxCodesByEmployeeName(payslipsZip);
   const employees = [];
-  for (const base of EMPLOYEE_BASE_ROWS) {
+  for (const [position, base] of EMPLOYEE_BASE_ROWS.entries()) {
     const name = employeeNameAt(sheet, base);
     if (!name) continue;
-    const payrollNumber = textAt(xml, `D${base + EMPLOYEE_OFFSETS.employeeID}`, sharedStrings);
     const frequency = textAt(xml, `D${base + EMPLOYEE_OFFSETS.payFrequency}`, sharedStrings);
     const category = textAt(xml, `D${base + EMPLOYEE_OFFSETS.niCategory}`, sharedStrings);
     const employee = {
-      employeeID: idsByName.get(name) || payrollNumber || String(employees.length + 1),
+      employeeID: ids[position],
       name,
       // The sheet keeps the pay a payslip states month by month, not a
       // standing annual figure, so the book's declared per-period gross pay

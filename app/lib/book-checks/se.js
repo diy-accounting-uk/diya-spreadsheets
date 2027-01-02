@@ -99,6 +99,23 @@ function noRowOffender(entryNumber, postingDate, detail, amount) {
   return { entryNumber: entryNumber, postingDate: postingDate, accountMainID: "", detailComment: detail, amount: amount };
 }
 
+// Whether a payslip is of a person who is not among the employees, by its id or else by its name.
+function namesNobodyOf(employees) {
+  const ids = new Set(
+    employees.map(function (employee) {
+      return employee.employeeID;
+    }),
+  );
+  const names = new Set(
+    employees.map(function (employee) {
+      return nameOf(employee.name);
+    }),
+  );
+  return function (line) {
+    return !ids.has(line["diya-gl:employeeID"]) && !names.has(nameOf(line.detailComment));
+  };
+}
+
 function monthKeyOf(dateStr) {
   return dateStr.slice(0, 7);
 }
@@ -416,14 +433,7 @@ export const SE_CHECK_SPECS = [
     label: "Every payslip names someone the book employs",
     offenders: function (ctx) {
       const employees = declaredEmployees(ctx.book);
-      const names = new Set(
-        employees.map(function (employee) {
-          return nameOf(employee.name);
-        }),
-      );
-      const offenders = payrollLines(ctx.lines).filter(function (line) {
-        return !names.has(nameOf(line.detailComment));
-      });
+      const offenders = payrollLines(ctx.lines).filter(namesNobodyOf(employees));
       for (const employee of employees.slice(PAYSLIP_EMPLOYEE_BLOCKS)) {
         offenders.push(noRowOffender(employee.employeeID, "", nameOf(employee.name), employee.grossPay));
       }
@@ -431,9 +441,9 @@ export const SE_CHECK_SPECS = [
     },
     consequence: function () {
       return (
-        "The Payslips month tabs key their rows by the employee's name and the Employee sheet has " +
+        "Each employee has a row of their own on the Payslips month tabs, and the Employee sheet has " +
         PAYSLIP_EMPLOYEE_BLOCKS +
-        " blocks to name them in. A payslip naming nobody the book employs reaches no row, so its pay, tax and National Insurance leave the payroll, and an employee past the last block has no block to be named in at all."
+        " blocks to name them in. The pay of a person with no block goes on a free row, so the wages and the PAYE of the month are right. The pay to date and the printed payslip of that row can be another employee's, and a month with more people than rows cannot be saved as a package."
       );
     },
     buildHelper: null,
@@ -612,15 +622,11 @@ export const SE_SHARED_OFFENDERS = {
 // Adding the employee a payslip names changes the book, not the lines.
 
 function unnamedPayslips(ctx) {
-  const names = new Set(
-    declaredEmployees(ctx.book).map(function (employee) {
-      return nameOf(employee.name);
-    }),
-  );
+  const namesNobody = namesNobodyOf(declaredEmployees(ctx.book));
   const seen = new Set();
   return payrollLines(ctx.lines).filter(function (line) {
     const name = nameOf(line.detailComment);
-    if (!name || names.has(name) || seen.has(name)) return false;
+    if (!name || !namesNobody(line) || seen.has(name)) return false;
     seen.add(name);
     return true;
   });

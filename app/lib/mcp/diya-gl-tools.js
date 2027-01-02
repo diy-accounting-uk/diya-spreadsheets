@@ -568,6 +568,7 @@ async function writeDownload(session, params) {
     path: target,
     bytes: bytes.length,
     ...(saved.leftOut && { leftOut: saved.leftOut }),
+    ...(saved.movedPayslips && { movedPayslips: saved.movedPayslips }),
     ...(saved.fieldsLeftOut && { fieldsLeftOut: saved.fieldsLeftOut }),
     ...(saved.figuresHeldBack && { figuresHeldBack: saved.figuresHeldBack }),
     ...(saved.codeLost && { codeLost: saved.codeLost }),
@@ -576,8 +577,8 @@ async function writeDownload(session, params) {
 
 async function downloadOf(format, book, lines, held, fileLines) {
   if (format === "zip") {
-    const { zip, filename, ...lost } = await savePackageZip(book, lines);
-    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...lost, ...fieldsLeftOut(book, lines) };
+    const { zip, filename, ...differing } = await savePackageZip(book, lines);
+    return { filename, format, base64: Buffer.from(zip).toString("base64"), ...differing, ...fieldsLeftOut(book, lines) };
   }
   if (format === "diya-gl-zip") {
     const heldBack = figuresHeldBack(book);
@@ -604,8 +605,8 @@ async function downloadOf(format, book, lines, held, fileLines) {
     const json = writeBookJson(book, fileLines);
     return { filename: "book-diya-gl.json", format, base64: Buffer.from(json, "utf8").toString("base64") };
   }
-  const { workbook, filename, ...lost } = await saveWorkbook(book, lines);
-  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...lost, ...fieldsLeftOut(book, lines) };
+  const { workbook, filename, ...differing } = await saveWorkbook(book, lines);
+  return { filename, format, base64: Buffer.from(workbook).toString("base64"), ...differing, ...fieldsLeftOut(book, lines) };
 }
 
 // The fields that this version does not know, which a workbook has no place for.
@@ -1081,7 +1082,7 @@ const TOOL_DEFINITIONS = {
   save_workbook: {
     name: "save_workbook",
     description:
-      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it. leftOut, when the workbook does not hold every line of the book, gives each such line with its account, amount and reason: tell the person. codeLost gives the same of each reverse charge line, whose tax code no workbook holds: tell the person too.",
+      "Write the session's currently loaded book into a DIY Accounting workbook or package zip, a diya-gl zip (book.toml, lines.jsonl, report.json, bookchecks.json), or a single diya-gl JSON file, returned as base64 alongside its filename. Format xlsx is refused by name for a product whose package is more than one workbook. With path, the file is written to that path on this computer and the answer gives the path and size in place of the base64: a workbook, or the package zip for a product of several workbooks. A path that exists is refused, so a workbook open in Excel is never overwritten: write a new file beside it. leftOut, when the workbook does not hold every line of the book, gives each such line with its account, amount and reason: tell the person. codeLost gives the same of each reverse charge line, whose tax code no workbook holds: tell the person too. movedPayslips, when the workbook has a payslip on another day that is in another tax month, gives each one with its own day (date), its day in the workbook (paidOn) and the PAYE that moves with it (paye): tell the person, because the PAYE of a book read from that workbook is due a month later. The book keeps the payslip's own day.",
     inputSchema: {
       type: "object",
       properties: {

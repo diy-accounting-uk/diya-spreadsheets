@@ -16,15 +16,19 @@ import {
   PAYSLIP_PRINT_CELLS,
   PAYSLIP_PRINT_PERIOD,
   PAYSLIP_PRINT_SHEET,
-  PAYSLIPS_DEDUCTION_COLUMNS,
   monthlyPayrollBlockRow,
   payrollRecordOpened,
   payrollYearStart,
-  weeklyPayrollRow,
 } from "../../lib/payslips-layout.js";
 import { accountOfLongCode } from "../../lib/account-codes.js";
 import { periodShiftMonths, shiftMonths } from "../../lib/period-shift.js";
-import { isDirectorsPayslip, payslipLines, writePayslipsEmployee } from "../../lib/product-sheets/payslips.js";
+import {
+  isDirectorsPayslip,
+  lastPaidOf,
+  payslipLines,
+  writePayslipLines,
+  writePayslipsEmployee,
+} from "../../lib/product-sheets/payslips.js";
 import { writeLedgerSheets } from "../../lib/product-sheets/ledgers.js";
 import { writeSalesinvoice } from "../../lib/product-sheets/salesinvoice.js";
 import { writeStraddlingPeriod } from "../../lib/product-sheets/vat-chain.js";
@@ -633,7 +637,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       }
       // The tab follows the pay date, the same rule the other journals use, so
       // the date the tab shows is always the date the tab was chosen from.
-      const paidOn = shiftDate(parseDate(entries[0].date));
+      const paidOn = shiftDate(parseDate(lastPaidOf(entries).date));
       const tabName = getTabForDate(paidOn);
       const blockRow = monthlyPayrollBlockRow((SHORT_MONTHS.indexOf(tabName) - targetStartMonth + 12) % 12);
 
@@ -643,53 +647,7 @@ export function cellWrites(scenario, targetStartYear, yearEndMonth) {
       // Each line of the block reads its name and director flag from the
       // Employee sheet block at the same position, so a payslip goes on its
       // own employee's line, and two payslips of one employee share it.
-      const lines = payslipLines(scenario.employees || [], entries);
-      for (let i = 0; i < lines.length; i++) {
-        if (!lines[i]) continue;
-        const row = blockRow + 3 + i;
-        const e = lines[i].entry;
-        if (e.name) sheet[`F${row}`] = e.name;
-        // Column D is the block's own "Tax Code" column, headed in D3 and
-        // read by no formula, so the code the employee is taxed under
-        // reaches the payslip it belongs on.
-        if (e.taxCode) sheet[`D${row}`] = e.taxCode;
-        sheet[`M${row}`] = e.grossPay;
-        sheet[`N${row}`] = e.incomeTax;
-        sheet[`O${row}`] = e.employeeNI;
-        sheet[`R${row}`] = e.netPay;
-        // Column P is the block's student loan column, which the month's row 1
-        // totals and the PAYE schedule adds to what HMRC is paid.
-        if (e.studentLoan) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.studentLoan}${row}`] = e.studentLoan;
-        // Q is the block's other deductions column: the employee's pension and
-        // any other deduction from net pay. H is the statutory pay inside the
-        // gross, with its kind in G, which the tab's recovery cells read.
-        if (e.otherDeductions) sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.otherDeductions}${row}`] = e.otherDeductions;
-        if (e.statutoryPayKind) {
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${row}`] = e.statutoryPayKind;
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${row}`] = e.statutoryPay;
-        }
-        // The tab recovers statutory pay from its weekly rows too, so a kind
-        // that the row has no room for goes on a week's row with no pay of
-        // its own: the gross above has it already.
-        for (const [weeksBack, { kind, amount }] of lines[i].furtherStatutoryPay.entries()) {
-          const weekRow = weeklyPayrollRow(blockRow, weeksBack, i);
-          if (weekRow === undefined) {
-            throw new Error(`${e.name} has more kinds of statutory pay in ${tabName} than the Payslips tab has rows for`);
-          }
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPayKind}${weekRow}`] = kind;
-          sheet[`${PAYSLIPS_DEDUCTION_COLUMNS.statutoryPay}${weekRow}`] = amount;
-          sheet[`M${weekRow}`] = 0;
-        }
-        // Column S is a blank spacer in the template (self-closing, no
-        // formula, never summed) -- the payslip's own reference goes there,
-        // since nothing else on the row reads it; column T is the real
-        // employer-NI data entry cell -- the block's own total row sums it
-        // into T1, which WagesInterface!H reads. Verified against the
-        // template.
-        if (e.reference) sheet[`S${row}`] = e.reference;
-        sheet[`T${row}`] = e.employerNI;
-        if (e.accountMainID) sheet[`${ACCOUNT_ID_COLUMN}${row}`] = e.accountMainID;
-      }
+      writePayslipLines(sheet, tabName, blockRow, payslipLines(scenario.employees || [], entries), ACCOUNT_ID_COLUMN);
     }
     // WagesInterface takes what the month tabs have no column for: the
     // employer's pension, split between the employees' and directors' blocks

@@ -121,9 +121,9 @@ describe("a Company pay run saved as a package", () => {
   );
 });
 
-describe("a month of a Self Employed book with more payslips than its tab has rows", () => {
+describe("a month of a Self Employed book with more people than its tab has rows", () => {
   const { book, lines } = loadDiyaGlData(resolve(ROOT, "examples", "precision-code-ltd", "advanced"));
-  const payslip = lines.find(inApril);
+  const { "diya-gl:employeeID": _employeeID, ...payslip } = lines.find(inApril);
   const aprilOf = (count) => [
     ...lines.filter((line) => !inApril(line)),
     ...Array.from({ length: count }, (_, index) => ({
@@ -149,7 +149,7 @@ describe("a month of a Self Employed book with more payslips than its tab has ro
     "is refused, by the name, the month and the amount that has no row",
     async () => {
       await expect(savePackageZip(book, aprilOf(6))).rejects.toThrow(
-        'The package has no row for "Example Person 6" in April 2025, £1,005.00: a Payslips tab holds five payslips, and the month has 6.',
+        'The package has no row for "Example Person 6" in April 2025, £1,005.00: a Payslips tab holds five people, and the month has 6.',
       );
     },
     TIMEOUT,
@@ -162,7 +162,8 @@ describe("a month of a Self Employed book with more payslips than its tab has ro
       const saved = [...lines.filter((line) => !inApril(line)), pensionAlone, first, ...others];
       const { zip, filename } = await savePackageZip(book, saved);
       const april = (await readBookSource(zip, filename, { products: PRODUCTS })).lines.filter(inApril);
-      expect(april.filter(({ amount }) => amount > 0).map(({ amount }) => amount)).toEqual([1000, 1001, 1002, 1003, 1004]);
+      const paid = april.filter(({ amount }) => amount > 0).map(({ amount }) => amount);
+      expect(paid.toSorted((a, b) => a - b)).toEqual([1000, 1001, 1002, 1003, 1004]);
       expect(april.reduce((total, line) => total + (line["diya-gl:pensionEmployer"] ?? 0), 0)).toBe(60);
     },
     TIMEOUT,

@@ -69,7 +69,7 @@ import { addMonths, endOfMonth, SHEET_BLANK } from "./shared.js";
 import { registerOfficers } from "../scenario-loader.js";
 import { pairDisposalsWithAssets } from "../asset-disposals.js";
 import { inEntryOrder, scenarioInEntryOrder } from "./entry-order.js";
-import { isDirectorsPayslip, payslipLines } from "../product-sheets/payslips.js";
+import { isDirectorsPayslip, lastPaidOf, payslipLines } from "../product-sheets/payslips.js";
 import { registerNominalValue } from "../share-nominal.js";
 import { inYearJournalRows, isPriorPeriodAdjustment, postsAsInYearJournal } from "../journal-accounts.js";
 import { accountOfLongCode } from "../account-codes.js";
@@ -1900,7 +1900,7 @@ function buildPayslipsMonthTab(monthIndex, lines, entries) {
     sheet[`${columns.employerNI}${row}`] = entry.employerNI || 0;
     if (entry.reference) sheet[`${columns.reference}${row}`] = entry.reference;
   });
-  if (entries.length > 0) sheet[payslipsWagesPaidCell(monthIndex)] = serialOf(parseDate(entries[0].date));
+  if (entries.length > 0) sheet[payslipsWagesPaidCell(monthIndex)] = serialOf(parseDate(lastPaidOf(entries).date));
   return sheet;
 }
 
@@ -1938,7 +1938,7 @@ function buildPayslipsPrintPage(period, tabs, entriesByTab) {
   if (entries.length === 0) return sheet;
 
   const entry = entries[0];
-  sheet[PAYSLIP_PRINT_CELLS.periodEnd] = serialOf(parseDate(entry.date));
+  sheet[PAYSLIP_PRINT_CELLS.periodEnd] = serialOf(parseDate(lastPaidOf(entries).date));
   sheet.M8 = PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER;
   for (const [cell, field] of Object.entries(PAYSLIP_PRINT_PERIOD_CELLS)) sheet[cell] = entry[field] || 0;
 
@@ -3321,7 +3321,7 @@ function attributeLtdResults(attribution, context) {
           if (results[key][`${column}${row}`] !== undefined) a.set(key, `${column}${row}`, lines[index].entries);
         }
       });
-      if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [entries[0]]);
+      if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [lastPaidOf(entries)]);
     }
     for (const field of ["employerNI", "employeeNI", "incomeTax"]) a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS[field], payroll[tab]);
     a.set(key, PAYE_SCHEDULE_MONTH_TAB_CELLS.studentLoan, studentLoanEntries[tab]);

@@ -78,6 +78,7 @@ import {
   payslipsWagesPaidCell,
 } from "../payslips-layout.js";
 import { payrollYear, statutoryPayRecoveryRate } from "../payroll-year.js";
+import { lastPaidOf, payslipLinesWithEveryone } from "../product-sheets/payslips.js";
 import { SHEET_BLANK, sheetNumber, sheetSum, excelSerial, dateFromExcelSerial } from "./shared.js";
 import { attributionWriter, entriesOf, entryOf, unionOf } from "../entry-attribution.js";
 import { partnershipSheets } from "./partnership.js";
@@ -408,6 +409,8 @@ const PAYSLIPS_BLANK_COLUMNS = [
 // The printed page's figures, all gated on a pay number no scenario gives.
 const PAYSLIP_PRINT_BLANK_CELLS = ["M8", "G14", "H14", "I14", "M14", "G16", "H16", "I16", "M16", "M18"];
 
+const payslipLinesOf = (scenario, monthKey) => payslipLinesWithEveryone(scenario.employees || [], scenario.payroll?.[monthKey] || []);
+
 // One month tab's monthly payroll block: an employee a row from block row +
 // 3, with the wages-paid date above them. A row the scenario has no employee
 // for keeps the three columns the template ships as a literal zero and stays
@@ -425,12 +428,14 @@ function rosteredNames(monthIndex, rostered) {
   );
 }
 
-function buildPayslipsMonthTab(monthIndex, entries, paidOn, rostered = []) {
+// lines: the month's payslips on the tab's employee lines; entries: the
+// month's payslips as the book lists them.
+function buildPayslipsMonthTab(monthIndex, lines, entries, paidOn, rostered = []) {
   const sheet = {};
   const columns = PAYSLIPS_ENTRY_COLUMNS;
   const names = rosteredNames(monthIndex, rostered);
   payslipsMonthEntryRows(monthIndex).forEach((row, index) => {
-    const entry = entries[index];
+    const entry = lines[index]?.entry;
     if (!entry) {
       for (const column of PAYSLIPS_ZERO_FILLED_COLUMNS) sheet[`${column}${row}`] = 0;
       for (const column of PAYSLIPS_BLANK_COLUMNS) sheet[`${column}${row}`] = SHEET_BLANK;
@@ -446,7 +451,7 @@ function buildPayslipsMonthTab(monthIndex, entries, paidOn, rostered = []) {
     sheet[`${columns.employerNI}${row}`] = entry.employerNI || 0;
     sheet[`${columns.reference}${row}`] = entry.reference || SHEET_BLANK;
   });
-  if (entries.length > 0) sheet[payslipsWagesPaidCell(monthIndex)] = paidOn(entries[0]);
+  if (entries.length > 0) sheet[payslipsWagesPaidCell(monthIndex)] = paidOn(lastPaidOf(entries));
 
   // Template position 3 keeps its weekly employee lines and its period total;
   // position 4 keeps the cells that would bring an unfinished weekly cycle in
@@ -471,7 +476,10 @@ function buildPayslipsMonthTab(monthIndex, entries, paidOn, rostered = []) {
 // year-to-date row adds the same employee's line over every month up to the
 // one printed. A month with no payroll leaves the page blank below the
 // heading, which is the sheet's own gated branch.
-function buildPayslipsPrintPage(period, payroll, paidOn) {
+//
+// The page prints the first employee. In a month that pays others alone,
+// their row has no pay and no net pay, and its tax and NI are nil.
+function buildPayslipsPrintPage(period, scenario, paidOn, rostered) {
   const monthIndex = period - 1;
   const sheet = {
     [PAYSLIP_PRINT_CELLS.tab]: MONTH_SHEETS[MONTH_KEYS[monthIndex]],
@@ -479,18 +487,26 @@ function buildPayslipsPrintPage(period, payroll, paidOn) {
     [PAYSLIP_PRINT_CELLS.heading]: PAYSLIP_PRINT_MONTHLY_HEADING,
     [PAYSLIP_PRINT_CELLS.periodNumber]: period,
   };
-  const entries = payroll[MONTH_KEYS[monthIndex]] || [];
+  const entries = scenario.payroll[MONTH_KEYS[monthIndex]] || [];
   if (entries.length === 0) {
     for (const cell of PAYSLIP_PRINT_BLANK_CELLS) sheet[cell] = SHEET_BLANK;
     return sheet;
   }
 
-  const entry = entries[0];
-  sheet[PAYSLIP_PRINT_CELLS.periodEnd] = paidOn(entry);
+  const firstLineOf = (key) => payslipLinesOf(scenario, key)[0]?.entry;
+  const entry = firstLineOf(MONTH_KEYS[monthIndex]);
+  sheet[PAYSLIP_PRINT_CELLS.periodEnd] = paidOn(lastPaidOf(entries));
+  if (!entry && (rosteredNames(monthIndex, rostered)[0] ?? SHEET_BLANK) === SHEET_BLANK) {
+    for (const cell of PAYSLIP_PRINT_BLANK_CELLS) sheet[cell] = SHEET_BLANK;
+    return sheet;
+  }
   sheet.M8 = PAYSLIP_PRINT_FIRST_PAYROLL_NUMBER;
-  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_PERIOD_CELLS)) sheet[cell] = entry[field] || 0;
+  for (const [cell, field] of Object.entries(PAYSLIP_PRINT_PERIOD_CELLS)) {
+    const isBlankWithNoPay = field === "grossPay" || field === "netPay";
+    sheet[cell] = entry?.[field] || (!entry && isBlankWithNoPay ? SHEET_BLANK : 0);
+  }
 
-  const toDate = MONTH_KEYS.slice(0, period).flatMap((key) => (payroll[key] || []).slice(0, 1));
+  const toDate = MONTH_KEYS.slice(0, period).flatMap((key) => firstLineOf(key) ?? []);
   for (const [cell, field] of Object.entries(PAYSLIP_PRINT_TO_DATE_CELLS)) {
     sheet[cell] = toDate.reduce((total, line) => total + (line[field] || 0), 0);
   }
@@ -1180,6 +1196,7 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
   // by nothing.
   const monthOffset = startYear ? periodShiftMonths(scenario, startYear, SE_YEAR_END_MONTH) : 0;
   const paidOn = (entry) => excelSerial(shiftMonths(new Date(entry.date), monthOffset));
+  const rostered = rosteredEmployees(scenario, startYear, monthOffset);
   const admin = buildAdmin(taxData, dateSerials);
 
   // Business Details boxes 8, 9, and the basis period record (boxes 68, 69,
@@ -1875,7 +1892,7 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
     // The writer points F3 and F4 at a real month only when the book has
     // payroll to print, so a book with none keeps the sheet's shipped default.
     [`Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`]: scenario.payroll
-      ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario.payroll, paidOn)
+      ? buildPayslipsPrintPage(PAYSLIP_PRINT_PERIOD, scenario, paidOn, rostered)
       : {
           [PAYSLIP_PRINT_CELLS.tab]: PAYSLIP_PRINT_DEFAULT_TAB,
           [PAYSLIP_PRINT_CELLS.blockRow]: PAYSLIP_PRINT_DEFAULT_BLOCK_ROW,
@@ -1891,10 +1908,15 @@ export function calculateSeCells(book, bookLines, taxData, bookScenario = {}, at
     "Purchases.xlsx!ClosingCreditors": { G1: ledgerTotal(scenario.closing_creditors), H2: purchasesRatePercents.at(-1) },
   };
 
-  const rostered = rosteredEmployees(scenario, startYear, monthOffset);
   for (const monthIndex of PAYSLIPS_DIRECTLY_READ_MONTH_INDEXES) {
     const tab = MONTH_SHEETS[MONTH_KEYS[monthIndex]];
-    results[`Payslips.xlsx!${tab}`] = buildPayslipsMonthTab(monthIndex, scenario.payroll?.[MONTH_KEYS[monthIndex]] || [], paidOn, rostered);
+    results[`Payslips.xlsx!${tab}`] = buildPayslipsMonthTab(
+      monthIndex,
+      payslipLinesOf(scenario, MONTH_KEYS[monthIndex]),
+      scenario.payroll?.[MONTH_KEYS[monthIndex]] || [],
+      paidOn,
+      rostered,
+    );
   }
 
   // Every month tab carries its own whole-month totals on row 1, which is
@@ -2186,23 +2208,25 @@ function attributeSeResults(attribution, context) {
   payroll.forEach((entries, index) => {
     for (const column of ["D", "E", "I"]) a.set("Payslips.xlsx!Payment", `${column}${WAGES_MONTH_ROWS[index]}`, entries);
   });
-  const printedEntries = (scenario.payroll?.[MONTH_KEYS[PAYSLIP_PRINT_PERIOD - 1]] || []).slice(0, 1);
+  const ofFirstLine = (key) => payslipLinesOf(scenario, key)[0]?.entries ?? [];
+  const printedEntries = ofFirstLine(MONTH_KEYS[PAYSLIP_PRINT_PERIOD - 1]);
   if (printedEntries.length > 0) {
     const PRINT = `Payslips.xlsx!${PAYSLIP_PRINT_SHEET}`;
     a.set(PRINT, PAYSLIP_PRINT_CELLS.periodEnd, printedEntries);
     for (const cell of Object.keys(PAYSLIP_PRINT_PERIOD_CELLS)) a.set(PRINT, cell, printedEntries);
-    const toDate = MONTH_KEYS.slice(0, PAYSLIP_PRINT_PERIOD).flatMap((key) => (scenario.payroll?.[key] || []).slice(0, 1));
+    const toDate = MONTH_KEYS.slice(0, PAYSLIP_PRINT_PERIOD).flatMap(ofFirstLine);
     for (const cell of Object.keys(PAYSLIP_PRINT_TO_DATE_CELLS)) a.set(PRINT, cell, toDate);
     a.set(PRINT, "M18", printedEntries);
   }
   for (const monthIndex of PAYSLIPS_DIRECTLY_READ_MONTH_INDEXES) {
     const key = `Payslips.xlsx!${MONTH_SHEETS[MONTH_KEYS[monthIndex]]}`;
     const entries = scenario.payroll?.[MONTH_KEYS[monthIndex]] || [];
+    const lines = payslipLinesOf(scenario, MONTH_KEYS[monthIndex]);
     payslipsMonthEntryRows(monthIndex).forEach((row, index) => {
-      if (!entries[index]) return;
-      for (const column of Object.values(PAYSLIPS_ENTRY_COLUMNS)) a.set(key, `${column}${row}`, [entries[index]]);
+      if (!lines[index]) return;
+      for (const column of Object.values(PAYSLIPS_ENTRY_COLUMNS)) a.set(key, `${column}${row}`, lines[index].entries);
     });
-    if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [entries[0]]);
+    if (entries.length > 0) a.set(key, payslipsWagesPaidCell(monthIndex), [lastPaidOf(entries)]);
   }
   payroll.forEach((entries, index) => {
     const key = `Payslips.xlsx!${MONTH_SHEETS[MONTH_KEYS[index]]}`;

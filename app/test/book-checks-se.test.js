@@ -316,6 +316,20 @@ describe("each Self Employed rule is breakable by one crafted change, and only t
     ]);
   });
 
+  it("book-payslip-names-employee: a payslip under another name passes by its employee's id", () => {
+    const { book, lines } = brickworkNonVat();
+    const payslip = lines.find((line) => line.sourceJournalID === "payroll");
+    const another = { ...payslip, "detailComment": "A New Surname", "diya-gl:employeeID": book.employees[0].employeeID };
+    const resultOf = (changed) =>
+      resultFor(
+        runBookChecks({ book, lines: lines.map((line) => (line === payslip ? changed : line)) }).results,
+        "book-payslip-names-employee",
+      );
+    expect(resultOf(another).result).toBe("pass");
+    const { "diya-gl:employeeID": _employeeID, ...withNoID } = another;
+    expect(resultOf(withNoID)).toMatchObject({ result: "fail", consequence: expect.stringContaining("goes on a free row") });
+  });
+
   it("book-payslip-names-employee: a sixth employee, past the Employee sheet's last block", () => {
     const mutated = brickworkNonVat();
     mutated.book = {
