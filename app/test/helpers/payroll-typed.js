@@ -6,7 +6,7 @@
 // owed to HMRC and the employees. The book is then saved as a package and
 // worked out again. The specs that use it are apart, so that they run side by side.
 
-import { expect } from "vitest";
+import { describe, expect } from "vitest";
 import { readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -150,7 +150,13 @@ export async function readFromTyped(product, name, { writes, ...start }) {
   };
 }
 
-export const PRODUCTS_WITH_PAYROLL = RUN_PRODUCTS.filter((product) => FIGURES[product]);
+/**
+ * Tests for each product that has payroll, skipped where the run is of another
+ * product: a spec with no suite at all fails.
+ */
+export function describeWithPayroll(titleOf, tests) {
+  for (const product of Object.keys(FIGURES)) describe.runIf(RUN_PRODUCTS.includes(product))(titleOf(product), () => tests(product));
+}
 
 // What each month is due, or is in credit, before a credit of an earlier month is used.
 export const ownDue = ({ months }) =>
