@@ -25,6 +25,7 @@ export const GENERATE_PACKAGE_WELSH = {
     "Mae'r llyfr yn gadael daliad allan: {holding}, nad yw'n nifer cyfan o gyfranddaliadau.",
   "spreadsheets.generate.difference-holding-places":
     "Mae'r llyfr yn gadael daliad allan: {holding}, y tu hwnt i {count} lle y gofrestr aelodau.",
+  "spreadsheets.generate.difference-holding-shares-one": "{count} cyfranddaliad",
   "spreadsheets.generate.difference-holding-shares": "{count} o gyfranddaliadau",
   "spreadsheets.generate.difference-no-capital":
     "Nid oes datganiad cyfalaf i roi gwerth pob cyfranddaliad, felly nid yw'r llyfr yn rhestru unrhyw aelodau.",
@@ -38,6 +39,7 @@ export const GENERATE_PACKAGE_WELSH = {
   "spreadsheets.generate.difference-no-role": "dim rôl",
   "spreadsheets.generate.difference-officer-places": "mae {name} ({role}) y tu hwnt i {count} lle y daflen swyddogion",
   "spreadsheets.generate.difference-officer-role": "mae gan {name} ({role}) rôl nad yw'r llyfr yn ei chynnwys",
+  "spreadsheets.generate.difference-officers-left-out-one": "Mae'r llyfr yn gadael {count} swyddog allan: {officers}.",
   "spreadsheets.generate.difference-officers-left-out": "Mae'r llyfr yn gadael {count} o swyddogion allan: {officers}.",
   "spreadsheets.generate.difference-period":
     "Mae'r cyfnod yn rhedeg o {start} i {end}, nad yw'n ddeuddeg mis cyfan. Mae ffeil y llyfr ar gael; nid yw'r pecyn taenlenni ar gael.",

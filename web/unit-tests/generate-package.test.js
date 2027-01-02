@@ -304,8 +304,8 @@ const DIFFERENCE_CASES = [
   [
     "capital",
     { filed: 100, stated: 1500.5 },
-    "The filed accounts show £100.00 called up share capital and the statement of capital £1,500.50. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.",
-    /£100\.00 .* £1,500\.50\./,
+    "The filed accounts show £100 called up share capital and the statement of capital £1,500.50. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.",
+    /£100 o .* £1,500\.50\./,
   ],
   [
     "capital-currency",
@@ -317,8 +317,8 @@ const DIFFERENCE_CASES = [
   [
     "first-period",
     { issued: 1000 },
-    "The company has filed no accounts, so the book starts empty. The statement of capital gives £1,000.00 share capital issued; post it on the incorporation date.",
-    /£1,000\.00 o gyfalaf/,
+    "The company has filed no accounts, so the book starts empty. The statement of capital gives £1,000 share capital issued; post it on the incorporation date.",
+    /£1,000 o gyfalaf/,
   ],
   [
     "holding-left-out",
@@ -341,7 +341,7 @@ const DIFFERENCE_CASES = [
   [
     "holding-left-out",
     { shareClass: "ORDINARY", holder: "Jo Member", shares: "1", reason: "places", places: 17 },
-    "The book leaves out a holding: ORDINARY, Jo Member, 1 shares, past the 17 places of the register of members.",
+    "The book leaves out a holding: ORDINARY, Jo Member, 1 share, past the 17 places of the register of members.",
     /y tu hwnt i 17 lle/,
   ],
   [
@@ -376,6 +376,12 @@ const DIFFERENCE_CASES = [
   ],
   [
     "officers-left-out",
+    { officers: [{ name: "EXAMPLE PARTNERS LLP", role: "llp-member", reason: "role" }], places: 7 },
+    "The book leaves out 1 officer: EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
+    /yn gadael 1 swyddog allan: mae gan EXAMPLE PARTNERS LLP/,
+  ],
+  [
+    "officers-left-out",
     {
       officers: [
         { name: "Ann (Nan) EXAMPLE", role: "", reason: "role" },
@@ -384,7 +390,7 @@ const DIFFERENCE_CASES = [
       ],
       places: 7,
     },
-    "The book leaves out 3 officer(s): Ann (Nan) EXAMPLE (no role) holds a role the book does not carry; EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry; Bob EXAMPLE (director) is past the 7 places of the officers sheet.",
+    "The book leaves out 3 officers: Ann (Nan) EXAMPLE (no role) holds a role the book does not carry; EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry; Bob EXAMPLE (director) is past the 7 places of the officers sheet.",
     /gadael 3 o swyddogion allan: mae gan Ann \(Nan\) EXAMPLE \(dim rôl\) .* \(aelod o bartneriaeth atebolrwydd cyfyngedig\) .* Bob EXAMPLE \(cyfarwyddwr\) y tu hwnt i 7 lle/,
   ],
   [
@@ -487,67 +493,67 @@ const ACCOUNTS_CASES = [
   [
     "corporation-tax-owed",
     { year: "current-year", bookAmount: 874, fileAmount: 969 },
-    "Current year: the book owes 874 Corporation Tax and the file 969.",
-    /^Y flwyddyn gyfredol: .*874 o Dreth Gorfforaeth yn ddyledus .* 969/,
+    "Current year: the book owes £874 Corporation Tax and the file £969.",
+    /^Y flwyddyn gyfredol: .*£874 o Dreth Gorfforaeth yn ddyledus .* £969/,
   ],
   [
     "corporation-tax-worked",
     { year: "current-year", bookAmount: 874, fileAmount: 1000 },
-    "Current year: the book works 874 Corporation Tax; the file states 1000. The accounts filed keep the file's figure.",
-    /^Y flwyddyn gyfredol: .*874 o Dreth Gorfforaeth; .* 1000/,
+    "Current year: the book works £874 Corporation Tax; the file states £1,000. The accounts filed keep the file's figure.",
+    /^Y flwyddyn gyfredol: .*£874 o Dreth Gorfforaeth; .* £1,000/,
   ],
   [
     "depreciation",
     { year: "current-year", amount: 250.5 },
-    "Current year: a depreciation charge of 250.5 falls on no asset held at the start of the year.",
-    /^Y flwyddyn gyfredol: .*tâl dibrisiant o 250\.5 /,
+    "Current year: a depreciation charge of £250.50 falls on no asset held at the start of the year.",
+    /^Y flwyddyn gyfredol: .*tâl dibrisiant o £250\.50 /,
   ],
   [
     "disposal",
     { year: "current-year", amount: 6000 },
-    "Current year: a disposal of 6000 net book value at no proceeds is not posted.",
-    /^Y flwyddyn gyfredol: .*gwarediad o 6000 /,
+    "Current year: a disposal of £6,000 net book value at no proceeds is not posted.",
+    /^Y flwyddyn gyfredol: .*gwarediad o £6,000 /,
   ],
   [
     "fixed-assets-fall",
     { year: "current-year", amount: 300 },
-    "Current year: fixed assets fall by 300 more than the charge and the disposals in the fixed asset note.",
-    /^Y flwyddyn gyfredol: .*gostwng 300 /,
+    "Current year: fixed assets fall by £300 more than the charge and the disposals in the fixed asset note.",
+    /^Y flwyddyn gyfredol: .*gostwng £300 /,
   ],
   [
     "fixed-assets-opening",
     { year: "current-year", noteValue: 1300, balanceSheetValue: 1000, gap: 300 },
-    "Current year: the fixed asset note opens at a net book value of 1300 and the prior-year balance sheet states fixed assets of 1000; the opening journal posts the gap of 300 to the profit and loss account.",
-    /^Y flwyddyn gyfredol: .*o 1300 .* o 1000; .* o 300 /,
+    "Current year: the fixed asset note opens at a net book value of £1,300 and the prior-year balance sheet states fixed assets of £1,000; the opening journal posts the gap of £300 to the profit and loss account.",
+    /^Y flwyddyn gyfredol: .*o £1,300 .* o £1,000; .* o £300 /,
   ],
   [
     "net-assets",
     { year: "current-year", bookAmount: -10.5, fileAmount: 12 },
-    "Current year: the book's net assets are -10.5 and the file's 12.",
-    /^Y flwyddyn gyfredol: .*-10\.5 .* 12\./,
+    "Current year: the book's net assets are -£10.50 and the file's £12.",
+    /^Y flwyddyn gyfredol: .*-£10\.50 .* £12\./,
   ],
   [
     "profit-and-loss",
     { year: "current-year", bookAmount: 19126, fileAmount: 19900 },
-    "Current year: the book's profit and loss account is 19126 and the file's 19900.",
-    /^Y flwyddyn gyfredol: .*19126 .* 19900\./,
+    "Current year: the book's profit and loss account is £19,126 and the file's £19,900.",
+    /^Y flwyddyn gyfredol: .*£19,126 .* £19,900\./,
   ],
   [
     "profit-before-tax",
     { year: "current-year", bookAmount: 5100, fileAmount: 5200 },
-    "Current year: the book's profit before tax is 5100 and the file's 5200.",
-    /^Y flwyddyn gyfredol: .*cyn treth y llyfr yw 5100 .* 5200\./,
+    "Current year: the book's profit before tax is £5,100 and the file's £5,200.",
+    /^Y flwyddyn gyfredol: .*cyn treth y llyfr yw £5,100 .* £5,200\./,
   ],
   [
     "stocks",
     { year: "current-year", change: 10, movement: 30 },
-    "Current year: the file states a change in stocks of 10 and its balance sheets a stock movement of 30.",
-    /^Y flwyddyn gyfredol: .*o 10 .* o 30\./,
+    "Current year: the file states a change in stocks of £10 and its balance sheets a stock movement of £30.",
+    /^Y flwyddyn gyfredol: .*o £10 .* o £30\./,
   ],
   [
     "net-assets",
     { year: "prior-year", bookAmount: 1, fileAmount: 3 },
-    "Prior year: the book's net assets are 1 and the file's 3.",
+    "Prior year: the book's net assets are £1 and the file's £3.",
     /^Y flwyddyn flaenorol: /,
   ],
 ];
@@ -557,20 +563,20 @@ const UNREADABLE_CASES = [
   [
     "balance-capital-and-reserves",
     { year: "current-year", worked: 900, stated: 950 },
-    "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is 900, the file states capital and reserves of 950.",
-    /y flwyddyn gyfredol .* 900, .* 950/,
+    "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is £900, the file states capital and reserves of £950.",
+    /y flwyddyn gyfredol .* £900, .* £950/,
   ],
   [
     "balance-net-assets",
     { year: "current-year", worked: 900, stated: 950 },
-    "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is 900, the file states net assets of 950.",
-    /900, .* asedau net o 950/,
+    "The current-year balance sheet does not balance: fixed assets plus current assets less creditors is £900, the file states net assets of £950.",
+    /900, .* asedau net o £950/,
   ],
   [
     "capital-and-reserves-lines",
     { year: "current-year", stated: 1000, lines: 1300 },
-    "The current-year capital and reserves of 1000 differ from the lines under it, which add up to 1300.",
-    /1000 .* 1300/,
+    "The current-year capital and reserves of £1,000 differ from the lines under it, which add up to £1,300.",
+    /£1,000 .* £1,300/,
   ],
   [
     "companies-differ",
@@ -583,20 +589,20 @@ const UNREADABLE_CASES = [
   [
     "creditors-lines",
     { year: "current-year", stated: 150, lines: 130 },
-    "The current-year creditors within one year of 150 differ from the lines under it, which add up to 130.",
-    /150 .* 130/,
+    "The current-year creditors within one year of £150 differ from the lines under it, which add up to £130.",
+    /£150 .* £130/,
   ],
   [
     "creditors-no-maturity",
     { year: "prior-year", amount: 400 },
-    "Prior year: the creditors of 400 state no maturity, and the file's net current assets and total assets less current liabilities do not place them within one year.",
-    /^Y flwyddyn flaenorol: .* 400/,
+    "Prior year: the creditors of £400 state no maturity, and the file's net current assets and total assets less current liabilities do not place them within one year.",
+    /^Y flwyddyn flaenorol: .* £400/,
   ],
   [
     "current-assets-lines",
     { year: "current-year", stated: 300, lines: 200 },
-    "The current-year current assets of 300 differ from the lines under it, which add up to 200.",
-    /300 .* 200/,
+    "The current-year current assets of £300 differ from the lines under it, which add up to £200.",
+    /£300 .* £200/,
   ],
   [
     "date-format",
@@ -644,14 +650,14 @@ const UNREADABLE_CASES = [
   [
     "net-assets-and-capital-differ",
     { year: "current-year", netAssets: 5, capitalAndReserves: 9 },
-    "The current-year net assets (5) differ from capital and reserves (9).",
-    /\(5\) .* \(9\)/,
+    "The current-year net assets (£5) differ from capital and reserves (£9).",
+    /\(£5\) .* \(£9\)/,
   ],
   [
     "net-current-assets",
     { year: "current-year", stated: 4232, worked: 4000 },
-    "The current-year net current assets are stated as 4232; current assets less creditors within one year give 4000.",
-    /4232; .* 4000/,
+    "The current-year net current assets are stated as £4,232; current assets less creditors within one year give £4,000.",
+    /£4,232; .* £4,000/,
   ],
   ["no-balance-sheet", {}, "This file has no balance sheet for its own year.", /fantolen/],
   [
@@ -746,26 +752,26 @@ const UNREADABLE_CASES = [
   [
     "profit-lines",
     { year: "current-year", line: "gross-profit", stated: 700, worked: 600 },
-    "The current-year gross profit of 700 differs from the lines that make it, which give 600.",
-    /elw gros o 700 .* 600/,
+    "The current-year gross profit of £700 differs from the lines that make it, which give £600.",
+    /elw gros o £700 .* £600/,
   ],
   [
     "profit-lines",
     { year: "current-year", line: "operating-profit", stated: 700, worked: 600 },
-    "The current-year operating profit of 700 differs from the lines that make it, which give 600.",
-    /elw gweithredu o 700 .* 600/,
+    "The current-year operating profit of £700 differs from the lines that make it, which give £600.",
+    /elw gweithredu o £700 .* £600/,
   ],
   [
     "profit-lines",
     { year: "current-year", line: "profit-before-tax", stated: 700, worked: 600 },
-    "The current-year profit before tax of 700 differs from the lines that make it, which give 600.",
-    /elw cyn treth o 700 .* 600/,
+    "The current-year profit before tax of £700 differs from the lines that make it, which give £600.",
+    /elw cyn treth o £700 .* £600/,
   ],
   [
     "profit-lines",
     { year: "current-year", line: "profit-for-year", stated: 700, worked: 600 },
-    "The current-year profit for the year of 700 differs from the lines that make it, which give 600.",
-    /elw am y flwyddyn o 700 .* 600/,
+    "The current-year profit for the year of £700 differs from the lines that make it, which give £600.",
+    /elw am y flwyddyn o £700 .* £600/,
   ],
   [
     "set-contexts-elsewhere",
@@ -802,8 +808,8 @@ const UNREADABLE_CASES = [
   [
     "total-assets-less-current-liabilities",
     { year: "current-year", stated: 800, worked: 700 },
-    "The current-year total assets less current liabilities are stated as 800; the lines give 700.",
-    /800; .* 700/,
+    "The current-year total assets less current liabilities are stated as £800; the lines give £700.",
+    /£800; .* £700/,
   ],
   ["units-differ", { id: "GBP" }, "The files define the unit ‘GBP’ differently.", /‘GBP’/],
   ["xml-malformed", {}, "The file is not well-formed XML.", /XML/],
@@ -945,7 +951,7 @@ describe("a code with no words", () => {
     ];
     expect(run(`packageDifferences({ differences: ${JSON.stringify(differences)} })`)).toEqual([
       "not-a-code",
-      "The book leaves out 1 officer(s): Ann EXAMPLE (not-a-role) holds a role the book does not carry.",
+      "The book leaves out 1 officer: Ann EXAMPLE (not-a-role) holds a role the book does not carry.",
     ]);
   });
 

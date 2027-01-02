@@ -8,7 +8,12 @@
 
 import { dateInWords } from "./workbook-layouts.js";
 
-const pounds = (amount) => amount.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// The pence show where there are some, and a minus sign stands before the pound sign.
+function pounds(amount) {
+  const digits = Math.round(amount * 100) % 100 === 0 ? 0 : 2;
+  const figure = Math.abs(amount).toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return `${Math.round(amount * 100) < 0 ? "-" : ""}£${figure}`;
+}
 
 const FILED_YEARS = { "current-year": "Current year", "prior-year": "Prior year" };
 
@@ -62,7 +67,7 @@ const HOLDING_REASONS = {
 };
 
 const holdingWords = ({ shareClass, holder, shares }) =>
-  `${shareClass ?? "unnamed class"}, ${holder ?? "no holder named"}, ${shares === null ? "no number of shares" : `${shares} shares`}`;
+  `${shareClass ?? "unnamed class"}, ${holder ?? "no holder named"}, ${shares === null ? "no number of shares" : `${shares} ${Number(shares) === 1 ? "share" : "shares"}`}`;
 
 const CLASSES_CARRIED = { "every-class": "every class", "largest-class": "the class with the largest nominal value" };
 
@@ -73,32 +78,32 @@ const NO_MEMBERS_REASONS = {
 
 const SENTENCES = {
   "capital": ({ filed, stated }) =>
-    `The filed accounts show £${pounds(filed)} called up share capital and the statement of capital £${pounds(stated)}. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.`,
+    `The filed accounts show ${pounds(filed)} called up share capital and the statement of capital ${pounds(stated)}. The opening balance takes the filed figure; shares issued or bought back after the year end are a line in the new period.`,
   "capital-currency": ({ currency }) => `The statement of capital is in ${currency}, not GBP, so the book carries no members.`,
   "corporation-tax-owed": ({ year, bookAmount, fileAmount }) =>
-    `${FILED_YEARS[year]}: the book owes ${bookAmount} Corporation Tax and the file ${fileAmount}.`,
+    `${FILED_YEARS[year]}: the book owes ${pounds(bookAmount)} Corporation Tax and the file ${pounds(fileAmount)}.`,
   "corporation-tax-worked": ({ year, bookAmount, fileAmount }) =>
-    `${FILED_YEARS[year]}: the book works ${bookAmount} Corporation Tax; the file states ${fileAmount}. The accounts filed keep the file's figure.`,
+    `${FILED_YEARS[year]}: the book works ${pounds(bookAmount)} Corporation Tax; the file states ${pounds(fileAmount)}. The accounts filed keep the file's figure.`,
   "depreciation": ({ year, amount }) =>
-    `${FILED_YEARS[year]}: a depreciation charge of ${amount} falls on no asset held at the start of the year.`,
-  "disposal": ({ year, amount }) => `${FILED_YEARS[year]}: a disposal of ${amount} net book value at no proceeds is not posted.`,
+    `${FILED_YEARS[year]}: a depreciation charge of ${pounds(amount)} falls on no asset held at the start of the year.`,
+  "disposal": ({ year, amount }) => `${FILED_YEARS[year]}: a disposal of ${pounds(amount)} net book value at no proceeds is not posted.`,
   "first-period": ({ issued }) =>
-    `The company has filed no accounts, so the book starts empty.${issued === null ? "" : ` The statement of capital gives £${pounds(issued)} share capital issued; post it on the incorporation date.`}`,
+    `The company has filed no accounts, so the book starts empty.${issued === null ? "" : ` The statement of capital gives ${pounds(issued)} share capital issued; post it on the incorporation date.`}`,
   "fixed-assets-fall": ({ year, amount }) =>
-    `${FILED_YEARS[year]}: fixed assets fall by ${amount} more than the charge and the disposals in the fixed asset note.`,
+    `${FILED_YEARS[year]}: fixed assets fall by ${pounds(amount)} more than the charge and the disposals in the fixed asset note.`,
   "fixed-assets-opening": ({ year, noteValue, balanceSheetValue, gap }) =>
-    `${FILED_YEARS[year]}: the fixed asset note opens at a net book value of ${noteValue} and the prior-year balance sheet states fixed assets of ${balanceSheetValue}; the opening journal posts the gap of ${gap} to the profit and loss account.`,
+    `${FILED_YEARS[year]}: the fixed asset note opens at a net book value of ${pounds(noteValue)} and the prior-year balance sheet states fixed assets of ${pounds(balanceSheetValue)}; the opening journal posts the gap of ${pounds(gap)} to the profit and loss account.`,
   "holding-left-out": (values) =>
     `The book leaves out a holding: ${holdingWords(values)}, ${HOLDING_REASONS[values.reason](values.places)}.`,
   "net-assets": ({ year, bookAmount, fileAmount }) =>
-    `${FILED_YEARS[year]}: the book's net assets are ${bookAmount} and the file's ${fileAmount}.`,
+    `${FILED_YEARS[year]}: the book's net assets are ${pounds(bookAmount)} and the file's ${pounds(fileAmount)}.`,
   "no-figures": ({ date }) =>
     `The register holds accounts to ${dateInWords(date)}, but no figures could be read from them. Type the opening balances from the filed accounts.`,
   "no-members": ({ reason, hasPackage }) =>
     `${NO_MEMBERS_REASONS[reason]}, so the book lists no members.${hasPackage ? " Add them to the register of members in the spreadsheet package." : ""}`,
   "officers-left-out": ({ officers, places }) => {
     const each = officers.map(({ name, role, reason }) => `${name} (${roleWords(role)}) ${OFFICER_REASONS[reason](places)}`);
-    return `The book leaves out ${officers.length} officer(s): ${each.join("; ")}.`;
+    return `The book leaves out ${officers.length} ${officers.length === 1 ? "officer" : "officers"}: ${each.join("; ")}.`;
   },
   "period": ({ start, end }) =>
     `The period runs ${dateInWords(start)} to ${dateInWords(end)}, which is not twelve whole months. The book file is available; the spreadsheet package is not.`,
@@ -108,9 +113,9 @@ const SENTENCES = {
       ? `The register has no accounts from ${dateInWords(from)} to ${dateInWords(to)}, so type the opening balances at ${dateInWords(to)}.`
       : `The opening balances are those of the accounts to ${dateInWords(accountsEnd)}, the last on the register, so what the company did from ${dateInWords(from)} to ${dateInWords(to)} is not in them. Correct them from the accounts of that time.`),
   "profit-and-loss": ({ year, bookAmount, fileAmount }) =>
-    `${FILED_YEARS[year]}: the book's profit and loss account is ${bookAmount} and the file's ${fileAmount}.`,
+    `${FILED_YEARS[year]}: the book's profit and loss account is ${pounds(bookAmount)} and the file's ${pounds(fileAmount)}.`,
   "profit-before-tax": ({ year, bookAmount, fileAmount }) =>
-    `${FILED_YEARS[year]}: the book's profit before tax is ${bookAmount} and the file's ${fileAmount}.`,
+    `${FILED_YEARS[year]}: the book's profit before tax is ${pounds(bookAmount)} and the file's ${pounds(fileAmount)}.`,
   "share-classes": ({ count, carried }) =>
     `The company has ${count} share classes and the book states one nominal value, so it holds the members of ${CLASSES_CARRIED[carried]}.`,
   "shareholders-date": ({ date }) =>
@@ -118,7 +123,7 @@ const SENTENCES = {
   "shareholdings-total": ({ shareClass, held, stated }) =>
     `The holdings of the ${shareClass} shares add up to ${held} and the statement of capital gives ${stated}.`,
   "stocks": ({ year, change, movement }) =>
-    `${FILED_YEARS[year]}: the file states a change in stocks of ${change} and its balance sheets a stock movement of ${movement}.`,
+    `${FILED_YEARS[year]}: the file states a change in stocks of ${pounds(change)} and its balance sheets a stock movement of ${pounds(movement)}.`,
 };
 
 /**

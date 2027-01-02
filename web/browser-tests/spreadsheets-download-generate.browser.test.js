@@ -386,7 +386,7 @@ test.describe("Download page generate option", () => {
     const differences = page.locator("#company-generate-result ul").last().locator("li");
     await expect(differences).toHaveText([
       "The register holds accounts to 31 March 2025, but no figures could be read from them. Type the opening balances from the filed accounts.",
-      "The book leaves out 1 officer(s): EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
+      "The book leaves out 1 officer: EXAMPLE PARTNERS LLP (member of a limited liability partnership) holds a role the book does not carry.",
     ]);
 
     await page.evaluate((welsh) => {
@@ -398,7 +398,7 @@ test.describe("Download page generate option", () => {
     await expect(page.locator("#company-generate-status")).toHaveText("The package is ready.", { timeout: BUILD_TIMEOUT });
     await expect(differences).toHaveText([
       "Mae'r gofrestr yn dal cyfrifon hyd at 31 Mawrth 2025, ond ni ellid darllen unrhyw ffigurau ohonynt. Teipiwch y balansau agoriadol o'r cyfrifon a ffeiliwyd.",
-      "Mae'r llyfr yn gadael 1 o swyddogion allan: mae gan EXAMPLE PARTNERS LLP (aelod o bartneriaeth atebolrwydd cyfyngedig) rôl nad yw'r llyfr yn ei chynnwys.",
+      "Mae'r llyfr yn gadael 1 swyddog allan: mae gan EXAMPLE PARTNERS LLP (aelod o bartneriaeth atebolrwydd cyfyngedig) rôl nad yw'r llyfr yn ei chynnwys.",
     ]);
   });
 
